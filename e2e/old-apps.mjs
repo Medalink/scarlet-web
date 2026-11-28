@@ -160,7 +160,7 @@ async function runPair(app, era, number, context) {
   let deleted = false;
 
   const partRows = () => sql(`select c.name, count(*)::int as parts, count(p.decoded_at)::int as decoded, count(p.last_error)::int as errors, max(p.failed_attempts)::int as attempts from parts p join characters c on c.id = p.character_id where c.name in ('${names.map(quote).join("','")}') group by c.name order by c.name`);
-  const characterRows = () => sql(`select c.name, c.level, c.sessions_decoded, i.id as install, i.client from characters c left join install_character ic on ic.character_id = c.id left join installs i on i.id = ic.install_id where c.name in ('${names.map(quote).join("','")}') order by c.name`);
+  const characterRows = () => sql(`select c.name, c.level, c.sessions_decoded, i.id as install, i.client, i.account_id as install_account, i.linked_at, c.account_id as owner from characters c left join install_character ic on ic.character_id = c.id left join installs i on i.id = ic.install_id where c.name in ('${names.map(quote).join("','")}') order by c.name`);
   const retried = new Set();
   const settled = (parts, characters) => {
     const problems = [];
@@ -213,6 +213,7 @@ async function runPair(app, era, number, context) {
     const rows = characterRows();
     installId = rows[0]?.install ?? null;
     check("register", "one install holds every character", installId !== null && rows.every((row) => row.install === installId), JSON.stringify(rows.map((row) => row.install)));
+    check("register", "the install never linked an account and owns its characters alone", rows.length > 0 && rows.every((row) => row.install_account === null && row.linked_at === null && row.owner === null), JSON.stringify(rows.map((row) => [row.install_account, row.linked_at, row.owner])));
     notes.push(`client ${rows[0]?.client ?? "none"}`);
     check("decode", "every part decoded, no last_error, level and sessions right", decoded.ok, decoded.problems.join("; "));
 
