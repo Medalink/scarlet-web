@@ -13,7 +13,7 @@ function trail(canvas, spec, { scale, left, top, sheetH }) {
     const chunks = 6;
     const per = Math.ceil(count / chunks);
     for (let c = 0; c < chunks; c++) {
-        const group = svg('g', { fill: '#ff2d55', opacity: 0.32 + (c / (chunks - 1)) * 0.68 });
+        const group = svg('g', { fill: '#ff2d55', opacity: 0.32 + (c / (chunks - 1)) * 0.68, 'data-walk': '' });
         for (let i = c * per; i < Math.min(count, (c + 1) * per); i++) {
             group.append(svg('rect', { x: left + cells[i * 2] * scale - size / 2, y: top + (sheetH - cells[i * 2 + 1]) * scale - size / 2, width: size, height: size }));
         }
@@ -22,8 +22,8 @@ function trail(canvas, spec, { scale, left, top, sheetH }) {
     for (const [dx, dy] of spec.deaths || []) {
         const px = left + dx * scale;
         const py = top + (sheetH - dy) * scale;
-        canvas.append(svg('circle', { cx: px, cy: py, r: 8.5, fill: '#141416', stroke: 'rgba(255,255,255,0.3)' }));
-        const glyph = svg('g', { transform: `translate(${px - 6.6} ${py - 6.8}) scale(0.55)`, fill: 'none', stroke: '#f0f1f3', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        canvas.append(svg('circle', { cx: px, cy: py, r: 8.5, fill: '#141416', stroke: 'rgba(255,255,255,0.3)', 'data-death': '' }));
+        const glyph = svg('g', { transform: `translate(${px - 6.6} ${py - 6.8}) scale(0.55)`, fill: 'none', stroke: '#f0f1f3', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-death': '' });
         glyph.innerHTML = DEATH_GLYPH;
         canvas.append(glyph);
     }

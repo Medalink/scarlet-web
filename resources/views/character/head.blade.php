@@ -1,4 +1,4 @@
-<section class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_470px]">
+<section class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_470px]" data-replay>
   <div>
     <h1 class="sc-name">{{ $head['name'] }}</h1>
     <p class="mt-3 text-[18px]">{{ $head['line'] }}@if ($d['claim']) · <a href="/download">Is this yours? Link the app to manage it</a>@endif @if ($d['ownerSeesVisitorView']) · <a href="{{ $d['path'] }}">Back to your view</a>@endif</p>
@@ -7,7 +7,7 @@
     @endif
     <x-sc.tiles class="mt-7" :cols="3">
       @foreach ($head['tiles'] as $tile)
-        <x-sc.tile :label="$tile['label']" :value="$tile['value']" :unit="$tile['unit'] ?? null" :sub="$tile['sub']" />
+        <x-sc.tile :label="$tile['label']" :value="$tile['value']" :unit="$tile['unit'] ?? null" :sub="$tile['sub']" :count="$tile['count'] ?? null" />
       @endforeach
     </x-sc.tiles>
   </div>

@@ -1,6 +1,7 @@
 import './local-time.js';
 import './sc/tip.js';
 import { controls } from './sc/controls.js';
+import { replay } from './sc/replay.js';
 import { route } from './sc/route.js';
 import { area, cols, days, line } from './sc/series.js';
 import { strip } from './sc/strip.js';
@@ -38,6 +39,7 @@ if (document.querySelector('canvas[data-world-map]')) {
 const start = () => {
     controls();
     draw();
+    document.querySelectorAll('[data-replay]').forEach(replay);
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
