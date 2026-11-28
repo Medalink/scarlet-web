@@ -36,7 +36,7 @@ export function replay(head) {
     const began = performance.now();
     const step = (now) => {
         if (cells.length && !cells[0].isConnected) return finish();
-        const progress = Math.min(1, (now - began) / DURATION);
+        const progress = Math.min(1, Math.max(0, (now - began) / DURATION));
         if (progress >= 1) return finish();
         draw(progress);
         frame = requestAnimationFrame(step);
