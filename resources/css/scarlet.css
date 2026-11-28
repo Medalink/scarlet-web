@@ -64,9 +64,6 @@ a:hover { color: var(--soft); }
 .sc-seg > .on { background: var(--fg); color: var(--ink); }
 .sc-chipbtn { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border: 1px solid var(--line2); border-radius: 14px; font: 500 13px/1 var(--body); color: var(--text); background: none; cursor: pointer; white-space: nowrap; }
 .sc-chipbtn.on { background: var(--fg); border-color: var(--fg); color: var(--ink); font-weight: 700; }
-.sc-toggle { display: inline-block; width: 32px; height: 14px; border-radius: 7px; background: var(--line2); position: relative; vertical-align: middle; }
-.sc-toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transition: translate var(--t-2) var(--ease-out); }
-.sc-toggle.on { background: var(--accent); } .sc-toggle.on::after { background: var(--ink); translate: 18px 0; }
 .sc-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
 .sc-dot.off { background: var(--dim); }
 .sc-mark { display: inline-block; width: 0.62em; height: 0.62em; background: var(--accent); rotate: 45deg; }

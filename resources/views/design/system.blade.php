@@ -190,8 +190,8 @@
     <div class="mt-4 flex flex-wrap items-center gap-x-8 gap-y-5">
       <span class="flex gap-2"><a class="sc-btn" href="#">Get the app</a><a class="sc-btn quiet" href="#">All sessions</a><a class="sc-btn quiet small" href="#">Link</a></span>
       <span class="flex gap-2"><button class="sc-chipbtn on">All tiers</button><button class="sc-chipbtn">Rare</button><button class="sc-chipbtn">Epic</button></span>
-      <span class="flex items-center gap-2 text-[13.5px]"><span class="sc-toggle on"></span> Play a sound with a feat toast</span>
-      <span class="flex items-center gap-2 text-[13.5px]"><span class="sc-toggle"></span> Animate feats</span>
+      <span class="flex items-center gap-2 text-[13.5px]"><x-sc.toggle label="Play a sound with a feat toast" :checked="true" /> Play a sound with a feat toast</span>
+      <span class="flex items-center gap-2 text-[13.5px]"><x-sc.toggle label="Animate feats" /> Animate feats</span>
     </div>
     <div class="mt-6 grid gap-y-5">
       <x-sc.scope current="everyone" url="/design/system" />
