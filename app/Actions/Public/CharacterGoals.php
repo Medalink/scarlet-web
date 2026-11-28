@@ -21,7 +21,7 @@ class CharacterGoals
      * `xp` is the experience bar of the latest counted session that ended at the character's current level, null when that session read none. Money is in the records only
      * with `$economy`.
      *
-     * @return array{xp: array{xp: int, max: int}|null, skills: list<array{name: string, rank: int, max: int, kind: string}>, reputation: list<array{id: int, name: string, tier: int, standing: int, from: int, to: int}>, records: list<array{key: string, value: int|float, at: string, from: int|null, to: int|null, item: string|null}>}
+     * @return array{xp: array{xp: int, max: int}|null, skills: list<array{name: string, names: list<string>, rank: int, max: int, kind: string, unlearned: array{last_held: string, gone_by: string}|null}>, reputation: list<array{id: int, name: string, tier: int, standing: int, from: int, to: int}>, records: list<array{key: string, value: int|float, at: string, from: int|null, to: int|null, item: string|null}>}
      */
     public function handle(Character $character, bool $economy): array
     {

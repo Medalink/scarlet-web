@@ -70,14 +70,17 @@ final class Goals
     }
 
     /**
-     * @param  list<array{name: string, rank: int, max: int, kind: string}>  $skills
-     * @return list<array{title: string, rows: list<array{0: string, 1: float, 2: string}>}>|null
+     * @param  list<array{name: string, rank: int, max: int, kind: string, unlearned: array{last_held: string, gone_by: string}|null}>  $skills
+     * @return array{groups: list<array{title: string, rows: list<array{0: string, 1: float, 2: string}>}>, unlearned: list<array{name: string, rank: string, held: HtmlString}>}|null
      */
     private static function skills(array $skills): ?array
     {
+        $held = array_values(array_filter($skills, fn (array $skill): bool => $skill['unlearned'] === null));
+        $gone = array_values(array_filter($skills, fn (array $skill): bool => $skill['unlearned'] !== null));
+        usort($gone, fn (array $a, array $b): int => [$b['unlearned']['last_held'], $a['name']] <=> [$a['unlearned']['last_held'], $b['name']]);
         $groups = [];
         foreach ([SkillGoals::PROFESSION => 'Professions', SkillGoals::WEAPON => 'Weapons and defense'] as $kind => $title) {
-            $of = array_values(array_filter($skills, fn (array $skill): bool => $skill['kind'] === $kind));
+            $of = array_values(array_filter($held, fn (array $skill): bool => $skill['kind'] === $kind));
             usort($of, function (array $a, array $b): int {
                 $left = fn (array $skill): int => $skill['max'] - $skill['rank'];
 
@@ -88,7 +91,17 @@ final class Goals
             }
         }
 
-        return $groups === [] ? null : $groups;
+        if ($groups === [] && $gone === []) {
+            return null;
+        }
+
+        return [
+            'groups' => $groups,
+            'unlearned' => array_map(fn (array $skill): array => [
+                'name' => $skill['name'], 'rank' => Format::number($skill['rank']).' / '.Format::number($skill['max']),
+                'held' => Dates::join('Last held ', Dates::day((string) $skill['unlearned']['last_held'])),
+            ], $gone),
+        ];
     }
 
     /**

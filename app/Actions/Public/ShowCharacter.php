@@ -42,6 +42,9 @@ class ShowCharacter
         }
         $character = $r['character'];
         $rulesetId = $r['ruleset']['id'] ?? null;
+        $goals = $this->goals->handle($character, (bool) $r['economy']);
+        $unlearned = array_merge([], ...array_map(fn (array $skill): array => $skill['names'], array_filter($goals['skills'], fn (array $skill): bool => $skill['unlearned'] !== null)));
+        $r['skills'] = array_values(array_filter($r['skills'], fn (array $skill): bool => ! in_array($skill['skill'], $unlearned, true)));
 
         return [
             'overview' => $r,
@@ -52,7 +55,7 @@ class ShowCharacter
             'splits' => $this->splits->handle($character->id),
             'everyone' => $rulesetId === null ? [] : $this->everyone->handle($rulesetId),
             'sessions' => $this->sessions->handle($character, $viewer, (bool) $r['economy'], $sessions, $r['days']),
-            'goals' => $this->goals->handle($character, (bool) $r['economy']),
+            'goals' => $goals,
             'imported' => $r['owner'] ? ($this->imported->handle([$character->id])[$character->id] ?? null) : null,
         ];
     }

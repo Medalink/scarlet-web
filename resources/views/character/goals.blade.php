@@ -10,10 +10,18 @@
     @if ($g['skills'])
       <div id="goals-skills">
         <h2 class="sc-h" style="font-size:30px">Skills</h2>
-        @foreach ($g['skills'] as $group)
+        @foreach ($g['skills']['groups'] as $group)
           <p class="sc-label mt-4">{{ $group['title'] }}</p>
           <x-sc.bars class="mt-3" :rows="$group['rows']" :of="100" />
         @endforeach
+        @if ($g['skills']['unlearned'])
+          <p class="sc-label mt-4">Unlearned</p>
+          <div class="sc-gone mt-3">
+            @foreach ($g['skills']['unlearned'] as $skill)
+              <div class="row"><span>{{ $skill['name'] }}</span><b>{{ $skill['rank'] }}</b><small>{{ $skill['held'] }}</small></div>
+            @endforeach
+          </div>
+        @endif
       </div>
     @endif
     @if ($g['reputation'])
