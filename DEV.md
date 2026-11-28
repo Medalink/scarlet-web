@@ -61,7 +61,9 @@ any host that is not 127.0.0.1, localhost or [::1], because it deletes what it u
   owner bar and checks that a visitor gets a 404 for its class page and its owner does not, and reads the account's own Fishing, Cooking and camps
   pages, which show the fixture's numbers under "1 of your 4 characters" and leave out the second install's Tailoring
   crafts and campfire visit that the public pages count; after the removal the same account owns no character and its
-  pages are the plain state.
+  pages are the plain state. It also checks the remembered sign-in: the development sign-in sets an HttpOnly
+  `remember_web_` cookie that lasts 30 days, that cookie alone (no session cookie) opens `/account`, `POST /logout`
+  clears it so the old value signs in no more, and a visitor with no cookies still gets the edge-cache headers.
 - browser: one headless Edge (chromium on Linux), never a window. Its first check reads the window handle of its
   process and stops it unless it is 0. It loads the key pages at 1280 and 390 wide and types into the search box.
 - Last, it removes the upload.

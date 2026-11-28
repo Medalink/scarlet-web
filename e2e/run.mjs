@@ -30,6 +30,7 @@ import * as own from "./checks/own.mjs";
 import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
+import * as remember from "./checks/remember.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner"];
 const SERVER_CONNECTIONS = 3;
@@ -91,6 +92,10 @@ const REGISTRY = [
   { lane: "owner", name: "the account's own Tailoring page holds nothing of a character from another install, which everyone's page shows", run: own.ownPagesLeaveOutOtherInstalls },
   { lane: "owner", name: "the account's own camps page shows its campfire visit and sits among its thirteen own pages", run: own.ownCampsPageShowsTheAccount },
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },
+  { lane: "owner", name: "the development sign-in sets an HttpOnly remember cookie that lasts 30 days", run: remember.signInSetsRememberCookie },
+  { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", run: remember.rememberCookieAloneSignsIn },
+  { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", run: remember.signOutEndsTheRememberedSignIn },
+  { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
   { lane: "removal", name: "removal answers and empties the status", run: removal.removalAnswersAndEmptiesStatus },
   { lane: "removal", name: "the stranger install's upload is removed too", run: removal.strangerIsRemoved },
