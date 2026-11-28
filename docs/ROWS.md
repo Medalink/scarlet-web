@@ -573,6 +573,20 @@ a row for the same drop, so a page counts a drop once (DESIGN.md).
 | `max` | int or null | `SL` |
 | `baseline` | bool or null | `SL` baseline `s`; null for `SK` |
 
+### `skill_listings` (professions: `KN`, `SV`)
+
+One row per `KN` line (a skill line's name and category) and per `SV` line (a header row of the skills list, written with
+the session's `SL` baseline), from decoder version 20. A `KN` line is kept before the session's `S` line too.
+
+| Key | Type | |
+| --- | --- | --- |
+| `kind` | string | `KN` or `SV` |
+| `skill_id` | int or null | `KN` skillID |
+| `name` | string or null | `KN` skill name, `SV` header name |
+| `category_id` | int or null | `KN` categoryID; null when the line names none |
+| `collapsed` | bool or null | `SV`: `true` unless the line says `0` |
+| `category_ids` | string or null | `SV`: the categories of the rows under the header, comma-joined; null when empty |
+
 ### `crafts` (professions: `CR`; with `CB`, `RD`, `TS`, `SL`, `CS`)
 
 One row per crafted item. `item_id`, `quantity`, `crit`, `multicraft`, `recipe_id` (recipeSpellID), `quality`: int or
