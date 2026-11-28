@@ -133,7 +133,8 @@ export async function aRenamedCharacterKeepsItsHistory(ctx) {
     await expectNames(owner, [NEW], "after a manifest of the old name without a GUID");
     await expectMoved(ctx, `/c/${OLD}`, `/c/${NEW}`, "the old page after a manifest without a GUID");
     const cached = await ctx.http.page(`/c/${OLD}`, { redirect: "manual" });
-    if (cached.headers.get("cache-control")?.includes("public, max-age=86400") !== true) throw new Error(`the 301 of an old name should carry public, max-age=86400, saw ${cached.headers.get("cache-control")}`);
+    const directives = (cached.headers.get("cache-control") ?? "").split(",").map((d) => d.trim());
+    if (!directives.includes("public") || !directives.includes("max-age=86400")) throw new Error(`the 301 of an old name should carry public and max-age=86400, saw ${cached.headers.get("cache-control")}`);
 
     const old = part(OLD, STARTS[4]);
     const resent = await manifest(owner, NEW, [...all, old], GUID, "the manifest with a part that names the old name");
