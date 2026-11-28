@@ -40,5 +40,7 @@ final class SharingGroup
 
     public const string COUNTS = 'counts';
 
+    public const string ERRORS = 'errors';
+
     public const string ADDONS = 'addons';
 }

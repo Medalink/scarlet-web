@@ -2,7 +2,7 @@ import { Jar, NAME, STRANGER, STRICT, Skip, expectStatus } from "../support.mjs"
 import { AGENT } from "../client.mjs";
 import { signIn } from "./pages.mjs";
 
-const PAGES = ["/admin", "/admin/characters", "/admin/api", "/admin/clients", "/admin/limits", "/admin/database", "/admin/ingest"];
+const PAGES = ["/admin", "/admin/characters", "/admin/api", "/admin/clients", "/admin/limits", "/admin/database", "/admin/ingest", "/admin/errors"];
 const ADMIN = "development:development-1";
 
 const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();

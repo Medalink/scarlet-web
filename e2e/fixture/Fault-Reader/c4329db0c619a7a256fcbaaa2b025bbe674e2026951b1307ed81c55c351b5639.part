@@ -1,0 +1,2 @@
+scarlet-part	1	Fault-Reader	1795700000	errors
+2000	ER	e	Bags.lua:12	1	attempt to index a nil value (field Zq7Slot)	Bags.lua:12<Zq7Frame.lua:99<Core.lua:7

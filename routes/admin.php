@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\AdminApiController;
 use App\Http\Controllers\Web\AdminCharactersController;
 use App\Http\Controllers\Web\AdminClientsController;
 use App\Http\Controllers\Web\AdminDatabaseController;
+use App\Http\Controllers\Web\AdminErrorsController;
 use App\Http\Controllers\Web\AdminIngestController;
 use App\Http\Controllers\Web\AdminLimitsController;
 use App\Http\Controllers\Web\AdminOverviewController;
@@ -19,4 +20,5 @@ Route::prefix('admin')->middleware([AdminHiddenFromVisitors::class, 'throttle:60
     Route::get('/limits', AdminLimitsController::class);
     Route::get('/database', AdminDatabaseController::class);
     Route::get('/ingest', AdminIngestController::class);
+    Route::get('/errors', AdminErrorsController::class);
 });

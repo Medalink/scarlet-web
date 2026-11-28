@@ -21,6 +21,7 @@ import { xorDigest } from "./client.mjs";
 import { DRUID_LINES } from "./druid-lines.mjs";
 import { GOALS_SESSIONS } from "./goals-lines.mjs";
 import { UNLEARNED_SESSIONS } from "./unlearned-lines.mjs";
+import { ERROR_SESSIONS, FAULT_READER } from "./errors-lines.mjs";
 import { LEDGER_LINES } from "./ledger-lines.mjs";
 import { HUNTER_LINES } from "./hunter-lines.mjs";
 import { MAGE_LINES } from "./mage-lines.mjs";
@@ -90,8 +91,9 @@ const GROUP_OF = {
   SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions",
   IN: "names", SN: "names", TY: "names", SD: "names", II: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
+  ER: "errors",
 };
-const GROUP_ORDER = ["core", "movement", "build", "combat", "loot", "professions", "names", "xp", "quests", "economy", "collections"];
+const GROUP_ORDER = ["core", "movement", "build", "combat", "loot", "professions", "names", "xp", "quests", "economy", "collections", "errors"];
 
 const crafted = (item, recipe, enchant) => ["CR", item, 1, 0, 0, recipe, "", "", "", "", "", "", enchant];
 const LURE = crafted(FISHING_POLE, "", 1);
@@ -275,6 +277,7 @@ const BUILDS = [
   { character: "Quiet-Walker", session: 1795900000, lines: QUIET_LINES },
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },
+  ...ERROR_SESSIONS.map(({ session, lines }) => ({ character: FAULT_READER, session, lines })),
   ...Object.entries(UNLEARNED_SESSIONS).flatMap(([character, sessions]) => sessions.map(({ session, lines }) => ({ character, session, lines }))),
 ];
 

@@ -19,7 +19,7 @@ const USAGE: &str = "usage:
   scarlet-part batch --parts-dir <dir> --out <file> [--split]
   scarlet-part unbatch --in <file> --out-dir <dir> [--stored] [--accept <id file>] [--max-inflated <bytes>] [--room <units> [--part-charge <units>]]
   scarlet-part inflate < <zstd frame> > <bytes>
-  scarlet-part decode <part file>... | --parts-dir <dir> [--session <n>] | --stdin [--out <file>] [--imports | --fishing | --counts]
+  scarlet-part decode <part file>... | --parts-dir <dir> [--session <n>] | --stdin [--out <file>] [--imports | --fishing | --counts | --errors]
   scarlet-part check-overview --parts-dir <dir> --overview <overview.json>
   scarlet-part decoder-version
   scarlet-part reconcile [--explain] < <json: kind, now, character, rows, others>
@@ -445,7 +445,7 @@ fn decode(args: Vec<OsString>) -> Result<(), String> {
     let (f, files) = flags(
         args,
         &["parts-dir", "session", "out"],
-        &["stdin", "imports", "fishing", "counts"],
+        &["stdin", "imports", "fishing", "counts", "errors"],
     )?;
     let mut texts: Vec<String> = Vec::new();
     if f.contains_key("stdin") {
@@ -489,6 +489,12 @@ fn decode(args: Vec<OsString>) -> Result<(), String> {
         let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
         let mut out = String::new();
         scarlet_part::counts::decode_counts(&refs, &mut out)?;
+        return write_rows(f.get("out"), &out);
+    }
+    if f.contains_key("errors") {
+        let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+        let mut out = String::new();
+        scarlet_part::errors::decode_errors(&refs, &mut out)?;
         return write_rows(f.get("out"), &out);
     }
     if f.contains_key("imports") {
