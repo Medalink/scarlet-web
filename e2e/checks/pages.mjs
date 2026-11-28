@@ -199,6 +199,7 @@ export async function signIn(http, jar) {
   if (signedIn.status !== 302 || !(signedIn.headers.get("location") ?? "").endsWith("/account")) {
     throw new Error(`POST /auth/development: expected a redirect to /account, saw ${signedIn.status} ${signedIn.headers.get("location")}: ${signedIn.text.slice(0, 300)}`);
   }
+  return signedIn;
 }
 
 /** Links the install of `app` to the account `jar` is signed in to, the way the app does it: the install's key signs
@@ -229,7 +230,7 @@ export async function linkToAccount(http, jar, app) {
 
 export async function appLinksToAccount(ctx) {
   const { http, jar } = ctx;
-  await signIn(http, jar);
+  ctx.signInAnswer = await signIn(http, jar);
 
   const label = `scarlet-web e2e link ${crypto.randomBytes(6).toString("hex")}`;
   const app = new InstallClient(ctx.base, label, http.fetch);

@@ -1287,7 +1287,10 @@ parameters the pages read, so a junk parameter such as `?x=1` cannot bypass the 
 **Accounts.** Sign-in is Laravel Socialite with Google and Battle.net, authorization code with PKCE and a `state`
 check. Stored per identity: provider and the provider's subject id. Not stored: email, name, picture, BattleTag. No
 feature needs an email address, so the scopes ask for none (`openid` only). An account can hold both providers.
-Sessions are Laravel's own, cookie based. Client ids and secrets come from the environment.
+Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
+signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
+changes the account's `remember_token`, so a copied cookie stops working. Client ids and secrets come from the
+environment.
 
 **The privacy modal.** Each character of `/account` and `/account/privacy` has a native `<dialog>` with its three switches: public page, show gold and trades, show session pages (`CharacterSwitch`). A switch saves when it changes (`SetCharacterSwitch`), the economy and session switches are disabled while the page is private, and the dialog closes with Escape or its Close button and returns focus to the button that opened it (`resources/js/site/dialog.js`). Each character is a `CharacterCard` Livewire component of its own holding the three switch values, so a switch sends and re-renders that character alone and reads no row of `parts`. A click closes the dialog only when it and the press before it are outside the dialog's rectangle, so its side margins and a drag that ends outside leave it open. The sharing groups are account-wide, not per character, and stay on `/account/privacy`. The old anchors of the single account page (`#sharing`, `#keys`, `#uploads`, `#delete`) are redirected in the browser from `/account` to the page that holds the section (`resources/js/site/account-anchors.js`).
 
