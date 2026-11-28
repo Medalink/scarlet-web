@@ -27,6 +27,7 @@ import './site/floors.js';
 import './site/search.js';
 import './site/copy.js';
 import './site/dialog.js';
+import './site/account-anchors.js';
 if (document.querySelector('[data-chart]')) {
     import('./charts.js');
 }
