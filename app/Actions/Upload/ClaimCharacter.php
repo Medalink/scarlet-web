@@ -98,7 +98,8 @@ class ClaimCharacter
 
     /**
      * The character that holds the GUID, renamed to `$name`, when the install may upload it and no other character holds
-     * the name; null when the GUID is unknown, the character already has the name, or the name is left to the by-name rule.
+     * the name, or as it is when `$name` is one it left, whoever holds that name now; null when the GUID is unknown, the
+     * character already has the name, or the name is left to the by-name rule.
      */
     private function rename(Install $install, string $name, string $guid, bool $create): ?Character
     {
@@ -107,17 +108,17 @@ class ClaimCharacter
         if ($held === null || $held->name_key === $key || ! $this->mayUpload($install, $held)) {
             return null;
         }
-        if (Character::query()->where('name_key', $key)->exists()) {
-            Log::warning('A GUID names a character that another character already has the new name of.', ['character_id' => $held->id]);
-
-            return null;
-        }
         if (CharacterName::query()->where('character_id', $held->id)->where('name_key', $key)->exists()) {
             if ($create) {
                 $this->attach($install, $held);
             }
 
             return $held;
+        }
+        if (Character::query()->where('name_key', $key)->exists()) {
+            Log::warning('A GUID names a character that another character already has the new name of.', ['character_id' => $held->id]);
+
+            return null;
         }
 
         try {

@@ -90,7 +90,7 @@ async function expectNames(client, names, what) {
  * back. A second install of no account that sends the same GUID under another name gets a character of its own and renames
  * nothing; a malformed GUID is ignored; once that install sends the old name without a GUID, the name is its own character's
  * and no longer redirects. A part of the renamed character that still names the old name stores to it after another
- * character holds that name.
+ * character holds that name, and a manifest of the old name with the GUID still reaches the renamed character.
  */
 export async function aRenamedCharacterKeepsItsHistory(ctx) {
   const owner = await install(ctx, OWNER_LABEL);
@@ -175,6 +175,10 @@ export async function aRenamedCharacterKeepsItsHistory(ctx) {
     await expectNames(owner, [NEW], "after a part that names the held old name");
     await expectPage(ctx, `/c/${NEW}/sessions/${STARTS[5]}`, "the session of the part that names the held old name");
     await settled(other, OLD, 1, "the other install's old name after the renamed character's part");
+
+    expectNeed(await manifest(owner, OLD, [...all, late], GUID, "the old name with the GUID once another character holds it"), [], "the old name with the GUID once another character holds it");
+    await expectNames(owner, [NEW], "after the old name with the GUID once another character holds it");
+    await expectNames(other, [OLD, OTHER], "the other install after the renamed character sent its old name with the GUID");
   } finally {
     expectStatus(await owner.remove(), 200, "DELETE /api/v1/upload of the rename install");
     expectStatus(await other.remove(), 200, "DELETE /api/v1/upload of the rename stranger install");
