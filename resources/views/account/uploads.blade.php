@@ -1,7 +1,7 @@
 <x-account.shell title="Upload history" current="/account/storage">
   <p class="mt-6 text-[14px]"><a href="/account/storage">Back to storage</a></p>
 @if ($history['uploads'] === [])
-  <p class="sc-note mt-6">Nothing has been uploaded yet.</p>
+  <p class="sc-note mt-6">@if ($cursor === null)Nothing has been uploaded yet.@else Nothing is stored {{ $cursor->newer ? 'after' : 'before' }} this upload. <a href="/account/storage/history">Newest uploads</a>@endif</p>
 @else
   <div class="mt-4 overflow-x-auto">
     <table class="w-full text-left text-[14px]" id="history">
@@ -14,8 +14,8 @@
     </table>
   </div>
   <p class="mt-6 flex gap-6 text-[14px]">
-@if ($page > 1)<a href="/account/storage/history{{ $page > 2 ? '?page='.($page - 1) : '' }}">Newer</a>@endif
-@if ($history['more'])<a href="/account/storage/history?page={{ $page + 1 }}">Older</a>@endif
+@if ($history['newer'])<a href="/account/storage/history?{{ $history['newer']->query() }}" rel="prev">Newer</a>@endif
+@if ($history['older'])<a href="/account/storage/history?{{ $history['older']->query() }}" rel="next">Older</a>@endif
   </p>
 @endif
 </x-account.shell>

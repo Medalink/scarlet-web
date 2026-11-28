@@ -38,7 +38,7 @@ class ShowUploadLog
             ->get();
 
         return [
-            'uploads' => $this->uploads->handle($account, Carbon::now('UTC')->subHours(self::HOURS), 1, self::UPLOADS)['uploads'],
+            'uploads' => $this->uploads->handle($account, Carbon::now('UTC')->subHours(self::HOURS), null, self::UPLOADS)['uploads'],
             'days' => array_values($usage->map(fn (object $row): array => [
                 'day' => Carbon::parse($row->day, 'UTC'),
                 'requests' => (int) $row->requests,
