@@ -1235,7 +1235,10 @@ parameters the pages read, so a junk parameter such as `?x=1` cannot bypass the 
 **Accounts.** Sign-in is Laravel Socialite with Google and Battle.net, authorization code with PKCE and a `state`
 check. Stored per identity: provider and the provider's subject id. Not stored: email, name, picture, BattleTag. No
 feature needs an email address, so the scopes ask for none (`openid` only). An account can hold both providers.
-Sessions are Laravel's own, cookie based. Client ids and secrets come from the environment.
+Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
+signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
+changes the account's `remember_token`, so a copied cookie stops working. Client ids and secrets come from the
+environment.
 
 **Linking the app.** In Settings the player presses "Link to my account". The app asks the API for a link code
 (a signed request), shows it and opens `/link?redeem=<signature>` in the browser. The player signs in and types the

@@ -27,7 +27,7 @@ class AuthCompletion
 
     private function start(Request $request, SignInResult $result): RedirectResponse
     {
-        Auth::login($result->account ?? abort(500));
+        Auth::login($result->account ?? abort(500), remember: true);
         $request->session()->regenerate();
 
         return redirect()->intended('/account');

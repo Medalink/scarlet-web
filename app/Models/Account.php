@@ -22,6 +22,9 @@ class Account extends Authenticatable
     /** An account may hold this many API keys. */
     public const int MAX_API_KEYS = 10;
 
+    /** @var list<string> */
+    protected $hidden = ['remember_token'];
+
     /** @return HasMany<Install, $this> */
     public function installs(): HasMany
     {
@@ -51,11 +54,5 @@ class Account extends Authenticatable
 
         return $this->identities()->get(['provider', 'subject'])
             ->contains(fn (Identity $identity): bool => in_array($identity->signInKey(), $admins, true));
-    }
-
-    /** Sessions are not remembered across browsers: the account has no remember token. */
-    public function getRememberTokenName(): string
-    {
-        return '';
     }
 }
