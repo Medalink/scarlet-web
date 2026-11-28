@@ -133,8 +133,8 @@ Every read of `/api/v1/public` sends the lane's API key, which the lane makes af
 The server needs Horizon running, the zone rectangles (`bin/artisan maps:load-rects`, which `boot.mjs` runs; without them no path point has a world position and the world map checks fail), `SCARLET_DEV_LOGIN=true` for the link check (skipped without it), and more than
 the default rate limits for repeated runs: `SCARLET_RATE_REGISTRATION_PER_IP=100` and
 `SCARLET_RATE_PUBLIC_TOKEN=600`. One run makes 3 registrations (the third is the install of a character no account is
-linked to), about 30 public API requests, about 160 page requests and about 40 requests on the `throttle:60,1` routes,
-which no setting lifts: wait a minute between two runs.
+linked to), about 30 public API requests, about 160 page requests and about 40 requests on the `throttle:account`
+routes, which `SCARLET_RATE_ACCOUNT_PER_MINUTE` lifts (`e2e/boot.mjs` sets it).
 
 The profession checks read rollup numbers, which arrive seconds after the upload, and the server keeps a rollup read for
 60 seconds, an empty one too. So the lane waits until Horizon's `/horizon/api/jobs/pending` lists no job on three

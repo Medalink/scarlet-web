@@ -40,6 +40,7 @@ return [
 
     // Laravel rate limiter budgets: `registration` per IP, `upload` per install and per IP.
     'rate' => [
+        'account' => ['per_minute' => (int) env('SCARLET_RATE_ACCOUNT_PER_MINUTE', 60)],
         'registration' => ['per_ip' => (int) env('SCARLET_RATE_REGISTRATION_PER_IP', 5), 'seconds' => 3600],
         'upload' => [
             'per_install' => (int) env('SCARLET_RATE_UPLOAD_PER_INSTALL', 240),
