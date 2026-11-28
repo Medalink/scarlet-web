@@ -66,7 +66,7 @@ function build(sha, label) {
   fs.mkdirSync(path.join(source, "companion", "examples"), { recursive: true });
   fs.writeFileSync(path.join(source, "companion", "examples", "probe.rs"), probeSource(session));
   const began = Date.now();
-  const run = spawnSync("cargo", ["build", "--bin", "scarlet", "--example", "probe"], { cwd: path.join(source, "companion"), env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: "inherit" });
+  const run = spawnSync("cargo", ["build", "--locked", "--bin", "scarlet", "--example", "probe"], { cwd: path.join(source, "companion"), env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: "inherit" });
   if (run.status !== 0) throw new Error(`${label}: cargo build failed`);
   for (const file of [path.join(target, "debug", "scarlet.exe"), path.join(target, "debug", "examples", "probe.exe")]) {
     if (fs.statSync(file).mtimeMs < began) throw new Error(`${label}: ${file} was not rebuilt, so it is another version's binary`);

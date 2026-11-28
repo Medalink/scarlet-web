@@ -222,6 +222,8 @@ async function runPair(app, era, number, context) {
       const heard = local.split("\n").filter((line) => line.includes(expected.errorToken)).length;
       check("upload", "the app's own export read the ER lines", heard === expected.errorLinesKept, `${heard} of ${expected.errorLinesKept} lines in scarlet.txt`);
       const stored = sql(`select p.group_key, encode(p.body, 'hex') as body from parts p join characters c on c.id = p.character_id where c.name in ('${names.map(quote).join("','")}')`).map((row) => ({ group: row.group_key, text: zlib.zstdDecompressSync(Buffer.from(row.body, "hex")).toString("utf8") }));
+      const holders = (code) => stored.filter((part) => new RegExp(`(^|\\n)\\d+\\t${code}\\t`).test(part.text)).length;
+      notes.push(`stored parts with SV ${holders("SV")}, LE ${holders("LE")}`);
       const holding = stored.filter((part) => part.text.includes(expected.errorToken) || /(^|\n)\d+\tER\t/.test(part.text));
       check("upload", "no stored part holds an ER line", stored.length > 0 && holding.length === 0, `${holding.length} of ${stored.length} parts hold one (groups ${holding.map((part) => part.group).join(", ")})`);
       check("upload", "the stored parts carry the recording", stored.some((part) => part.group === "core" && part.text.includes(`\tS\t`) && part.text.includes(`\t${era.id}\t`)), `no core part names ${era.id} in its S line`);
