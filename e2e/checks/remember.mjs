@@ -35,15 +35,14 @@ function expectClosed(answer, what) {
   }
 }
 
-/** The development sign-in the pages lane made, or one of its own where that lane did not run. */
-async function developmentSignIn(ctx) {
+async function pagesLaneSignInOrOwn(ctx) {
   if (ctx.signInAnswer) return ctx.signInAnswer;
   return signIn(ctx.http, new Jar());
 }
 
 /** The development sign-in sets an HttpOnly remember cookie that lasts 30 days. */
 export async function signInSetsRememberCookie(ctx) {
-  const answer = await developmentSignIn(ctx);
+  const answer = await pagesLaneSignInOrOwn(ctx);
   const cookie = rememberCookieOf(answer);
   if (!cookie) throw new Error(`POST /auth/development set no remember_web_ cookie: ${answer.headers.getSetCookie().join(" | ")}`);
 
