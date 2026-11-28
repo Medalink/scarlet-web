@@ -10,10 +10,13 @@ class ResolvePlayerName
     /** What a page says for a player whose name it may not show. */
     public const string UNKNOWN = 'a player';
 
+    public function __construct(private readonly ResolveFormerNames $former) {}
+
     /**
      * The names to show for other players, by pseudonym. A name exists only for a pseudonym the character's Social
      * upload explained (the `pseudonyms` table). The character's owner sees it; a visitor sees it only when that
-     * player's own character is public. Every other pseudonym is missing from the answer, so the caller shows `UNKNOWN`.
+     * player's own character is public, under the name that character has now when it was renamed since. Every other
+     * pseudonym is missing from the answer, so the caller shows `UNKNOWN`.
      *
      * @param  list<string>  $pseudonyms
      * @return array<string, string> pseudonym => display name
@@ -28,9 +31,21 @@ class ResolvePlayerName
             return array_map(fn (mixed $name): string => (string) $name, $known->all());
         }
 
-        $public = Character::query()->whereIn('name_key', $known->map(fn (mixed $name): string => Character::keyFor((string) $name))->values()->all())
-            ->where('is_public', true)->pluck('name_key')->all();
+        $names = array_values($known->map(fn (mixed $name): string => (string) $name)->all());
+        $public = Character::query()->whereIn('name_key', array_map(Character::keyFor(...), $names))->where('is_public', true)->pluck('name_key')->all();
+        $renamed = array_filter($this->former->handle($names), fn (Character $character): bool => $character->is_public);
 
-        return array_map(fn (mixed $name): string => (string) $name, $known->filter(fn (mixed $name): bool => in_array(Character::keyFor((string) $name), $public, true))->all());
+        $shown = [];
+        foreach ($known as $pseudonym => $name) {
+            $key = Character::keyFor((string) $name);
+            if (isset($renamed[$key])) {
+                $shown[$pseudonym] = $renamed[$key]->name;
+            }
+            if (in_array($key, $public, true)) {
+                $shown[$pseudonym] = (string) $name;
+            }
+        }
+
+        return $shown;
     }
 }

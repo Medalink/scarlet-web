@@ -290,12 +290,19 @@ true the character is done. A character the server has never seen answers `match
 `manifest.json` that `scarlet-part pack` writes:
 
 ```json
-{"character": "Name-Surname", "groups": ["core", "xp"],
+{"character": "Name-Surname", "guid": "Player-1234-0ABCDEF1", "groups": ["core", "xp"],
  "parts": [{"id": "<64 hex>", "session": 1795000000, "group": "core", "lines": 120, "raw_bytes": 4096}]}
 ```
 
 At most 200,000 parts, and every part's `group` must be in `groups`. The first manifest of a name claims it for the
 install (`name_held` when another install, not of the same account, holds it).
+
+`guid` is optional: the character's game GUID, `Player-<realm digits>-<8 upper-case hex>`. When it belongs to a
+character this install may upload (it sent it, or both belong to one account) under another name, and no other
+character holds the new name, the server renames that character to `character`, keeps all its parts and answers as for
+any manifest. In every other case the GUID is ignored or stored as the character's first, and the upload never fails
+over it. A manifest without `guid`, or with one that does not match the pattern, behaves as before. After a rename,
+`GET /api/v1/public/characters/{old name}` and the character's pages answer `301` to the new name.
 
 Answer:
 

@@ -24,6 +24,7 @@ use App\Http\Controllers\Web\SearchSuggestController;
 use App\Http\Controllers\Web\SitemapController;
 use App\Http\Controllers\Web\StatsController;
 use App\Http\Controllers\Web\TalentsController;
+use App\Http\Middleware\RedirectRenamedCharacter;
 use App\Support\PlayerClass;
 use App\Support\RecordId;
 use App\Support\SearchKind;
@@ -46,12 +47,14 @@ Route::get('/release-notes', LegacyRedirectController::class)->defaults('to', '/
 Route::get('/download', DownloadController::class);
 Route::get('/feats', FeatsController::class);
 Route::get('/feats/{key}', FeatController::class)->where('key', '[a-z-]+');
-Route::get('/c/{name}', CharacterPageController::class)->where('name', '[^/]+');
-Route::get('/c/{name}/sessions/{start}', CharacterSessionController::class)->where(['name' => '[^/]+', 'start' => '[0-9]+']);
-Route::get('/c/{name}/battlegrounds', CharacterSectionRedirectController::class)->where('name', '[^/]+')->defaults('anchor', 'battlegrounds');
-Route::get('/c/{name}/{class}', CharacterSectionRedirectController::class)->where(['name' => '[^/]+', 'class' => implode('|', array_map(fn (PlayerClass $class): string => $class->slug(), PlayerClass::cases()))])->defaults('anchor', 'class');
-Route::get('/c/{name}/heat', LegacyRedirectController::class)->where('name', '[^/]+')->defaults('to', '/map')->defaults('with', ['character' => '{name}']);
-Route::get('/c/{name}/trails', LegacyRedirectController::class)->where('name', '[^/]+')->defaults('to', '/map')->defaults('with', ['character' => '{name}']);
+Route::middleware(RedirectRenamedCharacter::class)->group(function (): void {
+    Route::get('/c/{name}', CharacterPageController::class)->where('name', '[^/]+');
+    Route::get('/c/{name}/sessions/{start}', CharacterSessionController::class)->where(['name' => '[^/]+', 'start' => '[0-9]+']);
+    Route::get('/c/{name}/battlegrounds', CharacterSectionRedirectController::class)->where('name', '[^/]+')->defaults('anchor', 'battlegrounds');
+    Route::get('/c/{name}/{class}', CharacterSectionRedirectController::class)->where(['name' => '[^/]+', 'class' => implode('|', array_map(fn (PlayerClass $class): string => $class->slug(), PlayerClass::cases()))])->defaults('anchor', 'class');
+    Route::get('/c/{name}/heat', LegacyRedirectController::class)->where('name', '[^/]+')->defaults('to', '/map')->defaults('with', ['character' => '{name}']);
+    Route::get('/c/{name}/trails', LegacyRedirectController::class)->where('name', '[^/]+')->defaults('to', '/map')->defaults('with', ['character' => '{name}']);
+});
 Route::get('/map/trails', MapTrailsController::class);
 Route::get('/map/density', MapDensityController::class);
 Route::get('/creatures/{id}', [RecordController::class, 'creature'])->where('id', RecordId::pattern());

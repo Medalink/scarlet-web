@@ -2,6 +2,7 @@
 
 namespace App\Actions\Admin;
 
+use App\Actions\Public\ResolveFormerNames;
 use App\Models\Account;
 use App\Models\ApiCall;
 use App\Models\ApiSurface;
@@ -25,6 +26,8 @@ class ApiUsage
     private const int TOP = 15;
 
     private const int WEEK = 7;
+
+    public function __construct(private readonly ResolveFormerNames $former) {}
 
     /** @return array<string, mixed> */
     public function handle(): array
@@ -142,18 +145,27 @@ class ApiUsage
         return $accounts;
     }
 
-    /** @return list<array{name: string, known: bool, requests: int}> characters asked for by name through the public API; one deleted since is not known */
+    /** @return list<array{name: string, known: bool, requests: int}> characters asked for by name through the public API, a renamed one under its current name; one deleted since is not known */
     private function characters(): array
     {
         $rows = self::top(ApiCall::query()->where('character_key', '<>', '')->groupBy('character_key')
             ->selectRaw('character_key, sum(requests) as requests'), ['requests']);
-        $known = Character::query()->whereIn('name_key', array_column($rows, 'character_key'))->get(['name', 'name_key'])->keyBy('name_key');
+        $keys = array_column($rows, 'character_key');
+        $known = Character::query()->whereIn('name_key', $keys)->get(['name', 'name_key'])->keyBy('name_key');
+        $renamed = $this->former->handle($keys);
 
-        return array_map(fn (array $row): array => [
-            'name' => (string) ($known->get($row['character_key'])->name ?? $row['character_key']),
-            'known' => $known->has($row['character_key']),
-            'requests' => $row['requests'],
-        ], $rows);
+        $characters = [];
+        foreach ($rows as $row) {
+            $key = $row['character_key'];
+            $current = $renamed[$key]->name_key ?? $key;
+            $characters[$current] = [
+                'name' => (string) ($renamed[$key]->name ?? $known->get($key)->name ?? $key),
+                'known' => $known->has($key) || isset($renamed[$key]),
+                'requests' => ($characters[$current]['requests'] ?? 0) + $row['requests'],
+            ];
+        }
+
+        return array_values($characters);
     }
 
     /** @return list<array{install_id: string, name: string|null, account_id: int|null, characters: list<string>, requests: int, bytes: int, last_at: string}> */

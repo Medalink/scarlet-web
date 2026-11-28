@@ -40,8 +40,9 @@ import * as keys from "./checks/keys.mjs";
 import * as errors from "./checks/errors.mjs";
 import * as remember from "./checks/remember.mjs";
 import * as figures from "./checks/figures.mjs";
+import * as renames from "./checks/renames.mjs";
 
-const LANES = ["upload", "api", "pages", "browser", "owner"];
+const LANES = ["upload", "api", "pages", "browser", "owner", "renames"];
 const SERVER_CONNECTIONS = 3;
 const INSTALL_LABEL = "scarlet-web e2e install";
 const STRANGER_LABEL = "scarlet-web e2e stranger install";
@@ -137,6 +138,7 @@ const REGISTRY = [
   { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", run: remember.rememberCookieAloneSignsIn },
   { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", run: remember.signOutEndsTheRememberedSignIn },
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
+  { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
   { lane: "removal", name: "removal answers and empties the status", run: removal.removalAnswersAndEmptiesStatus },
   { lane: "removal", name: "the stranger install's upload is removed too", run: removal.strangerIsRemoved },
@@ -200,7 +202,7 @@ const ctx = {
 
 const EOL = "\n";
 const indented = (message) => String(message).split(EOL).map((line) => `  ${line}`).join(EOL);
-const STAGES = [["keys"], ["upload", "api", "pages", "browser"], ["owner"], ["removal"]];
+const STAGES = [["keys"], ["upload", "api", "pages", "browser", "renames"], ["owner"], ["removal"]];
 const uploaded = Promise.withResolvers();
 let failed = 0;
 let skipped = 0;

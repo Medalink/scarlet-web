@@ -26,7 +26,9 @@ class ReceiveManifest
     ) {}
 
     /**
-     * Step 2 of the upload protocol: answer with the part ids the server needs. The install claims the listed
+     * Step 2 of the upload protocol: answer with the part ids the server needs. A manifest whose GUID belongs to a
+     * character this install may upload, under a name no other character holds, renames that character first
+     * (ClaimCharacter); its parts stay where they are. The install claims the listed
      * parts the server already holds, and drops its claim on the parts in the groups that are on that the manifest
      * no longer lists; a part nobody claims any more is deleted. Parts another install of the character claims stay.
      * Parts of a group the app has switched off stay unless the app removed the group (DELETE /upload/groups/{key}).
@@ -53,7 +55,7 @@ class ReceiveManifest
             throw ApiException::groupRefused($refused);
         }
 
-        $character = $this->claim->handle($install, $manifest->character, create: true);
+        $character = $this->claim->handle($install, $manifest->character, create: true, guid: $manifest->guid);
         if ($character === null) {
             throw ApiException::unknownCharacter($manifest->character);
         }

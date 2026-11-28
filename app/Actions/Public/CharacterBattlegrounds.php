@@ -14,6 +14,8 @@ class CharacterBattlegrounds
     /** Rows the page lists per match: the largest battleground holds 80 players, and a forged scoreboard holds up to 20,000. */
     public const int ROWS_PER_MATCH = 200;
 
+    public function __construct(private readonly ResolveFormerNames $former) {}
+
     /**
      * The matches of a character whose scoreboard its client read (`BO` rows), the newest first, each with the first
      * `ROWS_PER_MATCH` players of the scoreboard (by faction, killing blows, honor). A player's name is in the answer for the character's owner, and for a visitor only
@@ -51,9 +53,11 @@ class CharacterBattlegrounds
             }
         }
         $public = [];
+        $renamed = [];
         if (! $owner && $names !== []) {
             $known = Character::query()->whereIn('name_key', array_values(array_unique($names)))->where('is_public', true)->pluck('name_key')->all();
             $public = array_fill_keys($known, 1);
+            $renamed = array_map(fn (Character $character): string => $character->name, array_filter($this->former->handle(array_values(array_unique($names))), fn (Character $character): bool => $character->is_public));
         }
 
         $matches = [];
@@ -64,12 +68,12 @@ class CharacterBattlegrounds
                 'zone' => $ended[$stamp]['zone_name'] ?? null,
                 'result' => $ended[$stamp]['result'] ?? null,
                 'arena' => $ended[$stamp]['arena'] ?? null,
-                'rows' => array_map(function (array $row) use ($owner, $public): array {
+                'rows' => array_map(function (array $row) use ($owner, $public, $renamed): array {
                     $key = $row['name'] === null ? null : Character::keyFor((string) $row['name']);
-                    $shown = $key !== null && isset($public[$key]);
+                    $shown = $key !== null && (isset($public[$key]) || isset($renamed[$key]));
 
                     return [
-                        'name' => $key !== null && ($owner || $shown) ? (string) $row['name'] : null,
+                        'name' => $key !== null && ($owner || $shown) ? ($renamed[$key] ?? (string) $row['name']) : null,
                         'public' => $shown,
                         'faction' => $row['faction'],
                         'class' => $row['class_file'],

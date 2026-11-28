@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property string $name_key
+ * @property string|null $guid the game's GUID of the character, which a rename keeps; null until an upload sends it
  * @property string|null $first_install_id
  * @property int|null $account_id
  * @property bool $is_public
@@ -34,9 +35,11 @@ class Character extends Model
 
     public const int MAX_PINNED_FEATS = 3;
 
+    public const string GUID_PATTERN = '/^Player-[0-9]+-[0-9A-F]{8}$/';
+
     protected $guarded = [];
 
-    protected $hidden = ['account_id', 'first_install_id'];
+    protected $hidden = ['account_id', 'first_install_id', 'guid'];
 
     /** @return array<string, string> */
     protected function casts(): array

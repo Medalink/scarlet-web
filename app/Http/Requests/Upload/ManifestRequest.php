@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Upload;
 
+use App\Models\Character;
 use App\Support\Exceptions\ApiException;
 use App\Support\Manifest;
 use App\Support\PartTool;
 
 /**
- * POST /api/v1/upload/manifest: one zstd frame of JSON, `{character, groups, parts: [{id, session, group,
- * lines, raw_bytes}]}` (the shape of the `manifest.json` that `scarlet-part pack` writes).
+ * POST /api/v1/upload/manifest: one zstd frame of JSON, `{character, guid?, groups, parts: [{id, session, group,
+ * lines, raw_bytes}]}` (the shape of the `manifest.json` that `scarlet-part pack` writes, and the app's `guid`).
  */
 class ManifestRequest extends UploadRequest
 {
@@ -101,6 +102,12 @@ class ManifestRequest extends UploadRequest
             $entries[$part['id']] = ['id' => $part['id'], 'session' => $part['session'], 'group' => $part['group'], 'lines' => $part['lines'], 'raw_bytes' => $part['raw_bytes']];
         }
 
-        return new Manifest($character, array_values(array_unique($groups)), $entries);
+        return new Manifest($character, array_values(array_unique($groups)), $entries, $this->guid($data['guid'] ?? null));
+    }
+
+    /** The GUID the manifest sent, or null for an absent one and for one that is not a player GUID, which no rule of the upload depends on. */
+    private function guid(mixed $guid): ?string
+    {
+        return is_string($guid) && preg_match(Character::GUID_PATTERN, $guid) === 1 ? $guid : null;
     }
 }

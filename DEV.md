@@ -66,7 +66,7 @@ end-to-end lane with `node e2e/boot.mjs` or on an unseeded database.
 ## Checks before a ship
 
 ```sh
-node e2e/run.mjs --url http://127.0.0.1:<port>      # E2E_URL works too; --only upload|api|pages|browser
+node e2e/run.mjs --url http://127.0.0.1:<port>      # E2E_URL works too; --only upload|api|pages|browser|renames
 ```
 
 It runs on Windows with Node 24 and no packages, takes 9 to 13 seconds and exits 1 when a check fails. On Linux,
@@ -96,6 +96,12 @@ any host that is not 127.0.0.1, localhost or [::1], because it deletes what it u
 - goals (owner lane): a third install uploads Vale-Reader (`e2e/goals-lines.mjs`, three sessions, one under 900 seconds), the
   page shows the Level, Skills, Reputation and Records of the app in that order, and removing the `collections` or
   `professions` group takes the Reputation or the Skills away until the group and its parts are sent again.
+- renames: two installs of their own upload invented characters (`e2e/checks/renames.mjs`). One sends `Dawn-Lantern` with a
+  GUID and two sessions, then `Dusk-Lantern` with the same GUID and a third: the answer asks for the third part only, the
+  new name's page and session pages show all three, and the old name's page, session page and API address answer 301 to the
+  new name. A sync and a manifest that still name the old name rename nothing back. The other install sends the same GUID
+  under another name and gets a character of its own, a malformed GUID is ignored, and once that install sends the old
+  name without a GUID the name is its character's and no longer redirects. Both installs are removed at the end.
 - Last, it removes the upload.
 
 `node e2e/boot.mjs -- node e2e/addon-counts.mjs` is a second lane, not part of the default one (about 6 minutes). It uploads an

@@ -82,8 +82,9 @@ export class InstallClient {
     return this.request("POST", "/api/v1/upload/sync", { body: JSON.stringify({ character, groups, count, digest }) });
   }
 
-  manifest(character, groups, parts) {
-    const body = zlib.zstdCompressSync(Buffer.from(JSON.stringify({ character, groups, parts }), "utf8"));
+  manifest(character, groups, parts, guid) {
+    const named = guid === undefined ? { character } : { character, guid };
+    const body = zlib.zstdCompressSync(Buffer.from(JSON.stringify({ ...named, groups, parts }), "utf8"));
     return this.request("POST", "/api/v1/upload/manifest", { type: MANIFEST_TYPE, body });
   }
 

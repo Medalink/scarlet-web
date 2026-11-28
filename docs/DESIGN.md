@@ -317,6 +317,36 @@ Server-side removal:
 
 The same two removals are on the account page of the web app.
 
+### Renames
+
+A character that is renamed in game keeps its history under the new name. The manifest may carry the character's game
+GUID (`guid`, `Player-<realm>-<8 hex>`), which the app reads from the addon; `characters.guid` is nullable and unique.
+`ClaimCharacter` resolves a manifest in this order:
+
+- The GUID belongs to a character whose name differs, and the install may upload that character (it sent it, or both
+  belong to one account): the character is renamed in place (`name`, `name_key`), its old name goes to `character_names`
+  (`character_id`, `name_key`, `name`, `renamed_at`; one row per character and former name), and the upload carries on.
+  No part moves and nothing is decoded again.
+- The GUID belongs to a character the install may not upload: the GUID is ignored and the name decides, as before. No
+  GUID is stored or changed and the upload never fails over it, since a GUID is visible in game and anyone can send one.
+- The GUID belongs to a character and the new name is already held by another character: both stay as they are, the
+  upload goes to the holder of the name by the name-holding rule, and a warning is logged.
+- The GUID belongs to a character and the name sent is one that character left: nothing is renamed. An install that
+  has not seen the rename yet (a second PC whose addon still has the old name) would otherwise rename the character back
+  at every sync; it uploads to the character under its current name, and a sync or a batch that names the old name
+  while nobody holds it reaches the same character when the install may upload it.
+- The GUID is unknown: the name decides, and a character without a GUID takes it. A character whose GUID differs from
+  the one sent keeps its own (a character deleted and made again under one name).
+- A manifest without `guid`, or with one that is not a player GUID, is what it was before.
+
+While no character holds a former name, `/c/{name}` and its sub-pages and `/api/v1/public/characters/{name}` answer 301
+to the same address under the current name, only for a character the viewer may see; a private character still answers
+404. A name a character holds now is never a former name. The personal map, the names of other players on a character's
+death log and scoreboards (`pseudonyms`, `battleground_scores` keep the name as recorded) and the admin API list read a
+former name as its character's current name. Pages and public answers are cached for 60 and 30 seconds by address, so a
+renamed character's old address answers its old page for up to a minute. Rollups and continuous aggregates are keyed by
+`character_id` and need no change.
+
 ## Addon counts
 
 Other addons on the player's PC have counted what Scarlet counts: The Fishing Log, ForeverFishing and Mastercraft

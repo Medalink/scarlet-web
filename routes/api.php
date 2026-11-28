@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Upload\UploadController;
 use App\Http\Middleware\PublicApi;
 use App\Http\Middleware\RateLimitRequests;
 use App\Http\Middleware\RecordApiCall;
+use App\Http\Middleware\RedirectRenamedCharacter;
 use App\Http\Requests\Upload\ClassPageRequest;
 use App\Models\ApiSurface;
 use App\Support\PublicApiCatalog;
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/public')->middleware([RecordApiCall::class.':'.ApiSurface::Public->value, PublicApi::class])->group(function (): void {
     foreach (PublicApiCatalog::endpoints() as $endpoint) {
-        Route::get($endpoint['path'], $endpoint['action'])->where($endpoint['where'])->name(PublicApiCatalog::ROUTE_PREFIX.$endpoint['name']);
+        $route = Route::get($endpoint['path'], $endpoint['action'])->where($endpoint['where'])->name(PublicApiCatalog::ROUTE_PREFIX.$endpoint['name']);
+        if (str_starts_with($endpoint['path'], '/characters/{name}')) {
+            $route->middleware(RedirectRenamedCharacter::class);
+        }
     }
 });
 
