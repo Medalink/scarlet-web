@@ -9,7 +9,7 @@
 # (docs/HOSTING.md, "Files a rollout reads").
 #
 # Blue/green with no failed request: the new release starts as app-blue or app-green next to the active slot, answers
-# /up (which queries Postgres) five times in a row and renders /release-notes once, through nginx's own configuration
+# /up (which queries Postgres) five times in a row and renders /download once, through nginx's own configuration
 # (loopback ports 8091 and 8092), and only then does nginx's upstream move to it with a reload. nginx finishes the
 # requests it has, the old php-fpm gets SIGQUIT and finishes
 # its own, then stops. A release that fails its check never gets visitors: the old one keeps serving and this exits 1.
@@ -80,9 +80,9 @@ healthy() {
     up=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/up" || true)
     if [ "$up" = 200 ]; then good=$((good + 1)); else good=0; fi
     if [ "$good" -ge 5 ]; then
-      page=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/release-notes" || true)
+      page=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/download" || true)
       [ "$page" = 200 ] && return 0
-      echo "rollout: /release-notes answered $page"
+      echo "rollout: /download answered $page"
       return 1
     fi
     tries=$((tries + 1))
