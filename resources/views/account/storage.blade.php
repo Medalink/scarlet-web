@@ -48,13 +48,12 @@
 
 @if (count($installs) > 1)
   <section class="mt-12" id="by-install">
-    <h2 class="sc-h" style="font-size:30px">Size by install</h2>
+    <h2 class="sc-h" style="font-size:30px">Parts each install lists</h2>
     <div class="sc-bars mt-4">
 @foreach ($installs as $install)
       <div class="row"><span>{{ $install['name'] }}@if ($install['revoked']) (revoked)@endif</span><b>{{ \App\View\Format::bytes($install['bytes']) }} · {{ \App\View\Format::count($install['parts'], 'part') }}</b><i style="--w:{{ round($install['bytes'] / $installMax * 100, 1) }}%"></i></div>
 @endforeach
     </div>
-    <p class="sc-note mt-3">A part that two installs list counts for both.</p>
   </section>
 @endif
 @endif
