@@ -141,6 +141,23 @@ gathering and crafting session is written by `node e2e/build-fixture.mjs`; chang
 the numbers in `e2e/checks/professions.mjs` to match. A server without map art skips the map-art check. Each run leaves one linked install on the development account of
 a `bin/dev` server, since the API has no call that removes an install.
 
+## Old app versions
+
+`node e2e/old-apps.mjs` drives the real companion command line of each released app against a site, one run for each pairing of an app build with the recording of an addon era. It proves that every version already installed still registers, uploads and has its data decoded. It runs on Windows only (the old command lines keep their install key in Credential Manager), against a fresh database of its own and never against a database with data to keep: it refuses any database whose name does not start with `scarlet_e2e` or `scarlet_oldapps`, any non-local address and ports 8471 and 8493.
+
+```sh
+node e2e/old-apps/build-clis.mjs --app-repo <scarlet-app checkout> --out E:/Dev/caches/old-app-uploads/clis \
+  v0.4.0-beta.3 v0.4.0-beta.4 v1.0.0 v1.0.1 v1.0.2 v1.0.3 beta-head=<beta branch> main=origin/main
+E2E_PSQL='["psql","-h","127.0.0.1","-p","5440","-U","postgres","-d","scarlet_oldapps_e2e","-At"]' \
+  node e2e/old-apps.mjs --url http://127.0.0.1:<port> --clis E:/Dev/caches/old-app-uploads/clis --app-repo <scarlet-app checkout>
+```
+
+- `build-clis.mjs` copies `companion/` of each ref out of git, builds `scarlet.exe` and a probe that calls the routes only the app's screens use (`/installs/me`, feats, feats seen, class page) through that version's own Session, and never changes the app repo. Labels that name one commit (v1.0.2 and v1.0.3) share a build.
+- The site needs Horizon, the zone rectangles and its own `scarlet-part` built from this checkout: the site refuses a group its decoder does not know (`unknown_group`), and the run stops first when it does not know one of `docs/groups.tsv`. Serve it with `php -S` from `public/` (`artisan serve` rereads `.env`) and use rate limits above what 50 runs make.
+- A recording is the app repo's `e2e/scenario.mjs` at the beta head with invented names made of random letters, cut down to one addon era (`e2e/old-apps/eras.json`): lines of codes the era's `docs/FORMAT.md` does not list are dropped and longer lines are cut. The addon repo has no tags, so an era is the commit that was current when the app release of that name was cut. `node e2e/old-apps/make-eras.mjs <addon repo>` makes the file again.
+- Each run exports the recording, turns uploading on for `http://127.0.0.1:<port>` (every version accepts http on 127.0.0.1, so TLS is never weakened), syncs, waits for the parts to decode and checks the install, the 2xx answers, `decoded_at`, `last_error`, each character's level and decoded sessions and the character page's level. A second sync must send nothing. Then it runs `upload status`, `link`, the probe, `remove-group loot`, `restore-group loot`, a sync and `delete-all --yes`.
+- `--apps v1.0.3,beta-head`, `--eras 1.0.0,beta-head`, `--matched` (each app with the era of its own release only), `--concurrency 4`, `--report <file>`.
+
 ## What runs where
 
 | Container | Image | Role |
