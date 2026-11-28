@@ -47,7 +47,6 @@ return [
             'seconds' => 60,
         ],
         'public' => [
-            'anonymous' => (int) env('SCARLET_RATE_PUBLIC_ANONYMOUS', 60),
             'token' => (int) env('SCARLET_RATE_PUBLIC_TOKEN', 600),
         ],
     ],
@@ -111,8 +110,8 @@ return [
     ],
     'edge' => [
         'page_seconds' => 60,
-        'api_seconds' => 300,
     ],
+    'history_page' => (int) env('SCARLET_HISTORY_PAGE', 50),
     'storage' => [
         'chunk_dense' => env('SCARLET_CHUNK_DENSE', '1 day'),
         'chunk_sparse' => env('SCARLET_CHUNK_SPARSE', '7 days'),
@@ -143,11 +142,16 @@ return [
         'tries' => 2,
         'memory_mb' => 256,
         'holders_seconds' => 900,
+        'event_days' => 90,
     ],
     'standings' => [
         'timeout' => 120,
         'tries' => 2,
         'memory_mb' => 256,
+    ],
+
+    'seed' => [
+        'characters_per_class' => (int) env('SCARLET_SEED_PER_CLASS', 22),
     ],
 
 ];

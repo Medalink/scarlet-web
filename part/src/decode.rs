@@ -27,7 +27,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 18;
+pub const DECODER_VERSION: u32 = 20;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -679,6 +679,10 @@ impl Dec<'_> {
                 self.group
                     .on_skill(&ctx, &mut self.w, skinning, field(&f, 4) == "s");
             }
+            "SV" => {
+                let ctx = self.baseline_ctx(t);
+                self.baselines.on_sv(ctx, &mut self.w, &f);
+            }
             "A" => {
                 let (level, zone_id) = (self.lvl(), self.zone_id);
                 self.camp.on_aura(t, &f, level, zone_id);
@@ -695,6 +699,10 @@ impl Dec<'_> {
             "EB" => {
                 let ctx = self.baseline_ctx(t);
                 self.baselines.on_eb(ctx, &mut self.w, &f);
+            }
+            "RF" => {
+                let ctx = self.baseline_ctx(t);
+                self.baselines.on_rf(ctx, &mut self.w, &f);
             }
             "IS" => {
                 let ctx = self.baseline_ctx(t);
@@ -911,6 +919,13 @@ impl Dec<'_> {
             }
             "IQ" => self.items.entry(id).or_default().quality = num(f, 1),
             "IT" => self.items.entry(id).or_default().tooltip = field(f, 1).to_string(),
+            "KN" => {
+                self.names
+                    .entry((kind, id))
+                    .or_insert_with(|| field(f, 1).to_string());
+                let ctx = self.baseline_ctx(t);
+                self.baselines.on_kn(ctx, &mut self.w, f);
+            }
             "SI" => self.reference.on_si(t, id, f),
             "SD" => self.reference.on_sd(t, id, f),
             _ => {
@@ -1507,7 +1522,8 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         let skip = group == "addons"
             || group == crate::imports::GROUP
             || group == crate::fishing::GROUP
-            || group == crate::counts::GROUP;
+            || group == crate::counts::GROUP
+            || group == crate::errors::GROUP;
         let mut t = session * 1000;
         let mut after_line = false;
         for line in text.split('\n').skip(1) {

@@ -2,30 +2,29 @@
 
 namespace App\Livewire\Account;
 
-use App\Actions\Account\CharacterSwitch;
-use App\Actions\Account\SetCharacterSwitch;
 use App\Actions\Account\ShowCharacters;
-use App\Livewire\Concerns\ActsForAccount;
+use App\Livewire\Concerns\ResolvesAccount;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/** The Characters module of /account: the public switch of each character and, when public, its economy switch. */
+/**
+ * The characters of the account, as cards on /account or as rows with their switches' states on /account/privacy.
+ * Each character is a CharacterCard of its own, so a switch re-renders that character alone and reads nothing else.
+ */
 class Characters extends Component
 {
-    use ActsForAccount;
+    use ResolvesAccount;
 
-    public function setPublic(int $characterId, bool $on, SetCharacterSwitch $set): void
-    {
-        $set->handle($this->account(), $characterId, CharacterSwitch::PublicPage, $on);
-    }
+    public const string CARDS = 'cards';
 
-    public function setEconomy(int $characterId, bool $on, SetCharacterSwitch $set): void
-    {
-        $set->handle($this->account(), $characterId, CharacterSwitch::Economy, $on);
-    }
+    public const string PRIVACY = 'privacy';
+
+    #[Locked]
+    public string $mode = self::CARDS;
 
     public function render(ShowCharacters $characters): View
     {
-        return view('livewire.account.characters', ['characters' => $characters->handle($this->account())]);
+        return view('livewire.account.characters', ['characters' => $characters->handle($this->account(), $this->mode === self::CARDS)]);
     }
 }

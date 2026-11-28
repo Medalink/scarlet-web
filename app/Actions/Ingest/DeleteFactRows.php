@@ -62,6 +62,9 @@ class DeleteFactRows
             $deleted += DB::table('addon_claims')->whereIn('character_id', $characterIds)->delete();
             DB::table('addon_days')->whereIn('character_id', $characterIds)->delete();
         }
+        if ($sessionStart === null && ($group === null || $group === SharingGroup::ERRORS)) {
+            $deleted += DB::table('addon_errors')->whereIn('character_id', $characterIds)->delete();
+        }
         if ($group === SharingGroup::SOCIAL && $sessionStart === null) {
             $deleted += DB::table('pseudonyms')->whereIn('character_id', $characterIds)->delete();
         }

@@ -13,6 +13,7 @@ pub mod compare;
 pub mod counts;
 pub mod death;
 pub mod decode;
+pub mod errors;
 pub mod fates;
 pub mod fishing;
 pub mod flows;

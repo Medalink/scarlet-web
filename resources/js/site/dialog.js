@@ -1,26 +1,35 @@
-const commands = { 'show-modal': (dialog) => dialog.showModal(), close: (dialog) => dialog.close() };
+const openerOf = (dialog) => document.querySelector(`[data-dialog-open="${dialog.id}"]`);
 
-if (!('commandForElement' in HTMLButtonElement.prototype)) {
-    document.addEventListener('click', (event) => {
-        const button = event.target instanceof Element ? event.target.closest('button[commandfor]') : null;
-        const run = button ? commands[button.getAttribute('command')] : null;
-        const dialog = button ? document.getElementById(button.getAttribute('commandfor')) : null;
-        if (run && dialog instanceof HTMLDialogElement) {
-            run(dialog);
-        }
-    });
-}
+const outside = (dialog, event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+};
 
-if (!('closedBy' in HTMLDialogElement.prototype)) {
-    document.addEventListener('click', (event) => {
-        const dialog = event.target;
-        if (!(dialog instanceof HTMLDialogElement) || !dialog.matches('[closedby="any"]')) {
-            return;
-        }
-        const box = dialog.getBoundingClientRect();
-        const inside = box.top <= event.clientY && event.clientY <= box.bottom && box.left <= event.clientX && event.clientX <= box.right;
-        if (!inside) {
-            dialog.close();
-        }
-    });
-}
+const isModal = (target) => target instanceof HTMLDialogElement && target.classList.contains('sc-dialog');
+
+let pressedOutside = false;
+
+document.addEventListener('pointerdown', (event) => {
+    pressedOutside = isModal(event.target) && outside(event.target, event);
+}, true);
+
+document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target === null) return;
+    const opener = target.closest('[data-dialog-open]');
+    if (opener instanceof HTMLElement) {
+        const dialog = document.getElementById(opener.dataset.dialogOpen ?? '');
+        if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+        return;
+    }
+    if (target.closest('[data-dialog-close]')) {
+        target.closest('dialog')?.close();
+        return;
+    }
+    if (isModal(target) && pressedOutside && outside(target, event)) target.close();
+    pressedOutside = false;
+});
+
+document.addEventListener('close', (event) => {
+    if (event.target instanceof HTMLDialogElement) openerOf(event.target)?.focus();
+}, true);

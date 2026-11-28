@@ -7,6 +7,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { FAULT_READER } from "./errors-lines.mjs";
+import { UNLEARNED_CHARACTERS } from "./unlearned-lines.mjs";
 
 export const NAME = "Testa-Fixture";
 /** NAME as pages draw it: first name and surname. */
@@ -39,6 +41,8 @@ export const ROGUE = "Pocket-Shade";
 export const PRIEST = "Candle-Warden";
 /** A Shaman of the stranger install with six hours played over levels 50 to 52, whose lines make every module of the Shaman class page. */
 export const SHAMAN = "Totem-Caller";
+/** A Warrior that a third install uploads for one check (e2e/checks/goals.mjs), with skills, reputations and a session under 900 seconds. */
+export const GOALS = "Vale-Reader";
 export const LOCAL_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
 /** A remember cookie makes EdgeCacheable treat the reader as signed in, so a page read reaches the origin, not the 60 s page cache. */
 export const ORIGIN_COOKIE = { name: "remember_web_e2e", value: "lane" };
@@ -69,7 +73,7 @@ export const CLASS_CHARACTERS = {
 export const STRANGER_CHARACTERS = [STRANGER, LEDGER, MAGE, DRUID, ROGUE, PRIEST, SHAMAN];
 
 /** The characters of the first install: every folder of e2e/fixture the stranger install does not hold, so a new class fixture needs no list to join. */
-export const INSTALL_CHARACTERS = fs.readdirSync(FIXTURES).filter((name) => !STRANGER_CHARACTERS.includes(name)).sort();
+export const INSTALL_CHARACTERS = fs.readdirSync(FIXTURES).filter((name) => !STRANGER_CHARACTERS.includes(name) && name !== GOALS && name !== FAULT_READER && !UNLEARNED_CHARACTERS.includes(name)).sort();
 
 export class Skip extends Error {}
 
@@ -77,7 +81,7 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * The limiter a path counts against, or null when none applies. Pages are limited per address, the public API per
- * address, registration per address and hour, signed requests per address and install, the account routes by
+ * account, registration per address and hour, signed requests per address and install, the account routes by
  * `throttle:60,1` and the link confirm on top of that by `throttle:20,1` per account.
  */
 export function limiterOf(pathname) {
@@ -137,6 +141,8 @@ async function waitForRefresh(http) {
 export class Http {
   base;
   counts = new Map();
+  /** The API key every read of /api/v1/public sends, once the lane has made one; `key: false` in a request's options sends none. */
+  key = null;
 
   constructor(base) {
     this.base = base.replace(/\/+$/, "");
@@ -173,9 +179,10 @@ export class Http {
     }
   };
 
-  async request(route, { method = "GET", headers = {}, body, redirect = "follow", jar } = {}) {
+  async request(route, { method = "GET", headers = {}, body, redirect = "follow", jar, key } = {}) {
     const sent = { ...headers };
     if (jar) sent.Cookie = jar.header();
+    if (this.key !== null && key !== false && route.startsWith("/api/v1/public") && !("Authorization" in sent)) sent.Authorization = `Bearer ${this.key}`;
     const response = await this.fetch(this.base + route, { method, headers: sent, body, redirect });
     if (jar) jar.store(response);
     const text = await response.text();
@@ -223,7 +230,7 @@ export function parseJson(text) {
 export function expectStatus(answer, status, what) {
   if (answer.status === 429) {
     const wait = answer.headers?.get("retry-after") ?? "unknown";
-    throw new Error(`${what}: the server's rate limit refused the lane (retry after ${wait}s): set SCARLET_RATE_REGISTRATION_PER_IP and SCARLET_RATE_PUBLIC_ANONYMOUS in the server's .env, see DEV.md, "Checks before a ship"`);
+    throw new Error(`${what}: the server's rate limit refused the lane (retry after ${wait}s): set SCARLET_RATE_REGISTRATION_PER_IP and SCARLET_RATE_PUBLIC_TOKEN in the server's .env, see DEV.md, "Checks before a ship"`);
   }
   if (answer.status !== status) {
     throw new Error(`${what}: expected ${status}, saw ${answer.status}: ${answer.text.slice(0, 300)}`);

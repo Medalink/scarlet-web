@@ -5,8 +5,11 @@ namespace App\Http\Middleware;
 use App\Http\Requests\Api\PublicRequest;
 use App\Models\Account;
 use App\Models\Character;
+use App\Models\Identity;
+use App\Models\IdentityProvider;
 use App\Support\ClientAddress;
 use App\Support\Exceptions\ApiException;
+use App\Support\PackedAnswer;
 use App\Support\PublicApiCatalog;
 use Closure;
 use Illuminate\Cache\RateLimiter;
@@ -17,13 +20,12 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What every /api/v1/public answer shares: the rate limit (per client address, or per account when a personal access
- * token with the `public:read` ability is sent as a bearer token), open CORS, and HTTP caching with an ETag. An answer
- * to an anonymous caller may sit in a shared cache (Cloudflare) for `scarlet.edge.api_seconds`, or `NAMED_MAX_AGE` when
- * it names characters; one to a caller with credentials is private. The origin keeps each successful answer for
- * `ANSWER_SECONDS`, keyed by the endpoint and the parameters PublicRequest validates, so callers that miss the edge
- * (keys, unknown query parameters, another spelling of a name) do not each run its queries.
- * Every answer says `X-Robots-Tag: noindex`, which keeps the JSON out of search results while pages may still fetch it.
+ * What every /api/v1/public answer shares: an API key (a personal access token with the `public:read` ability, sent as
+ * a bearer token and never read from the query string), the rate limit per account, open CORS, and private HTTP caching
+ * with an ETag, so no answer sits in a shared cache. A request with no key is `401 missing_key`. The origin keeps each
+ * successful answer for `ANSWER_SECONDS`, keyed by the endpoint and the parameters PublicRequest validates, so keys
+ * that ask the same thing (unknown query parameters, another spelling of a name) do not each run its queries.
+ * Every answer says `X-Robots-Tag: noindex`, which keeps the JSON out of search results.
  */
 class PublicApi
 {
@@ -33,17 +35,15 @@ class PublicApi
     /** The request attribute that holds the id of the account whose API key was accepted. */
     public const string ACCOUNT_ATTRIBUTE = 'api-account';
 
+    /** The request attribute that holds the requests the key's account had counted in the current rate-limit window. */
+    public const string WINDOW_ATTRIBUTE = 'api-window-hits';
+
     public const int MAX_AGE = 300;
 
     /** The lifetime of an answer that names characters, so one made private or removed leaves it within a minute. */
     public const int NAMED_MAX_AGE = 30;
 
     public const int ANSWER_SECONDS = 30;
-
-    /** Gzipped, so the whole densest map level (150,000 cells, about 540 KB packed) is kept too. */
-    private const int ANSWER_MAX_BYTES = 1048576;
-
-    private const string GZIP_MAGIC = "\x1f\x8b";
 
     private const int STATEMENT_TIMEOUT_MS = 10000;
 
@@ -58,13 +58,17 @@ class PublicApi
         try {
             [$key, $max] = $this->budget($request, $address);
         } catch (ApiException $refusal) {
-            return $this->headers($request, $endpoint, self::refusal($refusal), (int) config('scarlet.rate.public.anonymous'), 0);
+            $limited = $refusal->status === Response::HTTP_TOO_MANY_REQUESTS;
+
+            return $this->headers($request, $endpoint, self::refusal($refusal), $limited ? (int) config('scarlet.rate.public.token') : null, 0);
         }
 
         if ($this->limiter->tooManyAttempts($key, $max)) {
+            $request->attributes->set(self::WINDOW_ATTRIBUTE, $this->limiter->attempts($key));
+
             return $this->headers($request, $endpoint, self::refusal(ApiException::rateLimited($this->limiter->availableIn($key))), $max, 0);
         }
-        $this->limiter->hit($key, 60);
+        $request->attributes->set(self::WINDOW_ATTRIBUTE, $this->limiter->hit($key, 60));
 
         $response = $this->answer($request, $endpoint, $next);
 
@@ -80,13 +84,13 @@ class PublicApi
     /**
      * @return array{0: string, 1: int} the limiter key and the requests allowed per minute
      *
-     * @throws ApiException when the bearer token is unknown, expired or lacks the ability, or the address sent too many such tokens
+     * @throws ApiException when there is no bearer token, it is unknown, expired or lacks the ability, or the address sent too many such tokens
      */
     private function budget(Request $request, string $address): array
     {
         $bearer = $request->bearerToken();
         if ($bearer === null) {
-            return ['api-public-ip:'.$address, (int) config('scarlet.rate.public.anonymous')];
+            throw ApiException::missingKey();
         }
 
         $refused = 'api-public-bad-token:'.$address;
@@ -94,7 +98,7 @@ class PublicApi
             throw ApiException::rateLimited($this->limiter->availableIn($refused));
         }
         $token = PersonalAccessToken::findToken($bearer);
-        if ($token === null || ! $token->can(Account::API_ABILITY) || ($token->expires_at !== null && $token->expires_at->isPast())) {
+        if ($token === null || ! $token->can(Account::API_ABILITY) || ($token->expires_at !== null && $token->expires_at->isPast()) || ! self::battlenetAccount((int) $token->tokenable_id)) {
             $this->limiter->hit($refused, 60);
             throw ApiException::invalidToken();
         }
@@ -106,12 +110,17 @@ class PublicApi
         return ['api-public-account:'.$token->tokenable_id, (int) config('scarlet.rate.public.token')];
     }
 
+    /** One lookup on the unique (account_id, provider) index: a key counts only while its account signs in with Battle.net. */
+    private static function battlenetAccount(int $account): bool
+    {
+        return Identity::query()->where('account_id', $account)->where('provider', IdentityProvider::Battlenet)->exists();
+    }
+
     private function answer(Request $request, ?string $endpoint, Closure $next): Response
     {
         $key = $endpoint === null ? null : self::answerKey($request, $endpoint);
-        $kept = $key === null ? null : Cache::get($key);
-        $body = is_string($kept) && str_starts_with($kept, self::GZIP_MAGIC) ? gzdecode($kept) : false;
-        if (is_string($body)) {
+        $body = $key === null ? null : PackedAnswer::unpack(Cache::get($key));
+        if ($body !== null) {
             return response($body, Response::HTTP_OK, ['Content-Type' => 'application/json']);
         }
 
@@ -122,8 +131,8 @@ class PublicApi
         if ($key === null || $response->getStatusCode() !== Response::HTTP_OK || ! is_string($content)) {
             return $response;
         }
-        $packed = gzencode($content, 1);
-        if (is_string($packed) && strlen($packed) <= self::ANSWER_MAX_BYTES) {
+        $packed = PackedAnswer::pack($content);
+        if ($packed !== null) {
             Cache::put($key, $packed, self::ANSWER_SECONDS);
         }
 
@@ -171,12 +180,15 @@ class PublicApi
         return $response;
     }
 
-    private function headers(Request $request, ?string $endpoint, Response $response, int $max, int $remaining): Response
+    /** @param  int|null  $max  the limit of the key's account; null for an answer to a request with no accepted key, which has no limit to report */
+    private function headers(Request $request, ?string $endpoint, Response $response, ?int $max, int $remaining): Response
     {
         $response->headers->set('Access-Control-Allow-Origin', '*');
         $response->headers->set('Access-Control-Expose-Headers', 'ETag, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining');
-        $response->headers->set('X-RateLimit-Limit', (string) $max);
-        $response->headers->set('X-RateLimit-Remaining', (string) max(0, $remaining));
+        if ($max !== null) {
+            $response->headers->set('X-RateLimit-Limit', (string) $max);
+            $response->headers->set('X-RateLimit-Remaining', (string) max(0, $remaining));
+        }
         $response->headers->set('Vary', 'Authorization');
         $response->headers->set('X-Robots-Tag', 'noindex');
 
@@ -189,9 +201,7 @@ class PublicApi
         $maxAge = self::maxAge($endpoint);
         $etag = '"'.md5((string) $response->getContent()).'"';
         $response->headers->set('ETag', $etag);
-        $response->headers->set('Cache-Control', $request->headers->has('Authorization')
-            ? 'private, max-age='.$maxAge
-            : 'public, max-age='.$maxAge.', s-maxage='.min($maxAge, (int) config('scarlet.edge.api_seconds')));
+        $response->headers->set('Cache-Control', 'private, max-age='.$maxAge);
         if ($request->headers->get('If-None-Match') === $etag) {
             $response->setNotModified();
         }

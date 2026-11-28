@@ -4,9 +4,9 @@ import path from "node:path";
 import { Browser, browserCommand } from "../cdp.mjs";
 import { CLASS_CHARACTERS, NAME, PROBE, SHOWN, Skip, WARLOCK, failOn, pool, rollupsRefreshed } from "../support.mjs";
 
-const CLASS_PAGES = Object.entries(CLASS_CHARACTERS).map(([slug, name]) => `/c/${name}/${slug}`);
-const WIDE = ["/", "/stats", "/map", "/camps", "/professions/fishing", "/professions/mining", "/professions/cooking", "/professions/tailoring", "/hardcore-deaths", "/leaderboards", "/search?q=Testa", `/c/${NAME}`, `/c/${PROBE}/battlegrounds`, `/c/${WARLOCK}`, ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/items/2862"];
-const NARROW = ["/", "/stats", "/camps", "/professions/fishing", "/professions/cooking", "/hardcore-deaths", ...CLASS_PAGES, "/spells/2660", "/encounters/1065"];
+const CLASS_PAGES = Object.values(CLASS_CHARACTERS).map((name) => `/c/${name}`);
+const WIDE = ["/", "/stats", "/map", "/camps", "/professions", "/stats/compare", "/professions/fishing", "/professions/mining", "/professions/cooking", "/professions/tailoring", "/leaderboards", "/feats", "/feats/slayer", "/search?q=Testa", `/c/${NAME}`, `/c/${WARLOCK}`, ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/items/2862", "/talents", "/talents/mage/frost", "/download", "/developers"];
+const NARROW = ["/", "/stats", "/camps", "/professions/fishing", "/professions/cooking", "/feats", "/feats/slayer", ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/talents", "/talents/mage/frost", "/download", "/developers"];
 const TABS = 4;
 const SUGGEST_MS = 5000;
 
@@ -17,7 +17,7 @@ function browserOf(ctx) {
 
 export async function hasNoWindow(ctx) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "scarlet-web-e2e-browser-"));
-  ctx.browser = await Browser.start(scratch, browserCommand(ctx.browserPath), (url) => ctx.http.count(url));
+  ctx.browser ??= await Browser.start(scratch, browserCommand(ctx.browserPath), (url) => ctx.http.count(url));
   if (process.platform !== "win32") {
     throw new Skip(`the window check reads the Windows window handle; on ${process.platform} the browser starts headless and is not asked`);
   }
@@ -77,6 +77,32 @@ function cleanPages(routes, width, strict) {
 
 export const pagesRunClean = cleanPages(WIDE, 1280, true);
 export const narrowPagesFit = cleanPages(NARROW, 390, false);
+
+const TITLE = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{4}( \d{1,2}:\d{2}:\d{2} (AM|PM))?$/;
+const TEXT = [
+  /^(just now|\d+ seconds? ago|\d+ minutes? ago|\d+ hours? ago|yesterday|\d+ days ago|in \d+ (seconds?|minutes?|hours?|days?))$/,
+  /^((Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}( \d{4})?( \d{1,2}:\d{2}(:\d{2})? (AM|PM))?$/,
+  /^\d{1,2}:\d{2}(:\d{2})? (AM|PM)$/,
+];
+
+export async function datesReadInTheBrowser(ctx) {
+  const browser = browserOf(ctx);
+  const faults = [];
+  for (const route of [`/c/${NAME}`, `/c/${NAME}/sessions/1795000000`]) {
+    const tab = await browser.open(ctx.base + route, { width: 1280, height: 800 });
+    try {
+      const dates = await tab.evaluate(`[...document.querySelectorAll("time[datetime][data-when]")].map((node) => [node.textContent, node.title])`);
+      if (dates.length === 0) faults.push(`${route} has no dated element`);
+      for (const [text, title] of dates) {
+        if (!TEXT.some((shape) => shape.test(text))) faults.push(`${route}: "${text}" is not one of the date forms`);
+        if (!TITLE.test(title)) faults.push(`${route}: the hover text "${title}" is not an exact date`);
+      }
+    } finally {
+      await tab.close();
+    }
+  }
+  if (faults.length > 0) throw new Error(faults.join("\n  "));
+}
 
 export async function searchSuggestsWhileTyping(ctx) {
   const browser = browserOf(ctx);

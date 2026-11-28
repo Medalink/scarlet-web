@@ -33,25 +33,31 @@ final class SitePages
             self::page('Loot rules and group size', '/loot/groups', 'What group loot, free for all and group size change in what a corpse holds and who keeps it', ['loot rules', 'group loot', 'free for all', 'need before greed', 'round robin', 'rolls', 'group size']),
             self::page('Camps', '/camps', 'How players use the campsite: visits, Camp Benefits and what gets set up', ['camp', 'campfire', 'tent', 'chair', 'rested', 'benefits']),
             ...array_map(self::profession(...), Profession::withPages()),
-            self::page('Rulesets', '/rulesets', 'The rulesets side by side', ['compare', 'comparison']),
-            self::page('Hardcore deaths', '/hardcore-deaths', 'Hardcore deaths by level and by day', ['hardcore', 'deaths', 'died', 'death']),
+            self::page('Rulesets', '/stats/compare', 'The rulesets side by side', ['compare', 'comparison']),
         ];
         foreach ($rulesets as $ruleset) {
             if ($ruleset['recorded']) {
-                $pages[] = self::page($ruleset['label'], '/rulesets/'.$ruleset['slug'], 'Dashboard of one ruleset', []);
+                $pages[] = self::page($ruleset['label'], '/stats/'.$ruleset['slug'], 'Dashboard of one ruleset', []);
             }
         }
+        $pages[] = self::page('Feats', '/feats', 'Every feat of five tiers and the share of characters that hold each tier', ['feat', 'achievement', 'achievements', 'tier', 'copper', 'silver', 'gold', 'legend']);
         $pages[] = self::page('Leaderboards', '/leaderboards', 'The boards of public characters', ['board', 'ranking', 'rankings', 'top', 'best']);
         foreach (Board::cases() as $board) {
             $pages[] = self::page($board->title(), '/leaderboards/'.$board->value, 'Leaderboard of public characters', []);
         }
         $pages[] = self::page('Talents', '/talents', 'The specs characters play', ['talent', 'specs', 'builds']);
+        $listed = [];
         foreach ($specs as $spec) {
+            $path = '/talents/'.$spec['class_slug'].'/'.$spec['slug'];
+            if (isset($listed[$path])) {
+                continue;
+            }
+            $listed[$path] = true;
             $class = Format::className($spec['class']);
-            $pages[] = self::page($spec['name'].' '.$class, '/talents/'.$spec['class_slug'].'/'.$spec['slug'], 'Talent picks of '.$spec['name'].' '.$class.' characters', []);
+            $pages[] = self::page($spec['name'].' '.$class, $path, 'Talent picks of '.$spec['name'].' '.$class.' characters', []);
         }
         $pages[] = self::page('Download', '/download', 'The Scarlet app and the addon', ['app', 'install', 'installer', 'addon', 'windows']);
-        $pages[] = self::page('API reference', '/developers', 'The public API: every path, its parameters and its answer', ['api', 'developers', 'developer', 'endpoints', 'json', 'documentation']);
+        $pages[] = self::page('API reference', '/developers', 'The API: how to get a key, every path, its parameters and its answer', ['api', 'developers', 'developer', 'endpoints', 'json', 'documentation']);
 
         return $pages;
     }

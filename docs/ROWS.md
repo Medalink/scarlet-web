@@ -573,6 +573,20 @@ a row for the same drop, so a page counts a drop once (DESIGN.md).
 | `max` | int or null | `SL` |
 | `baseline` | bool or null | `SL` baseline `s`; null for `SK` |
 
+### `skill_listings` (professions: `KN`, `SV`)
+
+One row per `KN` line (a skill line's name and category) and per `SV` line (a header row of the skills list, written with
+the session's `SL` baseline), from decoder version 20. A `KN` line is kept before the session's `S` line too.
+
+| Key | Type | |
+| --- | --- | --- |
+| `kind` | string | `KN` or `SV` |
+| `skill_id` | int or null | `KN` skillID |
+| `name` | string or null | `KN` skill name, `SV` header name |
+| `category_id` | int or null | `KN` categoryID; null when the line names none |
+| `collapsed` | bool or null | `SV`: `true` unless the line says `0` |
+| `category_ids` | string or null | `SV`: the categories of the rows under the header, comma-joined; null when empty |
+
 ### `crafts` (professions: `CR`; with `CB`, `RD`, `TS`, `SL`, `CS`)
 
 One row per crafted item. `item_id`, `quantity`, `crit`, `multicraft`, `recipe_id` (recipeSpellID), `quality`: int or
@@ -807,6 +821,21 @@ first line of the read.
 | --- | --- | --- |
 | `zones` | int | the maps of the read with at least one explored overlay |
 | `maps` | string | `uiMapID:overlays` for each map, comma-separated, in map order; a map named twice keeps its larger count |
+
+### `reputation_standings` (collections: `RF`)
+
+One row per `RF` line: the character's standing with one faction, written when it differs from the last line for that
+faction (decoder version 19). The latest row of a faction is its current standing. Faction names are in `names`, kind
+`faction`, from the `FN` lines.
+
+| Key | Type | |
+| --- | --- | --- |
+| `faction_id` | int | the client's factionID |
+| `reaction` | int or null | the client's tier: `1` hated up to `8` exalted |
+| `standing` | int or null | the client's number |
+| `floor`, `ceiling` | int or null | the bounds of the tier; equal for a tier the client gives no bounds |
+| `at_war`, `account_wide` | bool | `RF` fields atWar and accountWide |
+| `baseline` | bool | why is `s`: the first read of the session |
 
 ### `instance_locks` (combat: `IS`)
 

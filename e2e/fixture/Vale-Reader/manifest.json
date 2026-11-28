@@ -1,0 +1,174 @@
+{
+  "character": "Vale-Reader",
+  "parts": [
+    {
+      "group": "core",
+      "id": "1bd90e457fc6d522f3144f9b00676a20c0af005def2fb281bb004361cdd166c5",
+      "lines": 4,
+      "raw_bytes": 195,
+      "session": 1794800000
+    },
+    {
+      "group": "combat",
+      "id": "38ac7b749225c9e08381e1a6b3ac6dada999d5c8ea34cd5b93c6919773c35727",
+      "lines": 67,
+      "raw_bytes": 1177,
+      "session": 1794800000
+    },
+    {
+      "group": "loot",
+      "id": "dab39962167ed695d312c785636b9d518b9dd35a77981a533236c31171f5fe89",
+      "lines": 11,
+      "raw_bytes": 292,
+      "session": 1794800000
+    },
+    {
+      "group": "professions",
+      "id": "3d4f7b7bc463e108d1cf01802567cc62d0d430b7a4e3d5c42e2ac6f3153c0752",
+      "lines": 6,
+      "raw_bytes": 180,
+      "session": 1794800000
+    },
+    {
+      "group": "names",
+      "id": "4c2774153ca085bdee194041b190b8b12f3caf4c5daa1a28a9bb81638427e9fd",
+      "lines": 16,
+      "raw_bytes": 387,
+      "session": 1794800000
+    },
+    {
+      "group": "xp",
+      "id": "f641daeba6720660018c0f5b3daaa44e8361ba17550333a4356c012a5add2e24",
+      "lines": 6,
+      "raw_bytes": 201,
+      "session": 1794800000
+    },
+    {
+      "group": "quests",
+      "id": "2cac7abb8d10937d8b27630e37312ae7383257ff05016a2bfbb195f4e2b755d9",
+      "lines": 3,
+      "raw_bytes": 101,
+      "session": 1794800000
+    },
+    {
+      "group": "economy",
+      "id": "66a8745e0f94aa6faa9e25cb190372e7d18bdb3e3f0b07c050a6d3d8f1d3e98e",
+      "lines": 2,
+      "raw_bytes": 91,
+      "session": 1794800000
+    },
+    {
+      "group": "collections",
+      "id": "ac84003b2b72b87c520e1e75d5ae5105c3018821280b225ca5e8e0b2badb51d4",
+      "lines": 9,
+      "raw_bytes": 349,
+      "session": 1794800000
+    },
+    {
+      "group": "core",
+      "id": "9c9058f52d4c320ffecd2a2eb0ee0b6edf9675cdae2eaf32c870ad95adb8b492",
+      "lines": 3,
+      "raw_bytes": 184,
+      "session": 1794900000
+    },
+    {
+      "group": "combat",
+      "id": "adda59efb690859da9e4d5aeb8f07d007099842c0862175b38cfd49c3ef16523",
+      "lines": 50,
+      "raw_bytes": 890,
+      "session": 1794900000
+    },
+    {
+      "group": "loot",
+      "id": "e0edd2a0d2db11b1a1553a2c1d95fe66e4e04ff25a3f8df1bd4fa1832cd917ed",
+      "lines": 4,
+      "raw_bytes": 126,
+      "session": 1794900000
+    },
+    {
+      "group": "names",
+      "id": "1767adc4f49e363ef711006be8ece5e69a92f7552c75bb982d3c3e668c977c60",
+      "lines": 16,
+      "raw_bytes": 387,
+      "session": 1794900000
+    },
+    {
+      "group": "xp",
+      "id": "85f8a0da9dab32dc7787b30835daa31a9c56b1a6e555e976f55ef10bf3fcfe43",
+      "lines": 4,
+      "raw_bytes": 147,
+      "session": 1794900000
+    },
+    {
+      "group": "quests",
+      "id": "9054e87b76a07e35a9af17e050e5f97ca67cf45eb0cfc31cc8af040f0ed4efc5",
+      "lines": 5,
+      "raw_bytes": 139,
+      "session": 1794900000
+    },
+    {
+      "group": "economy",
+      "id": "9c0caf36698df1633ebf7ef313afec96c5ad0a4e93767c4ceeb7ae62ca1e55a5",
+      "lines": 2,
+      "raw_bytes": 92,
+      "session": 1794900000
+    },
+    {
+      "group": "collections",
+      "id": "44723eec7370d6180dc8be139cd11129aab1ab9404dea897795a7814f30607d0",
+      "lines": 1,
+      "raw_bytes": 89,
+      "session": 1794900000
+    },
+    {
+      "group": "core",
+      "id": "787ccafd78355363459c005ebd6699109a023c4ef188267aa37a4d92711a6885",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1795000000
+    },
+    {
+      "group": "combat",
+      "id": "9eb9fb044a8c89a2b1121cea5262425f9dd119634b5a98705fa7ddc6c1c1edac",
+      "lines": 510,
+      "raw_bytes": 8185,
+      "session": 1795000000
+    },
+    {
+      "group": "loot",
+      "id": "b34861bc56348b3828194427f9cdf6c8c617b3c38faa0106343e18b21f894e2f",
+      "lines": 11,
+      "raw_bytes": 329,
+      "session": 1795000000
+    },
+    {
+      "group": "names",
+      "id": "8961728d7a69f1f6c370d093e8f6ece929724b48035ff8613349c66ff8e6ea80",
+      "lines": 16,
+      "raw_bytes": 387,
+      "session": 1795000000
+    },
+    {
+      "group": "xp",
+      "id": "bf6abb5c8ecc8c95b1c5518c40dd322070a1d88f707d817bbba2f2ce9db09d9d",
+      "lines": 4,
+      "raw_bytes": 155,
+      "session": 1795000000
+    },
+    {
+      "group": "quests",
+      "id": "5536c45772bd75c5b824c07c491b7694da1890591cc838465905c651da8aab46",
+      "lines": 20,
+      "raw_bytes": 405,
+      "session": 1795000000
+    },
+    {
+      "group": "economy",
+      "id": "64f2a545035ba3982d83764a71ebd6b6f7c5028f53e4a79c78394921217c3496",
+      "lines": 2,
+      "raw_bytes": 91,
+      "session": 1795000000
+    }
+  ],
+  "set_digest": "c13f688ba17b28a439ddb1e71355da1f851b1d58d78aff0b0d16076a6b5b3867"
+}

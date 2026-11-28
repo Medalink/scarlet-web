@@ -39,7 +39,7 @@ final class Filters
      * @param  string  $statsPath  the page for every ruleset, with the server as a query
      * @return array{rulesets: list<array<string, mixed>>, rulesetsPick: list<array{0: string, 1: string|null, 2?: bool}>|null, rulesetSelected: string|null, servers: list<array<string, mixed>>|null}
      */
-    public static function for(PageScope $scope, array $rulesets, string $statsPath = '/stats', string $rulesetPath = '/rulesets'): array
+    public static function for(PageScope $scope, array $rulesets, string $statsPath = '/stats', string $rulesetPath = '/stats'): array
     {
         $items = self::items($scope, $rulesets, $statsPath, fn (array $ruleset): string => $rulesetPath.'/'.$ruleset['slug']);
 
@@ -60,7 +60,7 @@ final class Filters
      */
     public static function items(PageScope $scope, array $rulesets, string $allHref, callable $href): array
     {
-        $items = [['label' => 'All', 'href' => $allHref, 'on' => $scope->ruleset === null]];
+        $items = [['label' => 'All rulesets', 'href' => $allHref, 'on' => $scope->ruleset === null]];
         $hardcore = false;
         foreach ($rulesets as $ruleset) {
             $hardcore = $hardcore || $ruleset['kind'] === RulesetKind::Hardcore->value;
@@ -87,7 +87,7 @@ final class Filters
         return [
             'rulesets' => $many ? [] : $items,
             'rulesetsPick' => $many ? array_map(fn (array $item): array => empty($item['disabled']) ? [$item['label'], $item['href']] : [$item['label'], null, true], $items) : null,
-            'rulesetSelected' => $many ? (array_values(array_filter($items, fn (array $item): bool => $item['on']))[0]['label'] ?? 'All') : null,
+            'rulesetSelected' => $many ? (array_values(array_filter($items, fn (array $item): bool => $item['on']))[0]['label'] ?? 'All rulesets') : null,
             'servers' => $servers,
         ];
     }

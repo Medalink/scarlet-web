@@ -6,15 +6,10 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/css/site.css',
-                'resources/css/app.css',
-                'resources/css/game.css',
                 'resources/css/class.css',
-                'resources/css/landing.css',
+                'resources/css/class-section.css',
                 'resources/css/tailwind.css',
-                'resources/js/app.js',
-                'resources/js/landing.js',
-                'resources/js/demo.js',
+                'resources/js/sc.js',
                 'resources/js/map/design.js',
                 'resources/js/scene.js',
             ],

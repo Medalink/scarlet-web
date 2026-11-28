@@ -1,10 +1,16 @@
 //! Lifetime baseline rows of the decoder (docs/ROWS.md): `quest_baselines` (`QB`), `title_baselines` (`KT`),
-//! `explored_baselines` (`EB`) and `instance_locks` (`IS`). A read that spans several lines of one code is one row.
+//! `explored_baselines` (`EB`), `instance_locks` (`IS`), `reputation_standings` (`RF`) and `skill_listings` (`KN`, `SV`).
+//! A read that spans several lines of one code is one row.
 
+use crate::class::clip;
 use crate::decode::{num, prefix};
 use crate::rows::Rows;
 
 const EXPLORED_READ_GAP_MS: i64 = 5_000;
+
+fn within<T: TryFrom<i64>>(f: &[&str], i: usize) -> Option<i64> {
+    num(f, i).filter(|n| T::try_from(*n).is_ok())
+}
 
 #[derive(Clone, Copy)]
 pub struct Ctx {
@@ -71,6 +77,55 @@ impl Baselines {
         };
         prefix(w, "title_baselines", c.session, c.at, c.level, c.zone_id);
         w.int("total", total).str("ids", &joined(&ids(field(f, 1))));
+        w.end();
+    }
+
+    pub fn on_kn(&mut self, c: Ctx, w: &mut Rows, f: &[&str]) {
+        let Some(skill_id) = within::<i32>(f, 0) else {
+            return;
+        };
+        prefix(w, "skill_listings", c.session, c.at, c.level, c.zone_id);
+        w.str("kind", "KN")
+            .int("skill_id", skill_id)
+            .text("name", &clip(field(f, 1)))
+            .opt("category_id", within::<i32>(f, 2))
+            .null("collapsed")
+            .null("category_ids");
+        w.end();
+    }
+
+    pub fn on_sv(&mut self, c: Ctx, w: &mut Rows, f: &[&str]) {
+        prefix(w, "skill_listings", c.session, c.at, c.level, c.zone_id);
+        w.str("kind", "SV")
+            .null("skill_id")
+            .text("name", &clip(field(f, 0)))
+            .null("category_id")
+            .bool("collapsed", field(f, 1) != "0")
+            .text("category_ids", &joined(&ids(field(f, 2))));
+        w.end();
+    }
+
+    pub fn on_rf(&mut self, c: Ctx, w: &mut Rows, f: &[&str]) {
+        let Some(faction_id) = within::<i32>(f, 0) else {
+            return;
+        };
+        let flag = |i: usize| field(f, i) == "1";
+        prefix(
+            w,
+            "reputation_standings",
+            c.session,
+            c.at,
+            c.level,
+            c.zone_id,
+        );
+        w.int("faction_id", faction_id)
+            .opt("reaction", within::<i16>(f, 1))
+            .opt("standing", within::<i32>(f, 2))
+            .opt("floor", within::<i32>(f, 3))
+            .opt("ceiling", within::<i32>(f, 4))
+            .bool("at_war", flag(5))
+            .bool("account_wide", flag(6))
+            .bool("baseline", field(f, 7) == "s");
         w.end();
     }
 

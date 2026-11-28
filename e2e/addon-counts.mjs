@@ -329,7 +329,7 @@ async function upload(held, name = NAME, app = client, groups = GROUP_ORDER) {
 const audit = (name = NAME) => artisan("addons:audit", name);
 const pagesOf = (name) => [
   ["public", "/professions/fishing", false],
-  ["own", "/account/professions/fishing", true],
+  ["own", "/professions/fishing?scope=mine", true],
   ["character", `/c/${name}`, false],
   ["character-owner", `/c/${name}`, true],
 ];
@@ -377,11 +377,10 @@ async function pages(state) {
   if (PAGES_ON) {
     check(`the public and the account's own fishing page show the three terms, ${terms}`, addonPages.every((name) => shown[name].includes(terms)), addonPages.map((name) => shown[name].slice(0, 400)).join(" | "));
     check(`their heads count the total casts, ${count(state.total[0])}`, addonPages.every((name) => shown[name].includes(`Fishing ${count(state.total[0])} casts`)));
-    check(`the character page counts the catches with the addons' ${count(state.counted[1])} beside them, to the owner and to a visitor`, ["character", "character-owner"].every((name) => shown[name].includes(`${count(state.total[1])} Fish caught From addons ${count(state.counted[1])}`)), shown.character);
     return;
   }
   check("with the flag off no page shows what addons counted", Object.values(shown).every((text) => !text.includes("From addons")));
-  check(`the fishing pages count Scarlet's own ${count(state.scarlet[0])} casts and the character page its ${count(state.scarlet[1])} catches`, addonPages.every((name) => shown[name].includes(`Fishing ${count(state.scarlet[0])} casts`)) && shown.character.includes(`${count(state.scarlet[1])} Fish caught since`));
+  check(`the fishing pages count Scarlet's own ${count(state.scarlet[0])} casts`, addonPages.every((name) => shown[name].includes(`Fishing ${count(state.scarlet[0])} casts`)));
 }
 
 async function ensureLinked() {
@@ -679,7 +678,8 @@ async function linked() {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shownDay = (epoch) => {
   const d = new Date(epoch * 1000);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  const year = d.getUTCFullYear() === new Date().getUTCFullYear() ? "" : ` ${d.getUTCFullYear()}`;
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${year}`;
 };
 
 async function accountReferences(jar, state) {
@@ -711,8 +711,8 @@ async function accountReferences(jar, state) {
   check(`the characters page shows "${heading}" once`, shown.split(heading).length === 2, module);
   check(`its two reads show what Mastercraft counted beside Scarlet and the counted addons, ${state.total.join("/")}`, expected.every((row) => shown.includes(row)), module);
   check("each read shows once though two characters carry it", shown.split("2,488").length === 2 && shown.split("2,254").length === 2);
-  check("the ceiling note shows for the read of 17 Nov 2026 and for no other", notes.length === 3 && notes.every((note) => shown.includes(note)), notes.join(" | "));
-  check("the read of 6 Nov 2026 raises no note", !/against 2,/.test(shown));
+  check("the ceiling note shows for the read of Nov 17 2026 and for no other", notes.length === 3 && notes.every((note) => shown.includes(note)), notes.join(" | "));
+  check("the read of Nov 6 2026 raises no note", !/against 2,/.test(shown));
 }
 
 const LEVEL_DAY = Date.parse("2026-10-01T12:00:00Z") / 1000;

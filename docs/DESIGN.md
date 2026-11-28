@@ -44,6 +44,29 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 - **Store**: tells two histories of one addon apart, and is only a value the addon never rewrites while it keeps its
   records (Mastercraft's `life.since`). Session claims have none: a session is its character and its end.
 
+## Dates
+
+Every date a person reads follows one contract (owner, 2026-11-27: "Can we make dates across all surfaces more human?",
+then "use American"). American order, the year only when it is not the current year, a 12-hour clock, and times in the
+reader's time zone.
+
+- **A moment** (when one thing happened: last seen, uploaded, a session, a scan, a rank change) reads `just now`,
+  `N seconds ago`, `N minutes ago`, `N hours ago`, `yesterday`, `N days ago` up to six days, then `Nov 22`
+  (`Nov 22 2025` in another year). A future moment reads `in 2 hours`, then the date.
+- **A calendar day** (a record's day, a chart axis, a range, a UTC bucket) never goes relative: `Nov 22`, `Sat Nov 22`,
+  `Nov 22 to Nov 28`, `Nov 22 8:19 PM`. A day key (`2026-11-22`) is that day in every time zone.
+- `App\View\Dates` writes every date. `moment()`, `day()`, `weekday()`, `clock()`, `dayTime()` and `range()`
+  return a `<time datetime data-when>` holding the ISO value, the short UTC form as its no-script text and the exact UTC
+  value as its title. `text()` writes the same forms as plain UTC text for chart axes, readouts, descriptions and
+  attributes, `join()` and `implode()` put dates into a line of text, and `hour()` and `hourMark()` write an hour of
+  the day. Public pages are cached per URL, so the server never writes a relative date.
+- `resources/js/local-time.js` rewrites every `time[data-when]` in the reader's time zone, sets the exact local value
+  (`Sat Nov 22 2025 8:19:47 PM`) as its title, and refreshes moments from one timer: every second while a moment under a
+  minute old is on the page, every 30 seconds otherwise, and when the tab shows again. `play.js` and `sc/strip.js`
+  take their day and clock text from the same module.
+- API fields, stored values, day keys and filenames keep their ISO or epoch form. Only text a person reads changes.
+- Admin day buckets are UTC days and say so; every other time on the page is the reader's.
+
 ## Sharing groups
 
 `docs/groups.tsv` is the one source: `key`, `label`, `codes`. `scarlet-part check-groups <FORMAT.md>` fails when a code
@@ -69,6 +92,7 @@ is in no group or in two, and the app, the decoder and the settings page all rea
 | `imports` | Imported history from other addons | Gold balances, sales, purchases, returned auctions and other income and expense read from other addons' saved variables; owner-only, never in a board |
 | `fishing` | The Fishing Log | Records, journal, fishing sessions, bounties and the spot leaderboards the companion read from The Fishing Log's saved variables; other anglers as pseudonyms |
 | `counts` | Counts from other addons | Casts and catches, kills, runs and other totals other addons counted, added to Scarlet's own without counting anything twice (Addon counts). Includes The Fishing Log's and ForeverFishing's session totals; turning off `fishing` does not remove them |
+| `errors` | Scarlet errors | The errors Scarlet's own code hit: the file and line, the error text and the Scarlet frames it ran through, never a local value. Only the site's admin sees them (Scarlet errors) |
 | `names` | Names and item facts | Not a switch. A name line (`N`, `SN`, `IN`, `II` and the like) is sent only in a session where a sent line uses that id |
 
 Rules:
@@ -208,6 +232,32 @@ book, bounty boards, anglers met and surveys.
 - The account's record book reaches the server once per character of the account and once per uploader who heard it;
   a board takes the heaviest weight per spot, species, scope and season.
 - Nothing reads `fishing_lines` yet. Removing the `fishing` group deletes its `J` rows, removing `addons` its catches.
+
+### Scarlet errors
+
+The `errors` group carries the `ER` lines the addon writes when its own code fails (Scarlet's FORMAT.md, "ER"): a kind
+(`e` a Lua error, `b` a blocked call, `f` a forbidden call), the first Scarlet frame as `File.lua:line`, a count, the
+message and up to 8 Scarlet frames. The fix for an error is in Scarlet's code, so the site's admin reads them and
+nobody else does.
+
+- One part per session, under the session's key like any session group; the session decoder skips it. The group is
+  switchable and on by default: the app treats a group with no setting as on, so errors upload unless the player
+  turns the switch off, and turning it off asks the same keep-or-remove question as any group.
+- `DecodeSession` keeps the `errors` parts out of the session decode and sends them to `scarlet-part decode --errors`,
+  which writes one `error` row per signature (kind, place, message) with the highest `count` any line gave it, the
+  first and last time and the stack of the last line. It skips a line with an unknown kind, a count that is not a
+  positive integer or no place or message, cuts every text to its limit (place 80 characters, message 240, 8 frames of
+  80) and keeps at most 30 signatures a session.
+- `StoreAddonErrors` replaces the session's rows in `addon_errors`: one row per session and signature
+  (`character_id`, `session_start`, `kind`, `place`, `message`, unique), `count`, `first_at`, `last_at` and `stack`.
+  A decode with no `errors` part clears the session's rows. The count is the highest one the session wrote, not the sum
+  of its lines: the addon writes a signature again at 2, 4, 8, ..., each line holding the running count, and a part that
+  a later upload replaced can sit beside its replacement, so adding lines would count a repeat twice. Rows are small
+  (30 a session at most), so `/admin/errors` reads them on every request with no cache and the text stays out of Redis.
+- Removing the `errors` group deletes the rows; removing a character cascades.
+- Nothing but `/admin/errors` reads `addon_errors` or the group's parts: no character page, timeline, session list,
+  public API answer, account page, share, export or cache holds an error's text. The account's storage page lists the
+  group's parts and bytes beside the others, and the sharing page describes the group.
 
 ## Upload protocol
 
@@ -829,6 +879,7 @@ Decoding a session first deletes that session's rows, so it can run any number o
 | `group_spans` | `GP`, `GM`, `GL`, `SL` | social | a stretch in which the group did not change, with no names: size, raid, members known, their classes, roles, levels, guild mates and friends, and whether the uploader has Skinning. `kills` and `loot_opens` carry the `at` of the span in force as `group_at` (decoder version 11) |
 | `boss_loot` | `EL` | loot | an item someone in the uploader's group received from a boss encounter: encounter id, item, quantity, receiver (a pseudonym outside the social group) and class. The notice reaches every member of the group, so each uploader has a row and a page counts a drop once: by encounter, item and a 10 minute bucket, taking the largest count any one uploader has |
 | `skill_ups` | `SK`, `SL` | professions | skill, rank |
+| `skill_listings` | `KN`, `SV` | professions | the category of each skill line and the header rows of the skills list, with whether each was collapsed (decoder version 20). The character page replays them with the `SL` baselines of each session, oldest first, to tell a skill the character unlearned from one under a collapsed header (`App\Support\SkillHoldings`), naming each skill by the last name the character's own `KN` lines gave its id, else the site's most voted one; lifetime feats read `skill_ups` and still count skills reached |
 | `crafts` | `CR`, `CB`, `RD`, `TS`, `SL`, `CS`, `G` | professions | item, quantity, recipe, profession, the recipe's difficulty, the skill before and whether it went up, the gap since the last craft of the profession. A lure or weapon enchant (a `CR` with no `CB` for the main hand item) is not a craft (decoder version 9) |
 | `gathers` | `C`, `CH`, `LO`, `SL`, `F`, `G`, `P` | professions | one gathering attempt (fishing, herbalism, mining, skinning): seconds, whether the loot window came and its source, the skill before and whether it went up, the gap since the last attempt of the kind, the lure and pole of a fishing cast, whether the character was in combat, the map position (decoder version 9). A fishing cast cancelled under 2 s writes no row |
 | `gather_items` | `LO`, `O`, `C`, `CH`, `SL`, `P` | professions | one item a gather gave, and the items of a caught container opened later (decoder version 9) |
@@ -843,6 +894,7 @@ Decoding a session first deletes that session's rows, so it can run any number o
 | `quest_baselines` | `QB` | quests | one read of the quests the client says the character completed: the total and the ids. The latest read's total is `characters.quests_completed`, which the lifetime quests board ranks |
 | `title_baselines` | `KT` | collections | one read of the titles the character knows: total and ids. The latest total is `characters.titles_known` |
 | `explored_baselines` | `EB` | world | one read of the explored overlays of each zone map. The latest count of maps with something uncovered is `characters.zones_explored` |
+| `reputation_standings` | `RF` | collections | a faction's standing when it changed (decoder version 19). The latest row of each faction is the standing the character page's Reputation section draws, with the faction's name from `names` |
 | `instance_locks` | `IS` | combat | one instance or world boss lock line: reset time, bosses done, locked, extended. The character page lists the latest line of each lock whose reset is still ahead |
 | `talent_changes` | `TA` | build | a point picked, refunded or swapped: node, ranks, the ordinal of the point in the build, the respec it belongs to |
 | `talent_snapshots` | `TG`, `TA` | build | the build as ranks, tab points, build hash and loadout, one row per change of it |
@@ -1221,9 +1273,9 @@ design says so plainly instead of pretending:
 **Limits.** Registration: 5 installs per address per hour. Upload: 4 MiB per request, 64 MiB decompressed, 200 MiB per
 install per day, 50 characters per install, and the zstd window is capped so a small body cannot expand without
 bound. Requests are rate limited per install and per address with Laravel's limiter; an IPv6 address counts by its
-/64. The public read API allows 60 requests a minute per address, or 600 per account with a key, caps bad keys at 10 a
-minute per address, keeps each answer 30 seconds at the origin and cancels a query after 10 seconds (docs/API.md).
-Revoking an install on the account page stops its key at once.
+/64. The public read API needs an API key: it allows 600 requests a minute per account, answers a request with no key
+`401 missing_key`, caps bad keys at 10 a minute per address, keeps each answer 30 seconds at the origin and cancels a
+query after 10 seconds (docs/API.md). Revoking an install on the account page stops its key at once.
 
 **Public pages.** The pages run the same reads as the public API, so a client looping over them would reach the
 database through php-fpm's few workers. They carry their own protection: 240 requests a minute per address bucket
@@ -1235,7 +1287,26 @@ parameters the pages read, so a junk parameter such as `?x=1` cannot bypass the 
 **Accounts.** Sign-in is Laravel Socialite with Google and Battle.net, authorization code with PKCE and a `state`
 check. Stored per identity: provider and the provider's subject id. Not stored: email, name, picture, BattleTag. No
 feature needs an email address, so the scopes ask for none (`openid` only). An account can hold both providers.
-Sessions are Laravel's own, cookie based. Client ids and secrets come from the environment.
+Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
+signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
+changes the account's `remember_token`, so a copied cookie stops working. Client ids and secrets come from the
+environment.
+
+**The privacy modal.** Each character of `/account` and `/account/privacy` has a native `<dialog>` with its three switches: public page, show gold and trades, show session pages (`CharacterSwitch`). A switch saves when it changes (`SetCharacterSwitch`), the economy and session switches are disabled while the page is private, and the dialog closes with Escape or its Close button and returns focus to the button that opened it (`resources/js/site/dialog.js`). Each character is a `CharacterCard` Livewire component of its own holding the three switch values, so a switch sends and re-renders that character alone and reads no row of `parts`. A click closes the dialog only when it and the press before it are outside the dialog's rectangle, so its side margins and a drag that ends outside leave it open. The sharing groups are account-wide, not per character, and stay on `/account/privacy`. The old anchors of the single account page (`#sharing`, `#keys`, `#uploads`, `#delete`) are redirected in the browser from `/account` to the page that holds the section (`resources/js/site/account-anchors.js`).
+
+**API keys.** The public read API (`/api/v1/public`) answers only a request that carries a key. A key is a Sanctum
+personal access token with the one ability `public:read` (`Account::API_ABILITY`), made on `/account/api-keys` and
+sent as `Authorization: Bearer <key>`; a key in the query string is never read. Only an account with a Battle.net
+sign-in can make one (`CreateApiKey` refuses otherwise, and `/account/api-keys` shows one line that links Battle.net instead of
+the form); unlinking Battle.net deletes the account's keys. An account holds at most 10 keys. A key expires after 30
+days unless its maker picks 60 or 90 (`personal_access_tokens.expires_at`, at most `Account::API_KEY_MAX_DAYS`);
+`/account/api-keys` lists each key's expiry, shows an expired one as expired and lets the account delete it, and `PublicApi`
+refuses an expired key, and a key whose account has no Battle.net sign-in (one indexed lookup on `identities`), like an unknown one. The migration that added expiry deleted the keys of accounts without Battle.net and gave the other keys that predate it 30 days from the migration. The local development sign-in can make a Battle.net identity (`POST /auth/development` with `as=battlenet`) and
+expire the account's keys of one name (`POST /auth/development/expire-keys`), drop its Battle.net identity and keep its keys (`POST /auth/development/drop-battlenet`) or make the parts of one of its characters older (`POST /auth/development/age-uploads`, for the checks of the 24 hour upload list), under the same gate as the sign-in itself (a local
+environment with `SCARLET_DEV_LOGIN` on), so the end-to-end lane can make keys, and check that a key of an account without Battle.net is refused. The site's own
+pages never use a key: the world map reads its heat from `GET /map/density`, a route of `routes/pages.php` that runs
+the same `WorldDensity` Action under the page limit and the page cache, says `X-Robots-Tag: noindex`, and keeps its answer
+gzipped and only up to 1 MB packed (`PackedAnswer`, which `PublicApi` uses for its own answers too).
 
 **Linking the app.** In Settings the player presses "Link to my account". The app asks the API for a link code
 (a signed request), shows it and opens `/link?redeem=<signature>` in the browser. The player signs in and types the
@@ -1258,6 +1329,7 @@ from the browser.
 | Other players' names | only a name whose own character is public | yes, with `social` on | Otherwise "a player" |
 | Guild names of other players | no | yes, with `social` on | |
 | Raw parts | no | download of their own | |
+| Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
 | Addresses that called the API | no | no | Kept 30 days for the operator's `/admin/api` page, then deleted (Admin) |
 | The app build and system an install last sent | no | no | The install's User-Agent, for the operator's `/admin/clients` page (Admin) |
 
@@ -1265,7 +1337,7 @@ from the browser.
 
 `/admin` is the operator's view of the whole site: totals and trends, every character, who calls the API, which app
 builds run, who reaches the limits, the database and the ingest pipeline. Pages: `/admin` (overview),
-`/admin/characters`, `/admin/api`, `/admin/clients`, `/admin/limits`, `/admin/database` and `/admin/ingest`.
+`/admin/characters`, `/admin/api`, `/admin/clients`, `/admin/limits`, `/admin/database`, `/admin/ingest` and `/admin/errors`.
 
 **Clients.** A signed request saves its User-Agent on the install (`installs.client`, printable ASCII, 96 characters
 at most) with `last_seen_at`, at most once in five minutes, so a client that changes its agent on every request adds no
@@ -1287,6 +1359,14 @@ or `#12` the characters of account 12; `?show=public` or `private` keeps one vis
 and class, realm, account, installs, decoded sessions, played time, first and last seen and a plausibility flag; a
 public character links to its page. The list is read on each request, not cached.
 
+**Errors.** `/admin/errors` lists the errors Scarlet's own code hit (Scarlet errors), the newest last seen first, 100 at
+most (`ListAddonErrors`, `ErrorsPage`). It has the page head and nav of the other admin pages, a figure strip (errors,
+times raised, sessions, characters) and one table with a row per signature: the place with the message beside it, the
+kind (Lua error, Blocked call, Forbidden call), the times raised (the sum over sessions of the highest count each wrote),
+the sessions and characters it came from, the addon versions of those sessions, when it was first and last seen, and
+the stack of the last line under a "Latest stack" disclosure. It is read on each request and never cached, and prints
+every text escaped.
+
 **Who sees it.** An account opens it when one of its sign-ins is listed in `scarlet.admins`, which `SCARLET_ADMINS`
 sets as `provider:subject` pairs separated by commas (`google:1234`). Email cannot be the key: no email is stored
 (Security, Accounts). The check runs on every request against the account's identities, so editing the variable
@@ -1300,12 +1380,19 @@ refusal loses the session and XSRF cookies. The account page shows each linked s
 answer is sent, into `api_calls`: one row per UTC day, surface (`public` or `upload`), endpoint (method and route path),
 address bucket (`ClientAddress::bucket`), account (from the API key, or the install's account) and install. A row holds
 the requests, the refused ones (status 400 and above, except 404), the limited ones (status 429, counted as refused
-too) and the first and last time. A `200` or `304` answer
+too), `busiest_minute` (the most requests the caller's key had counted in one rate-limit window when one of the day's
+requests was answered, kept with `greatest()`; 0 for an upload row) and the first and last time. A `200` or `304` answer
 that names a character also counts on that character's row of the day, which has no address, account or install, so
 walking many characters adds one row per character, not one per caller and character. Both writes run in one
 transaction capped at two seconds, and a failed write is reported without touching the answer, which has already gone.
-Answers the edge cache serves never reach the origin, so the counts are the origin's. `api-calls:prune` keeps today and
-the 30 full days before it, daily.
+Every public API answer is `private`, so none is served from a shared cache and the counts are every request made.
+`api-calls:prune` keeps today and the 30 full days before it, daily.
+
+**Accounts with API keys.** `/admin/api` lists every account that holds a key or made calls with one in the days
+`api_calls` keeps (`ApiUsage`, `ApiPage`), by requests over 7 days: the account, the keys it holds, its newest key's
+creation and its soonest expiry, when a key was last used, requests today, over 7 days and over the kept days, the
+busiest minute against the per-minute limit ("84 of 600") and the 429 answers. A request with no key is counted on
+its address's row with account 0 and shows in the addresses list.
 
 **Numbers.** Each page reads one Action under `app/Actions/Admin` and keeps its answer 60 seconds. Row counts of big
 tables come from the planner's estimate (`approximate_row_count` for hypertables, `reltuples` for the rest), never
@@ -1319,13 +1406,13 @@ Versioned by path: `/api/v1`. A breaking change is `/api/v2`; fields are only ev
 - **Upload**, signed by an install: `POST /installs`, `GET /installs/me`, `POST /installs/link-code`,
   `POST /upload/sync`, `POST /upload/manifest`, `POST /upload/parts`, `GET /upload/status`,
   `PUT|DELETE /upload/groups/{key}`, `DELETE /upload`.
-- **Public**, read-only JSON, no sign-in: `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its
+- **Public**, read-only JSON, an API key on every request (Accounts, API keys): `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its
   series (`/levels`, `/xp`, `/deaths`, `/dungeons`, `/professions`, `/gold`, `/activity`), `/public/leaderboards/{board}`,
-  `/public/camps`, `/public/professions/{slug}`, `/public/search?q=`, `/public/characters/{name}` and its series, `/public/creatures/{id}`, `/public/items/{id}`,
+  `/public/camps`, `/public/professions/{slug}`, `/public/search?q=`, `/public/characters/{name}` and its series and sessions, `/public/feats` and `/public/feats/{key}`, `/public/creatures/{id}`, `/public/items/{id}`,
   `/public/spells/{id}`, `/public/encounters/{id}`, `/public/zones/{id}`, `/public/quests/{id}`, `/public/map/heat`. `Access-Control-Allow-Origin: *`,
-  `Cache-Control: public, max-age=300` with an `ETag`, cursor pagination (`?cursor=`, `next_cursor` in the answer),
-  60 requests a minute per IP, 600 with a free API key (a Sanctum token made on the account page, sent as a bearer
-  token). The reference is the `/developers` page, written from the same route table.
+  `Cache-Control: private, max-age=300` with an `ETag`, cursor pagination (`?cursor=`, `next_cursor` in the answer),
+  600 requests a minute per account, `Authorization` allowed in a cross-origin request and its preflight answered.
+  The reference is the `/developers` page, written from the same route table.
 
 The signed-in pages read the same Actions as the public API, with the owner's private data added.
 
@@ -1360,11 +1447,14 @@ comps and is specified here, not in them.
 | `/encounters/{id}` | Public. The items a boss encounter dropped, from `boss_loot`. A drop is counted once per uploader group: rows of one encounter and item within 10 minutes are one drop, and the uploader who saw most of them gives the count. An encounter has no name in the data, so the page says `Encounter <id>` |
 | `/map` | The world map: one seamless map, zoomable down to a zone, with heat from paths, deaths and kills (see Maps). `?character=Name-Surname` is one character's own map (Personal maps), for every viewer who may see that character's page and a 404 for everyone else, noindex |
 | `/account/map` | Private, signed in only: the personal map of every character of the account, private ones included (Personal maps). Declared with `->defaults(ScopeRequest::OWN, true)` and `cache.headers:private;no_store`, noindex, not in the sitemap |
-| `/developers` | The public API reference |
+| `/developers` | The API reference: how to get and send a key, then every endpoint |
 | `/download` | Public. The newest build of the Windows app: the installer as the main button, the addon zip, `SHA256SUMS.txt` and the GitHub releases page. The build is read server side from the GitHub releases of `Medalink/scarlet-app` (the newest stable release with an installer, else the newest pre-release; drafts and `beta-channel` are skipped) and cached for 10 minutes, so a page view never reaches GitHub. When GitHub does not answer, the last good answer is shown, and before there is one a link to the releases page. The landing page and the header link to it |
 | `/release-notes` | Public. The running build (version, build number, commit, lines, files, and the lines added and removed by the last commit, this build and all time), a rail of released versions, and one release with its changes grouped by area. Filters by New, Improved or Fixed are query parameters (`?v=0.1.0&only=fixed`), so the page needs no script. The footer of every page shows `v<version>.<build>` and links here |
 | `/login`, `/link` | Sign in, link the app |
-| `/account` | Characters and their public switches, installs and revoking them, recent uploads and when each install last contacted the site, sharing groups, removals, API keys |
+| `/account` | Account: one card per character (name in its class colour, level, race, class, the ruleset of its latest session, public or private, sessions, time played, last upload) with a Privacy button, the sign-in methods (link, unlink while another remains), the linked installs (revoke), then the dashboard: latest session, the week, feats, play time, gold, comparison, feats within reach, places and when the account plays. A card reads no part sizes or counts, which sum every part of the account and belong to Storage; its newest upload is one `(character_id, created_at)` probe per character. `/account/settings` is a permanent redirect to it |
+| `/account/privacy` | Privacy: one row per character with the state of its three switches and the Privacy button, and one switch per sharing group of the app (what the app sends next; turning one off stores a refusal, and "Remove from server" deletes what is stored for every character after a confirmation) |
+| `/account/api-keys` | API keys: a line linking Battle.net until the account has it, then the keys with their expiry and the form with a 30, 60 or 90 day choice |
+| `/account/storage`, `/account/storage/history` | Storage: parts, size before compression, characters, sessions and installs, size by character, by sharing group and by install, the uploads of the last 24 hours with a link to the full history (every upload, `SCARLET_HISTORY_PAGE` to a page, 50 by default, newest first, read without a count by a keyset cursor on `(minute, character id)`, `?before=` and `?after=`, so a page costs what the first costs and a leftover `?page` is ignored), requests by day (Sent is the size of the requests' bodies), and Delete everything you uploaded. One upload is the parts of one character stored in the same minute. `parts` is read once grouped by character and group (`ShowStorage`), `part_claims` once grouped by install (`ShowInstallStorage`, shown as Parts each install lists, where a part two installs list counts for both), and the lists by `(character_id, created_at)` (`ListUploads`) |
 | `/account/professions`, `/account/professions/{slug}` | Private, signed in only. The twelve profession pages over only the account's characters (A player's own numbers, Rollups): the same view, scene, modules, filters and `ProfessionController` as `/professions/{slug}`, with the head saying whose numbers they are ("1 of your 3 characters") and linking everyone's page, the trades nav staying under `/account`, "you" for "players" in the module headings, "Your characters by catches" for the board, and no figure of characters who work the profession, since the head says it. `noindex`, no canonical link, no meta description, never edge cached (it is not in `routes/pages.php`, and `cache.headers:private;no_store` on the route sends `max-age=0, must-revalidate, no-cache, no-store, private`), not in the sitemap or in search. A route is a player's own when it is declared with `->defaults(ScopeRequest::OWN, true)`, which `ScopeRequest::ownCharacters()` reads; no controller tests a route name. An account with no character, or none with rows, gets the head ("0 of your 3 characters", or "No play recorded for your characters yet") and one line that Scarlet records this once a character of theirs has recorded the profession's attempts. `/account/professions` goes to the profession with the most attempts or crafts, Fishing when there are none, and carries `?ruleset=` and `?server=`. `/account` and `/account/characters` link it |
 | `/account/camps` | Private, signed in only. The camps page over only the account's characters, through the same `CampsController`, view and scene as `/camps`, declared on its route with `->defaults(ScopeRequest::OWN, true)` and read through `ScopeRequest::ownCharacters()`, with the title "Your camps", no meta description, the head saying "1 of your 3 characters" (the characters with camp stays of the account's played characters, from `ScopePlay`; "No play recorded for your characters yet" before any has played), linking everyone's camps, "you" for "players" in the module headings, "Your characters by time by the fire" for the board, and the trades nav of the own profession pages with Camps beside the twelve. Private in the same way as `/account/professions`: no index, no canonical, `Cache-Control: private, no-store`. The answer carries `scope_characters` only for a player's own, so the public API answer is unchanged. With no character, or none with a camp stay, one line says Scarlet records this once a character of yours has camped. `/account` and `/account/characters` link it |
 | `/account/characters` | Private, signed in only. The account's characters side by side: totals, a table of the characters, play time by day stacked by character (last 30 days), gold with copper moved between your own characters kept apart, time two characters were online together (sessions overlapping by 60 s or more), time in each level against the median of the character's ruleset, and profession ranks. Alts exist only here and in the owner bar of `/c/{name}`, which links the account's other characters. No public page, board, rollup or API response groups, dedupes or weights by account: each character is its own player there, and `characters.account_id` and `first_install_id` are hidden from the model's serialization |
@@ -1399,7 +1489,7 @@ The JSON answers the pages fetch (`/api/v1/public/*` and a character's heat endp
 
 The stats pages show the same numbers as art and as a game (owner, 2026-11-21: "more fun, more gamified and more
 visual", "better art and better backgrounds"). The look is still the survey sheet; this layer adds what a survey
-sheet has and the pages lacked. `resources/css/game.css` holds it and loads after `app.css` on every app page.
+sheet has and the pages lacked. `resources/css/hubs.css` holds it, on the Scarlet tokens, and loads with `tailwind.css` on every page.
 
 - **Contour sheet.** `tools/art/contours.mjs` draws `public/art/contours.svg`: isolines of a seeded noise field at the
   sheet's two line alphas, every fifth line heavier, crosses on the summits. The same seed writes the same bytes. It
@@ -1410,8 +1500,9 @@ sheet has and the pages lacked. `resources/css/game.css` holds it and loads afte
   hidden from assistive technology. The interactive map stays in "Where characters go".
 - **Icons.** `<x-icon name>` is one authored set on a 24-unit grid with one round stroke, coloured by its text.
   No emoji and no icon font.
-- **Metals and class colours.** Rank and tier use copper, silver, gold, scarlet and, above scarlet, legend: a scarlet
-  seal ringed in gold. A character's
+- **Crest materials and tier colours.** A crest is steel, pewter and parchment, with gold at Scarlet only. The tier's colour
+  is the enamel field, the inlay, the gem and the banner's band. `resources/crests/kit.json` is the one table (`artisan crests:kit` writes `App\View\Sc\CrestKit` and the `--tier-N` tokens from it);
+  each crest's gradients take ids unique to that crest. A character's
   name carries its class in the game's class colour (`data-class` sets `--class`). Horde and Alliance have one
   colour each. Colour never carries a fact alone: a tier is also named, a class also written.
 - **Motion.** The tally counts up once when a page opens. Bars on a rule, rank tracks, plinths and flags grow in as
@@ -1506,30 +1597,43 @@ the deploy is announced; a row inserted later starts at 0, so a new character's 
 `POST /installs/me/feats/seen` and `MarkOwnedFeatsSeen` call it. `GET /public/characters/{name}` carries neither
 `seen_tier` nor `new`.
 
+**Account crests.** A general feat is also counted across the characters of an account (`Feat::account()`: `sum` adds the
+characters' counts, `max` takes the highest and names its holder, `none` for class, talent-tree and role feats; 39, 33
+and 169 feats). Its account tiers read the feat's `accountThresholds()`: the character's, times 1, 2, 2, 2, 2 for a `sum`
+feat (Summit is 20, 60, 120, 180 and 300 levels), the character's for a `max` feat. `ShowAccountFeats` computes them on
+every read from `character_feats`, with no stored account row: for a signed-in account over `Character::ownedByAccount` (the
+characters with its `account_id` plus those its installs sent), for an install over `Character::ownedBy`. The gold feats follow the economy switch:
+on the site the account row shows them when any of the account's characters shows its economy, and the install API shows
+them. `/feats` signed in and `/account` open on an `Account` row of crests, earned first, then the started ones; a feat page
+shows the account ladder beside the character's when the feat has one. The install API's `account` block carries the
+cards and the account feats not yet shown, and `install_account_feats` (install, feat, seen tier) records what the app showed.
+
 **Feat toasts.** The signed-in owner of a character sees a toast on that character's page for each new feat, in the
 order of `new`. The stack is part of the owner's Livewire feat wall, so a visitor, a signed-out viewer and `?as=visitor`
 get no toast markup and no script work. About 600 ms after the page has loaded, and only while the tab is visible
 (otherwise when it becomes visible), the toasts play one at a time at the bottom right, above the page and above an
-open feats dialog. Each says "Feat earned" or "Upgraded from Silver", the feat name and its new tier, stays 4.2 s,
+open feats dialog. Each says "Feat earned" or "Upgraded from Rare", the feat name and its new tier, stays 4.2 s,
 pauses while hovered or focused, and has a close button; the next follows 300 ms after one leaves. At most five play.
 When more are new, a sixth toast says "N more feats" with a "View all" button that opens the feats dialog. Showing a
 toast marks it on the server (`FeatWall::seen`, through `MarkOwnedFeatsSeen`): the toast's feat and tier, or for the
 "more feats" toast every feat beyond the fifth. A toast that never showed is not marked, one that was closed early
 stays marked, and a reload after the sequence shows nothing. A pin toggle re-renders the section but not the stack,
-so it does not restart or repeat the sequence. The seal stamps in (scale 1.35 to 1, a ring in the tier's colour, one
-light sweep; an upgrade starts in the previous tier's colours and changes at the stamp; Legend rings twice). With
-reduced motion there is no movement, scale, ring or sweep, only a 150 ms fade, on the same timings.
+so it does not restart or repeat the sequence. The crest is drawn in the new tier's colours without the
+piece the tier adds. At 120 ms that piece attaches (the shield scales in, the crown drops, the banner rises, the wings,
+spurs or laurels spread, the rays scale up), a burst of light grows behind it (two at Scarlet, 260 ms apart), a
+white copy of the piece flashes at 400 ms and the ghost of the next piece fades in at 900 ms. With reduced motion there
+is only a 150 ms fade and the crest is drawn complete.
 
-A feat is one tier of one ladder. Copper comes in the first session or two. Each later tier takes several times the
-play of the one before: silver about 50 hours, gold about 200, scarlet about 500 and legend, the top tier, about
+A feat is one tier of one ladder. Uncommon comes in the first session or two. Each later tier takes several times the
+play of the one before: rare about 50 hours, epic about 200, legendary about 500 and scarlet, the top tier, about
 2,500 (owner, 2026-11-21: "much much much harder", "bronze can be easy to get people interested but then things get
-slow", "make legends larger, go 150k" for kills with scarlet at 30,000). The thresholds were sized from the rates of
+slow", "make legends larger, go 150k" for kills with legendary at 30,000). The thresholds were sized from the rates of
 one character that plays a lot (53 kills, 2.7 quests and 0.29 world widths an hour), so they are a first setting.
-Summit, Unbroken, Artisan, Explorer, Cartographer, Questing and Tracker stop where the game does: legend is the level
-cap, five professions at 300, or most of the zones, areas, quests and rares of the world. No legend asks for more than
+Summit, Unbroken, Artisan, Explorer, Cartographer, Questing and Tracker stop where the game does: scarlet is the level
+cap, five professions at 300, or most of the zones, areas, quests and rares of the world. No scarlet asks for more than
 one character can reach (owner, 2026-11-22: "capped to possibility"). Cartographer counts the discoveries that give experience: the client's
 AreaTable has about 585 such areas in the zones of the two continents, and a discovery gives none at the level cap or
-far above the area's level, so legend at 500 asks for the areas of both factions' zones found while leveling. Artisan and Master count
+far above the area's level, so scarlet at 500 asks for the areas of both factions' zones found while leveling. Artisan and Master count
 Cooking, First Aid, Fishing and the two primary professions with the highest ranks, each at most 300, and leave out
 Lockpicking and Poisons. `skill_ups` keeps the highest rank of a profession the character dropped, so a dropped
 primary can stand in for a held one, but the count never passes what two primaries reach. No feat counts yards flown: the realms have no flight a player
@@ -1537,7 +1641,7 @@ steers (taxis are not movement stretches), so no character could earn one. Delve
 sized for play given to them, such as 130 hours of fishing. The summary counts the feats held, and its counts by
 tier add up to them.
 
-| Feat | Counts | Copper | Silver | Gold | Scarlet | Legend |
+| Feat | Counts | Uncommon | Rare | Epic | Legendary | Scarlet |
 | --- | --- | --- | --- | --- | --- | --- |
 | Summit | levels reached | 10 | 25 | 45 | 55 | 60 |
 | Veteran | hours played | 2 | 50 | 200 | 500 | 2,500 |
@@ -1623,10 +1727,15 @@ class, whichever spec that session played. The role feats count only the session
 their hours, meters, runs and kills come from those sessions alone. Casts match spells by their English name in the
 `names` table; `feats:spells` lists, per cast rule, the spell names that table does not hold, so a spell the server
 renamed shows up. `feats:proof <tables>` checks every rule against the client's own spell tables: which spells the
-client lets each class learn and cast, and the fastest the legend tier could be earned from them. [FEAT-PROOF.md](FEAT-PROOF.md)
+client lets each class learn and cast, and the fastest the scarlet tier could be earned from them. [FEAT-PROOF.md](FEAT-PROOF.md)
 is its output.
 
-| Feat | For | Counts | Copper | Silver | Gold | Scarlet | Legend |
+The tables on this page describe catalog version 1, 258 feats. Version 2 has 241: 22 feats are retired into others, five
+are added (Streak, Trailblazer, Frequent Flyer, Companion, Fireside), four are renamed and 195 thresholds are lower. Its
+one source is `Feat`, `FeatRows`, `FeatRules`, `FeatMeta` and `FeatRetired` in `app/Support`; `php artisan feats:export`
+writes it as `resources/feats/feats.json`, the file the app and the addon generate their catalogs from.
+
+| Feat | For | Counts | Uncommon | Rare | Epic | Legendary | Scarlet |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Battle Cry | Warrior | casts of Battle Shout | 10 | 400 | 2,000 | 6,000 | 25,000 |
 | Charger | Warrior | casts of Charge, Intercept | 10 | 400 | 2,000 | 6,000 | 25,000 |
@@ -1824,6 +1933,10 @@ value with `Feat::tier()`, so a threshold change needs no recount. Values that a
 rounded down before they are stored, and Wayfarer down to one decimal, so a value never shows a tier it has
 not reached. The emote feats leave out `Emote::READ`, as the emote rankings do. The character page and the API read the stored rows. `CountHolders` counts, for every feat and tier,
 the characters whose stored value reaches it (one query, cached 15 minutes), and `ShowCharacterFeats` orders by it.
+
+**Feat events, shares and score.** `RecordFeatTiers` wraps the count in `RefreshCharacterFeats`: it reads the tier each stored feat holds, runs `StoreCharacterFeats`, reads the tiers again, writes one `feat_events` row for each feat that now holds a higher tier (`tier`, `from_tier`, the `session_start` of the newest session decoded since the previous count, null when none was, and `at`), and sets `characters.feat_score`, the tiers held over the general feats that are not gold feats (`Feat::scores()`, 68 feats, 340 at most). Only the refresh calls it, so the catalog migration, which stores counts through `StoreCharacterFeats` alone, writes no event, and a threshold change writes none because both reads use the thresholds of the day. A character's score fills when it is next counted: after a decode or at the daily `feats:refresh`. `feats:shares` (daily, 04:50) rewrites `feat_shares`: for each feat and tier, `holders` of the `of` characters with a stored count of the feat and at least 20 recorded hours (`--hours` changes it) that hold the tier or higher, and `share` as a percent to two places, then deletes the `feat_events` older than `scarlet.feats.event_days` (90) days; `feat_events_at_index` serves that delete and the hub's week. The board `feat-score` lists public characters with a score above 0, highest first.
+
+**Feat pages.** `/feats` (`FeatsController`, `ShowFeatsHub`, `FeatsPage`) shows the catalog to a visitor: every feat at tier 0 with the share holding Copper, a family chip row, a name search and a sticky panel with the tier ladder (`FeatLadder`, `x-sc.ladder`) of the feat in `?feat=`. A signed-in owner with a counted character gets `?scope=compare` (default: the character's feats with the share at the tier held, three feats closest to the next tier, the ring, tier tiles and feat score), `mine` (the same without shares) or `everyone`; `?as=` picks another of their characters. Only `everyone` and the visitor view are indexed. `/feats/{key}` (`FeatController`, `ShowFeatPage`) is the public page of one feat: the ladder with shares, the top 20 characters, the last 10 tiers reached and the collection it belongs to; it takes the viewer's count from the same character choice. `/design/feats` draws the hub from `FeatsDemo` over the real catalog. Both pages are in the sitemap and in site search (`SitePages`). Shares hide below 20 characters, as on the public API.
 
 ### Class pages
 
@@ -2127,7 +2240,7 @@ on the right, each ribbon as wide as its count (soul shards, ammo, conjured wate
 pool, pairs from a left list to a right list (opener to finisher, the form left to the form entered, a seal to what
 became of it). A *mirror*: two series by level from one axis, one up and one down (health for mana, healing against
 damage). A *stack*: shares of time by level (the demon out, the stance, the form, the aura). A *bag*: the bag's slots
-with the item in the ones that hold it. The rest are the site's `rank`, `pair`, `tally`, `rules` and feat seals.
+with the item in the ones that hold it. The rest are the site's `rank`, `pair`, `tally`, `rules` and feat crests.
 
 **The nine pages.** Spell and item names are the client's own for build 1.60.1.71037, which differ from the old
 game's in places (`Bane of Agony`, `Subjugate Demon`); a page prints the name the client gives for the id.
@@ -2371,7 +2484,8 @@ the levels nest exactly, and the minimum-characters rule applies to each cell of
 once a second, 0.16 world units apart at the median, so the 1536 grid (0.65 units a cell) joins them into lines.
 `GET /api/v1/public/map/density?layer&level&ruleset&creature` answers one whole level: `columns`, `rows` and `cells`, a
 flat list of pairs (cell index minus the previous cell's index, counter), cells in index order with `index = j * columns
-+ i`. It is cached at the edge for `scarlet.edge.api_seconds`. Pages carry no heat cells: the viewer asks for the level
++ i`. It needs an API key; the map page reads the same answer from `GET /map/density`, which takes the same parameters
+and is cached like a page. Pages carry no heat cells: the viewer asks for the level
 that suits its zoom (the finest one whose cells are at least 2.4 CSS px wide; it keeps the coarser one on screen while
 the finer one loads, and switches back only when a cell falls under 1.9 px).
 

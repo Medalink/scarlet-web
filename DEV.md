@@ -38,6 +38,31 @@ by a hash of its folder name; `bin/dev start -Port 8480` picks one). `/up` is th
 | `bin/dev infra up`, `infra down` | the shared PostgreSQL and Redis; `down` keeps their data |
 | `bin/run <command>` | any other command in the tools container |
 
+## Rich local data
+
+`bin/artisan db:seed` fills the database with 198 invented characters (22 of each class, both factions, every ruleset,
+levels 1 to 60) over the last 60 days: Name-Surname names from a fixed pool, recordings of their play, five accounts
+with six linked characters each (the first account is the development sign-in's, so `/account` is full) and unlinked
+installs for the rest. It takes about 7 minutes on a first run and needs Horizon (`bin/dev start`).
+
+The seeder does not write the tables the pages read. It builds the session lines of each character
+(`database/seeders/Population`), packs them with `scarlet-part batch`, sends them through the same actions the upload
+API calls and lets the queue decode them, so rows, rollups and feats are what the decoder makes of them. Layers run in
+order from `DatabaseSeeder::LAYERS`: realms, accounts and installs, recordings, the owners' choices (public, copper,
+pinned feats). Every layer only creates what is missing, so a second run uploads nothing; a stored session is
+skipped by its start, and everything is drawn from fixed keys (`Rng`) and `setseed`, so a rebuilt database gets the
+same people. Characters of the database that are not the seeder's are never touched, and their names are never used.
+
+Recordings name a spell, item or creature only when the shared name dictionary has no name for it, so the seed never
+outvotes what real installs reported.
+
+`bin/run env SCARLET_SEED_PER_CLASS=2 php artisan db:seed` seeds the first 18 of the same people (about a minute); the
+rest join later at the full size. The class pages compare a character with 20 peers of its class in its level bracket,
+so those pages stay empty below 20 per class.
+
+The seeder never uses the character names of `e2e/fixture`, but the development account owns characters now, so run the
+end-to-end lane with `node e2e/boot.mjs` or on an unseeded database.
+
 ## Checks before a ship
 
 ```sh
@@ -61,9 +86,16 @@ any host that is not 127.0.0.1, localhost or [::1], because it deletes what it u
   owner bar and checks that a visitor gets a 404 for its class page and its owner does not, and reads the account's own Fishing, Cooking and camps
   pages, which show the fixture's numbers under "1 of your 4 characters" and leave out the second install's Tailoring
   crafts and campfire visit that the public pages count; after the removal the same account owns no character and its
-  pages are the plain state.
+  pages are the plain state. It also checks the remembered sign-in: the development sign-in sets an HttpOnly
+  `remember_web_` cookie that lasts 30 days, that cookie alone (no session cookie) opens `/account`, `POST /logout`
+  clears it so the old value signs in no more, and a visitor with no cookies still gets the edge-cache headers.
+  The account pages are checked there too: the four pages and their section nav, the old `/account/settings` redirect, the privacy modal (open, Escape, focus back, Show economy changing the public page), the storage page showing only the last 24 hours of uploads (`POST /auth/development/age-uploads` makes one character's parts older) with the full history listing the rest, and the storage totals against the install's upload status.
+  The server of the lane runs with `SCARLET_HISTORY_PAGE=1` (`e2e/boot.mjs` sets it; 50 by default), so the history serves one upload to a page and the check follows every Older and Newer link across the ties of one minute. A switch changed in the privacy modal sends one component and the database counts no scan of `parts` (`GET /auth/development/parts-reads`, the development sign-in only), an old `#keys` anchor lands on API keys and a real click in the modal's side margin keeps it open.
 - browser: one headless Edge (chromium on Linux), never a window. Its first check reads the window handle of its
   process and stops it unless it is 0. It loads the key pages at 1280 and 390 wide and types into the search box.
+- goals (owner lane): a third install uploads Vale-Reader (`e2e/goals-lines.mjs`, three sessions, one under 900 seconds), the
+  page shows the Level, Skills, Reputation and Records of the app in that order, and removing the `collections` or
+  `professions` group takes the Reputation or the Skills away until the group and its parts are sent again.
 - Last, it removes the upload.
 
 `node e2e/boot.mjs -- node e2e/addon-counts.mjs` is a second lane, not part of the default one (about 6 minutes). It uploads an
@@ -94,11 +126,13 @@ fixture (`e2e/ledger-lines.mjs`, a rogue of the second install: seven fights, tw
 Build the binary first (`cargo build --release` in `part/`) or pass `--bin`. After a change to `ledger-lines.mjs`, run
 `node e2e/build-fixture.mjs` and change the expected rows to match.
 
-Public API answers are cached for 30 seconds at the origin, so every read adds a random `limit` to its address and a rerun never reads the last run's answer.
+`node scripts/api-examples.mjs --url http://127.0.0.1:<port>` rewrites `resources/api-examples.json`, the example answers of `/developers`, from a site that holds the fixture: run `node e2e/run.mjs --url ... --leave` first, because the run removes its upload at the end otherwise. It signs in with the development sign-in, links its Battle.net identity, makes an API key on `/account/api-keys` in a headless browser (`--browser <path>`, or `BROWSER`) and sends it with every read. It refuses an answer with a character name that is not a folder of `e2e/fixture`.
+
+Every read of `/api/v1/public` sends the lane's API key, which the lane makes after signing in with the development sign-in (`SCARLET_DEV_LOGIN=true`), which can link a development Battle.net identity (`POST /auth/development` with `as=battlenet`) expire an account's keys (`POST /auth/development/expire-keys`) and drop its Battle.net identity while keeping its keys (`POST /auth/development/drop-battlenet`), which the lane uses to check that such a key is refused. Public API answers are cached for 30 seconds at the origin, so every read adds a random `limit` to its address and a rerun never reads the last run's answer.
 
 The server needs Horizon running, the zone rectangles (`bin/artisan maps:load-rects`, which `boot.mjs` runs; without them no path point has a world position and the world map checks fail), `SCARLET_DEV_LOGIN=true` for the link check (skipped without it), and more than
 the default rate limits for repeated runs: `SCARLET_RATE_REGISTRATION_PER_IP=100` and
-`SCARLET_RATE_PUBLIC_ANONYMOUS=600`. One run makes 3 registrations (the third is the install of a character no account is
+`SCARLET_RATE_PUBLIC_TOKEN=600`. One run makes 3 registrations (the third is the install of a character no account is
 linked to), about 30 public API requests, about 160 page requests and about 40 requests on the `throttle:60,1` routes,
 which no setting lifts: wait a minute between two runs.
 
@@ -109,6 +143,25 @@ keeps uploading, or a job is stuck, the wait ends after 60 seconds with a failur
 gathering and crafting session is written by `node e2e/build-fixture.mjs`; change the lines there, run it, and change
 the numbers in `e2e/checks/professions.mjs` to match. A server without map art skips the map-art check. Each run leaves one linked install on the development account of
 a `bin/dev` server, since the API has no call that removes an install.
+
+## Old app versions
+
+`node e2e/old-apps.mjs` drives the real companion command line of each released app against a site, one run for each pairing of an app build with the recording of an addon era. It proves that every version already installed still registers, uploads and has its data decoded. It runs on Windows only (the old command lines keep their install key in Credential Manager), against a fresh database of its own and never against a database with data to keep: it refuses any database whose name does not start with `scarlet_e2e` or `scarlet_oldapps`, any non-local address and ports 8471 and 8493.
+
+```sh
+node e2e/old-apps/build-clis.mjs --app-repo <scarlet-app checkout> --out E:/Dev/caches/old-app-uploads/clis \
+  v0.4.0-beta.3 v0.4.0-beta.4 v1.0.0 v1.0.1 v1.0.2 v1.0.3 beta-head=<beta branch> main=origin/main
+E2E_PSQL='["psql","-h","127.0.0.1","-p","5440","-U","postgres","-d","scarlet_oldapps_e2e","-At"]' \
+  node e2e/old-apps.mjs --url http://127.0.0.1:<port> --clis E:/Dev/caches/old-app-uploads/clis --app-repo <scarlet-app checkout>
+```
+
+- `build-clis.mjs` copies `companion/` of each ref out of git, builds `scarlet.exe` and a probe that calls the routes only the app's screens use (`/installs/me`, feats, feats seen, class page) through that version's own Session, and never changes the app repo. Labels that name one commit (v1.0.2 and v1.0.3) share a build.
+- The site needs Horizon, the zone rectangles and its own `scarlet-part` built from this checkout: the site refuses a group its decoder does not know (`unknown_group`), and the run stops first when it does not know one of `docs/groups.tsv`. Serve it with `php -S` from `public/` (`artisan serve` rereads `.env`) and use rate limits above what 50 runs make.
+- A recording is the app repo's `e2e/scenario.mjs` at the beta head with invented names made of random letters, cut down to one addon era (`e2e/old-apps/eras.json`): lines of codes the era's `docs/FORMAT.md` does not list are dropped and longer lines are cut. The addon repo has no tags, so an era is the commit that was current when the app release of that name was cut. `node e2e/old-apps/make-eras.mjs <addon repo>` makes the file again.
+- Each run exports the recording, turns uploading on for `http://127.0.0.1:<port>` (every version accepts http on 127.0.0.1, so TLS is never weakened), syncs, waits for the parts to decode and checks the install, the 2xx answers, `decoded_at`, `last_error`, each character's level and decoded sessions and the character page's level. A second sync must send nothing. Then it runs `upload status`, `link`, the probe, `remove-group loot`, `restore-group loot`, a sync and `delete-all --yes`.
+- The recording of the newest era also holds three `ER` lines (the addon's own errors, `docs/FORMAT.md` of the addon repo) carrying a random token. A build whose `scarlet-part` knows no group for `ER` drops them: the run checks that the app's own export read them and that no stored part holds the token or an `ER` line. When a group for `ER` exists in `docs/groups.tsv`, that check must be limited to the builds older than it.
+- Every run uploads from an install that never links an account (`link` only asks for a code, which nobody redeems), and the run checks that the install and its characters have no account.
+- `--apps v1.0.3,beta-head`, `--eras 1.0.0,beta-head`, `--matched` (each app with the era of its own release only), `--concurrency 4`, `--report <file>`.
 
 ## What runs where
 
