@@ -9,7 +9,7 @@ const NEW = "Dusk-Lantern";
 const OTHER = "Marsh-Keeper";
 const GUID = "Player-6001-00A1B2C3";
 const GROUPS = ["core"];
-const STARTS = [1795100000, 1795200000, 1795300000, 1795400000, 1795500000];
+const STARTS = [1795100000, 1795200000, 1795300000, 1795400000, 1795500000, 1795600000];
 const SESSION_MS = 1_200_000;
 const DECODE_WAIT_MS = 30_000;
 const DECODE_POLL_MS = 250;
@@ -89,7 +89,8 @@ async function expectNames(client, names, what) {
  * included. A sync that still names the old name matches the character, and a manifest that still names it renames nothing
  * back. A second install of no account that sends the same GUID under another name gets a character of its own and renames
  * nothing; a malformed GUID is ignored; once that install sends the old name without a GUID, the name is its own character's
- * and no longer redirects.
+ * and no longer redirects. A part of the renamed character that still names the old name stores to it after another
+ * character holds that name.
  */
 export async function aRenamedCharacterKeepsItsHistory(ctx) {
   const owner = await install(ctx, OWNER_LABEL);
@@ -132,7 +133,7 @@ export async function aRenamedCharacterKeepsItsHistory(ctx) {
     await expectNames(owner, [NEW], "after a manifest of the old name without a GUID");
     await expectMoved(ctx, `/c/${OLD}`, `/c/${NEW}`, "the old page after a manifest without a GUID");
     const cached = await ctx.http.page(`/c/${OLD}`, { redirect: "manual" });
-    if (cached.headers.get("cache-control")?.includes("max-age=86400") !== true) throw new Error(`the 301 of an old name should carry max-age=86400, saw ${cached.headers.get("cache-control")}`);
+    if (cached.headers.get("cache-control")?.includes("public, max-age=86400") !== true) throw new Error(`the 301 of an old name should carry public, max-age=86400, saw ${cached.headers.get("cache-control")}`);
 
     const old = part(OLD, STARTS[4]);
     const resent = await manifest(owner, NEW, [...all, old], GUID, "the manifest with a part that names the old name");
@@ -165,6 +166,15 @@ export async function aRenamedCharacterKeepsItsHistory(ctx) {
     await expectNames(other, [OLD, OTHER], "the install that never sent the renamed character");
     await expectPage(ctx, `/c/${OLD}`, "the old name held again");
     await expectNames(owner, [NEW], "the first install after the old name was held again");
+
+    const late = part(OLD, STARTS[5]);
+    const held = await manifest(owner, NEW, [...all, late], GUID, "a part that names the old name once another character holds it");
+    expectNeed(held, [late.id], "a part that names the old name once another character holds it");
+    await sendNeeded(owner, held, [late], "a part that names the old name once another character holds it");
+    await settled(owner, NEW, 5, "a part that names the old name once another character holds it");
+    await expectNames(owner, [NEW], "after a part that names the held old name");
+    await expectPage(ctx, `/c/${NEW}/sessions/${STARTS[5]}`, "the session of the part that names the held old name");
+    await settled(other, OLD, 1, "the other install's old name after the renamed character's part");
   } finally {
     expectStatus(await owner.remove(), 200, "DELETE /api/v1/upload of the rename install");
     expectStatus(await other.remove(), 200, "DELETE /api/v1/upload of the rename stranger install");

@@ -25,7 +25,6 @@ class StoreParts
 
     public function __construct(
         private readonly PartTool $tool,
-        private readonly ClaimCharacter $claim,
         private readonly GroupRefusals $refusals,
         private readonly SharingGroups $groups,
         private readonly UploadQuota $quota,
@@ -57,9 +56,9 @@ class StoreParts
                 $this->quota->room($install),
                 $this->quota->partCharge(),
             );
-            $characters = $this->check($install, $opened['parts'], $acceptable);
+            $owners = $this->check($install, $opened['parts'], $acceptable);
 
-            return $this->store($install, $opened['parts'], $characters, $directory, $opened['work']);
+            return $this->store($install, $opened['parts'], $owners, $directory, $opened['work']);
         } finally {
             File::deleteDirectory($directory);
         }
@@ -84,9 +83,12 @@ class StoreParts
     }
 
     /**
+     * Each part goes to the character whose manifest asked for it or that holds it, whatever name its header carries:
+     * a renamed character's parts keep their former name, which another character may hold by now.
+     *
      * @param  list<array{id: string, character: string, session: int, group: string, lines: int, raw_bytes: int}>  $parts
      * @param  array<string, int>  $acceptable
-     * @return array<string, Character> by lower-case name
+     * @return array<string, Character> by lower-case hex part id
      */
     private function check(Install $install, array $parts, array $acceptable): array
     {
@@ -103,40 +105,45 @@ class StoreParts
             }
         }
 
-        $characters = [];
-        $known = [];
+        $ownerOf = $this->owners($install);
+        $owners = [];
         foreach ($parts as $part) {
             if (! $this->groups->has($part['group'])) {
                 throw ApiException::unknownGroup($part['group']);
             }
-            $key = Character::keyFor($part['character']);
-            $characters[$key] ??= $this->claim->handle($install, $part['character'], create: false) ?? throw ApiException::unknownCharacter($part['character']);
-            $known[$key] ??= $this->owned($install, $characters[$key]->id);
-            if (! isset($known[$key][$part['id']]) || ! isset($acceptable[$part['id']])) {
+            if (! isset($ownerOf[$part['id']]) || ! isset($acceptable[$part['id']])) {
                 throw ApiException::partNotRequested($part['id']);
             }
+            $owners[$part['id']] = $ownerOf[$part['id']];
         }
 
-        return $characters;
+        return $owners;
     }
 
-    /** @return array<string, int> the character's own accepted ids, keyed by lower-case hex */
-    private function owned(Install $install, int $characterId): array
+    /** @return array<string, Character> the install's characters by the lower-case hex ids each asked for or holds, asked first */
+    private function owners(Install $install): array
     {
-        return WantedParts::ids($install->id, $characterId) + array_flip(PartIds::held($characterId));
+        $wanted = [];
+        $held = [];
+        foreach ($install->characters as $character) {
+            $wanted += array_fill_keys(array_keys(WantedParts::ids($install->id, $character->id)), $character);
+            $held += array_fill_keys(PartIds::held($character->id), $character);
+        }
+
+        return $wanted + $held;
     }
 
     /**
      * @param  list<array{id: string, character: string, session: int, group: string, lines: int, raw_bytes: int}>  $parts
-     * @param  array<string, Character>  $characters
+     * @param  array<string, Character>  $owners  by lower-case hex part id
      * @param  array{bytes: int, rows: int, parts: int}  $work  the inflated bytes, rows and parts the request stores
      * @return array{stored: list<string>, created: int}
      */
-    private function store(Install $install, array $parts, array $characters, string $directory, array $work): array
+    private function store(Install $install, array $parts, array $owners, string $directory, array $work): array
     {
         $held = [];
-        foreach ($characters as $character) {
-            $held += array_flip(PartIds::held($character->id));
+        foreach (array_unique(array_map(fn (Character $character): int => $character->id, $owners)) as $characterId) {
+            $held += array_flip(PartIds::held($characterId));
         }
         $new = array_values(array_filter($parts, fn (array $part): bool => ! isset($held[$part['id']])));
 
@@ -148,11 +155,11 @@ class StoreParts
                 }
             }
 
-            DB::transaction(function () use ($install, $new, $characters, $directory, $work): void {
+            DB::transaction(function () use ($install, $new, $owners, $directory, $work): void {
                 foreach (array_chunk($new, self::ROWS_PER_INSERT) as $chunk) {
                     Part::query()->insertOrIgnore(array_map(fn (array $part): array => [
                         'id' => BinaryValue::bind((string) hex2bin($part['id'])),
-                        'character_id' => $characters[Character::keyFor($part['character'])]->id,
+                        'character_id' => $owners[$part['id']]->id,
                         'session_start' => $part['session'],
                         'group_key' => $part['group'],
                         'lines' => $part['lines'],
@@ -165,7 +172,7 @@ class StoreParts
 
             $sessions = [];
             foreach ($new as $part) {
-                $characterId = $characters[Character::keyFor($part['character'])]->id;
+                $characterId = $owners[$part['id']]->id;
                 $sessions[$characterId.':'.$part['session']] = [$characterId, $part['session']];
             }
             foreach ($sessions as [$characterId, $session]) {
