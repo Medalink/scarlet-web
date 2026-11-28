@@ -17,7 +17,7 @@
       <div><dt class="sc-label">Played</dt><dd class="sc-num sc-num-md">{{ \App\View\Format::hours($card['played_seconds'], false) }}</dd></div>
     </dl>
     <div class="foot">
-      <span class="text-[13px] text-muted">{{ $card['last_upload'] ? \App\View\Dates::join('Last upload ', \App\View\Dates::moment($card['last_upload'])) : 'Nothing uploaded yet' }}</span>
+      <span class="text-[14.5px] text-muted">{{ $card['last_upload'] ? \App\View\Dates::join('Last upload ', \App\View\Dates::moment($card['last_upload'])) : 'Nothing uploaded yet' }}</span>
       <button type="button" class="sc-btn quiet small" data-dialog-open="privacy-{{ $card['id'] }}" aria-label="Privacy of {{ $name }}">Privacy</button>
     </div>
   </article>

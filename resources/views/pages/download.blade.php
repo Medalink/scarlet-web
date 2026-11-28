@@ -5,8 +5,8 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
 <script type="application/ld+json">@json($website)</script>
 <div class="wrap pb-20 dl">
   <section class="border-b border-line pb-8 pt-10" aria-labelledby="h1">
-    <h1 id="h1" class="sc-title" style="font-size:clamp(44px,6vw,60px)">Scarlet for Windows{{ $app['installer'] ? ', version '.$app['version'] : '' }}</h1>
-    <p class="mt-3 max-w-[62ch] text-[15.5px]">Scarlet records what you do in WoW Forever and keeps it on your PC. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights, installs the addon for WoW Forever and keeps it current.@endif</p>
+    <h1 id="h1" class="sc-title" style="font-size:clamp(48px,6vw,66px)">Scarlet for Windows{{ $app['installer'] ? ', version '.$app['version'] : '' }}</h1>
+    <p class="mt-3 max-w-[62ch] text-[17.5px]">Scarlet records what you do in WoW Forever and keeps it on your PC. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights, installs the addon for WoW Forever and keeps it current.@endif</p>
     <div class="dl-get mt-6">
       <x-get-app :version="false" />
       @if ($app['installer'])
@@ -24,7 +24,7 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
   </section>
 
   <section class="mt-14" aria-labelledby="h-records">
-    <h2 id="h-records" class="sc-h" style="font-size:32px">What Scarlet records</h2>
+    <h2 id="h-records" class="sc-h" style="font-size:36.5px">What Scarlet records</h2>
     <div class="mt-4">
       @foreach ([['The addon', 'Writes a timestamped line for each thing that happens in game: a step, a cast, a kill, a death, a coin looted. The lines stay in the game folder.', '/leaderboards'], ['The app', 'Reads those lines and draws your characters, sessions, feats, maps, charts and loot tables. It runs on your PC.', '/stats'], ['The website', 'Shows what players chose to upload: levelling, deaths, feats, loot and maps for everyone, and your own characters once you link the app.', '/']] as [$name, $text, $href])
         <div class="sc-dir"><span class="nm">{{ $name }}</span><span class="fact">{{ $text }}</span><span></span></div>
@@ -33,7 +33,7 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
   </section>
 
   <section class="mt-14" id="never" aria-labelledby="h-never">
-    <h2 id="h-never" class="sc-h" style="font-size:32px">What Scarlet never records</h2>
+    <h2 id="h-never" class="sc-h" style="font-size:36.5px">What Scarlet never records</h2>
     <p class="mt-2 max-w-[70ch]">Scarlet does not store free text. Where a window holds someone's words, it keeps a count, a name or a price instead.</p>
     <div class="scroll-x mt-4"><table class="data">
       <thead><tr><th scope="col">Not recorded</th><th scope="col">Kept instead</th></tr></thead>
@@ -53,7 +53,7 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
   </section>
 
   <section class="mt-14" id="release-notes" aria-labelledby="h-release-notes">
-    <h2 id="h-release-notes" class="sc-h" style="font-size:32px">Release notes</h2>
+    <h2 id="h-release-notes" class="sc-h" style="font-size:36.5px">Release notes</h2>
     <x-release-notes :d="$notes" />
   </section>
 </div>

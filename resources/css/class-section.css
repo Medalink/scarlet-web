@@ -9,7 +9,7 @@
 .cls-page .week dd small { font: 400 0.92rem/1 var(--body); color: var(--muted); margin-left: 0.3rem; }
 .cls-page .plot { position: relative; margin-top: 1.3rem; }
 .cls-page .plot svg { display: block; width: 100%; height: auto; overflow: visible; }
-.cls-page .plot text { font: 400 10.5px var(--mono); font-stretch: 85%; fill: var(--muted); }
+.cls-page .plot text { font: 400 12px var(--mono); font-stretch: 85%; fill: var(--muted); }
 .cls-page .plot .grid { stroke: var(--line); stroke-width: 1; }
 .cls-page .plot .band { fill: rgba(255, 45, 85, 0.16); }
 .cls-page .plot .bar { fill: var(--accent); }
@@ -261,9 +261,9 @@
   .cls-page .rules, .cls-page .feats-top { grid-template-columns: minmax(0, 1fr); }
 }
 
-.cls-page .flow svg text { font: 500 13px var(--body); fill: var(--fg); }
-.cls-page .flow .fl-v { font: 400 10.5px var(--mono); font-stretch: 85%; fill: var(--muted); }
-.cls-page .flow .fl-n { font: 750 21px var(--display); fill: var(--fg); }
+.cls-page .flow svg text { font: 500 14.5px var(--body); fill: var(--fg); }
+.cls-page .flow .fl-v { font: 400 12px var(--mono); font-stretch: 85%; fill: var(--muted); }
+.cls-page .flow .fl-n { font: 750 24px var(--display); fill: var(--fg); }
 .cls-page .flow .fl { opacity: 0.3; fill: var(--class); }
 .cls-page .flow .fl.lost { fill: #7b7b88; opacity: 0.26; }
 .cls-page .flow .fl.held { fill: var(--fg); opacity: 0.3; }
@@ -328,8 +328,8 @@
 .cls-page .mod { padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
 .cls-page .mod + .mod { border-left: 1px solid var(--line); }
 .cls-page .mod.first, .cls-page .mod.last { padding: 18px 20px 20px; }
-.cls-page .mod > h2 { font: 750 24px/1 var(--display); color: var(--fg); }
-.cls-page .sheet > .sect { padding: 28px 0 0; border: 0; font: 800 30px/1 var(--display); color: var(--fg); }
+.cls-page .mod > h2 { font: 750 27px/1 var(--display); color: var(--fg); }
+.cls-page .sheet > .sect { padding: 28px 0 0; border: 0; font: 800 34px/1 var(--display); color: var(--fg); }
 .cls-page .sheet > .sect::after { content: none; }
 .cls-page .sheet { column-gap: 16px; }
 @media (max-width: 900px) { .cls-page .sheet { grid-template-columns: minmax(0, 1fr); } .cls-page .mod { grid-column: auto; } }

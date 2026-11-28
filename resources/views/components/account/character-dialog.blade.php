@@ -1,7 +1,7 @@
 @props(['id', 'name', 'classKey', 'public', 'economy', 'sessions'])
 <dialog id="privacy-{{ $id }}" class="sc-dialog" aria-labelledby="privacy-{{ $id }}-title" wire:ignore.self>
   <div class="bar">
-    <h2 id="privacy-{{ $id }}-title" class="sc-h" style="font-size:30px"><span class="sc-cls" style="--cls:{{ \App\View\Sc\ClassColor::of($classKey) }}"></span> {{ $name }}</h2>
+    <h2 id="privacy-{{ $id }}-title" class="sc-h" style="font-size:34px"><span class="sc-cls" style="--cls:{{ \App\View\Sc\ClassColor::of($classKey) }}"></span> {{ $name }}</h2>
     <button type="button" class="sc-btn quiet small" data-dialog-close>Close</button>
   </div>
   <div class="sc-set">

@@ -1,12 +1,12 @@
 @php($family = $d['family'])
 <x-layouts.sc :title="$d['name'].' feat'" :description="$d['name'].': '.$d['line']" current="feats" :canonical="'/feats/'.$d['key']">
 <div class="wrap pb-20 pt-8">
-  <p class="text-[14.5px]"><a href="/feats">Feats</a> <span class="text-muted">· {{ $d['collection'] }}</span></p>
+  <p class="text-[16.5px]"><a href="/feats">Feats</a> <span class="text-muted">· {{ $d['collection'] }}</span></p>
   <div class="mt-4 flex items-center gap-6">
     <x-crest :glyph="$d['glyph']" :feat-key="$d['key']" :tier="$d['tier']" :size="104" :label="$d['name']" />
     <div class="min-w-0">
-      <h1 class="sc-title text-[40px] md:text-[60px]">{{ $d['name'] }}</h1>
-      <p class="mt-3 text-[15px]">{{ $d['line'] }}@if ($d['mine']) {{ $d['mine']['name'] }} has {{ $d['mine']['count'] }}.@endif</p>
+      <h1 class="sc-title text-[44px] md:text-[66px]">{{ $d['name'] }}</h1>
+      <p class="mt-3 text-[17px]">{{ $d['line'] }}@if ($d['mine']) {{ $d['mine']['name'] }} has {{ $d['mine']['count'] }}.@endif</p>
     </div>
   </div>
 
@@ -15,13 +15,13 @@
       @php($sideBySide = ! $d['shares'] && $d['account'])
       <div @class(['grid gap-8', 'sm:grid-cols-2' => $sideBySide])>
         <div>
-          <h2 class="sc-h text-[24px]">{{ $d['account'] ? 'Character tiers' : 'Tiers' }}</h2>
+          <h2 class="sc-h text-[27px]">{{ $d['account'] ? 'Character tiers' : 'Tiers' }}</h2>
           <x-sc.ladder class="mt-5" :rows="$d['ladder']" :feat="['glyph' => $d['glyph'], 'key' => $d['key'], 'family' => $family]" />
           @if ($d['shares'])<p class="sc-label mt-5">Share of characters holding each tier or higher</p>@endif
         </div>
         @if ($d['account'])
           <div>
-            <h2 class="sc-h text-[24px]">Account tiers</h2>
+            <h2 class="sc-h text-[27px]">Account tiers</h2>
             @if ($d['account']['card'])<x-sc.feat class="mt-5" :feat="$d['account']['card']" />@endif
             <x-sc.ladder class="mt-5" :rows="$d['account']['ladder']" :feat="['glyph' => $d['glyph'], 'key' => $d['key']]" scope="account" />
           </div>
@@ -30,11 +30,11 @@
     </div>
     <div class="grid gap-10">
       <div>
-        <h2 class="sc-h text-[30px]">Highest counts</h2>
+        <h2 class="sc-h text-[34px]">Highest counts</h2>
         @php($most = max([1, ...array_column($d['top'], 'value')]))
         @forelse ($d['top'] as $row)
-          @if ($loop->first)<p class="mt-4 flex border-b border-line pb-1.5 text-[12.5px] text-muted"><span>Character</span><span class="ml-auto">{{ $d['unit'] }}</span></p><ol class="grid">@endif
-          <li class="border-b border-line py-2.5 text-[14.5px]">
+          @if ($loop->first)<p class="mt-4 flex border-b border-line pb-1.5 text-[14px] text-muted"><span>Character</span><span class="ml-auto">{{ $d['unit'] }}</span></p><ol class="grid">@endif
+          <li class="border-b border-line py-2.5 text-[16.5px]">
             <div class="flex items-baseline gap-3">
               <span class="w-6 text-muted">{{ $loop->iteration }}</span>
               <a href="{{ $row['href'] }}" class="font-semibold">{{ $row['name'] }}</a>
@@ -49,10 +49,10 @@
         @endforelse
       </div>
       <div>
-        <h2 class="sc-h text-[30px]">Recent tier completions</h2>
+        <h2 class="sc-h text-[34px]">Recent tier completions</h2>
         @forelse ($d['recent'] as $row)
           @if ($loop->first)<ul class="mt-4 grid gap-px border-t border-line">@endif
-          <li class="flex items-baseline gap-3 border-b border-line py-2.5 text-[14.5px]">
+          <li class="flex items-baseline gap-3 border-b border-line py-2.5 text-[16.5px]">
             <a href="{{ $row['href'] }}" class="font-semibold">{{ $row['name'] }}</a>
             <span class="sc-chip t{{ $row['tier'] }}">{{ $row['tierName'] }}</span>
             <span class="ml-auto text-muted">{{ $row['when'] }}</span>

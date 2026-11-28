@@ -1,6 +1,6 @@
 
 <section id="feats" class="sc-sec">
-  <div class="sc-sec-head"><h2>Feats</h2><p class="ml-auto pb-1 text-[14px] text-muted">{{ $f['summary']['held'] }} of {{ $f['summary']['total'] }} held @if ($f['hidden'])· {{ $f['hidden'] }}@endif · <a href="/feats">All feats</a></p></div>
+  <div class="sc-sec-head"><h2>Feats</h2><p class="ml-auto pb-1 text-[16px] text-muted">{{ $f['summary']['held'] }} of {{ $f['summary']['total'] }} held @if ($f['hidden'])· {{ $f['hidden'] }}@endif · <a href="/feats">All feats</a></p></div>
   @if ($f['pinned'] !== [])
     <div class="mt-7 grid max-w-[720px] grid-cols-3 gap-4 text-center">
       @foreach ($f['pinned'] as $feat)
@@ -13,7 +13,7 @@
     </div>
   @endif
   @if ($f['closest'] !== [])
-    <h3 class="sc-h mt-9" style="font-size:24px">Closest to the next tier</h3>
+    <h3 class="sc-h mt-9" style="font-size:27px">Closest to the next tier</h3>
     <div class="mt-4 grid gap-4 md:grid-cols-3">
       @foreach ($f['closest'] as $card)
         <a href="{{ $card['href'] }}" class="sc-panel flex min-w-0 items-center gap-5 px-5 py-5 no-underline">

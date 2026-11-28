@@ -8,14 +8,14 @@ use App\Support\ClassPage\Unit;
 
 /**
  * The geometry of a flow: ribbons from the sources on the left into one pool and out to the uses on the right, drawn in
- * an SVG 900 units wide. Returns null for a flow with nothing in its pool.
+ * an SVG 920 units wide. Returns null for a flow with nothing in its pool.
  *
  * @phpstan-type Pin array{ref: Icon, x: string, y: string, dim: bool}
  * @phpstan-type Side array{ribbon: string, tone: string, x: string, y: string, w: string, h: string, icon: Pin|null, label: string, value: string, tx: string, ty: string, vy: string}
  */
 final class FlowLayout
 {
-    private const int WIDTH = 900;
+    private const int WIDTH = 920;
 
     private const int POOL_HEIGHT = 300;
 

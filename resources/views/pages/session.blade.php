@@ -8,9 +8,9 @@
 <div class="wrap pb-20 pt-8" style="--cls:{{ $d['color'] }}">
   <div class="flex flex-wrap items-start gap-6">
     <div class="min-w-0">
-      <p class="text-[14.5px]"><a href="{{ $d['href'] }}" style="color:var(--cls);font-weight:700">{{ $d['name'] }}</a> @if ($d['line'])<span class="text-muted">· {{ $d['line'] }}</span>@endif</p>
-      <h1 class="sc-title mt-3 text-[40px] md:text-[60px]">{{ $d['title'] }}</h1>
-      <p class="mt-3 text-[15px]">{{ App\View\Dates::weekday($recap['start']) }} · {{ App\View\Dates::clock($recap['start']) }} to {{ App\View\Dates::clock($recap['end']) }} · {{ $played }} played</p>
+      <p class="text-[16.5px]"><a href="{{ $d['href'] }}" style="color:var(--cls);font-weight:700">{{ $d['name'] }}</a> @if ($d['line'])<span class="text-muted">· {{ $d['line'] }}</span>@endif</p>
+      <h1 class="sc-title mt-3 text-[44px] md:text-[66px]">{{ $d['title'] }}</h1>
+      <p class="mt-3 text-[17px]">{{ App\View\Dates::weekday($recap['start']) }} · {{ App\View\Dates::clock($recap['start']) }} to {{ App\View\Dates::clock($recap['end']) }} · {{ $played }} played</p>
       @if ($d['say'])<p class="sc-say mt-4">{{ $d['say'] }}</p>@endif
     </div>
     <div class="ml-auto flex gap-2 pt-1">

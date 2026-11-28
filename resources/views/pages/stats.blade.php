@@ -2,7 +2,7 @@
 <div class="wrap pb-20">
   <x-page-head :title="$d['headline'] ?? $d['title']">
     <x-slot:sub>{{ $d['sub'] }}</x-slot:sub>
-    <x-slot:filters><x-scope-switch :choice="$scope['choice']" :path="$path" :names="$scope['names']" :as="$scope['as']" :query="$scope['query']" :mine="false" /><x-scope-filters :filters="$filters" /><a class="text-[14px]" href="/stats/compare">Compare rulesets</a></x-slot:filters>
+    <x-slot:filters><x-scope-switch :choice="$scope['choice']" :path="$path" :names="$scope['names']" :as="$scope['as']" :query="$scope['query']" :mine="false" /><x-scope-filters :filters="$filters" /><a class="text-[16px]" href="/stats/compare">Compare rulesets</a></x-slot:filters>
   </x-page-head>
   <x-tally :items="$d['game']['tally']" />
   @if ($scope['versus'])<x-scope-compare :compare="$scope['versus']" />@endif

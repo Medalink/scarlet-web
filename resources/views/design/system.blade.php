@@ -8,21 +8,21 @@
     $travel = [['Swimming', 9, '--m-swim', '9m'], ['On foot', 65, '--m-foot', '1h 05m'], ['Mounted', 18, '--m-mount', '18m'], ['Flight paths', 6, '--m-flight', '6m'], ['Standing still', 64, '--m-still', '1h 04m']];
     $distance = [['Swimming', 0.9, '--m-swim'], ['On foot', 6, '--m-foot'], ['Flight paths', 2.5, '--m-flight']];
     $types = [
-        ['<p style="font:800 92px/0.9 var(--display);color:#8788ee">Sable Varrow</p>', 'Character name · 92 web and app · 40 addon · class colour'],
-        ['<p class="sc-num sc-num-hero">86,400</p>', 'Hero number · 84 · 48 addon'],
-        ['<p class="sc-title">Level 41 to 42 in Tanaris</p>', 'Page title · 44 to 60 · 30 addon'],
-        ['<p class="sc-num sc-num-xl">9.4<small>mi</small> <span class="ml-6">+14<small class="sc-g">g</small> 62<small class="sc-s">s</small></span></p>', 'Tile number, large · 52 · unit at 42%'],
-        ['<p class="sc-num">9,912</p>', 'Tile number · 34 · 30 addon'],
-        ['<p class="sc-h">Experience every five minutes</p>', 'Section heading · 24 to 32 · 19 addon'],
-        ['<p class="text-[15px] text-copy">Life Taps more often than 91% of Warlocks at these levels, and earns XP faster than 78% of them.</p>', 'Body · Sofia Sans 15 · 13 addon'],
-        ['<p class="sc-label">Played since Monday</p>', 'Label and note · 12.5 muted · 11.5 addon'],
-        ['<p class="sc-mono">7:42 PM to 10:06 PM · 2h 24m</p>', 'Clock times · Martian Mono 11.5 · Sofia Sans SemiBold in the addon'],
+        ['<p style="font:800 101px/0.9 var(--display);color:#8788ee">Sable Varrow</p>', 'Character name · 101 web · 92 app · 40 addon · class colour'],
+        ['<p class="sc-num sc-num-hero">86,400</p>', 'Hero number · 92 · 48 addon'],
+        ['<p class="sc-title">Level 41 to 42 in Tanaris</p>', 'Page title · 48 to 66 · 30 addon'],
+        ['<p class="sc-num sc-num-xl">9.4<small>mi</small> <span class="ml-6">+14<small class="sc-g">g</small> 62<small class="sc-s">s</small></span></p>', 'Tile number, large · 57 · unit at 42%'],
+        ['<p class="sc-num">9,912</p>', 'Tile number · 38.5 · 30 addon'],
+        ['<p class="sc-h">Experience every five minutes</p>', 'Section heading · 27 to 36.5 · 19 addon'],
+        ['<p class="text-[17px] text-copy">Life Taps more often than 91% of Warlocks at these levels, and earns XP faster than 78% of them.</p>', 'Body · Sofia Sans 17 · 13 addon'],
+        ['<p class="sc-label">Played since Monday</p>', 'Label and note · 14 muted · 11.5 addon'],
+        ['<p class="sc-mono">7:42 PM to 10:06 PM · 2h 24m</p>', 'Clock times · Martian Mono 13 · Sofia Sans SemiBold in the addon'],
     ];
 @endphp
 <x-layouts.sc title="Scarlet design system" :base="$base">
 <div class="wrap pb-16 pt-9">
   <h1 class="sc-title">Scarlet design system: tokens and components</h1>
-  <p class="mt-3 max-w-[760px] text-[15px] text-copy">Every component on this sheet is drawn from solid fills, lines, rotated squares, text and four authored textures, so the addon, the app and the website render the same thing. The values are the ones in DESIGN.md.</p>
+  <p class="mt-3 max-w-[760px] text-[17px] text-copy">Every component on this sheet is drawn from solid fills, lines, rotated squares, text and four authored textures, so the addon, the app and the website render the same thing. The values are the ones in DESIGN.md.</p>
 
   <section class="mt-14">
     <h2 class="sc-h">Surfaces, text and accent</h2>
@@ -65,7 +65,7 @@
         <x-sc.tile label="Distance" value="9.4" unit="mi"><x-sc.stack :rows="$distance" :key="false" :height="8" /></x-sc.tile>
       </x-sc.tiles>
       <div class="sc-panel flex items-center gap-5 px-5 py-4">
-        <x-sc.ring :value="0.78" :size="112"><b class="sc-num" style="font-size:40px">72</b><span class="sc-label">of 92</span></x-sc.ring>
+        <x-sc.ring :value="0.78" :size="112"><b class="sc-num" style="font-size:44px">72</b><span class="sc-label">of 92</span></x-sc.ring>
         <div><p class="sc-h3">Progress ring</p><p class="sc-label mt-1">One arc, filled clockwise from the top.</p></div>
       </div>
     </div>
@@ -190,8 +190,8 @@
     <div class="mt-4 flex flex-wrap items-center gap-x-8 gap-y-5">
       <span class="flex gap-2"><a class="sc-btn" href="#">Get the app</a><a class="sc-btn quiet" href="#">All sessions</a><a class="sc-btn quiet small" href="#">Link</a></span>
       <span class="flex gap-2"><button class="sc-chipbtn on">All tiers</button><button class="sc-chipbtn">Rare</button><button class="sc-chipbtn">Epic</button></span>
-      <span class="flex items-center gap-2 text-[13.5px]"><x-sc.toggle label="Play a sound with a feat toast" :checked="true" /> Play a sound with a feat toast</span>
-      <span class="flex items-center gap-2 text-[13.5px]"><x-sc.toggle label="Animate feats" /> Animate feats</span>
+      <span class="flex items-center gap-2 text-[15.5px]"><x-sc.toggle label="Play a sound with a feat toast" :checked="true" /> Play a sound with a feat toast</span>
+      <span class="flex items-center gap-2 text-[15.5px]"><x-sc.toggle label="Animate feats" /> Animate feats</span>
     </div>
     <div class="mt-6 grid gap-y-5">
       <x-sc.scope current="everyone" url="/design/system" />
@@ -216,17 +216,17 @@
 
       <div class="st">App, uploading off</div>
       <div><div class="wow"><p class="foot">Website: not linked</p><p>Uploading is off in the Scarlet app.</p></div></div>
-      <div><p class="mb-2 text-[12px] text-muted"><span class="sc-dot off"></span>&nbsp; Uploading is off</p><x-sc.link-row action="Website settings">40 more feats are counted on the website. Uploading is off.</x-sc.link-row></div>
+      <div><p class="mb-2 text-[13.5px] text-muted"><span class="sc-dot off"></span>&nbsp; Uploading is off</p><x-sc.link-row action="Website settings">40 more feats are counted on the website. Uploading is off.</x-sc.link-row></div>
       <div class="none">Nothing. The site has no data for this app.</div>
 
       <div class="st">Uploading, not linked</div>
       <div><div class="wow"><p class="foot">Website: not linked</p><p>Your page:</p><span class="sc-addr">scarletweb.io/c/Sable-Varrow</span><p class="mt-2 text-muted">Link in the Scarlet app: Settings, Website.</p></div></div>
-      <div><p class="mb-2 text-[12px] text-muted"><span class="sc-dot off"></span>&nbsp; Not linked</p><x-sc.link-row action="Link" hide="#">Link this app to your account to pin feats and choose what is public.</x-sc.link-row></div>
+      <div><p class="mb-2 text-[13.5px] text-muted"><span class="sc-dot off"></span>&nbsp; Not linked</p><x-sc.link-row action="Link" hide="#">Link this app to your account to pin feats and choose what is public.</x-sc.link-row></div>
       <div><p>On the character's page, one line in the head:</p><p class="mt-2 text-muted">Is this yours? <a href="#">Link the app to manage it</a></p><p class="mt-3">On /account with no app linked, the first module:</p><x-sc.link-row class="mt-2">In the Scarlet app, open Settings, Website and choose Link. It opens this site to confirm.</x-sc.link-row></div>
 
       <div class="st">Linked</div>
       <div><div class="wow"><p class="foot">Website: linked</p><p>Your page:</p><span class="sc-addr">scarletweb.io/c/Sable-Varrow</span><p class="mt-2 text-muted">Last upload 12 minutes ago.</p></div></div>
-      <div><p class="text-[12px]"><span class="sc-dot"></span>&nbsp; Linked to scarletweb.io</p><p class="none mt-2">No rows anywhere.</p></div>
+      <div><p class="text-[13.5px]"><span class="sc-dot"></span>&nbsp; Linked to scarletweb.io</p><p class="none mt-2">No rows anywhere.</p></div>
       <div><x-sc.link-row dot="on" action="Settings">Scarlet app linked on 1 computer · last upload 12 minutes ago</x-sc.link-row></div>
     </div>
     <p class="sc-cap">One line, in one fixed place per surface. It never opens by itself and no toast, nudge or login message mentions it. The addon cannot open a browser, so the address sits in a read-only box, selected for Ctrl+C.</p>

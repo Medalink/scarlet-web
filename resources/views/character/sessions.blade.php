@@ -21,6 +21,6 @@
         @if ($cell === null)<i class="none"></i>@else<i data-v="{{ $cell['level'] }}" data-tip="{{ $cell['tip'] }}"></i>@endif
       @endforeach
     </div>
-    <p class="sc-say mt-4" style="font-size:15.5px">Played on {{ $s['days']['played'] }} {{ $s['days']['played'] === 1 ? 'day' : 'days' }}.@if ($s['days']['longest'] > 1) The longest run is <b>{{ $s['days']['longest'] }} days in a row</b>.@endif</p>
+    <p class="sc-say mt-4" style="font-size:17.5px">Played on {{ $s['days']['played'] }} {{ $s['days']['played'] === 1 ? 'day' : 'days' }}.@if ($s['days']['longest'] > 1) The longest run is <b>{{ $s['days']['longest'] }} days in a row</b>.@endif</p>
   </div>
 </section>

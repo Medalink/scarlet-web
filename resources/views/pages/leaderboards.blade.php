@@ -8,7 +8,7 @@
   <x-sc.section-nav class="mt-6" :sections="array_combine(array_map(fn ($name) => \Illuminate\Support\Str::slug($name), $names), $names)" />
   @foreach ($names as $name)
     <section class="sc-sec" id="{{ \Illuminate\Support\Str::slug($name) }}" style="margin-top:40px">
-      <h2 class="sc-h" style="font-size:32px">{{ $name }}</h2>
+      <h2 class="sc-h" style="font-size:36.5px">{{ $name }}</h2>
       @if (isset($d['groups'][$name]))
       <ol class="hall mt-3">
         @foreach ($d['groups'][$name] as $board)

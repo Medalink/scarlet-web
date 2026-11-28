@@ -5,7 +5,7 @@
     <div class="sc-panel px-5 py-4">
       <h3 class="sc-h">When {{ $t['first'] }} plays</h3>
       <div class="mt-4"><x-week-heat :spec="$t['week']" :line="$t['weekLine']" /></div>
-      @if ($t['say'])<p class="sc-say mt-4" style="font-size:15.5px">{!! $t['say'] !!}</p>@endif
+      @if ($t['say'])<p class="sc-say mt-4" style="font-size:17.5px">{!! $t['say'] !!}</p>@endif
     </div>
     <div class="sc-panel px-5 py-4">
       <h3 class="sc-h">Where the time went</h3>

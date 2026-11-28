@@ -15,9 +15,9 @@
   .cls-page .rules, .cls-page .feats-top { grid-template-columns: minmax(0, 1fr); }
 }
 
-.cls-page .flow svg text { font: 500 13px var(--body); fill: var(--fg); }
-.cls-page .flow .fl-v { font: 400 10.5px var(--mono); font-stretch: 85%; fill: var(--muted); }
-.cls-page .flow .fl-n { font: 750 21px var(--display); fill: var(--fg); }
+.cls-page .flow svg text { font: 500 14.5px var(--body); fill: var(--fg); }
+.cls-page .flow .fl-v { font: 400 12px var(--mono); font-stretch: 85%; fill: var(--muted); }
+.cls-page .flow .fl-n { font: 750 24px var(--display); fill: var(--fg); }
 .cls-page .flow .fl { opacity: 0.3; fill: var(--class); }
 .cls-page .flow .fl.lost { fill: #7b7b88; opacity: 0.26; }
 .cls-page .flow .fl.held { fill: var(--fg); opacity: 0.3; }

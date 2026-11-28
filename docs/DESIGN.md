@@ -1423,6 +1423,15 @@ headings, Sofia Sans for text, Martian Mono for numbers, hairlines, large figure
 `docs/comps/`; a page is built from its comp and reviewed against it. The art and game layer below came after the
 comps and is specified here, not in them.
 
+**Type.** Body text is Sofia Sans 17 px on a 1.5 line, the size of the site before the rebuild. Every other size is
+in px too: reading text is 17/15 of the rebuild's 15 px scale and display text (36 px and up) 1.1 of it. The sizes are
+set in `resources/css/scarlet.css` and `hubs.css` and repeated where a Blade view sizes its own text (`text-[Npx]`,
+`style="font-size:Npx"`). Label 14,
+sub 14.5, mono 13 (Martian Mono, 85% width), buttons, tabs and nav 16 to 17, chart axis text 12 and the chip 12.5.
+Section heading 27 (34 or 36.5 where a page asks for more), page title 48, or 66 on the account, feats and session
+pages, tile number 38.5, large 57, hero 92, a character's name 57 to 101. `/design/system` shows each one. A fixed
+box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 92 wide) is sized to its text.
+
 | Path | Page |
 | --- | --- |
 | `/` | The landing page, carried over as it is |

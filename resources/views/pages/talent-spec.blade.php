@@ -16,7 +16,7 @@
       <div class="tt-trees mt-5">
         @foreach ($d['trees'] as $tree)
           <div class="tt-tree" data-tree>
-            <h3 class="sc-h" style="font-size:22px">{{ $tree['name'] }}</h3>
+            <h3 class="sc-h" style="font-size:25px">{{ $tree['name'] }}</h3>
             <div class="tt-scroll">
               <div class="tt-frame" style="width:{{ $tree['width'] }}px;height:{{ $tree['height'] }}px">
                 <svg class="tt-lines" width="{{ $tree['width'] }}" height="{{ $tree['height'] }}" aria-hidden="true">
@@ -36,7 +36,7 @@
         @endforeach
       </div>
       @if ($d['outside'])
-      <h3 class="sc-h mt-8" style="font-size:22px">Talents outside the layout</h3>
+      <h3 class="sc-h mt-8" style="font-size:25px">Talents outside the layout</h3>
       <ol class="rank mt-3">
         @foreach ($d['outside'] as $row)
           <li title="{{ $row['title'] }}"><span class="who">@if ($row['href'])<a href="{{ $row['href'] }}">{{ $row['name'] }}</a>@else{{ $row['name'] }}@endif</span><span class="val">{{ $row['rate'] }}</span><span class="track"><i style="width:{{ $row['width'] }}%"></i></span></li>

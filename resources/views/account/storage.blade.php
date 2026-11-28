@@ -15,7 +15,7 @@
 @endphp
 <x-account.shell title="Storage" current="/account/storage">
   <section class="mt-10" id="totals">
-    <h2 class="sc-h" style="font-size:30px">What is stored</h2>
+    <h2 class="sc-h" style="font-size:34px">What is stored</h2>
     <x-sc.tiles :cols="5" class="mt-4">
       <x-sc.tile label="Parts" :value="\App\View\Format::number($totals['parts'])" :sub="\App\View\Format::count($totals['lines'], 'line')" />
       <x-sc.tile label="Size" :value="\App\View\Format::bytes($totals['bytes'])" sub="before compression" />
@@ -28,7 +28,7 @@
 @if ($totals['parts'] > 0)
   <section class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-2" id="breakdown">
     <div id="by-character">
-      <h2 class="sc-h" style="font-size:30px">Size by character</h2>
+      <h2 class="sc-h" style="font-size:34px">Size by character</h2>
       <div class="sc-bars mt-4">
 @foreach ($storage['characters'] as $character)
         <div class="row"><span>{{ \App\View\Format::characterName($character['name']) }}</span><b>{{ \App\View\Format::bytes($character['bytes']) }} · {{ \App\View\Format::count($character['parts'], 'part') }}</b><i style="--w:{{ round($character['bytes'] / $max * 100, 1) }}%;--c:{{ \App\View\Sc\ClassColor::of($character['class']) }}"></i></div>
@@ -36,7 +36,7 @@
       </div>
     </div>
     <div id="by-group">
-      <h2 class="sc-h" style="font-size:30px">Size by sharing group</h2>
+      <h2 class="sc-h" style="font-size:34px">Size by sharing group</h2>
       <x-sc.stack class="mt-4" :rows="$stack" :height="14" />
       <div class="sc-bars mt-5">
 @foreach ($storage['groups'] as $group)
@@ -48,7 +48,7 @@
 
 @if (count($installs) > 1)
   <section class="mt-12" id="by-install">
-    <h2 class="sc-h" style="font-size:30px">Parts each install lists</h2>
+    <h2 class="sc-h" style="font-size:34px">Parts each install lists</h2>
     <div class="sc-bars mt-4">
 @foreach ($installs as $install)
       <div class="row"><span>{{ $install['name'] }}@if ($install['revoked']) (revoked)@endif</span><b>{{ \App\View\Format::bytes($install['bytes']) }} · {{ \App\View\Format::count($install['parts'], 'part') }}</b><i style="--w:{{ round($install['bytes'] / $installMax * 100, 1) }}%"></i></div>
@@ -59,12 +59,12 @@
 @endif
 
   <section class="mt-12" id="uploads">
-    <h2 class="sc-h" style="font-size:30px">Uploads in the last 24 hours</h2>
+    <h2 class="sc-h" style="font-size:34px">Uploads in the last 24 hours</h2>
     <livewire:account.upload-log />
   </section>
 
   <section class="mt-12" id="delete">
-    <h2 class="sc-h" style="font-size:30px">Delete everything you uploaded</h2>
+    <h2 class="sc-h" style="font-size:34px">Delete everything you uploaded</h2>
     <livewire:account.delete-uploads />
   </section>
 </x-account.shell>

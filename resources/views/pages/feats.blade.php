@@ -5,7 +5,7 @@
 <x-layouts.sc :title="$d['title']" description="Every feat of five tiers, and the share of characters that hold each tier." current="feats" :signed-in="$d['signedIn']" canonical="/feats" :index="$d['mode'] === 'everyone'">
 <div class="wrap pb-20 pt-10">
   <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
-    <h1 class="sc-title text-[40px] md:text-[60px]">{{ $d['title'] }}</h1>
+    <h1 class="sc-title text-[44px] md:text-[66px]">{{ $d['title'] }}</h1>
     <div class="ml-auto flex flex-wrap items-center gap-3">
       <x-sc.scope :current="$d['mode']" url="/feats" :characters="$d['names']" :as="$d['as']" :signed-in="count($d['names']) > 0" :everyone-param="true" />
     </div>
@@ -43,7 +43,7 @@
 
   @if ($d['closest'] !== [])
     <section class="mt-12">
-      <h2 class="sc-h text-[30px]">Closest to the next tier</h2>
+      <h2 class="sc-h text-[34px]">Closest to the next tier</h2>
       <div class="mt-5 grid gap-4 md:grid-cols-3">
         @foreach ($d['closest'] as $card)
           <a href="{{ $card['href'] }}" class="sc-panel flex min-w-0 items-center gap-5 px-5 py-5 no-underline">
@@ -105,7 +105,7 @@
         <x-sc.ladder class="mt-6" :rows="$aside['ladder']" :feat="$aside" />
         @if ($aside['shares'])<p class="sc-label mt-5">Share of characters holding each tier or higher</p>@endif
         <hr class="sc-rule my-4">
-        <p class="flex items-center gap-3 text-[13.5px]"><a href="{{ $aside['href'] }}">Open {{ $aside['name'] }}</a></p>
+        <p class="flex items-center gap-3 text-[15.5px]"><a href="{{ $aside['href'] }}">Open {{ $aside['name'] }}</a></p>
       </aside>
     @endif
   </section>
