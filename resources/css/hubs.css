@@ -96,6 +96,7 @@
 .c-quest { background: var(--s-quest); }
 .c-explore { background: var(--s-explore); }
 .c-other { background: var(--s-other); }
+.c-s1 { background: var(--c-s1); } .c-s2 { background: var(--c-s2); } .c-s3 { background: var(--c-s3); } .c-s4 { background: var(--c-s4); } .c-s5 { background: var(--c-s5); } .c-o { background: var(--c-o); }
 .money { white-space: nowrap; }
 .money i { font-style: normal; font-size: 0.72em; margin: 0 0.28em 0 0.06em; }
 .money .g { color: var(--gold); }
@@ -118,6 +119,7 @@
 .plot .grid { stroke: var(--line); stroke-width: 1; }
 .plot .axis { stroke: var(--line2); stroke-width: 1; }
 .plot .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plot .ln.thin { stroke-width: 1.4; }
 .plot .ln.a { stroke: var(--accent); }
 .plot .ln.b { stroke: var(--fg); }
 .plot .ln.c { stroke: var(--s-dungeon); }
@@ -130,7 +132,9 @@
 .plot .dot.p3 { fill: var(--p3); }
 .plot .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .plot .bar { fill: var(--accent); }
+.plot .bar.t { fill: var(--fg); }
 .plot .bar.dim { fill: rgba(255, 255, 255, 0.16); }
+.plot .stk.s1 { fill: var(--c-s1); } .plot .stk.s2 { fill: var(--c-s2); } .plot .stk.s3 { fill: var(--c-s3); } .plot .stk.s4 { fill: var(--c-s4); } .plot .stk.s5 { fill: var(--c-s5); } .plot .stk.o { fill: var(--c-o); }
 .plot g.dim { opacity: 0.35; }
 .plot .tick { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
 .plot .lv-uncounted { fill: none; stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.55; }
