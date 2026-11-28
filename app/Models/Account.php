@@ -25,6 +25,12 @@ class Account extends Authenticatable
     /** @var list<string> */
     protected $hidden = ['remember_token'];
 
+    /** An account has no password; the remember cookie needs a string in its hash segment, and its token is what protects it. */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
     /** @return HasMany<Install, $this> */
     public function installs(): HasMany
     {
