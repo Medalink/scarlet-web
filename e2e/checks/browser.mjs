@@ -10,7 +10,7 @@ const NARROW = ["/", "/stats", "/camps", "/professions/fishing", "/professions/c
 const TABS = 4;
 const SUGGEST_MS = 5000;
 
-function browserOf(ctx) {
+export function browserOf(ctx) {
   if (!ctx.browser) throw new Skip("no browser is running: the window check did not pass");
   return ctx.browser;
 }
