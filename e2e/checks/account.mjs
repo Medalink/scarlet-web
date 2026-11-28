@@ -5,10 +5,10 @@ import { ERROR_PAGE, form, heading, linkToAccount, signIn, tokenIn } from "./pag
 const OWNER = { headers: { Accept: "text/html" } };
 const ECONOMY_HIDDEN = "gold feats hidden by the owner";
 const WAIT_MS = 8000;
-const AGED_HOURS = 72;
+export const AGED_HOURS = 72;
 const KEY = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 };
 
-async function owner(ctx) {
+export async function owner(ctx) {
   const jar = new Jar();
   await signIn(ctx.http, jar);
   const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
@@ -131,7 +131,7 @@ export async function privacyModalOpensClosesAndSaves(ctx) {
   if ((await hidden()) !== wasHidden) throw new Error(`Show economy for ${SHOWN} was not put back`);
 }
 
-async function age(ctx, jar, character, hours) {
+export async function age(ctx, jar, character, hours) {
   const page = await read(ctx, jar, "/account/storage");
   const answer = await ctx.http.request("/auth/development/age-uploads", { ...form({ _token: tokenIn(page.text), character, hours: String(hours) }), method: "POST", jar, redirect: "manual" });
   if (answer.status !== 302) throw new Error(`POST /auth/development/age-uploads: expected a redirect, saw ${answer.status}: ${answer.text.slice(0, 200)}`);

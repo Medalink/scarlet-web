@@ -114,7 +114,7 @@ const REGISTRY = [
   { lane: "browser", name: "every date on a character page and a session page is rewritten into the contract's form with an exact hover text", run: browser.datesReadInTheBrowser },
   { lane: "browser", name: "a character's head counts its figures up to their full values while the walked cells draw in, and shows the finished head at once under reduced motion", run: figures.characterPlaysItsHistoryBack },
   { lane: "owner", name: "the owner sees a toast for a new feat once, and a visitor sees none", run: owner.ownerSeesNewFeatOnce },
-  { lane: "owner", name: "the admin ingest chart paints its stacked bars and every key swatch in a colour, and its bar and thin line styles hold", run: figures.adminStacksAndKeysArePainted },
+  { lane: "owner", name: "the admin ingest chart paints the stacked bars it draws and every key swatch in a colour, and its thin lines hold their width", run: figures.adminStacksAndKeysArePainted },
   { lane: "owner", name: "the admin opens the admin pages privately, /admin/api counts the upload and a character asked for by name, /admin/clients shows the install clients, and /admin/characters finds the characters", run: admin.adminSeesTheApiCalls },
   { lane: "owner", name: "a character the owner made private has no class page, world map or trails for a visitor, and has them again once public", run: classPage.hiddenCharacterHidesItsClassPage },
   { lane: "owner", name: "the owner turns the session pages off and a visitor gets a 404 while the owner keeps the page", run: session.sessionSwitchHidesThePage },
