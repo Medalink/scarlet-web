@@ -16,6 +16,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { InstallClient } from "./client.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
@@ -182,7 +183,7 @@ async function runPair(app, era, number, context) {
   }, DECODE_MS);
 
   try {
-    const made = await command(process.execPath, [path.join(import.meta.dirname, "old-apps", "record.mjs"), "--scenario", scenario, "--era", era.id, "--out", wow, "--names", names.join(",")]);
+    const made = await command(process.execPath, [path.join(import.meta.dirname, "old-apps", "record.mjs"), "--scenario", scenario, "--era", era.id, "--out", wow, "--names", names.join(","), "--token", `er${letters(8)}`]);
     if (made.code !== 0) throw new Error(`record.mjs: ${made.out}`);
     expected = JSON.parse(made.out.trim().split("\n").at(-1));
     const dropped = Object.entries(expected.dropped).map(([code, count]) => `${code}x${count}`).join(" ");
@@ -214,6 +215,16 @@ async function runPair(app, era, number, context) {
     check("register", "one install holds every character", installId !== null && rows.every((row) => row.install === installId), JSON.stringify(rows.map((row) => row.install)));
     notes.push(`client ${rows[0]?.client ?? "none"}`);
     check("decode", "every part decoded, no last_error, level and sessions right", decoded.ok, decoded.problems.join("; "));
+
+    if (expected.errorLinesKept > 0) {
+      const local = fs.existsSync(path.join(out, names[0], "scarlet.txt")) ? fs.readFileSync(path.join(out, names[0], "scarlet.txt"), "utf8") : "";
+      const heard = local.split("\n").filter((line) => line.includes(expected.errorToken)).length;
+      check("upload", "the app's own export read the ER lines", heard === expected.errorLinesKept, `${heard} of ${expected.errorLinesKept} lines in scarlet.txt`);
+      const stored = sql(`select p.group_key, encode(p.body, 'hex') as body from parts p join characters c on c.id = p.character_id where c.name in ('${names.map(quote).join("','")}')`).map((row) => ({ group: row.group_key, text: zlib.zstdDecompressSync(Buffer.from(row.body, "hex")).toString("utf8") }));
+      const holding = stored.filter((part) => part.text.includes(expected.errorToken) || /(^|\n)\d+\tER\t/.test(part.text));
+      check("upload", "no stored part holds an ER line", stored.length > 0 && holding.length === 0, `${holding.length} of ${stored.length} parts hold one (groups ${holding.map((part) => part.group).join(", ")})`);
+      check("upload", "the stored parts carry the recording", stored.some((part) => part.group === "core" && part.text.includes(`\tS\t`) && part.text.includes(`\t${era.id}\t`)), `no core part names ${era.id} in its S line`);
+    }
 
     const pages = await waitFor(async () => {
       const problems = [];

@@ -15,7 +15,7 @@ const ANCHORS = [
   { id: "1.0.0", before: "2026-11-21T17:32:12-06:00" },
   { id: "1.0.1", before: "2026-11-21T20:24:59-06:00" },
   { id: "1.0.3", before: "2026-11-22T13:03:54-06:00" },
-  { id: "beta-head", commit: "872a263" },
+  { id: "beta-head", commit: "612df70" },
 ];
 
 const repo = process.argv[2];

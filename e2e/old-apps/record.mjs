@@ -2,7 +2,10 @@
 // one addon era wrote: lines of codes that era's FORMAT.md does not list are dropped, and lines longer than its field
 // list are cut. Prints what the recording holds as JSON.
 //
-//   node e2e/old-apps/record.mjs --scenario <scenario.mjs> --era <id> --out <folder> --names First-Last,First-Last,First-Last
+//   node e2e/old-apps/record.mjs --scenario <scenario.mjs> --era <id> --out <folder> --names First-Last,First-Last,First-Last [--token <letters>]
+//
+// Three `ER` lines (docs/FORMAT.md of the addon, Scarlet's own errors) carrying the token are written into the first
+// character's last session, and stay in the recording only for an era whose FORMAT.md lists `ER`.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,6 +23,15 @@ const era = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "eras.json
 if (!era) throw new Error(`no era ${options.era}`);
 
 scenario.CHARACTERS.push(scenario.dropped(Date.now()));
+const token = options.token ?? "erprobe";
+const errorLines = [
+  ["e", "Core.lua:120", 1, `attempt to index a nil value (field '${token}')`, "Core.lua:120<Events.lua:44<Main.lua:9"],
+  ["b", "Util.lua:30", 1, `ForbiddenCall ${token}`, "Util.lua:30"],
+  ["e", "Core.lua:120", 2, `attempt to index a nil value (field '${token}')`, "Core.lua:120<Events.lua:44"],
+];
+const [errorSession] = scenario.CHARACTERS[0].sessions.slice(-1);
+const ending = errorSession.lines.findIndex((line) => line[1] === "ES");
+errorSession.lines.splice(ending, 0, ...errorLines.map((fields, index) => [errorSession.lines[ending - 1][0] + index, "ER", ...fields]));
 const names = options.names.split(",");
 if (names.length !== scenario.CHARACTERS.length) throw new Error(`${scenario.CHARACTERS.length} characters need ${scenario.CHARACTERS.length} names`);
 const renamed = new Map(scenario.CHARACTERS.map((character, index) => [character.name, names[index]]));
@@ -58,4 +70,4 @@ for (const character of scenario.CHARACTERS) {
 }
 
 scenario.writeWow(path.resolve(options.out));
-console.log(JSON.stringify({ era: era.id, commit: era.commit, characters, dropped }));
+console.log(JSON.stringify({ era: era.id, commit: era.commit, characters, dropped, errorToken: token, errorLinesKept: era.codes.ER === undefined ? 0 : errorLines.length }));
