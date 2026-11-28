@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { UNLEARNED_CHARACTERS } from "./unlearned-lines.mjs";
 
 export const NAME = "Testa-Fixture";
 /** NAME as pages draw it: first name and surname. */
@@ -71,7 +72,7 @@ export const CLASS_CHARACTERS = {
 export const STRANGER_CHARACTERS = [STRANGER, LEDGER, MAGE, DRUID, ROGUE, PRIEST, SHAMAN];
 
 /** The characters of the first install: every folder of e2e/fixture the stranger install does not hold, so a new class fixture needs no list to join. */
-export const INSTALL_CHARACTERS = fs.readdirSync(FIXTURES).filter((name) => !STRANGER_CHARACTERS.includes(name) && name !== GOALS).sort();
+export const INSTALL_CHARACTERS = fs.readdirSync(FIXTURES).filter((name) => !STRANGER_CHARACTERS.includes(name) && name !== GOALS && !UNLEARNED_CHARACTERS.includes(name)).sort();
 
 export class Skip extends Error {}
 

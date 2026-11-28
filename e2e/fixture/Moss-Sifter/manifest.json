@@ -1,0 +1,48 @@
+{
+  "character": "Moss-Sifter",
+  "parts": [
+    {
+      "group": "core",
+      "id": "58b9e665005ce9f974d5328b7f06ff66bb9aa2f5aaf24922f4985e0eb53b0b4f",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794300000
+    },
+    {
+      "group": "professions",
+      "id": "d39a9fe545c6dd3c2ccbcc34889909758db8847dc4dcb6f7a8fde76b7ee5c666",
+      "lines": 4,
+      "raw_bytes": 134,
+      "session": 1794300000
+    },
+    {
+      "group": "names",
+      "id": "64b05020cd991ae93d5ffe61f1cdea6a2ef5fd5d17c978076bbfc7de549a202f",
+      "lines": 2,
+      "raw_bytes": 84,
+      "session": 1794300000
+    },
+    {
+      "group": "core",
+      "id": "5b5da2d631ea6fc03422691a079f6dec0fa0841ec76016639f9cb823fd907a0f",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794472800
+    },
+    {
+      "group": "professions",
+      "id": "20deac6d679427f16cea264842d9f6f4a5d1945565da684dc88714655f3118be",
+      "lines": 3,
+      "raw_bytes": 109,
+      "session": 1794472800
+    },
+    {
+      "group": "names",
+      "id": "9fb4e09e27cadc511ef429922ebe63769b19202935a0321a6dd89b5181b5d98c",
+      "lines": 1,
+      "raw_bytes": 63,
+      "session": 1794472800
+    }
+  ],
+  "set_digest": "0ba4c785f9b7ba4c237d661e6daae41729bfebb7eefdcbe60d1949acbc50563b"
+}

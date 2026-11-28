@@ -1,0 +1,69 @@
+{
+  "character": "Reed-Sifter",
+  "parts": [
+    {
+      "group": "core",
+      "id": "8dbca110426b23c8f7b993954e5f402fcd82125357d713929d35659cdb3dc2cd",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794300000
+    },
+    {
+      "group": "professions",
+      "id": "97bb913f0d08a4289173659e5524927dc80136d9939aa79a71d38a58090ef5a4",
+      "lines": 7,
+      "raw_bytes": 202,
+      "session": 1794300000
+    },
+    {
+      "group": "names",
+      "id": "32be1c521f45ae64844d78af7d16c43ecb0a2e9810fb36869d90be900121d25d",
+      "lines": 5,
+      "raw_bytes": 149,
+      "session": 1794300000
+    },
+    {
+      "group": "core",
+      "id": "efc76bc3e64a17da3bd466394da5fa8f214bb46d0db443f13ee5138c6776b7df",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794472800
+    },
+    {
+      "group": "professions",
+      "id": "47f2c52173d6111f58605bc7cc7c75b6e4a10b829418d09007357bd714faf7c0",
+      "lines": 5,
+      "raw_bytes": 156,
+      "session": 1794472800
+    },
+    {
+      "group": "names",
+      "id": "199ef107d312fa646f7fc3cf6a05d69ab4407b2212b080e25f841be3b8bdf76c",
+      "lines": 3,
+      "raw_bytes": 106,
+      "session": 1794472800
+    },
+    {
+      "group": "core",
+      "id": "18e02c9ad7f16203b15f6c63661f18d84128c08dcbb038290a0c9fa664f9e716",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794645600
+    },
+    {
+      "group": "professions",
+      "id": "0b833cbe616735c9cbfacc642ae29b4d283b0c2ecda02cc308e86e4946b797d6",
+      "lines": 5,
+      "raw_bytes": 157,
+      "session": 1794645600
+    },
+    {
+      "group": "names",
+      "id": "aa48533e7d46f90ef4b3b0a34ec463e55f69ed58bbc34286f2aefa3208834867",
+      "lines": 3,
+      "raw_bytes": 106,
+      "session": 1794645600
+    }
+  ],
+  "set_digest": "20393082dd787be1605a60318f88afbf8959ef24e279c761e768293132ee6ae0"
+}

@@ -1,0 +1,48 @@
+{
+  "character": "Dust-Sifter",
+  "parts": [
+    {
+      "group": "core",
+      "id": "6cf14883d2b7013fd0ac7463674303eca32a853b7f6497542fa7f98e517f0db8",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794300000
+    },
+    {
+      "group": "professions",
+      "id": "fdfe3e0a2c234b8443e50a8feda88712742c4184de135df2cca53945fa2276c0",
+      "lines": 4,
+      "raw_bytes": 134,
+      "session": 1794300000
+    },
+    {
+      "group": "names",
+      "id": "e1e1cdd2df79c28d919933b07448c248ba77efcf9f521cb437b27ead3733c380",
+      "lines": 2,
+      "raw_bytes": 84,
+      "session": 1794300000
+    },
+    {
+      "group": "core",
+      "id": "2e06d2a06c53eb417ee2ab8f8242deace14f56d7c44396a95aa3f7c99a177927",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1794472800
+    },
+    {
+      "group": "professions",
+      "id": "0b56c13ef9245114621b06a809fb29848b37fa55df8321180c90815db247e4d4",
+      "lines": 3,
+      "raw_bytes": 109,
+      "session": 1794472800
+    },
+    {
+      "group": "names",
+      "id": "337b71f240c52f41ec03ebec9686961334729f54ca96dbaafa9e352098f4d1b2",
+      "lines": 1,
+      "raw_bytes": 63,
+      "session": 1794472800
+    }
+  ],
+  "set_digest": "66c5d937f45f1d22f22a0b97e39c278d337b18a6ef73ba09781dfdd22ccaf4b9"
+}

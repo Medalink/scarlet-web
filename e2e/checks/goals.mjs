@@ -47,7 +47,7 @@ async function settled(client, fixture, what) {
   }
 }
 
-async function upload(client, fixture, what) {
+export async function upload(client, fixture, what) {
   const manifest = expectJson(expectStatus(await client.manifest(fixture.name, fixture.groups, fixture.manifest.parts), 200, `${what}: the manifest`), `${what}: the manifest`);
   const need = manifest.need ?? [];
   if (need.length > 0) expectStatus(await client.parts(need.map((id) => fixture.parts.get(id))), 200, `${what}: the parts`);

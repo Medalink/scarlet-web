@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { xorDigest } from "./client.mjs";
 import { DRUID_LINES } from "./druid-lines.mjs";
 import { GOALS_SESSIONS } from "./goals-lines.mjs";
+import { UNLEARNED_SESSIONS } from "./unlearned-lines.mjs";
 import { LEDGER_LINES } from "./ledger-lines.mjs";
 import { HUNTER_LINES } from "./hunter-lines.mjs";
 import { MAGE_LINES } from "./mage-lines.mjs";
@@ -86,7 +87,7 @@ const GROUP_OF = {
   C: "combat", CH: "combat", CI: "combat", A: "combat", AR: "combat", TW: "combat", F: "combat", K: "combat", D: "combat",
   R: "combat", U: "combat", SH: "combat", SR: "combat", DM: "combat", DP: "combat", DS: "combat",
   LO: "loot", I: "loot", DI: "loot",
-  SL: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions",
+  SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions",
   IN: "names", SN: "names", TY: "names", SD: "names", II: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
 };
@@ -274,6 +275,7 @@ const BUILDS = [
   { character: "Quiet-Walker", session: 1795900000, lines: QUIET_LINES },
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },
+  ...Object.entries(UNLEARNED_SESSIONS).flatMap(([character, sessions]) => sessions.map(({ session, lines }) => ({ character, session, lines }))),
 ];
 
 function partsOf(character, session, lines) {
