@@ -154,7 +154,7 @@ check() {
   answers=$(mktemp)
   refusal=$(mktemp)
   trap 'rm -f "$answers" "$refusal"' EXIT
-  for path in /up "/stats?v=$release" "/leaderboards?v=$release" "/rulesets?v=$release" "/talents?v=$release" "/map?v=$release" "/map/density?layer=paths&level=1&v=$release" "/search?q=wolf&v=$release"; do
+  for path in /up "/stats?v=$release" "/stats/compare?v=$release" "/leaderboards?v=$release" "/talents?v=$release" "/map?v=$release" "/map/density?layer=paths&level=1&v=$release" "/search?q=wolf&v=$release"; do
     {
       code=$(curl -s -o /dev/null --max-time 30 -w '%{http_code}' "$site$path" || true)
       printf '%s %s\n' "$code" "$path"
