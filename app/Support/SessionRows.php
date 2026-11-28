@@ -60,7 +60,7 @@ class SessionRows
         }
         $row['names_counted'] = true;
 
-        PlaySession::query()->upsert([$row], ['character_id', 'session_start'], array_values(array_diff(array_keys($row), ['character_id', 'session_start', 'created_at'])));
+        PlaySession::query()->upsert([$row], ['character_id', 'session_start'], array_values(array_diff(array_keys($row), ['character_id', 'session_start', 'created_at', 'decoded_at'])));
 
         return ['from' => intdiv((int) $summary['start'], 1000), 'until' => intdiv((int) $summary['end'], 1000) + 1];
     }

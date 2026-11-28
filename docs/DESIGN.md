@@ -994,7 +994,9 @@ two, and an observed number says "since <first seen date>" wherever a lifetime t
   character is first seen at is never complete. Every figure carries the number of characters it rests on.
 - **Talents.** Order and unspent-point facts use picks seen live between two seen dings. Talents held at the first
   snapshot have no order and no level.
-- **Re-decode.** Each session row keeps the `decoder_version` that wrote its rows. Every ten minutes the scheduler
+- **Re-decode.** Each session row keeps the `decoder_version` that wrote its rows. `decoded_at` on `sessions` and
+  `parts` is when the rows were first decoded, and a redecode leaves it alone, so the ingest charts keep showing when
+  an upload was decoded; `sessions.updated_at` is the last decode. Every ten minutes the scheduler
   runs `ingest:redecode --outdated`, which queues the next 1000 sessions with an older or no version once the
   backfill queue is empty, so production rebuilds its stored rows by itself after a decoder change. A cursor in the
   durable cache walks the sessions in key order, so a session that keeps failing cannot hold the rest back.

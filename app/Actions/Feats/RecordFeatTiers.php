@@ -22,8 +22,8 @@ class RecordFeatTiers
         $after = $this->held($characterId);
 
         $session = DB::table('sessions')->where('character_id', $characterId)
-            ->when($countedAt !== null, fn ($query) => $query->where('decoded_at', '>', $countedAt))
-            ->orderByDesc('decoded_at')->value('session_start');
+            ->when($countedAt !== null, fn ($query) => $query->where('updated_at', '>', $countedAt))
+            ->orderByDesc('updated_at')->value('session_start');
         $now = now();
         $events = [];
         foreach ($after as $key => $tier) {

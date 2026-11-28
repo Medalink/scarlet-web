@@ -22,6 +22,7 @@ class MarkPartsDecoded
             ->where('character_id', $characterId)
             ->where('session_start', $sessionStart)
             ->whereRaw("encode(id, 'hex') = any(?)", ['{'.implode(',', $partIds).'}'])
+            ->whereNull('decoded_at')
             ->update(['decoded_at' => now()]);
     }
 }
