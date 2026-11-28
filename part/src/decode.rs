@@ -1522,7 +1522,8 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         let skip = group == "addons"
             || group == crate::imports::GROUP
             || group == crate::fishing::GROUP
-            || group == crate::counts::GROUP;
+            || group == crate::counts::GROUP
+            || group == crate::errors::GROUP;
         let mut t = session * 1000;
         let mut after_line = false;
         for line in text.split('\n').skip(1) {

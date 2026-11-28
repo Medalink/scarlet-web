@@ -27,6 +27,7 @@ class DecodeSession
         private readonly StoreImportedRecords $imports,
         private readonly StoreFishingLines $fishing,
         private readonly StoreAddonClaims $claims,
+        private readonly StoreAddonErrors $errors,
         private readonly AddonClaimSiblings $siblings,
     ) {}
 
@@ -85,10 +86,12 @@ class DecodeSession
         $fishing = [];
         $catches = [];
         $counts = [];
+        $errors = [];
         $partIds = [];
         $importedIds = [];
         $fishingIds = [];
         $countsIds = [];
+        $errorsIds = [];
         $bytes = 0;
         $lines = 0;
         $parts = Part::query()
@@ -125,6 +128,12 @@ class DecodeSession
 
                 continue;
             }
+            if ($part->group_key === SharingGroup::ERRORS) {
+                $errors[] = $part->body();
+                $errorsIds[] = $id;
+
+                continue;
+            }
             if ($part->group_key === SharingGroup::ADDONS) {
                 $catches[] = $part->body();
             }
@@ -140,6 +149,9 @@ class DecodeSession
         }
         if ($counts !== [] || AddonDay::query()->where('character_id', $characterId)->where('day_key', $sessionStart)->exists()) {
             $this->claims->handle($characterId, $sessionStart, $counts === [] ? [] : $this->tool->decodeCounts($counts), $countsIds);
+        }
+        if ($errors !== [] || DB::table('addon_errors')->where('character_id', $characterId)->where('session_start', $sessionStart)->exists()) {
+            $this->errors->handle($characterId, $sessionStart, $errors === [] ? [] : $this->tool->decodeErrors($errors), $errorsIds);
         }
         if ($bodies === [] && ($imported !== [] || $fishing !== [] || $counts !== [])) {
             return null;

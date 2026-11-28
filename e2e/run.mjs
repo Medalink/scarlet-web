@@ -37,6 +37,7 @@ import * as goals from "./checks/goals.mjs";
 import * as unlearned from "./checks/unlearned.mjs";
 import * as talents from "./checks/talents.mjs";
 import * as keys from "./checks/keys.mjs";
+import * as errors from "./checks/errors.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner"];
 const SERVER_CONNECTIONS = 3;
@@ -44,6 +45,7 @@ const INSTALL_LABEL = "scarlet-web e2e install";
 const STRANGER_LABEL = "scarlet-web e2e stranger install";
 
 const REGISTRY = [
+  { lane: "keys", name: "a signed-in account that is not the admin gets the answer /admin gives it from /admin/errors too", run: errors.aSignedInNonAdminGetsTheAnswerAdminGivesIt },
   { lane: "keys", name: "an account without Battle.net sees one line that links it, and a key it asks for is refused", run: keys.noBattlenetMakesNoKey },
   { lane: "keys", name: "an account with Battle.net makes keys of 30 days by default, 60 and 90, and the expiry is stored and shown, and 91 days or more is refused", run: keys.expiryChoiceIsStoredAndShown },
   { lane: "keys", name: "a key of an account that lost its Battle.net sign-in is refused like an unknown key, and reads again once Battle.net is linked", run: keys.keyOfAccountWithoutBattlenetIsRefused },
@@ -130,6 +132,7 @@ const REGISTRY = [
   { lane: "removal", name: "the owner of a character sees its Highest balance until the economy group is removed, though the opening balance rows stay stored", run: goals.ownerHighestBalanceFollowsEconomy },
   { lane: "removal", name: "an account with no character sees its profession page in the plain state", run: own.accountWithNoCharacterSeesThePlainState },
   { lane: "removal", name: "an account with no character sees its camps page in the plain state", run: own.accountWithNoCharacterSeesTheCampsPlainState },
+  { lane: "removal", name: "the admin reads the errors an upload held on /admin/errors, with their totals, versions and last stack, and no character page, public API answer or account page shows any of their text", run: errors.adminReadsTheErrorsAndNoOneElseDoes },
   { lane: "removal", name: "the lane's API keys are deleted again", run: keys.keysAreDeleted },
 ];
 

@@ -92,6 +92,7 @@ is in no group or in two, and the app, the decoder and the settings page all rea
 | `imports` | Imported history from other addons | Gold balances, sales, purchases, returned auctions and other income and expense read from other addons' saved variables; owner-only, never in a board |
 | `fishing` | The Fishing Log | Records, journal, fishing sessions, bounties and the spot leaderboards the companion read from The Fishing Log's saved variables; other anglers as pseudonyms |
 | `counts` | Counts from other addons | Casts and catches, kills, runs and other totals other addons counted, added to Scarlet's own without counting anything twice (Addon counts). Includes The Fishing Log's and ForeverFishing's session totals; turning off `fishing` does not remove them |
+| `errors` | Scarlet errors | The errors Scarlet's own code hit: the file and line, the error text and the Scarlet frames it ran through, never a local value. Only the site's admin sees them (Scarlet errors) |
 | `names` | Names and item facts | Not a switch. A name line (`N`, `SN`, `IN`, `II` and the like) is sent only in a session where a sent line uses that id |
 
 Rules:
@@ -231,6 +232,32 @@ book, bounty boards, anglers met and surveys.
 - The account's record book reaches the server once per character of the account and once per uploader who heard it;
   a board takes the heaviest weight per spot, species, scope and season.
 - Nothing reads `fishing_lines` yet. Removing the `fishing` group deletes its `J` rows, removing `addons` its catches.
+
+### Scarlet errors
+
+The `errors` group carries the `ER` lines the addon writes when its own code fails (Scarlet's FORMAT.md, "ER"): a kind
+(`e` a Lua error, `b` a blocked call, `f` a forbidden call), the first Scarlet frame as `File.lua:line`, a count, the
+message and up to 8 Scarlet frames. The fix for an error is in Scarlet's code, so the site's admin reads them and
+nobody else does.
+
+- One part per session, under the session's key like any session group; the session decoder skips it. The group is
+  switchable and on by default: the app treats a group with no setting as on, so errors upload unless the player
+  turns the switch off, and turning it off asks the same keep-or-remove question as any group.
+- `DecodeSession` keeps the `errors` parts out of the session decode and sends them to `scarlet-part decode --errors`,
+  which writes one `error` row per signature (kind, place, message) with the highest `count` any line gave it, the
+  first and last time and the stack of the last line. It skips a line with an unknown kind, a count that is not a
+  positive integer or no place or message, cuts every text to its limit (place 80 characters, message 240, 8 frames of
+  80) and keeps at most 30 signatures a session.
+- `StoreAddonErrors` replaces the session's rows in `addon_errors`: one row per session and signature
+  (`character_id`, `session_start`, `kind`, `place`, `message`, unique), `count`, `first_at`, `last_at` and `stack`.
+  A decode with no `errors` part clears the session's rows. The count is the highest one the session wrote, not the sum
+  of its lines: the addon writes a signature again at 2, 4, 8, ..., each line holding the running count, and a part that
+  a later upload replaced can sit beside its replacement, so adding lines would count a repeat twice. Rows are small
+  (30 a session at most), so `/admin/errors` reads them on every request with no cache and the text stays out of Redis.
+- Removing the `errors` group deletes the rows; removing a character cascades.
+- Nothing but `/admin/errors` reads `addon_errors` or the group's parts: no character page, timeline, session list,
+  public API answer, account page, share, export or cache holds an error's text. The account's storage page lists the
+  group's parts and bytes beside the others, and the sharing page describes the group.
 
 ## Upload protocol
 
@@ -1298,6 +1325,7 @@ from the browser.
 | Other players' names | only a name whose own character is public | yes, with `social` on | Otherwise "a player" |
 | Guild names of other players | no | yes, with `social` on | |
 | Raw parts | no | download of their own | |
+| Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
 | Addresses that called the API | no | no | Kept 30 days for the operator's `/admin/api` page, then deleted (Admin) |
 | The app build and system an install last sent | no | no | The install's User-Agent, for the operator's `/admin/clients` page (Admin) |
 
@@ -1305,7 +1333,7 @@ from the browser.
 
 `/admin` is the operator's view of the whole site: totals and trends, every character, who calls the API, which app
 builds run, who reaches the limits, the database and the ingest pipeline. Pages: `/admin` (overview),
-`/admin/characters`, `/admin/api`, `/admin/clients`, `/admin/limits`, `/admin/database` and `/admin/ingest`.
+`/admin/characters`, `/admin/api`, `/admin/clients`, `/admin/limits`, `/admin/database`, `/admin/ingest` and `/admin/errors`.
 
 **Clients.** A signed request saves its User-Agent on the install (`installs.client`, printable ASCII, 96 characters
 at most) with `last_seen_at`, at most once in five minutes, so a client that changes its agent on every request adds no
@@ -1326,6 +1354,14 @@ page (`App\Actions\Admin\ListCharacters`). `?q=` matches part of the name (`name
 or `#12` the characters of account 12; `?show=public` or `private` keeps one visibility. A row shows the level, race
 and class, realm, account, installs, decoded sessions, played time, first and last seen and a plausibility flag; a
 public character links to its page. The list is read on each request, not cached.
+
+**Errors.** `/admin/errors` lists the errors Scarlet's own code hit (Scarlet errors), the newest last seen first, 100 at
+most (`ListAddonErrors`, `ErrorsPage`). It has the page head and nav of the other admin pages, a figure strip (errors,
+times raised, sessions, characters) and one table with a row per signature: the place with the message beside it, the
+kind (Lua error, Blocked call, Forbidden call), the times raised (the sum over sessions of the highest count each wrote),
+the sessions and characters it came from, the addon versions of those sessions, when it was first and last seen, and
+the stack of the last line under a "Latest stack" disclosure. It is read on each request and never cached, and prints
+every text escaped.
 
 **Who sees it.** An account opens it when one of its sign-ins is listed in `scarlet.admins`, which `SCARLET_ADMINS`
 sets as `provider:subject` pairs separated by commas (`google:1234`). Email cannot be the key: no email is stored

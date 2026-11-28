@@ -1,0 +1,34 @@
+{
+  "character": "Fault-Reader",
+  "parts": [
+    {
+      "group": "core",
+      "id": "9840ba020a69ff144acaca0d90513da414ea8da8b7fb7c06d293144252483302",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1795600000
+    },
+    {
+      "group": "errors",
+      "id": "cb13e9cd0da0816ac9c231e7eb2f9a648765649b4ba44dfab76ce246735469b9",
+      "lines": 6,
+      "raw_bytes": 645,
+      "session": 1795600000
+    },
+    {
+      "group": "core",
+      "id": "2f50253a85df2ef18a99ea91eaac7358736f79c3527235da85e2804caae540cf",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1795700000
+    },
+    {
+      "group": "errors",
+      "id": "c4329db0c619a7a256fcbaaa2b025bbe674e2026951b1307ed81c55c351b5639",
+      "lines": 1,
+      "raw_bytes": 154,
+      "session": 1795700000
+    }
+  ],
+  "set_digest": "b831eb45440ff72d5f6dabd1bad08f2687aeb0d63b3617210d9cb314bee24c4d"
+}

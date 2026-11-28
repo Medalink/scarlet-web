@@ -20,6 +20,7 @@ final class GroupDescriptions
         'social' => "Groups, guild, friends and players seen. Other players' names are sent only with this on.",
         'collections' => 'Legacy Challenges and points, mounts, pets and reputation.',
         'client' => 'Client checks, the addon list, UI errors and screenshots taken.',
+        'errors' => "Errors in Scarlet's own code: the file and line, the error text and the Scarlet functions it ran through. Only the site's admin sees them, to fix them.",
         'addons' => 'What Scarlet records from other addons you run.',
         'fishing' => 'Records, journal, fishing sessions, bounties and the spot leaderboards Scarlet read from The Fishing Log. Other anglers are sent as pseudonyms.',
         'counts' => 'Casts, catches, kills and runs that other addons on your PC counted, added to your totals once.',

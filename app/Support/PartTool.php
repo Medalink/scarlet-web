@@ -146,6 +146,18 @@ class PartTool
     }
 
     /**
+     * Decode the `errors` parts of one session into newline-delimited JSON: an `error` row per signature, its highest
+     * count and the stack of its last line.
+     *
+     * @param  list<string>  $bodies  the `body` column of each part
+     * @return list<array<string, mixed>>
+     */
+    public function decodeErrors(array $bodies): array
+    {
+        return $this->decodeRows($bodies, '--errors');
+    }
+
+    /**
      * @param  list<string>  $bodies
      * @return list<array<string, mixed>>
      */
