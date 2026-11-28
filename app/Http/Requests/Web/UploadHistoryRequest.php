@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests\Web;
 
+use App\Support\UploadCursor;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** GET /account/storage/history: which page of the upload history is read. */
+/** GET /account/storage/history: where in the upload history the page starts, as the upload it follows or precedes. */
 class UploadHistoryRequest extends FormRequest
 {
     public function authorize(): bool
@@ -15,13 +16,18 @@ class UploadHistoryRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return ['page' => ['nullable', 'integer', 'min:1', 'max:10000']];
+        return [
+            'before' => ['nullable', 'string', 'regex:'.UploadCursor::PATTERN],
+            'after' => ['nullable', 'string', 'regex:'.UploadCursor::PATTERN],
+        ];
     }
 
-    public function page(): int
+    public function cursor(): ?UploadCursor
     {
-        $page = $this->validated('page');
+        $before = $this->validated('before');
+        $after = $this->validated('after');
 
-        return is_numeric($page) ? (int) $page : 1;
+        return UploadCursor::parse(is_string($before) ? $before : null, newer: false)
+            ?? UploadCursor::parse(is_string($after) ? $after : null, newer: true);
     }
 }

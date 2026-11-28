@@ -111,6 +111,7 @@ return [
     'edge' => [
         'page_seconds' => 60,
     ],
+    'history_page' => (int) env('SCARLET_HISTORY_PAGE', 50),
     'storage' => [
         'chunk_dense' => env('SCARLET_CHUNK_DENSE', '1 day'),
         'chunk_sparse' => env('SCARLET_CHUNK_SPARSE', '7 days'),

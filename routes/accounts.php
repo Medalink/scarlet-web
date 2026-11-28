@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\AuthDevelopmentAgeUploadsController;
 use App\Http\Controllers\Web\AuthDevelopmentController;
 use App\Http\Controllers\Web\AuthDevelopmentDropBattlenetController;
 use App\Http\Controllers\Web\AuthDevelopmentExpireKeysController;
+use App\Http\Controllers\Web\AuthDevelopmentPartsReadsController;
 use App\Http\Controllers\Web\AuthLoginController;
 use App\Http\Controllers\Web\AuthLogoutController;
 use App\Http\Controllers\Web\AuthRedirectController;
@@ -31,6 +32,7 @@ if (IdentityProvider::developmentAllowed()) {
     Route::post('/auth/development/expire-keys', AuthDevelopmentExpireKeysController::class)->middleware(['auth', 'throttle:120,1']);
     Route::post('/auth/development/drop-battlenet', AuthDevelopmentDropBattlenetController::class)->middleware(['auth', 'throttle:120,1']);
     Route::post('/auth/development/age-uploads', AuthDevelopmentAgeUploadsController::class)->middleware(['auth', 'throttle:120,1']);
+    Route::get('/auth/development/parts-reads', AuthDevelopmentPartsReadsController::class)->middleware(['auth', 'throttle:120,1']);
 }
 
 Route::get('/account/characters', LegacyRedirectController::class)->defaults('to', '/account');

@@ -18,7 +18,7 @@
   <h3 class="sc-h3 mt-8">Requests by day</h3>
   <div class="mt-2 overflow-x-auto">
     <table class="w-full text-left text-[14px]">
-      <thead class="sc-label"><tr><th class="py-2 pr-4 font-normal">Day (UTC)</th><th class="py-2 pr-4 text-right font-normal">Requests</th><th class="py-2 text-right font-normal">Compressed size</th></tr></thead>
+      <thead class="sc-label"><tr><th class="py-2 pr-4 font-normal">Day (UTC)</th><th class="py-2 pr-4 text-right font-normal">Requests</th><th class="py-2 text-right font-normal">Sent</th></tr></thead>
       <tbody>
 @foreach ($log['days'] as $day)
         <tr class="border-t border-line"><td class="py-2 pr-4">{{ \App\View\Dates::day($day['day']->toDateString()) }}</td><td class="py-2 pr-4 text-right">{{ \App\View\Format::number($day['requests']) }}</td><td class="py-2 text-right">{{ \App\View\Format::bytes($day['bytes']) }}</td></tr>

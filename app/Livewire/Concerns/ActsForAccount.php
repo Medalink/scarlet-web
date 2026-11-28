@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Models\Account;
 use Livewire\Attributes\On;
 
 /**
@@ -11,12 +10,7 @@ use Livewire\Attributes\On;
  */
 trait ActsForAccount
 {
-    protected function account(): Account
-    {
-        $account = request()->user();
-
-        return $account instanceof Account ? $account : abort(403);
-    }
+    use ResolvesAccount;
 
     /** Another component changed something this one shows; the call alone re-renders it. */
     #[On('account-changed')]

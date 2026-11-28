@@ -15,8 +15,8 @@ class AccountUploadHistoryController extends Controller
     {
         $account = $request->user();
         abort_unless($account instanceof Account, 403);
-        $page = $request->page();
+        $cursor = $request->cursor();
 
-        return view('account.uploads', ['page' => $page, 'history' => $uploads->handle($account, null, $page)]);
+        return view('account.uploads', ['cursor' => $cursor, 'history' => $uploads->handle($account, null, $cursor)]);
     }
 }
