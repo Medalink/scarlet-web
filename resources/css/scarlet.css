@@ -117,7 +117,7 @@ a:hover { color: var(--soft); }
 .sc-feat-r { margin-left: auto; font: 400 14px/1 var(--body); color: var(--muted); white-space: nowrap; }
 .sc-feat.t0 .sc-feat-n { color: var(--text); } .sc-feat.t0 .sc-feat-d { color: var(--muted); }
 .sc-aside .sc-feat-n { font-size: 34px; }
-.sc-ladder { display: grid; grid-template-columns: 28px 62px minmax(0, 1fr) 44px; gap: 10px 12px; align-items: center; font-size: 15.5px; }
+.sc-ladder { display: grid; grid-template-columns: 28px 78px minmax(0, 1fr) 44px; gap: 10px 12px; align-items: center; font-size: 15.5px; }
 .sc-ladder.thin { grid-template-columns: 28px minmax(0, 1fr); }
 .sc-ladder.thin .at { grid-column: 2; margin: -7px 0 0; }
 .sc-ladder .bar { height: 6px; background: var(--line); position: relative; }
@@ -145,7 +145,7 @@ a:hover { color: var(--soft); }
 .sc-key { display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 14px; color: var(--text); }
 .sc-key > span { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; }
 .sc-key > span::before { content: ""; width: 8px; height: 8px; background: var(--c); flex: none; align-self: center; }
-.sc-key b { font-weight: 600; color: var(--fg); }
+.sc-key b { font-weight: 600; color: var(--fg); white-space: nowrap; }
 .sc-key > .k-diamond::before { rotate: 45deg; }
 .sc-key > .k-plate::before { clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); height: 10px; }
 .sc-key > .k-small::before { width: 3px; height: 3px; }
