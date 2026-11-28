@@ -86,7 +86,9 @@ any host that is not 127.0.0.1, localhost or [::1], because it deletes what it u
   owner bar and checks that a visitor gets a 404 for its class page and its owner does not, and reads the account's own Fishing, Cooking and camps
   pages, which show the fixture's numbers under "1 of your 4 characters" and leave out the second install's Tailoring
   crafts and campfire visit that the public pages count; after the removal the same account owns no character and its
-  pages are the plain state.
+  pages are the plain state. It also checks the remembered sign-in: the development sign-in sets an HttpOnly
+  `remember_web_` cookie that lasts 30 days, that cookie alone (no session cookie) opens `/account`, `POST /logout`
+  clears it so the old value signs in no more, and a visitor with no cookies still gets the edge-cache headers.
   The account pages are checked there too: the four pages and their section nav, the old `/account/settings` redirect, the privacy modal (open, Escape, focus back, Show economy changing the public page), the storage page showing only the last 24 hours of uploads (`POST /auth/development/age-uploads` makes one character's parts older) with the full history listing the rest, and the storage totals against the install's upload status.
   The server of the lane runs with `SCARLET_HISTORY_PAGE=1` (`e2e/boot.mjs` sets it; 50 by default), so the history serves one upload to a page and the check follows every Older and Newer link across the ties of one minute. A switch changed in the privacy modal sends one component and the database counts no scan of `parts` (`GET /auth/development/parts-reads`, the development sign-in only), an old `#keys` anchor lands on API keys and a real click in the modal's side margin keeps it open.
 - browser: one headless Edge (chromium on Linux), never a window. Its first check reads the window handle of its

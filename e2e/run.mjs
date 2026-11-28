@@ -38,6 +38,7 @@ import * as unlearned from "./checks/unlearned.mjs";
 import * as talents from "./checks/talents.mjs";
 import * as keys from "./checks/keys.mjs";
 import * as errors from "./checks/errors.mjs";
+import * as remember from "./checks/remember.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner"];
 const SERVER_CONNECTIONS = 3;
@@ -129,6 +130,10 @@ const REGISTRY = [
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },
   { lane: "owner", name: "a character page shows the Skills, Reputation and Records of the app from the lines uploaded, drops each with its sharing group and shows it again once the group is back", run: goals.goalsPageShowsSkillsReputationAndRecords },
   { lane: "owner", name: "a skill a character unlearned shows under Unlearned with its rank and last-held day, one under an empty expanded header too, and one under a collapsed header or renamed between reads stays learned", run: unlearned.unlearnedSkillsShowWhereAndWhenTheyWereHeld },
+  { lane: "owner", name: "the development sign-in sets an HttpOnly remember cookie that lasts 30 days", run: remember.signInSetsRememberCookie },
+  { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", run: remember.rememberCookieAloneSignsIn },
+  { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", run: remember.signOutEndsTheRememberedSignIn },
+  { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
   { lane: "removal", name: "removal answers and empties the status", run: removal.removalAnswersAndEmptiesStatus },
   { lane: "removal", name: "the stranger install's upload is removed too", run: removal.strangerIsRemoved },
