@@ -40,7 +40,8 @@ class RedirectRenamedCharacter
         $segments[$at] = rawurlencode($current->name);
         $query = $request->getQueryString();
 
-        return redirect('/'.implode('/', $segments).($query === null ? '' : '?'.$query), Response::HTTP_MOVED_PERMANENTLY);
+        return redirect('/'.implode('/', $segments).($query === null ? '' : '?'.$query), Response::HTTP_MOVED_PERMANENTLY)
+            ->header('Cache-Control', 'max-age=86400');
     }
 
     private function viewer(Request $request): ?int

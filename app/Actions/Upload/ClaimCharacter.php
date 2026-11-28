@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Log;
  * A manifest may also carry the character's game GUID (docs/DESIGN.md, Renames). A GUID that a character this
  * install may upload already holds renames that character to the name sent, unless the name sent is one the character
  * left (an install that has not seen the rename yet), which the install reaches under its current name instead; any other
- * GUID is ignored or stored as a first GUID, and never changes who holds a name.
+ * GUID is ignored or stored as a first GUID, and never changes who holds a name. A manifest without a GUID for a name a
+ * character left reaches that character when an install that already sent it sends the name and no character holds it.
  */
 class ClaimCharacter
 {
@@ -38,7 +39,11 @@ class ClaimCharacter
         $character = Character::query()->where('name_key', Character::keyFor($name))->first();
 
         if ($character === null) {
-            return $create ? $this->create($install, $name, $guid) : $this->renamedFrom($install, $name);
+            if (! $create) {
+                return $this->renamedFrom($install, $name);
+            }
+
+            return ($guid === null ? $this->renamedFrom($install, $name, sentOnly: true) : null) ?? $this->create($install, $name, $guid);
         }
 
         if ($this->sent($install, $character)) {
@@ -57,14 +62,18 @@ class ClaimCharacter
     /**
      * For a lookup that makes nothing (sync, and the parts of a batch, whose text names the character as the app packed it):
      * the character this install may upload that held a name nobody holds now, so an install that has not seen the rename
-     * yet still reaches it.
+     * yet still reaches it. A manifest without a GUID passes `$sentOnly`: the same account is not enough there, because a
+     * new character of that account may take the name, so only an install that already sent the renamed character reaches it.
      */
-    private function renamedFrom(Install $install, string $name): ?Character
+    private function renamedFrom(Install $install, string $name, bool $sentOnly = false): ?Character
     {
         $former = $this->former->handle([$name])[Character::keyFor($name)] ?? null;
         $character = $former === null ? null : Character::query()->find($former->id);
+        if ($character === null) {
+            return null;
+        }
 
-        return $character !== null && $this->mayUpload($install, $character) ? $character : null;
+        return ($sentOnly ? $this->sent($install, $character) : $this->mayUpload($install, $character)) ? $character : null;
     }
 
     private function mayUpload(Install $install, Character $character): bool

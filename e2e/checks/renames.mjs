@@ -14,7 +14,6 @@ const SESSION_MS = 1_200_000;
 const DECODE_WAIT_MS = 30_000;
 const DECODE_POLL_MS = 250;
 
-/** One decodable session of the core group, packed under the name the app had for the character when it made the part. */
 function part(name, start) {
   const lines = [
     [0, "S", "1.15.8", "WARRIOR", "Human", 25, "Alliance", "0.9.0", 1, "Forever", 1, 11508, 777, 34000, 120, 60],
@@ -129,6 +128,12 @@ export async function aRenamedCharacterKeepsItsHistory(ctx) {
     await expectNames(owner, [NEW], "after a manifest of the old name");
     await expectPage(ctx, `/c/${NEW}`, "after a manifest of the old name");
 
+    expectNeed(await manifest(owner, OLD, all, undefined, "a manifest of the old name without a GUID"), [], "a manifest of the old name without a GUID");
+    await expectNames(owner, [NEW], "after a manifest of the old name without a GUID");
+    await expectMoved(ctx, `/c/${OLD}`, `/c/${NEW}`, "the old page after a manifest without a GUID");
+    const cached = await ctx.http.page(`/c/${OLD}`, { redirect: "manual" });
+    if (cached.headers.get("cache-control")?.includes("max-age=86400") !== true) throw new Error(`the 301 of an old name should carry max-age=86400, saw ${cached.headers.get("cache-control")}`);
+
     const old = part(OLD, STARTS[4]);
     const resent = await manifest(owner, NEW, [...all, old], GUID, "the manifest with a part that names the old name");
     expectNeed(resent, [old.id], "the manifest with a part that names the old name");
@@ -157,6 +162,7 @@ export async function aRenamedCharacterKeepsItsHistory(ctx) {
     expectNeed(free, [taken.id], "the old name sent by another install without a GUID");
     await sendNeeded(other, free, [taken], "the old name of the other install");
     await settled(other, OLD, 1, "the old name of the other install");
+    await expectNames(other, [OLD, OTHER], "the install that never sent the renamed character");
     await expectPage(ctx, `/c/${OLD}`, "the old name held again");
     await expectNames(owner, [NEW], "the first install after the old name was held again");
   } finally {
