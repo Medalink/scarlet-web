@@ -31,6 +31,9 @@ class Account extends Authenticatable
     /** The lifetimes the account page offers, in days. */
     public const array API_KEY_CHOICES = [30, 60, 90];
 
+    /** @var list<string> */
+    protected $hidden = ['remember_token'];
+
     /** @return HasMany<Install, $this> */
     public function installs(): HasMany
     {
@@ -66,11 +69,5 @@ class Account extends Authenticatable
 
         return $this->identities()->get(['provider', 'subject'])
             ->contains(fn (Identity $identity): bool => in_array($identity->signInKey(), $admins, true));
-    }
-
-    /** Sessions are not remembered across browsers: the account has no remember token. */
-    public function getRememberTokenName(): string
-    {
-        return '';
     }
 }
