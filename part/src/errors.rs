@@ -30,7 +30,8 @@ struct Seen {
 }
 
 /// One `error` row for each signature of the session: `kind`, `where`, `message`, the highest `count` any
-/// line gave it, `first_at` and `last_at` in epoch milliseconds, and the `stack` of its last line. Parts of other
+/// line gave it, `first_at` and `last_at` in epoch milliseconds, and the `stack` of its last line that had one,
+/// whatever order the parts come in. Parts of other
 /// groups are ignored. Rows come in signature order. Returns the number of rows.
 pub fn decode_errors(parts: &[&str], out: &mut String) -> Result<usize, String> {
     let mut seen: BTreeMap<(String, String, String), Seen> = BTreeMap::new();
@@ -88,8 +89,9 @@ pub fn decode_errors(parts: &[&str], out: &mut String) -> Result<usize, String> 
             });
             entry.count = entry.count.max(count);
             entry.first_at = entry.first_at.min(t);
-            if t >= entry.last_at || entry.stack.is_empty() {
-                entry.last_at = t;
+            let newest = t >= entry.last_at;
+            entry.last_at = entry.last_at.max(t);
+            if entry.stack.is_empty() || (newest && !stack.is_empty()) {
                 entry.stack = stack;
             }
         }
