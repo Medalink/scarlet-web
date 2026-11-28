@@ -131,10 +131,29 @@ export async function privacyModalOpensClosesAndSaves(ctx) {
   if ((await hidden()) !== wasHidden) throw new Error(`Show economy for ${SHOWN} was not put back`);
 }
 
-export async function age(ctx, jar, character, hours) {
+async function age(ctx, jar, character, hours) {
   const page = await read(ctx, jar, "/account/storage");
   const answer = await ctx.http.request("/auth/development/age-uploads", { ...form({ _token: tokenIn(page.text), character, hours: String(hours) }), method: "POST", jar, redirect: "manual" });
   if (answer.status !== 302) throw new Error(`POST /auth/development/age-uploads: expected a redirect, saw ${answer.status}: ${answer.text.slice(0, 200)}`);
+}
+
+const RATE_HEADROOM = 25;
+
+/** Runs `during` while the parts of one character are `hours` older and puts them back after it. It reads the storage page once, and when the rate limit has less than 25 requests left afterwards it waits the window out, so the next check starts with room. */
+export async function whileAged(ctx, jar, character, hours, during) {
+  const page = await read(ctx, jar, "/account/storage");
+  const send = async (by) => {
+    const answer = await ctx.http.request("/auth/development/age-uploads", { ...form({ _token: tokenIn(page.text), character, hours: String(by) }), method: "POST", jar, redirect: "manual" });
+    if (answer.status !== 302) throw new Error(`POST /auth/development/age-uploads: expected a redirect, saw ${answer.status}: ${answer.text.slice(0, 200)}`);
+  };
+  await send(hours);
+  try {
+    return await during();
+  } finally {
+    await send(-hours);
+    const after = await ctx.http.request("/account/storage", { jar, ...OWNER });
+    if (rateRemaining(after) < RATE_HEADROOM) await sleep(RATE_WINDOW_MS);
+  }
 }
 
 const HISTORY = "/account/storage/history";

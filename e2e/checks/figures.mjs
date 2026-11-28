@@ -1,5 +1,5 @@
 import { NAME, STRICT, Skip, WARLOCK } from "../support.mjs";
-import { AGED_HOURS, age, owner } from "./account.mjs";
+import { AGED_HOURS, owner, whileAged } from "./account.mjs";
 import { browserOf } from "./browser.mjs";
 
 const DARK = "rgb(0, 0, 0)";
@@ -24,12 +24,7 @@ const PROBE = `(() => {
 /** The stacked bars the sharing-group chart of /admin/ingest drew and the swatches of its key take their colours, so no bar is drawn black and no key shows an empty square. The chart ends on yesterday, so the check first makes the parts of Testa-Fixture 72 hours older and puts them back after. */
 export async function adminStacksAndKeysArePainted(ctx) {
   const jar = await owner(ctx);
-  await age(ctx, jar, NAME, AGED_HOURS);
-  try {
-    await readIngestChart(ctx, jar);
-  } finally {
-    await age(ctx, jar, NAME, -AGED_HOURS);
-  }
+  await whileAged(ctx, jar, NAME, AGED_HOURS, () => readIngestChart(ctx, jar));
 }
 
 async function readIngestChart(ctx, jar) {
