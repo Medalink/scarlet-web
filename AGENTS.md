@@ -35,9 +35,6 @@ the app. Pint, PHPStan and Vite skip it. Never push to `gh-pages`.
   its users, make the change opt-in for the page named (a prop or a data attribute), and check one other user in the
   running app before shipping.
 - The e2e lane's `hasNoWindow` check stops a browser whose window handle is not 0.
-- The beta UI rebuild is on the branch `feat/beta-ui-parity-rebuild` and stays off main until the owner says in so many
-  words to ship the rebuild (held since 2026-11-23). Push that branch only: no `ship`, no merge into main, no deploy of
-  it. Approval of how one part looks is not approval to ship. The ship that lands the rebuild deletes this bullet.
 - `docs/groups.tsv` is the one source for sharing groups. `scarlet-part check-groups` must pass after any change to
   it or to Scarlet's FORMAT.md.
   A new line code ships in this order: Scarlet's `docs/FORMAT.md` (Medalink/scarlet) first, then its row here at once,
