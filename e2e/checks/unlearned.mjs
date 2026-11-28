@@ -48,8 +48,7 @@ export async function unlearnedSkillsShowWhereAndWhenTheyWereHeld(ctx) {
     const dropped = await skillsOf(ctx, DROPPED);
     expectIn(dropped, DROPPED, ["Herbalism 110 of 225", "Swords 95 of 200", "190 of 225"], "with Alchemy dropped");
     expectUnlearnedAlchemy(dropped, DROPPED);
-    const mining = dropped.text.match(/(Mining|Bergbau) 190 of 225/g) ?? [];
-    if (mining.length !== 1 || /\b(Mining|Bergbau)\b/.test(dropped.text.slice(dropped.text.indexOf("Unlearned")))) throw new Error(`/c/${DROPPED}: the renamed skill should show once and stay learned, saw ${dropped.text}`);
+    if (!dropped.text.includes("Professions Mining 190 of 225") || dropped.text.includes("Bergbau") || dropped.text.split("Mining").length !== 2) throw new Error(`/c/${DROPPED}: the skill the client named Bergbau and then Mining should show once, as Mining under Professions, saw ${dropped.text}`);
 
     const only = await skillsOf(ctx, ONLY_PROFESSION_DROPPED);
     expectIn(only, ONLY_PROFESSION_DROPPED, ["Weapons and defense Swords 95 of 200"], "with its only profession dropped under an empty expanded header");

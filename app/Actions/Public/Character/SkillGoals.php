@@ -5,6 +5,7 @@ namespace App\Actions\Public\Character;
 use App\Support\NameKind;
 use App\Support\SkillHoldings;
 use App\Support\SkillKind;
+use App\Support\SkillListingKind;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -42,8 +43,15 @@ class SkillGoals
         }
         $listings = DB::table('skill_listings')->where('character_id', $characterId)->where('counted', true)->orderBy('session_start')->orderBy('at')
             ->get(['session_start', 'kind', 'skill_id', 'name', 'category_id', 'collapsed', 'category_ids']);
-        $global = DB::table('names')->where('kind', NameKind::Skill->value)->whereIn('id', $lines->pluck('skill_id')->unique()->values()->all())
+        $voted = DB::table('names')->where('kind', NameKind::Skill->value)->whereIn('id', $lines->pluck('skill_id')->unique()->values()->all())
             ->orderBy('id')->orderByDesc('votes')->orderBy('name')->get(['id', 'name'])->unique('id')->pluck('name', 'id')->map(fn (mixed $name): string => (string) $name)->all();
+        $own = [];
+        foreach ($listings as $row) {
+            if ($row->kind === SkillListingKind::Name->value && $row->skill_id !== null && (string) $row->name !== '') {
+                $own[(int) $row->skill_id] = (string) $row->name;
+            }
+        }
+        $global = array_replace($voted, $own);
 
         $perLines = $lines->groupBy('session_start');
         $perListings = $listings->groupBy('session_start');

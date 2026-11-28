@@ -43,7 +43,7 @@ final class SkillHoldings
 
     private ?SkillBaseline $baseline = null;
 
-    /** @param array<int, string> $global the most voted name of each skill id the characters' lines name */
+    /** @param array<int, string> $global the name each skill id last had in the character's own lines, else its most voted name on the site */
     public function __construct(private readonly array $global) {}
 
     /**
