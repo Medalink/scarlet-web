@@ -34,7 +34,7 @@ class BuildRecap
         if ($session === null) {
             return null;
         }
-        $scope = new Scope($character->id, $start);
+        $scope = new Scope($character->id, [$start]);
         $counters = Counters::read($scope, $session);
         $played = intdiv((int) $session->played_ms, 1000);
         $level = [(int) $session->level_start, max((int) $session->level_start, (int) $session->level_end)];
