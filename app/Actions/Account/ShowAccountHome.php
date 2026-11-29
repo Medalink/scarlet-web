@@ -33,6 +33,8 @@ class ShowAccountHome
         private readonly StandingsOfMany $standings,
         private readonly CharacterRates $rates,
         private readonly BuildRecap $recap,
+        private readonly ShowImportedHistory $imported,
+        private readonly ShowAccountReferences $references,
     ) {}
 
     /** @return array<string, mixed> */
@@ -74,6 +76,8 @@ class ShowAccountHome
             'featured' => $featured,
             'rates' => $main === null ? null : $this->rates->handle($main),
             'levelTimes' => $mainRow === null ? null : ($this->levelTimes->handle([$mainRow])[$mainRow['id']] ?? null),
+            'imported' => $this->imported->handle($ids),
+            'references' => config('scarlet.addon_counts_pages') ? $this->references->handle($ids) : [],
             'latest' => $latest === null || $main === null ? null : ['character_id' => $latest['character_id'], 'recap' => $this->recap->handle($main, $latest['start'], true)],
         ];
     }

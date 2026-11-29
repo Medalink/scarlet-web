@@ -4,8 +4,10 @@ namespace App\View\Account;
 
 use App\View\Format;
 use App\View\Pages\AccountFeatWall;
+use App\View\Pages\AddonReferencesPage;
 use App\View\Pages\CharacterStandings;
 use App\View\Pages\FeatsPage;
+use App\View\Pages\ImportedHistoryPage;
 use App\View\Sc\ClassColor;
 use App\View\Sc\Compare;
 
@@ -44,6 +46,24 @@ final class Home
             'reach' => self::reach($b, $by),
             'places' => self::places($b, $by),
             'heat' => Play::heat($b['buckets']),
+            'records' => self::records($characters, $b),
+        ];
+    }
+
+    /**
+     * Imported history, then one table per addon read: what only the owner sees.
+     *
+     * @param  list<array<string, mixed>>  $characters
+     * @param  array<string, mixed>  $b
+     * @return list<array{heading: string, table: array{columns: list<array<string, mixed>>, rows: list<array<string, mixed>>}, notes: list<string>}>
+     */
+    private static function records(array $characters, array $b): array
+    {
+        $imported = ImportedHistoryPage::roster($characters, $b['imported']);
+
+        return [
+            ...($imported === null ? [] : [['heading' => 'Imported history', 'table' => $imported, 'notes' => []]]),
+            ...AddonReferencesPage::modules($b['references']),
         ];
     }
 

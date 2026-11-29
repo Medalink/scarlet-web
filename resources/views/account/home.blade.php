@@ -126,5 +126,7 @@
       @endif
     </div>
   </section>
+
+  @include('account.addon-tables')
 @endif
 </x-account.shell>

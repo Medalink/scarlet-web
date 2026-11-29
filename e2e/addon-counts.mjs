@@ -20,7 +20,7 @@
  * It needs the app's database settings, which boot.mjs hands to its command. It is not part of the default lane.
  *
  * With both installs linked it also reads the public and the account's own fishing page and the character's page.
- * The account's characters page shows each lifetime read once, with what Scarlet and the counted addons add up to inside its window and the ceiling note of rule 7: fishing's casts, catches and fish, and Mastercraft's herb and ore attempts against the herb and ore gathers of an invented gatherer.
+ * The account page shows each lifetime read once, with what Scarlet and the counted addons add up to inside its window and the ceiling note of rule 7: fishing's casts, catches and fish, and Mastercraft's herb and ore attempts against the herb and ore gathers of an invented gatherer.
  * Two more characters, one with counted `rxp` kills, `rxp` quest claims and an `fdj` run beside Scarlet's rows and one whose claims are all superseded, check
  * that the character page's Kills and Quests tiles equal Scarlet plus the counted amounts read from the database, to the owner and
  * to a visitor where `E2E_MIN_CHARACTERS` (boot.mjs, default 1) is 1, and that its dungeon line counts Scarlet's own runs and never shows "From addons". `node e2e/addon-counts.mjs readers` runs only those two, for
@@ -437,12 +437,12 @@ function gatherSession(name) {
 }
 
 async function gatheredReferences(jar) {
-  const read = async () => plain(expectStatus(await http.page("/account/characters", { jar }), 200, "GET /account/characters signed in").text);
+  const read = async () => plain(expectStatus(await http.page("/account", { jar }), 200, "GET /account signed in").text);
   const herb = "Mastercraft lifetime herb gathers";
   const ore = "Mastercraft lifetime ore gathers";
   let shown = await read();
   if (!PAGES_ON) {
-    check("with the flag off the characters page reads no herb or ore claim", !shown.includes(herb) && !shown.includes(ore));
+    check("with the flag off the account page reads no herb or ore claim", !shown.includes(herb) && !shown.includes(ore));
     return;
   }
   for (let i = 0; i < 40 && !(shown.includes(herb) && shown.includes(ore)); i += 1) {
@@ -452,8 +452,8 @@ async function gatheredReferences(jar) {
   const span = `${shownDay(0)} ${shownDay(CASE_DAY)}`;
   const pair = (claimed, scarlet) => `Mastercraft ${span} ${claimed} Scarlet and counted addons ${span} ${scarlet}`;
   const module = (heading) => (shown.includes(heading) ? shown.slice(shown.indexOf(heading), shown.indexOf(heading) + 700) : "");
-  console.log(`account characters page: ${module(herb)} | ${module(ore)}`);
-  check("the characters page shows each herb and ore heading once", shown.split(herb).length === 2 && shown.split(ore).length === 2, shown.slice(0, 600));
+  console.log(`account page: ${module(herb)} | ${module(ore)}`);
+  check("the account page shows each herb and ore heading once", shown.split(herb).length === 2 && shown.split(ore).length === 2, shown.slice(0, 600));
   check("the herb reads show Mastercraft's 84 and 2 attempts beside Scarlet's 3 gathers", shown.includes(pair(84, 3)) && shown.includes(pair(2, 3)), module(herb));
   check("the ore read shows Mastercraft's 272 attempts beside Scarlet's 2 gathers", shown.includes(pair(272, 2)), module(ore));
   check("herb and ore have the one column, Attempts", module(herb).includes("Source Since As of Attempts Mastercraft") && module(ore).includes("Source Since As of Attempts Mastercraft"), `${module(herb)} | ${module(ore)}`);
@@ -493,8 +493,8 @@ async function gatheredAndReturned() {
   await gatheredReferences(jar);
   const own_ = plain(expectStatus(await http.page(`/c/${GATHERER}`, { jar }), 200, `GET /c/${GATHERER} signed in`).text);
   check("the owner's character page shows 2 returned auctions and 32 items", own_.includes("Returned auctions 2") && own_.includes("Items returned 32"), own_.slice(0, 600));
-  const roster = plain(expectStatus(await http.page("/account/characters", { jar }), 200, "GET /account/characters signed in").text);
-  check("the account's characters page lists the character's returned auctions beside its sales and purchases", roster.includes("Imported history") && roster.includes("Returned"), roster.slice(0, 600));
+  const roster = plain(expectStatus(await http.page("/account", { jar }), 200, "GET /account signed in").text);
+  check("the account page lists the character's returned auctions beside its sales and purchases", roster.includes("Imported history") && roster.includes("Returned"), roster.slice(0, 600));
   const visitor = plain(expectStatus(await http.page(`/c/${GATHERER}`), 200, `GET /c/${GATHERER}`).text);
   check("a visitor sees no imported history", !visitor.includes("Returned auctions"));
 }
@@ -685,11 +685,11 @@ const shownDay = (epoch) => {
 };
 
 async function accountReferences(jar, state) {
-  const read = async () => plain(expectStatus(await http.page("/account/characters", { jar }), 200, "GET /account/characters signed in").text);
+  const read = async () => plain(expectStatus(await http.page("/account", { jar }), 200, "GET /account signed in").text);
   const heading = "Mastercraft lifetime fishing";
   let shown = await read();
   if (!PAGES_ON) {
-    check("with the flag off the characters page reads no account claim", !shown.includes(heading));
+    check("with the flag off the account page reads no account claim", !shown.includes(heading));
     return;
   }
   for (let i = 0; i < 40 && !shown.includes(heading); i += 1) {
@@ -709,8 +709,8 @@ async function accountReferences(jar, state) {
   }
   const start = shown.indexOf(heading);
   const module = start < 0 ? "" : shown.slice(start, start + 1200);
-  console.log(`account characters page: ${module}`);
-  check(`the characters page shows "${heading}" once`, shown.split(heading).length === 2, module);
+  console.log(`account page: ${module}`);
+  check(`the account page shows "${heading}" once`, shown.split(heading).length === 2, module);
   check(`its two reads show what Mastercraft counted beside Scarlet and the counted addons, ${state.total.join("/")}`, expected.every((row) => shown.includes(row)), module);
   check("each read shows once though two characters carry it", shown.split("2,488").length === 2 && shown.split("2,254").length === 2);
   check("the ceiling note shows for the read of Nov 17 2026 and for no other", notes.length === 3 && notes.every((note) => shown.includes(note)), notes.join(" | "));
