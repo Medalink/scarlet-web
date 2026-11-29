@@ -805,7 +805,9 @@ the 15 of the decoder's boss kill cases, equal the ones the lane gave at version
 - Kills, quests, dungeon runs and boss kills on the character page (`AddonCharacterTerms`, `CharacterOverview`'s
   `addonCounts`). Four terms, one query each, over the character's character-scope claims, read under the same rules as the fishing
   tile (the flag, the null reconcile version, the owner or a threshold of 1; a character-scope read has no other
-  threshold). The head figure Kills adds the counted `kills` of the `rxp` `kill` claims that are `counted` or
+  threshold). The four are read on each request, never through the rollup read cache, like the Scarlet terms beside
+  them: a decode whose reconcile moves a kill from a claim to a Scarlet row never shows it on both sides. The head
+  figure Kills adds the counted `kills` of the `rxp` `kill` claims that are `counted` or
   `residual`. Quests adds one for each `rxp` `xp` claim that is `counted`: each is a turn-in Scarlet did not record,
   and the claim's XP adds to nothing, since the page shows no quest XP total and no figure here reads
   `quest_events.xp` or `xp_gains`. The Dungeon runs module adds the counted `runs` of the `fdj` `run` claims that are
