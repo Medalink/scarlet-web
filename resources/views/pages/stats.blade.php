@@ -1,6 +1,6 @@
 <x-layouts.sc :title="$d['title'].': WoW Forever levelling stats'" current="stats" description="How characters level in WoW Forever: time to each level, deaths, dungeons, skills and where people play." :canonical="$canonical">
 <div class="wrap pb-20">
-  <x-page-head :title="$d['headline'] ?? $d['title']">
+  <x-page-head :title="$d['headline'] ?? $d['title']" wrap>
     <x-slot:sub>{{ $d['sub'] }}</x-slot:sub>
     <x-slot:filters><x-scope-switch :choice="$scope['choice']" :path="$path" :names="$scope['names']" :as="$scope['as']" :query="$scope['query']" :mine="false" /><x-scope-filters :filters="$filters" /><a class="text-[16px]" href="/stats/compare">Compare rulesets</a></x-slot:filters>
   </x-page-head>
