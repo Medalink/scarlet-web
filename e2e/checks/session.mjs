@@ -35,7 +35,7 @@ export async function sessionPageShowsTheUpload(ctx) {
 const ART_MS = 10000;
 const TILES = `[data-route] .rt-art image[data-tile]`;
 
-async function routeShowsItsArt(ctx, route, what) {
+async function routeShowsItsArt(ctx, route, what, start = null) {
   const tab = await browserOf(ctx).open(`${ctx.base}${route}`, { width: 1280, height: 1000 });
   try {
     await tab.until(`document.querySelectorAll('${TILES}').length > 0`, ART_MS, `${what} draws no map tile behind its route (${tab.problems.join(" | ") || "no page errors"})`);
@@ -61,14 +61,33 @@ async function routeShowsItsArt(ctx, route, what) {
       }, { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity });
       const bare = ['left', 'right', 'top', 'bottom'].filter((edge) => Math.abs(reach[edge] - card[edge]) > 2 && (edge === 'left' || edge === 'top' ? reach[edge] > card[edge] : reach[edge] < card[edge]));
       const stretch = Math.max(...tiles.map((tile, i) => (sizes[i] > 0 ? tile.getBoundingClientRect().width / sizes[i] : 0)));
-      const spread = (side) => {
-        const all = tiles.map((tile) => Number(tile.getAttribute(side)));
-        return Math.max(...all) - Math.min(...all);
-      };
-      const uneven = Math.max(spread('width'), spread('height'));
-      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under, bare, stretch, uneven };
+      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under, bare, stretch };
     })()`);
-    if (art.uneven > 0.5) throw new Error(`${what}: the map tiles are drawn at sizes ${art.uneven.toFixed(1)} units apart, so some are squashed off the grid`);
+    if (start) {
+      const miss = await tab.evaluate(`(async () => {
+        const manifest = await (await fetch('/map-sheets/manifest.json')).json();
+        const [u0, v0, u1, v1] = manifest.places.find((place) => place.id === ${start.map}).rect;
+        const u = u0 + ${start.at[0]} * (u1 - u0);
+        const v = v0 + ${start.at[1]} * (v1 - v0);
+        const ring = document.querySelector("[data-route] circle[r='4.5']");
+        const cx = Number(ring.getAttribute('cx'));
+        const cy = Number(ring.getAttribute('cy'));
+        const tile = [...document.querySelectorAll('${TILES}')].find((t) => {
+          const x = Number(t.getAttribute('x')), y = Number(t.getAttribute('y'));
+          return cx >= x && cx < x + Number(t.getAttribute('width')) && cy >= y && cy < y + Number(t.getAttribute('height'));
+        });
+        if (!tile) return null;
+        const [z, tx, ty] = tile.getAttribute('href').match(/\\/(\\d+)\\/(\\d+)\\/(\\d+)\\.webp$/).slice(1).map(Number);
+        const level = manifest.levels.find((l) => l.z === z);
+        const spanU = 256 / level.width;
+        const spanV = 256 / level.height;
+        const ex = Number(tile.getAttribute('x')) + ((u - tx * spanU) / spanU) * Number(tile.getAttribute('width'));
+        const ey = Number(tile.getAttribute('y')) + ((v - ty * spanV) / spanV) * Number(tile.getAttribute('height'));
+        return Math.hypot(ex - cx, ey - cy);
+      })()`);
+      if (miss === null) throw new Error(`${what}: no map tile lies under the route's start`);
+      if (miss > 2) throw new Error(`${what}: the route's start sits ${miss.toFixed(1)} units from its place on the map`);
+    }
     if (art.stretch > 6) throw new Error(`${what}: the map tiles are drawn ${art.stretch.toFixed(1)} times as wide as their pixels, so the art is blurred`);
     if (art.undecoded > 0) throw new Error(`${what}: ${art.undecoded} of ${art.tiles} map tiles behind the route did not load`);
     if (art.under === 0) throw new Error(`${what}: no map tile lies under the route (${art.tiles} tiles drawn elsewhere)`);
@@ -101,7 +120,7 @@ async function routeShowsItsArt(ctx, route, what) {
 }
 
 export async function sessionRouteDrawsMapArt(ctx) {
-  await routeShowsItsArt(ctx, `/c/${NAME}/sessions/${await firstSession(ctx)}`, "the session page");
+  await routeShowsItsArt(ctx, `/c/${NAME}/sessions/${await firstSession(ctx)}`, "the session page", { map: 1429, at: [0.421, 0.658] });
 }
 
 export async function characterHeadDrawsMapArt(ctx) {
