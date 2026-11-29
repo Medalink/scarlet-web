@@ -15,6 +15,8 @@ final class Route
 
     private const float MAP_ASPECT = 1.5;
 
+    private const float MIN_SPAN_SHARE = 0.12;
+
     private const float MIN_ASPECT = 0.4;
 
     private const float MAX_ASPECT = 2.5;
@@ -119,6 +121,15 @@ final class Route
         $top = max($ys);
         $w = max(1.0, max($xs) - $left);
         $h = max(1.0, $top - min($ys));
+        $longest = max($w, $h);
+        $minSpan = 100.0 * self::MAP_ASPECT * self::MIN_SPAN_SHARE;
+        if ($longest < $minSpan) {
+            $grow = $minSpan / $longest;
+            $left -= ($w * $grow - $w) / 2;
+            $top += ($h * $grow - $h) / 2;
+            $w *= $grow;
+            $h *= $grow;
+        }
         if ($w > $h * self::MAX_ASPECT) {
             $grown = $w / self::MAX_ASPECT;
             $top += ($grown - $h) / 2;

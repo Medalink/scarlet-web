@@ -40,6 +40,7 @@ async function routeShowsItsArt(ctx, route, what) {
   try {
     await tab.until(`document.querySelectorAll('${TILES}').length > 0`, ART_MS, `${what} draws no map tile behind its route (${tab.problems.join(" | ") || "no page errors"})`);
     await tab.until(`document.querySelectorAll('[data-route] polyline, [data-route] [data-walk] rect').length > 0`, ART_MS, `${what} draws no route`);
+    await tab.until(`document.querySelectorAll('[data-route] [visibility="hidden"]').length === 0`, ART_MS, `${what} is still drawing its route in`);
     const art = await tab.evaluate(`(async () => {
       const tiles = [...document.querySelectorAll('${TILES}')];
       const sizes = await Promise.all(tiles.map(async (tile) => {
@@ -53,12 +54,41 @@ async function routeShowsItsArt(ctx, route, what) {
         const box = tile.getBoundingClientRect();
         return box.left < path.right && box.right > path.left && box.top < path.bottom && box.bottom > path.top;
       }).length;
-      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under };
+      const card = document.querySelector('[data-route] svg').getBoundingClientRect();
+      const reach = tiles.reduce((edges, tile) => {
+        const box = tile.getBoundingClientRect();
+        return { left: Math.min(edges.left, box.left), right: Math.max(edges.right, box.right), top: Math.min(edges.top, box.top), bottom: Math.max(edges.bottom, box.bottom) };
+      }, { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity });
+      const bare = ['left', 'right', 'top', 'bottom'].filter((edge) => Math.abs(reach[edge] - card[edge]) > 2 && (edge === 'left' || edge === 'top' ? reach[edge] > card[edge] : reach[edge] < card[edge]));
+      const stretch = Math.max(...tiles.map((tile, i) => (sizes[i] > 0 ? tile.getBoundingClientRect().width / sizes[i] : 0)));
+      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under, bare, stretch };
     })()`);
+    if (art.stretch > 6) throw new Error(`${what}: the map tiles are drawn ${art.stretch.toFixed(1)} times as wide as their pixels, so the art is blurred`);
     if (art.undecoded > 0) throw new Error(`${what}: ${art.undecoded} of ${art.tiles} map tiles behind the route did not load`);
     if (art.under === 0) throw new Error(`${what}: no map tile lies under the route (${art.tiles} tiles drawn elsewhere)`);
+    if (art.bare.length > 0) throw new Error(`${what}: the map ends inside the card at its ${art.bare.join(", ")} edge`);
+    const box = await tab.evaluate(`(() => {
+      const card = document.querySelector('[data-route] svg');
+      card.scrollIntoView({ block: 'center' });
+      const at = card.getBoundingClientRect();
+      return { x: at.left + scrollX, y: at.top + scrollY, width: at.width, height: at.height };
+    })()`);
+    const shot = await tab.screenshot(box);
+    const seen = await tab.evaluate(`(async () => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob('${shot.toString("base64")}'), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const c = canvas.getContext('2d', { willReadFrequently: true });
+      c.drawImage(bitmap, 0, 0);
+      const px = c.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      let scarlet = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i] >= 110 && px[i + 1] < px[i] * 0.4 && px[i + 2] < px[i] * 0.7) scarlet++;
+      }
+      return scarlet;
+    })()`);
+    if (seen < 40) throw new Error(`${what}: only ${seen} scarlet pixels of the path show in a screenshot of the card, so the art hides the path`);
     fs.mkdirSync(ctx.keepDir, { recursive: true });
-    fs.writeFileSync(path.join(ctx.keepDir, `route-art-${what.replace(/[^a-z0-9]+/gi, "-")}.png`), await tab.screenshot());
+    fs.writeFileSync(path.join(ctx.keepDir, `route-art-${what.replace(/[^a-z0-9]+/gi, "-")}.png`), shot);
   } finally {
     await tab.close();
   }

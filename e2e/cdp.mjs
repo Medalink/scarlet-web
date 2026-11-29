@@ -229,8 +229,8 @@ class Tab {
     return this.evaluate(`Math.max(0, document.documentElement.scrollWidth - ${width})`);
   }
 
-  async screenshot() {
-    const captured = await this.send("Page.captureScreenshot", { format: "png" });
+  async screenshot(clip = null) {
+    const captured = await this.send("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) });
     return Buffer.from(captured.data, "base64");
   }
 

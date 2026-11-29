@@ -40,9 +40,10 @@ function present(manifest, z, x, y) {
 /**
  * Draws the Survey sheet behind a route into `layer`: the part of the world `art` names, as the tiles of the finest level
  * that needs at most 40 of them, fitted to `box` (left, top, w, h in the card's units). `art.frame` is [u0, v0, u1, v1]
- * as fractions of the zone `art.map` when it has one, else of the world. Nothing is drawn when the site has no sheets.
+ * as fractions of the zone `art.map` when it has one, else of the world. The tiles reach the edges of the `card` (width
+ * and height in the same units), not only the frame's. Nothing is drawn when the site has no sheets.
  */
-export async function routeArt(layer, art, box) {
+export async function routeArt(layer, art, box, card) {
     const loaded = await sheets();
     const frame = loaded && inWorld(art, loaded.places);
     if (!frame) {
@@ -51,16 +52,22 @@ export async function routeArt(layer, art, box) {
     const [u0, v0, u1, v1] = frame;
     const du = u1 - u0;
     const dv = v1 - v0;
+    const shown = {
+        left: u0 - (box.left / box.w) * du,
+        right: u0 + ((card.w - box.left) / box.w) * du,
+        top: v0 - (box.top / box.h) * dv,
+        bottom: v0 + ((card.h - box.top) / box.h) * dv,
+    };
     const level = [...loaded.levels].reverse().find((l) => {
-        const first = Math.max(0, Math.floor((u0 * l.width) / TILE));
-        const last = Math.min(l.cols - 1, Math.floor((u1 * l.width) / TILE));
-        const top = Math.max(0, Math.floor((v0 * l.height) / TILE));
-        const bottom = Math.min(l.rows - 1, Math.floor((v1 * l.height) / TILE));
+        const first = Math.max(0, Math.floor((shown.left * l.width) / TILE));
+        const last = Math.min(l.cols - 1, Math.floor((shown.right * l.width) / TILE));
+        const top = Math.max(0, Math.floor((shown.top * l.height) / TILE));
+        const bottom = Math.min(l.rows - 1, Math.floor((shown.bottom * l.height) / TILE));
         return (last - first + 1) * (bottom - top + 1) <= MOST_TILES;
     }) ?? loaded.levels[0];
     const tiles = [svg('rect', { x: -9999, y: -9999, width: 20000, height: 20000, fill: loaded.ground })];
-    for (let y = Math.max(0, Math.floor((v0 * level.height) / TILE)); y <= Math.min(level.rows - 1, Math.floor((v1 * level.height) / TILE)); y++) {
-        for (let x = Math.max(0, Math.floor((u0 * level.width) / TILE)); x <= Math.min(level.cols - 1, Math.floor((u1 * level.width) / TILE)); x++) {
+    for (let y = Math.max(0, Math.floor((shown.top * level.height) / TILE)); y <= Math.min(level.rows - 1, Math.floor((shown.bottom * level.height) / TILE)); y++) {
+        for (let x = Math.max(0, Math.floor((shown.left * level.width) / TILE)); x <= Math.min(level.cols - 1, Math.floor((shown.right * level.width) / TILE)); x++) {
             if (!present(loaded, level.z, x, y)) {
                 continue;
             }

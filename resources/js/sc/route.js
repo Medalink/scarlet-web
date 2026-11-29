@@ -10,11 +10,11 @@ function grid(canvas, W, H) {
 function trail(canvas, spec, { scale, left, top, sheetH }) {
     const cells = spec.cells;
     const count = cells.length / 2;
-    const size = Math.max(1.6, spec.cell * scale);
+    const size = Math.max(3, spec.cell * scale);
     const chunks = 6;
     const per = Math.ceil(count / chunks);
     for (let c = 0; c < chunks; c++) {
-        const group = svg('g', { fill: '#ff2d55', opacity: 0.32 + (c / (chunks - 1)) * 0.68, 'data-walk': '' });
+        const group = svg('g', { fill: '#ff2d55', opacity: 0.6 + (c / (chunks - 1)) * 0.4, 'data-walk': '' });
         for (let i = c * per; i < Math.min(count, (c + 1) * per); i++) {
             group.append(svg('rect', { x: left + cells[i * 2] * scale - size / 2, y: top + (sheetH - cells[i * 2 + 1]) * scale - size / 2, width: size, height: size }));
         }
@@ -38,7 +38,7 @@ export function route(element) {
     const W = element.clientWidth || 400;
     const H = +element.dataset.h || element.clientHeight || 260;
     const canvas = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'sc-svg' });
-    const backdrop = svg('g', { class: 'rt-art' });
+    const backdrop = svg('g', { class: 'rt-art', opacity: 0.5 });
     canvas.append(backdrop);
     grid(canvas, W, H);
     const pad = 22;
@@ -49,7 +49,7 @@ export function route(element) {
     const left = (W - sheetW * scale) / 2;
     const top = (H - sheetH * scale) / 2;
     if (spec.art) {
-        routeArt(backdrop, spec.art, { left, top, w: sheetW * scale, h: sheetH * scale });
+        routeArt(backdrop, spec.art, { left, top, w: sheetW * scale, h: sheetH * scale }, { w: W, h: H });
     }
     if (spec.cells) {
         trail(canvas, spec, { scale, left, top, sheetH });
