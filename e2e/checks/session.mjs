@@ -61,8 +61,14 @@ async function routeShowsItsArt(ctx, route, what) {
       }, { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity });
       const bare = ['left', 'right', 'top', 'bottom'].filter((edge) => Math.abs(reach[edge] - card[edge]) > 2 && (edge === 'left' || edge === 'top' ? reach[edge] > card[edge] : reach[edge] < card[edge]));
       const stretch = Math.max(...tiles.map((tile, i) => (sizes[i] > 0 ? tile.getBoundingClientRect().width / sizes[i] : 0)));
-      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under, bare, stretch };
+      const spread = (side) => {
+        const all = tiles.map((tile) => Number(tile.getAttribute(side)));
+        return Math.max(...all) - Math.min(...all);
+      };
+      const uneven = Math.max(spread('width'), spread('height'));
+      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under, bare, stretch, uneven };
     })()`);
+    if (art.uneven > 0.5) throw new Error(`${what}: the map tiles are drawn at sizes ${art.uneven.toFixed(1)} units apart, so some are squashed off the grid`);
     if (art.stretch > 6) throw new Error(`${what}: the map tiles are drawn ${art.stretch.toFixed(1)} times as wide as their pixels, so the art is blurred`);
     if (art.undecoded > 0) throw new Error(`${what}: ${art.undecoded} of ${art.tiles} map tiles behind the route did not load`);
     if (art.under === 0) throw new Error(`${what}: no map tile lies under the route (${art.tiles} tiles drawn elsewhere)`);

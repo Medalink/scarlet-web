@@ -71,14 +71,12 @@ export async function routeArt(layer, art, box, card) {
             if (!present(loaded, level.z, x, y)) {
                 continue;
             }
-            const wide = Math.min(TILE, level.width - x * TILE);
-            const high = Math.min(TILE, level.height - y * TILE);
             tiles.push(svg('image', {
                 href: `${SHEETS}/${loaded.version}/survey/${level.z}/${x}/${y}.webp`,
                 x: box.left + (((x * TILE) / level.width - u0) / du) * box.w,
                 y: box.top + (((y * TILE) / level.height - v0) / dv) * box.h,
-                width: (wide / level.width / du) * box.w + SEAM,
-                height: (high / level.height / dv) * box.h + SEAM,
+                width: (TILE / level.width / du) * box.w + SEAM,
+                height: (TILE / level.height / dv) * box.h + SEAM,
                 preserveAspectRatio: 'none',
                 'data-tile': '',
             }));
