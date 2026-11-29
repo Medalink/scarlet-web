@@ -20,7 +20,7 @@ final class Route
     private const float MAX_ASPECT = 2.5;
 
     /**
-     * @return array{legs: list<array{map: int, mode: string, points: list<int>}>, sheet: array{aspect: float, points: list<int>, breaks: list<int>, air: list<bool>}}|null
+     * @return array{legs: list<array{map: int, mode: string, points: list<int>}>, sheet: array{map: int, frame: list<float>, aspect: float, points: list<int>, breaks: list<int>, air: list<bool>}}|null
      */
     public static function read(Scope $scope): ?array
     {
@@ -30,7 +30,7 @@ final class Route
         if ($map === null) {
             return null;
         }
-        $sheet = self::sheet(array_values(array_filter($lines, fn (array $leg): bool => $leg['map'] === $map)));
+        $sheet = self::sheet($map, array_values(array_filter($lines, fn (array $leg): bool => $leg['map'] === $map)));
         if ($sheet === null) {
             return null;
         }
@@ -98,9 +98,9 @@ final class Route
 
     /**
      * @param  list<array{map: int, dash: bool, points: list<array{0: float, 1: float}>}>  $onMap
-     * @return array{aspect: float, points: list<int>, breaks: list<int>, air: list<bool>}|null
+     * @return array{map: int, frame: list<float>, aspect: float, points: list<int>, breaks: list<int>, air: list<bool>}|null
      */
-    private static function sheet(array $onMap): ?array
+    private static function sheet(int $map, array $onMap): ?array
     {
         $total = array_sum(array_map(fn (array $leg): int => count($leg['points']), $onMap));
         $stride = max(1, (int) ceil($total / self::SHEET_POINTS));
@@ -147,7 +147,9 @@ final class Route
             array_pop($air);
         }
 
-        return ['aspect' => round($w / $h, 4), 'points' => $points, 'breaks' => $breaks, 'air' => $air];
+        $frame = [$left / self::MAP_ASPECT / 100, ($top - $h) / 100, ($left + $w) / self::MAP_ASPECT / 100, $top / 100];
+
+        return ['map' => $map, 'frame' => array_map(fn (float $edge): float => round($edge, 5), $frame), 'aspect' => round($w / $h, 4), 'points' => $points, 'breaks' => $breaks, 'air' => $air];
     }
 
     /**

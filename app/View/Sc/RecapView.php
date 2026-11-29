@@ -49,7 +49,7 @@ final class RecapView
      * @param  array<string, mixed>  $recap
      * @return array<string, mixed>|null
      */
-    public static function route(array $recap): ?array
+    public static function route(array $recap, bool $art = false): ?array
     {
         $sheet = $recap['route']['sheet'] ?? null;
         if ($sheet === null || count($sheet['points']) < 4) {
@@ -70,7 +70,12 @@ final class RecapView
         $air = array_map(fn (bool $flown): int => $flown ? 1 : 0, $sheet['air'] ?? []);
         $air = array_pad($air, intdiv(count($sheet['points']), 2), 0);
 
-        return ['aspect' => $sheet['aspect'], 'points' => $sheet['points'], 'breaks' => $breaks, 'air' => $air, 'marks' => $marks];
+        $spec = ['aspect' => $sheet['aspect'], 'points' => $sheet['points'], 'breaks' => $breaks, 'air' => $air, 'marks' => $marks];
+        if ($art && isset($sheet['map'], $sheet['frame'])) {
+            $spec['art'] = ['map' => $sheet['map'], 'frame' => $sheet['frame']];
+        }
+
+        return $spec;
     }
 
     /**

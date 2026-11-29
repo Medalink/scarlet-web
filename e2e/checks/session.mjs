@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Jar, NAME, SHOWN, expectJson, expectStatus, sleep } from "../support.mjs";
+import { browserOf } from "./browser.mjs";
 import { browserFor } from "./owner.mjs";
 import { ERROR_PAGE, heading, linkToAccount, signIn } from "./pages.mjs";
 
@@ -27,6 +30,46 @@ export async function sessionPageShowsTheUpload(ctx) {
     const answer = await ctx.http.page(missing);
     if (answer.status !== 404) throw new Error(`${missing} should answer 404, saw ${answer.status}`);
   }
+}
+
+const ART_MS = 10000;
+const TILES = `[data-route] .rt-art image[data-tile]`;
+
+async function routeShowsItsArt(ctx, route, what) {
+  const tab = await browserOf(ctx).open(`${ctx.base}${route}`, { width: 1280, height: 1000 });
+  try {
+    await tab.until(`document.querySelectorAll('${TILES}').length > 0`, ART_MS, `${what} draws no map tile behind its route (${tab.problems.join(" | ") || "no page errors"})`);
+    await tab.until(`document.querySelectorAll('[data-route] polyline, [data-route] [data-walk] rect').length > 0`, ART_MS, `${what} draws no route`);
+    const art = await tab.evaluate(`(async () => {
+      const tiles = [...document.querySelectorAll('${TILES}')];
+      const sizes = await Promise.all(tiles.map(async (tile) => {
+        const img = new Image();
+        img.src = tile.getAttribute('href');
+        await img.decode().catch(() => null);
+        return img.naturalWidth;
+      }));
+      const path = document.querySelector('[data-route] polyline, [data-route] [data-walk] rect').getBoundingClientRect();
+      const under = tiles.filter((tile) => {
+        const box = tile.getBoundingClientRect();
+        return box.left < path.right && box.right > path.left && box.top < path.bottom && box.bottom > path.top;
+      }).length;
+      return { tiles: tiles.length, undecoded: sizes.filter((size) => size === 0).length, under };
+    })()`);
+    if (art.undecoded > 0) throw new Error(`${what}: ${art.undecoded} of ${art.tiles} map tiles behind the route did not load`);
+    if (art.under === 0) throw new Error(`${what}: no map tile lies under the route (${art.tiles} tiles drawn elsewhere)`);
+    fs.mkdirSync(ctx.keepDir, { recursive: true });
+    fs.writeFileSync(path.join(ctx.keepDir, `route-art-${what.replace(/[^a-z0-9]+/gi, "-")}.png`), await tab.screenshot());
+  } finally {
+    await tab.close();
+  }
+}
+
+export async function sessionRouteDrawsMapArt(ctx) {
+  await routeShowsItsArt(ctx, `/c/${NAME}/sessions/${await firstSession(ctx)}`, "the session page");
+}
+
+export async function characterHeadDrawsMapArt(ctx) {
+  await routeShowsItsArt(ctx, `/c/${NAME}`, "the character page");
 }
 
 /** The owner turns the session pages off on /account: a visitor gets a 404, the owner keeps the page, and turning them on again opens it. */

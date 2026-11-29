@@ -1,5 +1,6 @@
 import { svg, text } from './dom.js';
 import { DEATH_GLYPH } from './strip.js';
+import { routeArt } from './route-art.js';
 
 function grid(canvas, W, H) {
     for (let gx = 40; gx < W; gx += 40) canvas.append(svg('rect', { x: gx, y: 0, width: 1, height: H, fill: 'rgba(255,255,255,0.035)' }));
@@ -37,6 +38,8 @@ export function route(element) {
     const W = element.clientWidth || 400;
     const H = +element.dataset.h || element.clientHeight || 260;
     const canvas = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'sc-svg' });
+    const backdrop = svg('g', { class: 'rt-art' });
+    canvas.append(backdrop);
     grid(canvas, W, H);
     const pad = 22;
     const wide = spec.aspect >= 1;
@@ -45,6 +48,9 @@ export function route(element) {
     const scale = Math.min((W - 2 * pad) / sheetW, (H - 2 * pad) / sheetH);
     const left = (W - sheetW * scale) / 2;
     const top = (H - sheetH * scale) / 2;
+    if (spec.art) {
+        routeArt(backdrop, spec.art, { left, top, w: sheetW * scale, h: sheetH * scale });
+    }
     if (spec.cells) {
         trail(canvas, spec, { scale, left, top, sheetH });
         element.replaceChildren(canvas);

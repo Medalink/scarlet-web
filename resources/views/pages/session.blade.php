@@ -27,7 +27,7 @@
     @if ($hasRoute)
       <div>
         <div class="sc-panel relative overflow-hidden" style="min-height:356px">
-          <x-sc.route :recap="$recap" :height="356" />
+          <x-sc.route :recap="$recap" :height="356" :art="true" />
           <a href="{{ $d['map'] }}" class="sc-btn quiet small absolute right-3 top-3" style="background:var(--panel)">Open the map</a>
         </div>
         <div class="sc-key mt-3">

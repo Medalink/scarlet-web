@@ -42,6 +42,6 @@ final class Trail
             }
         }
 
-        return ['aspect' => round($aspect, 3), 'cells' => $cells, 'cell' => round($stride * $width / ($du * self::FINE_COLUMNS), 2), 'deaths' => array_slice($deaths, 0, 12)];
+        return ['aspect' => round($aspect, 3), 'cells' => $cells, 'cell' => round($stride * $width / ($du * self::FINE_COLUMNS), 2), 'deaths' => array_slice($deaths, 0, 12), 'art' => ['frame' => [$u0, $v0, $u1, $v1]]];
     }
 }

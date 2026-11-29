@@ -106,6 +106,8 @@ const REGISTRY = [
   { lane: "pages", name: "the talents list leads each spec with its most common tree split", run: talents.talentsListLeadsWithTheSplit },
   { lane: "browser", name: "the browser has no window", independent: true, run: browser.hasNoWindow },
   { lane: "browser", name: "the map art is installed", independent: true, run: browser.mapArtIsServed },
+  { lane: "browser", name: "a session page draws the zone's map tiles behind its route", run: session.sessionRouteDrawsMapArt },
+  { lane: "browser", name: "a character page draws the world's map tiles behind its route", run: session.characterHeadDrawsMapArt },
   { lane: "browser", name: "the map page draws density without a key, from /map/density, and sends nothing to the public API", run: keys.mapDensityNeedsNoKey },
   { lane: "browser", name: "the key pages run clean at 1280", run: browser.pagesRunClean },
   { lane: "browser", name: "the narrow pages fit at 390", run: browser.narrowPagesFit },
