@@ -758,7 +758,9 @@ gives only while a fire is in range. `at` is the start of the stay, and `level` 
 The spell ids and their kinds are one table in `part/src/camp.rs` (`App\Support\CampSpell` on the PHP side). An `A 0`
 for an aura that is not open is ignored. After a loading screen the client lists every aura again: an `A 1` for each,
 then an `A 0` with the held seconds of the instance it replaced. So an `A 1` for a camp aura that is already open carries
-on the same stay or row, and the `A 0` that follows it within 2 s ends nothing. A stay still open at the session's end closes at the session's end. The `CP` camp-visit line is not read: it also counts the hour-long Camp Benefits buff, so
+on the same stay or row, and the `A 0` that follows it within 2 s ends nothing. A renewed instance can also run beside
+the one it renewed: an `A 0` with seconds ends the instance whose start (the `A 0` time minus its seconds) is nearest,
+and the stay or row ends only with the last one. A stay still open at the session's end closes at the session's end. The `CP` camp-visit line is not read: it also counts the hour-long Camp Benefits buff, so
 it overstates the time at a camp (Medalink/scarlet#2).
 
 | Key | Type | |
@@ -788,7 +790,7 @@ Enchanted Lute. `at` is when it was gained.
 | Key | Type | |
 | --- | --- | --- |
 | `spell_id` | int | |
-| `seconds` | int | held: the `seconds` of the `A 0` line, rounded; else the time from the `A 1` to the end of the aura or of the session. An `A 1` while the aura is on (a refresh, or the scan after a loading screen) carries on the same row, and the `A 0` that follows it within 2 s belongs to the instance it replaced and ends nothing |
+| `seconds` | int | held: the `seconds` of the `A 0` line, rounded; else the time from the `A 1` to the end of the aura or of the session. An `A 1` while the aura is on (a refresh, or the scan after a loading screen) carries on the same row, and the `A 0` that follows it within 2 s belongs to the instance it replaced and ends nothing; nor does an `A 0` whose seconds point to one of several instances still on |
 | `carried` | bool | already on at the session start: the `A 1` has the initial `s`, or came in the first 10 s of the session. A row that is not carried is a buff gained in the session |
 | `lost_to_death` | bool | a `D` line within 2 s of the aura ending, before or after. False when the session ended it |
 | `duration` | int or null | seconds the buff was given for: the longest duration of its `A 1` lines. Camp Benefits is given for 3600 or 7200 |
@@ -1035,7 +1037,7 @@ zone, recipe, spell or talent layout. Every margin is far above what the game al
 | `bosses_rate` | more than 20 plus one boss kill (`B`) for every 30 seconds played |
 | `movement_impossible` | a `W` line has a mode other than `f`, `w`, `m`, `s` or `a`, a negative yard, second or jump count, more yards than its mode allows (`w` 12 yd/s plus 25, `s` 25 plus 30, `f` and `m` 35 plus 50, `a` 60 plus 100) or more jumps than 15 a second plus 100; the stretches add up to more than the session's seconds plus 120, more than 40 yards a second plus 500 or more than 10 jumps a second plus 200; a flight lasts over an hour, or there are more than 10 flights plus one for every 15 seconds |
 | `casts_rate` | more than 200 plus 6 casts (`C`) for every second played, more than 100 plus 2 casts of one spell for every second, or cast or channel time (`C`, `CH`) above the session's length plus 60 seconds |
-| `meter_impossible` | a damage, healing, damage taken or absorb total (`DM`) over 50 million or over 100,000 for every second of its fight plus 500,000, a fight longer than the session plus 120 seconds, a session's total of one such meter over 50,000 a second plus 1 million, an interrupt or dispel total over 500 plus 5 for every second of its fight, or a top spell (`DS`) over 50 million |
+| `meter_impossible` | a damage, healing, damage taken or absorb total (`DM`) over 50 million or over 100,000 for every second of its fight plus 500,000, a session's total of one such meter over 50,000 a second plus 1 million, an interrupt or dispel total over 500 plus 5 for every second of its fight, the session's interrupts and dispels together over 500 plus 5 a second, or a top spell (`DS`) over 50 million |
 | `death_impossible` | a recap hit (`DR`) with a negative amount, an amount or overkill over 5 million or an overkill below -1 (the client's "none"), or more than 50 deaths plus one for every 10 seconds played |
 | `camp_time_impossible` | an aura of the campsite (`A 0`) ended with negative seconds, with more seconds than the session plus 120, or 120 seconds off the time between its lines |
 | `money_impossible` | the opening balance or a balance (`S`, `ST`, `M`) is negative or over 10 million gold, or the session earned or spent over 5 million gold |

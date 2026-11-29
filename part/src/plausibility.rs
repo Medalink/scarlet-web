@@ -71,7 +71,7 @@ pub struct Plausibility {
     channel_ms: i64,
     meter_bad: bool,
     meter_sums: [i64; 4],
-    max_fight_s: f64,
+    stop_sums: i64,
     death_bad: bool,
     money_bad: bool,
     camp_bad: bool,
@@ -277,7 +277,6 @@ impl Plausibility {
         let meter = field(f, 0);
         let Some(total) = num(f, 1) else { return };
         let fight_s = seconds(f, 3).unwrap_or(0.0);
-        self.max_fight_s = self.max_fight_s.max(fight_s);
         self.meter_bad |= total < 0;
         match meter {
             "d" | "h" | "t" | "a" => {
@@ -287,7 +286,10 @@ impl Plausibility {
                     self.meter_sums[slot] = self.meter_sums[slot].saturating_add(total.max(0));
                 }
             }
-            "i" | "x" => self.meter_bad |= total > 500 + (fight_s.max(0.0) * 5.0) as i64,
+            "i" | "x" => {
+                self.meter_bad |= total > 500 + (fight_s.max(0.0) * 5.0) as i64;
+                self.stop_sums = self.stop_sums.saturating_add(total.max(0));
+            }
             _ => {}
         }
     }
@@ -301,8 +303,8 @@ impl Plausibility {
             .saturating_mul(METER_SESSION_RATE)
             .saturating_add(1_000_000);
         self.meter_bad
-            || self.max_fight_s > played_s as f64 + SLACK_S
             || self.meter_sums.iter().any(|s| *s > cap)
+            || self.stop_sums > played_s.saturating_mul(5).saturating_add(500)
     }
 
     fn on_hit(&mut self, f: &[&str]) {

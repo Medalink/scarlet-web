@@ -63,6 +63,7 @@ struct Held {
     start: i64,
     initial: bool,
     refreshed: bool,
+    live: Vec<i64>,
     duration: Option<i64>,
     level: Option<i64>,
     zone_id: Option<i64>,
@@ -75,6 +76,7 @@ impl Held {
             start,
             initial: f.get(5).is_some_and(|s| s.trim() == "s"),
             refreshed: false,
+            live: vec![start],
             duration: num(f, 3),
             level,
             zone_id,
@@ -177,6 +179,7 @@ impl Camp {
                 self.benefit_gains.push(t);
             }
             held.refreshed = true;
+            held.live.push(t);
             held.duration = held.duration.max(num(f, 3));
             self.replaced.entry(spell).or_default().push_back(t);
             return;
@@ -188,7 +191,18 @@ impl Camp {
         {
             replaced.pop_front();
         }
-        if replaced.pop_back().is_some() {
+        let was_replaced = replaced.pop_back().is_some();
+        let started = num(f, 2).map(|s| t - s * 1000);
+        let Some((_, open)) = self.open.get_mut(&spell) else {
+            return;
+        };
+        let ended = started
+            .and_then(|s| (0..open.live.len()).min_by_key(|i| (open.live[*i] - s).abs()))
+            .unwrap_or(0);
+        if ended < open.live.len() {
+            open.live.remove(ended);
+        }
+        if was_replaced || (started.is_some() && !open.live.is_empty()) {
             return;
         }
         let Some((kind, held)) = self.open.remove(&spell) else {
