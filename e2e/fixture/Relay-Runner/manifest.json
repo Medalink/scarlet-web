@@ -1,0 +1,90 @@
+{
+  "character": "Relay-Runner",
+  "parts": [
+    {
+      "group": "core",
+      "id": "d1ef7fa631b00819bf8a3194ba2e4b6ee12305bc279f294aa556d2c20789beb5",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1794500000
+    },
+    {
+      "group": "combat",
+      "id": "b8265dff731d53412590f47cc95d2e8cb7917e0cb79c213fdc0f1fe9b50098e8",
+      "lines": 10,
+      "raw_bytes": 216,
+      "session": 1794500000
+    },
+    {
+      "group": "xp",
+      "id": "d8b8412bc217f22a25200615fc908ca34c7f79ff25fda492fcaf2c29d1ba5680",
+      "lines": 1,
+      "raw_bytes": 67,
+      "session": 1794500000
+    },
+    {
+      "group": "core",
+      "id": "4e0ac2d87c2bae16f06c7754dcfc45e5666ab0183483a107d04dc1c66f0c14ad",
+      "lines": 4,
+      "raw_bytes": 195,
+      "session": 1794500615
+    },
+    {
+      "group": "combat",
+      "id": "5566ec1242d681a487e876120f82b78ff449bbb515a6a3a33447b2842f1fb42f",
+      "lines": 5,
+      "raw_bytes": 131,
+      "session": 1794500615
+    },
+    {
+      "group": "xp",
+      "id": "6cc8e68272b25009c5439bfee1f93fb08a227ae4e75a55f3fc5073069af39310",
+      "lines": 1,
+      "raw_bytes": 67,
+      "session": 1794500615
+    },
+    {
+      "group": "core",
+      "id": "a3efba15926393df4eb13ecaf9e58853f2bcd620148f503a7410a10e53eb484f",
+      "lines": 4,
+      "raw_bytes": 195,
+      "session": 1794500945
+    },
+    {
+      "group": "combat",
+      "id": "4ae8c9b2a788d3500c068fa449d3815a23dc7af6bacd38889a8c301709cae15f",
+      "lines": 8,
+      "raw_bytes": 182,
+      "session": 1794500945
+    },
+    {
+      "group": "xp",
+      "id": "5662c3cbc0f6e02b5627ef1d10e7502e6f757d0577eaf7dd10a5a6864c831917",
+      "lines": 1,
+      "raw_bytes": 67,
+      "session": 1794500945
+    },
+    {
+      "group": "core",
+      "id": "758775314cfff203cd6a5ec36d6d4892f2e157a3a16521b4540bd5d9158bc674",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1794508745
+    },
+    {
+      "group": "combat",
+      "id": "78d64b4c159ff2ebb66cc4de82a1f0fd9b33c2822c5a7c98e89d7381a14f5355",
+      "lines": 4,
+      "raw_bytes": 114,
+      "session": 1794508745
+    },
+    {
+      "group": "xp",
+      "id": "6e4efc38fbb80dcd6b90a2c6216cffb8f93a515786a7ff51e015bf574073729b",
+      "lines": 1,
+      "raw_bytes": 67,
+      "session": 1794508745
+    }
+  ],
+  "set_digest": "1aafd9139b307b4809fb3fedd3153a6b2c3166a3a1b1c6a23f16cfd65bc614f2"
+}

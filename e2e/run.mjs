@@ -41,6 +41,7 @@ import * as errors from "./checks/errors.mjs";
 import * as remember from "./checks/remember.mjs";
 import * as figures from "./checks/figures.mjs";
 import * as renames from "./checks/renames.mjs";
+import * as runs from "./checks/runs.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner", "renames"];
 const SERVER_CONNECTIONS = 3;
@@ -102,6 +103,9 @@ const REGISTRY = [
   { lane: "pages", name: "a character with no class rows has no band and no link to a class page", run: classPage.characterWithNoClassRowsHasNoBand },
   { lane: "pages", name: "another class's slug, an unknown slug and an unknown character are 404 pages", run: classPage.otherAddressesAre404 },
   { lane: "pages", name: "a session page shows the recap of its fixture session and answers 404 for a session, a character or a start that is not there", run: session.sessionPageShowsTheUpload },
+  { lane: "pages", name: "the first piece of a run shows the whole run, and its earlier and later links step between runs", run: runs.aRunsPageShowsTheWholeRun },
+  { lane: "pages", name: "a piece inside a run redirects to the run's first piece, and a number that is no piece is a 404", run: runs.aPieceInsideARunRedirectsToItsFirst },
+  { lane: "api", name: "the session list holds a run once, and the show of a piece inside it answers with the run", run: runs.theApiListsRunsNotPieces },
   { lane: "pages", name: "the talent page of a spec draws each tree in the game layout with the pick rate of every talent, a dimmed 0% for one nobody took and one choice node", run: talents.specDrawsItsTrees },
   { lane: "pages", name: "the talents list leads each spec with its most common tree split", run: talents.talentsListLeadsWithTheSplit },
   { lane: "browser", name: "the browser has no window", independent: true, run: browser.hasNoWindow },
