@@ -50,7 +50,7 @@ class ListCharacterSessions
 
         return [
             ...$run,
-            'end' => (int) $rows->map(fn (stdClass $row): int => $row->end_at === null ? (int) $row->session_start + intdiv((int) $row->played_ms, 1000) : (int) strtotime((string) $row->end_at))->max(),
+            'end' => (int) $rows->map(fn (stdClass $row): int => (int) strtotime((string) $row->end_at))->max(),
             'level' => [$first, max($first, (int) $rows->max('level_end'))],
             'kills' => self::sum($rows, 'kills'),
             'quests' => self::sum($rows, 'quests_done'),

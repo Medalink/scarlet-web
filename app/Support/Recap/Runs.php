@@ -76,7 +76,7 @@ final class Runs
     {
         return <<<'SQL'
             with ends as (
-                select session_start, played_ms, extract(epoch from coalesce(end_at, to_timestamp(session_start + played_ms / 1000.0))) as end_s
+                select session_start, played_ms, extract(epoch from end_at) as end_s
                 from sessions where character_id = ?
             ), numbered as (
                 select session_start, played_ms, count(*) filter (where since_end is null or since_end > ?) over (order by session_start) as run

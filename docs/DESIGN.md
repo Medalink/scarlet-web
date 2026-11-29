@@ -35,7 +35,9 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 - **Session**: from an `S` line to its `ES` (login or reload to logout or reload). Keyed by its start in epoch seconds.
   A row of `sessions` is a *piece*.
 - **Run**: what the app shows as one session: the pieces of one character where each starts at most 300 seconds after
-  the latest end so far (`coalesce(end_at, session_start + played)`). A run never spans characters and is read over the
+  the latest end so far (`end_at`). The app compares milliseconds and the site whole seconds, so a gap within a second
+  of 300 can fall on either side. Played time adds the pieces up, so pieces that overlap count their shared time twice
+  where the app counts it once. A run never spans characters and is read over the
   character's whole history, at request time, by `App\Support\Recap\Runs`; nothing about it is stored. Its address is
   the start of its first piece. The recap, the session page, the session list and the session API show runs: played
   time, kills, deaths, quests, xp, copper and distance are the pieces' added up, the levels run from the first piece's

@@ -84,13 +84,11 @@ class BuildRecap
         return $economy ? $recap : $this->withoutEconomy($recap);
     }
 
-    /** The figures of every piece of the run added up, the highest level reached, and the latest end. */
     private function totals(Scope $scope): stdClass
     {
         return $scope->rows('sessions')->selectRaw(
             'sum(played_ms) as played_ms, sum(kills) as kills, sum(deaths) as deaths, sum(quests_done) as quests_done, sum(xp_total) as xp_total, sum(copper_earned) as copper_earned, '
-            .'sum(copper_spent) as copper_spent, sum(distance) as distance, max(level_end) as level_end, '
-            .'max(coalesce(end_at, to_timestamp(session_start + played_ms / 1000.0))) as end_at'
+            .'sum(copper_spent) as copper_spent, sum(distance) as distance, max(level_end) as level_end, max(end_at) as end_at'
         )->first() ?? new stdClass;
     }
 
