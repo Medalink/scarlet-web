@@ -269,10 +269,7 @@ impl Camp {
             }))
             .collect();
         self.done.sort_by_key(|a| (a.held.start, a.spell));
-        let impossible = self
-            .done
-            .iter()
-            .any(|a| time_impossible(session, a, played_s));
+        let impossible = self.done.iter().any(|a| time_impossible(a, played_s));
         let away = merged(std::mem::take(&mut self.afk));
         let spans_of = |wanted: Kind| {
             merged(
@@ -405,15 +402,11 @@ impl Camp {
 
 const HELD_SLACK_S: i64 = 120;
 
-fn time_impossible(session: i64, a: &Aura, played_s: i64) -> bool {
+fn time_impossible(a: &Aura, played_s: i64) -> bool {
     let Some(held) = a.held_s else { return false };
-    if held < 0 {
-        return true;
-    }
-    if carried(session, a) {
-        return false;
-    }
-    held > played_s + HELD_SLACK_S || (held - round_s(a.end - a.held.start)).abs() > HELD_SLACK_S
+    held < 0
+        || held > played_s + HELD_SLACK_S
+        || (held - round_s(a.end - a.held.start)).abs() > HELD_SLACK_S
 }
 
 fn carried(session: i64, a: &Aura) -> bool {

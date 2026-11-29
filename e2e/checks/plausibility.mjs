@@ -11,6 +11,8 @@ const LABEL = "scarlet-web e2e plausibility install";
 const FORGED = "Hollow-Braggart";
 const CONTROL = "Plain-Walker";
 const TWINS = "Double-Booked";
+const LATE = "Late-Clock";
+const ASCENT = "Quick-Ascent";
 const FORGED_ITEM = crypto.randomInt(8_000_000, 9_000_000);
 const CONTROL_ITEM = 9_990_101;
 const DAY = 86_400;
@@ -70,6 +72,12 @@ function cleanSession(kills, minutes, extra = []) {
   return [...lines, ...extra, [minutes * 60_000, "ES"]];
 }
 
+function quickAscent() {
+  const lines = [...opening(1), [1000, "TP", 1, 1]];
+  for (let level = 2; level <= 60; level += 1) lines.push([(level - 1) * 20_400, "L", level]);
+  return [...lines, [60 * 20_400, "ES"]];
+}
+
 function impossibleMinute() {
   const lines = [...opening(30)];
   for (let n = 0; n < 1000; n += 1) lines.push([2000 + n * 50, "K", 995_000 + n, 1]);
@@ -77,8 +85,8 @@ function impossibleMinute() {
     ...lines,
     [2000, "W", "f", 1_000_000, 1, 0],
     [3000, "DM", "d", 100_000_000, 10_000_000, 10],
-    [20_000, "A", 1, 1_283_391, 1, 300, 1, ""],
-    [21_000, "A", 0, 1_283_391, 99_999],
+    [9000, "A", 1, 1_283_391, 1, 300, 1, ""],
+    [10_000, "A", 0, 1_283_391, 99_999],
     [100, "IN", FORGED_ITEM, "Forged Blade"],
     [5000, "II", FORGED_ITEM, 2, 7, "INVTYPE_WEAPON", 60, 1, 100, 2, 1],
     [5001, "IQ", FORGED_ITEM, 99],
@@ -96,6 +104,8 @@ function fixtures(now) {
     control: fixtureOf(CONTROL, [{ start: base, lines: cleanSession(40, 20, cleanItem()) }]),
     forged: fixtureOf(FORGED, [{ start: base + 2000, lines: cleanSession(30, 20) }, { start: base + 6000, lines: impossibleMinute() }]),
     twins: fixtureOf(TWINS, [{ start: base + 9000, lines: cleanSession(45, 16) }, { start: base + 9100, lines: cleanSession(45, 16) }]),
+    late: fixtureOf(LATE, [{ start: base, lines: cleanSession(35, 20) }, { start: now + 5 * DAY, lines: cleanSession(35, 20) }]),
+    ascent: fixtureOf(ASCENT, [{ start: base, lines: quickAscent() }]),
   };
 }
 
@@ -106,10 +116,13 @@ function aWindowPart(session) {
 }
 
 async function windowIsEnforced(client, now) {
-  for (const [what, session] of [["the year 2000", 946_684_800], ["thirty days ahead", now + 30 * DAY], ["two days ahead", now + 2 * DAY]]) {
+  for (const [what, session, partCode] of [
+    ["the year 1999", 946_684_799, "invalid_batch"],
+    ["two years ahead", now + 730 * DAY, "invalid_request"],
+  ]) {
     const { text, entry } = aWindowPart(session);
     expectError(await client.manifest(FORGED, ["core"], [entry]), 422, "invalid_request", `a manifest with a session in ${what}`);
-    expectError(await client.parts([text]), 422, "invalid_request", `a part with a session in ${what}`);
+    expectError(await client.parts([text]), 422, partCode, `a part with a session in ${what}`);
   }
 }
 
@@ -169,23 +182,24 @@ export async function forgedUploadsAreRefusedOrFlaggedAndNeverRank(ctx) {
     expectStatus(await client.remove(), 200, "DELETE /api/v1/upload of the plausibility install, for what an earlier run left");
     await windowIsEnforced(client, now);
     const made = fixtures(now);
-    for (const fixture of [made.control, made.forged, made.twins]) await upload(client, fixture, fixture.name);
+    for (const fixture of [made.control, made.forged, made.twins, made.late, made.ascent]) await upload(client, fixture, fixture.name);
 
     const jar = new Jar();
     await signIn(ctx.http, jar);
     await eventually(`${CONTROL} should be on the most-kills board`, () => boardHas(ctx, "/api/v1/public/leaderboards/most-kills", CONTROL));
     await eventually(`${CONTROL} should be in the top of the Slayer feat`, async () => (await featsOf(ctx, "slayer")).includes(CONTROL));
-    for (const name of [FORGED, TWINS]) {
+    for (const name of [FORGED, TWINS, LATE, ASCENT]) {
       if (await boardHas(ctx, "/api/v1/public/leaderboards/most-kills", name)) throw new Error(`${name} is flagged and must not be on the most-kills board`);
       if (await boardHas(ctx, "/api/v1/public/leaderboards/feat-score", name)) throw new Error(`${name} is flagged and must not be on the feat-score board`);
+      if (await boardHas(ctx, "/api/v1/public/leaderboards/fastest-to-60", name)) throw new Error(`${name} is flagged and must not be on the fastest-to-60 board`);
       if ((await featsOf(ctx, "slayer")).includes(name)) throw new Error(`${name} is flagged and must not be in the Slayer feat's top or latest`);
     }
     await eventually(`${CONTROL} should hold a feat tier on its public answer`, async () => (await heldTiers(ctx, CONTROL)).length > 0);
-    for (const name of [FORGED, TWINS]) {
+    for (const name of [FORGED, TWINS, LATE, ASCENT]) {
       const held = await heldTiers(ctx, name);
       if (held.length > 0) throw new Error(`${name} is flagged and must hold no feat tier on its public answer, holds ${held.join(", ")}`);
     }
-    for (const [name, flagged] of [[FORGED, true], [TWINS, true], [CONTROL, false]]) {
+    for (const [name, flagged] of [[FORGED, true], [TWINS, true], [LATE, true], [ASCENT, true], [CONTROL, false]]) {
       const shown = await adminShows(ctx, jar, name);
       if (shown === null) {
         if (STRICT) throw new Error("the development admin is not in SCARLET_ADMINS (E2E_STRICT=1 means e2e/boot.mjs set it)");

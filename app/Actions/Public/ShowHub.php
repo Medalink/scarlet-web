@@ -10,6 +10,7 @@ use App\Actions\Rollups\PlayTimeByWeekday;
 use App\Actions\Rollups\ReachedLevels;
 use App\Actions\Rollups\Roster;
 use App\Actions\Rollups\Totals;
+use App\Models\Character;
 use App\Support\Board;
 use App\Support\Server;
 use Illuminate\Support\Facades\Cache;
@@ -49,8 +50,9 @@ class ShowHub
     {
         $scope = $this->scope->handle(null, Server::All);
         $ids = $scope === null ? [] : $scope->ids;
-        $feats = DB::table('feat_events')->whereColumn('tier', '>', 'from_tier')
-            ->selectRaw("coalesce(sum(tier - from_tier), 0) as total, coalesce(sum(tier - from_tier) filter (where at >= now() - interval '7 days'), 0) as week")->first();
+        $feats = DB::table('feat_events as e')->join('characters as c', 'c.id', '=', 'e.character_id')
+            ->where('c.plausibility', Character::PLAUSIBLE)->whereColumn('e.tier', '>', 'e.from_tier')
+            ->selectRaw("coalesce(sum(e.tier - e.from_tier), 0) as total, coalesce(sum(e.tier - e.from_tier) filter (where e.at >= now() - interval '7 days'), 0) as week")->first();
 
         return [
             'totals' => $this->totals->handle($ids),

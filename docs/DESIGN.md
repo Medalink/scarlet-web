@@ -999,8 +999,8 @@ How the tables are built (decisions the first implementation made):
   score, the class standings and an account's crests list plausible characters only (`Character::PLAUSIBLE`), and a
   flagged character's feats, tiers and score are shown to its owner alone (`ShowCharacterFeats`, `BuildCharacterFeats`;
   the public character answer and page, and the class page, leave them out). The flags
-  are the decoder's (`part/src/plausibility.rs`) and three of `CheckSessionPlausibility`, which judges a character's
-  sessions against each other after each decode and flips `counted` on the session and its fact rows (docs/ROWS.md,
+  are the decoder's (`part/src/plausibility.rs`) and four of `CheckSessionPlausibility`, which judges a character's
+  sessions against their dates and against each other after each decode and flips `counted` on the session and its fact rows (docs/ROWS.md,
   "Plausibility flags"). A character's level, time played, first level and the span it was seen read counted sessions
   only, its class, race, faction and realm prefer them, and a flagged session never produces a counted
   `character_levels` row.
@@ -1323,10 +1323,11 @@ design says so plainly instead of pretending:
   unless the owner switches "show economy" on.
 - Each decode runs plausibility checks (time order, session length against the clock, experience against the level
   table, level gains against played time, kill, cast, movement, damage, money and activity rates, the played counter
-  and, across sessions, overlap and a counter that runs ahead of the clock). A part's session must lie between
-  2019-08-25 and one day past the server's clock, or the manifest and the parts request are refused with 422. A
-  character that fails is kept but left out of leaderboards, feats, standings and shared tables until the data stops
-  failing.
+  and, across sessions, dates outside 2019-08-25 to one day past decode time, overlap and a counter that runs ahead of
+  the clock). A part's session outside the transport window (2000-01-01 to one year ahead) is refused with 422 at the
+  manifest and the parts request, while one clock-skewed session inside that window still lets the character's honest
+  sessions upload and is flagged on ingest. A character that fails is kept but left out of leaderboards, feats,
+  standings and shared tables until the data stops failing.
 - A report link on public pages; a held name can be released by the account that holds it or by the operator.
 
 **Limits.** Registration: 5 installs per address per hour. Upload: 4 MiB per request, 64 MiB decompressed, 200 MiB per

@@ -16,7 +16,6 @@ const XP_TO_NEXT_LEVEL: [i64; 59] = [
 ];
 
 const DEFAULT_CAP: i64 = 60;
-const LEVEL_MAX: i64 = 100;
 const XP_LEVEL_UNKNOWN_MAX: i64 = 500_000;
 const CAP_GRACE_MS: i64 = 5_000;
 const MODES: [&str; 5] = ["f", "w", "m", "s", "a"];
@@ -27,10 +26,10 @@ const HIT_MAX: i64 = 5_000_000;
 const METER_MAX: i64 = 50_000_000;
 const METER_FIGHT_RATE: f64 = 100_000.0;
 const METER_SESSION_RATE: i64 = 50_000;
-const COUNTER_MAX_S: i64 = 315_360_000;
+const ERA_START_S: i64 = 1_566_691_200;
 const NPC_LEVEL_MAX: i64 = 100;
 const ITEM_LEVEL_MAX: i64 = 1000;
-const SELL_PRICE_MAX: i64 = 10_000_000_000;
+const SELL_PRICE_MAX: i64 = 1_000_000_000;
 const QUALITY_MAX: i64 = 7;
 const SLACK_MS: i64 = 60_000;
 const SLACK_S: f64 = 120.0;
@@ -56,6 +55,7 @@ pub struct Plausibility {
     cap: Option<i64>,
     cap_reached: Option<i64>,
     levels_gained: i64,
+    full_levels_min_ms: i64,
     level_skip: bool,
     level_xp: BTreeMap<i64, i64>,
     xp_bad: bool,
@@ -156,11 +156,7 @@ impl Plausibility {
     }
 
     fn cap(&self) -> i64 {
-        self.cap.unwrap_or(DEFAULT_CAP)
-    }
-
-    fn level_max(&self) -> i64 {
-        self.cap.unwrap_or(LEVEL_MAX)
+        self.cap.map_or(DEFAULT_CAP, |c| c.min(DEFAULT_CAP))
     }
 
     fn on_level(&mut self, t: i64, f: &[&str]) {
@@ -169,11 +165,18 @@ impl Plausibility {
         };
         if self.level > 0 {
             if l > self.level {
-                self.levels_gained += l - self.level;
+                for reached in (self.level + 1)..=l {
+                    self.levels_gained += 1;
+                    if self.levels_gained >= 2 {
+                        self.full_levels_min_ms = self
+                            .full_levels_min_ms
+                            .saturating_add(min_level_ms(reached));
+                    }
+                }
             }
             self.level_skip |= l > self.level + 1 || l < self.level;
         }
-        self.level_skip |= l > self.level_max();
+        self.level_skip |= l > self.cap();
         if l >= self.cap() && self.level < self.cap() {
             self.cap_reached = Some(t);
         }
@@ -224,7 +227,7 @@ impl Plausibility {
             _ => None,
         };
         self.move_bad |= matches!((yards, ceiling), (Some(y), Some(c)) if y > c as i64);
-        self.move_bad |= jumps.is_some_and(|j| j > (s * 2.5 + 10.0) as i64);
+        self.move_bad |= jumps.is_some_and(|j| j > (s * 15.0 + 100.0) as i64);
     }
 
     fn on_flight(&mut self, t: i64, f: &[&str]) {
@@ -248,7 +251,7 @@ impl Plausibility {
         self.move_bad
             || self.move_seconds > played_s as f64 + SLACK_S
             || self.move_yards > played_s.saturating_mul(40).saturating_add(500)
-            || self.move_jumps > played_s.saturating_mul(2).saturating_add(30)
+            || self.move_jumps > played_s.saturating_mul(10).saturating_add(200)
             || self.flights > 10 + played_s / 15
     }
 
@@ -350,7 +353,8 @@ impl Plausibility {
         let (Some(total), level) = (num(f, 0), num(f, 1)) else {
             return;
         };
-        self.played_bad |= !(0..=COUNTER_MAX_S).contains(&total);
+        let max_total = (t / 1000 - ERA_START_S).max(0);
+        self.played_bad |= !(0..=max_total).contains(&total);
         self.played_bad |= level.is_some_and(|l| !(0..=total.saturating_add(60)).contains(&l));
         if let Some((at, prev)) = self.played_last {
             self.played_bad |= total < prev - 60;
@@ -371,16 +375,15 @@ impl Plausibility {
     pub fn finish(&self, totals: &Totals) -> Vec<&'static str> {
         let played_ms = totals.played_ms;
         let played_s = round_s(played_ms);
-        let start_too_high = self.level_start > self.level_max();
+        let start_too_high = self.level_start > self.cap();
+        let too_fast = (self.levels_gained > 0 && played_ms / self.levels_gained < 20_000)
+            || (self.levels_gained >= 2 && played_ms < self.full_levels_min_ms);
         let rules = [
             ("time_order", totals.backsteps > 0),
             ("session_over_24h", played_ms > 86_400_000),
             ("xp_over_level", self.xp_over_level()),
             ("level_skip", self.level_skip || start_too_high),
-            (
-                "levels_too_fast",
-                self.levels_gained > 0 && played_ms / self.levels_gained < 20_000,
-            ),
+            ("levels_too_fast", too_fast),
             ("ruleset_changed", totals.ruleset_changed),
             ("kills_rate", totals.kills > 500 + played_s),
             ("bosses_rate", self.boss_kills > 20 + played_s / 30),
@@ -400,5 +403,16 @@ impl Plausibility {
             .into_iter()
             .filter_map(|(name, broken)| broken.then_some(name))
             .collect()
+    }
+}
+
+fn min_level_ms(reached: i64) -> i64 {
+    match reached {
+        ..=5 => 15_000,
+        6..=10 => 30_000,
+        11..=20 => 90_000,
+        21..=30 => 180_000,
+        31..=40 => 300_000,
+        _ => 450_000,
     }
 }

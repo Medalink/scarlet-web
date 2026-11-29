@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 class CheckSessionPlausibility
 {
-    /** The flags this action owns: the ones only the sessions of a character together can show. The decoder never writes them. */
-    private const array INGEST_FLAGS = ['distance_rate', 'session_overlap', 'played_counter_jump'];
+    /** The flags this action owns: the ones only ingest or a character's other sessions can show. The decoder never writes them. */
+    private const array INGEST_FLAGS = ['distance_rate', 'session_date_impossible', 'session_overlap', 'played_counter_jump'];
 
     /** Two sessions of one character may overlap by this much: a reload writes the next session before the last one's end. */
     private const int OVERLAP_SLACK_MS = 60_000;
@@ -34,7 +34,7 @@ class CheckSessionPlausibility
     {
         $rows = DB::table('sessions')->where('character_id', $characterId)->orderBy('session_start')->orderBy('id')
             ->selectRaw('session_start, played_ms, flags, counted, distance, counter_start_ms, counter_end_ms')
-            ->selectRaw('(extract(epoch from start_at) * 1000)::bigint as start_ms, (extract(epoch from end_at) * 1000)::bigint as end_ms')
+            ->selectRaw('(extract(epoch from start_at) * 1000)::bigint as start_ms, (extract(epoch from end_at) * 1000)::bigint as end_ms, (extract(epoch from decoded_at) * 1000)::bigint as decoded_ms')
             ->get();
 
         $sessions = [];
@@ -44,6 +44,7 @@ class CheckSessionPlausibility
                 'start' => (int) $row->session_start,
                 'start_ms' => (int) $row->start_ms,
                 'end_ms' => (int) $row->end_ms,
+                'decoded_ms' => (int) $row->decoded_ms,
                 'played_ms' => (int) $row->played_ms,
                 'counter_start' => $row->counter_start_ms === null ? null : (int) $row->counter_start_ms,
                 'counter_end' => $row->counter_end_ms === null ? null : (int) $row->counter_end_ms,
@@ -76,15 +77,20 @@ class CheckSessionPlausibility
     }
 
     /**
-     * @param  list<array{start: int, start_ms: int, end_ms: int, played_ms: int, counter_start: int|null, counter_end: int|null, distance: float|null, counted: bool, stored: list<string>}>  $sessions
+     * @param  list<array{start: int, start_ms: int, end_ms: int, decoded_ms: int, played_ms: int, counter_start: int|null, counter_end: int|null, distance: float|null, counted: bool, stored: list<string>}>  $sessions
      * @return list<list<string>> the flags of this action each session earns, in the order of `$sessions`
      */
     private function found(array $sessions): array
     {
+        $minMs = (int) config('scarlet.ingest.plausible_session_min') * 1000;
+        $futureMs = (int) config('scarlet.ingest.plausible_session_future') * 1000;
         $found = array_fill(0, count($sessions), []);
         $open = [];
         $clean = null;
         foreach ($sessions as $at => $session) {
+            if ($session['start_ms'] < $minMs || $session['start_ms'] > $session['decoded_ms'] + $futureMs) {
+                $found[$at][] = 'session_date_impossible';
+            }
             if ($session['distance'] !== null && $session['distance'] > ($session['played_ms'] / 1000.0) * self::DISTANCE_PER_SECOND + self::DISTANCE_BURST) {
                 $found[$at][] = 'distance_rate';
             }

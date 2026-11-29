@@ -43,7 +43,7 @@ class ShowFeatsHub
             }
         }
         $catalog = $this->catalog->handle();
-        $of = $character === null ? null : $this->built->handle($character, $catalog['feats'], $mode === 'compare');
+        $of = $character === null ? null : $this->built->handle($character, $catalog['feats'], $mode === 'compare', owner: true);
         $feats = $of === null ? $this->everyone($catalog['feats']) : $of['feats'];
 
         return [
@@ -77,7 +77,7 @@ class ShowFeatsHub
         $row = DB::table('feat_events as e')
             ->join('characters as c', 'c.id', '=', 'e.character_id')
             ->join('feat_shares as s', fn ($join) => $join->on('s.feat', '=', 'e.feat')->on('s.tier', '=', 'e.tier'))
-            ->where('c.is_public', true)->where('s.of', '>=', ReadFeatShares::MIN_OF)->where('e.at', '>=', now()->subDays(self::WEEK))
+            ->where('c.is_public', true)->where('c.plausibility', Character::PLAUSIBLE)->where('s.of', '>=', ReadFeatShares::MIN_OF)->where('e.at', '>=', now()->subDays(self::WEEK))
             ->where(fn ($economy) => $economy->whereNotIn('e.feat', $gold)->orWhere('c.show_economy', true))
             ->orderBy('s.share')->orderByDesc('e.at')->first(['e.feat', 'e.tier', 'c.name', 's.share']);
         $feat = $row === null ? null : Feat::tryFrom((string) $row->feat);
