@@ -46,18 +46,18 @@ final class Timeline
     }
 
     /**
-     * XP in five-minute buckets. A session past eight hours doubles the width and folds its entries in pairs, so there are at most 96. The seconds in combat
+     * XP in five-minute buckets over the run, from its start to its end. A run past eight hours doubles the width and folds its entries in pairs, so there are at most 96. The seconds in combat
      * per bucket are not recorded with a time by the decoder, so `combat` is zero in every bucket.
      *
      * @return array{secs: int, xp: list<int>, combat: list<int>}
      */
-    public static function buckets(Scope $scope, int $playedMs): array
+    public static function buckets(Scope $scope, int $spanMs): array
     {
         $secs = self::BUCKET_SECS;
-        while (self::count($playedMs, $secs) > self::MAX_BUCKETS) {
+        while (self::count($spanMs, $secs) > self::MAX_BUCKETS) {
             $secs *= 2;
         }
-        $n = self::count($playedMs, $secs);
+        $n = self::count($spanMs, $secs);
         $xp = array_fill(0, $n, 0);
         foreach ($scope->rows('xp_gains')->get(['at', 'amount']) as $row) {
             $i = min($n - 1, max(0, intdiv(self::since($scope, (string) $row->at), $secs * 1000)));
@@ -67,9 +67,9 @@ final class Timeline
         return ['secs' => $secs, 'xp' => array_values($xp), 'combat' => array_fill(0, $n, 0)];
     }
 
-    private static function count(int $playedMs, int $secs): int
+    private static function count(int $spanMs, int $secs): int
     {
-        return max(1, intdiv($playedMs + $secs * 1000 - 1, $secs * 1000));
+        return max(1, intdiv($spanMs + $secs * 1000 - 1, $secs * 1000));
     }
 
     private static function at(Scope $scope, string $at): int

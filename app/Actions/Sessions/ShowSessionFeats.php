@@ -3,12 +3,13 @@
 namespace App\Actions\Sessions;
 
 use App\Support\Feat;
+use App\Support\Recap\Scope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The `feats` of a session recap (CONTRACTS.md, "Session recap"). `earned` is each tier a feat reached in the recount that followed the session,
- * from `feat_events`; the events carry the session they were counted for and not the minute, so `at` is the end of the session. `near` is the three
+ * The `feats` of a session recap (CONTRACTS.md, "Session recap"). `earned` is each tier a feat reached in the recount that followed each piece of the run,
+ * from `feat_events`; the events carry the session they were counted for and not the minute, so `at` is the played time of the run. `near` is the three
  * feats with the largest share of the way to their next tier, as the character stands now.
  */
 class ShowSessionFeats
@@ -16,11 +17,11 @@ class ShowSessionFeats
     private const int NEAR = 3;
 
     /** @return array{earned: list<array{key: string, from: int, tier: int, at: int, value: int|float}>, near: list<array{key: string, tier: int, value: int|float, next: int, left: int|float}>} */
-    public function handle(int $characterId, int $start, int $played, bool $economy): array
+    public function handle(Scope $scope, int $played, bool $economy): array
     {
-        $values = DB::table('character_feats')->where('character_id', $characterId)->pluck('value', 'feat');
+        $values = DB::table('character_feats')->where('character_id', $scope->character)->pluck('value', 'feat');
         $earned = [];
-        foreach (DB::table('feat_events')->where('character_id', $characterId)->where('session_start', $start)->orderByDesc('tier')->orderBy('id')->get(['feat', 'tier', 'from_tier']) as $event) {
+        foreach ($scope->rows('feat_events')->orderByDesc('tier')->orderBy('id')->get(['feat', 'tier', 'from_tier']) as $event) {
             $feat = Feat::tryFrom((string) $event->feat);
             if ($feat === null || ($feat->economy() && ! $economy)) {
                 continue;

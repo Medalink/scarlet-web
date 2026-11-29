@@ -31,7 +31,7 @@ final class Counters
             'xp' => (int) $session->xp_total,
             'earned' => (int) $session->copper_earned,
             'spent' => (int) $session->copper_spent,
-            'dungeons' => (int) $session->dungeon_runs,
+            'dungeons' => self::dungeons($scope),
             'levels' => $scope->rows('level_ups')->where('ding', true)->count(),
             'bosses' => $scope->rows('boss_kills')->count(),
             'emotes' => $scope->rows('emotes')->count(),
@@ -44,6 +44,12 @@ final class Counters
         ];
 
         return array_filter([...$counters, ...self::movement($scope), ...self::combat($scope), ...self::camps($scope)], fn (int $n): bool => $n !== 0);
+    }
+
+    /** The dungeon and raid runs of the run, a stretch that carries on the one before it counted once. */
+    public static function dungeons(Scope $scope): int
+    {
+        return $scope->rows('dungeon_runs')->where('continues_previous', false)->count();
     }
 
     /** @return array<string, int> */
