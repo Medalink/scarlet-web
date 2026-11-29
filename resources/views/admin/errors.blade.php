@@ -10,7 +10,7 @@
 @if ($d['rows'] === [])
       <x-note>No error has been uploaded.</x-note>
 @else
-      <x-table style="margin-top:1.1rem" :columns="[['label' => 'Error'], ['label' => 'Kind'], ['label' => 'Times', 'numeric' => true], ['label' => 'Sessions', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Addon versions'], ['label' => 'First seen', 'numeric' => true, 'local' => 'First seen'], ['label' => 'Last seen', 'numeric' => true, 'local' => 'Last seen']]" :rows="$d['rows']" />
+      <x-table style="margin-top:1.1rem" :columns="[['label' => 'Error'], ['label' => 'Kind'], ['label' => 'Times', 'numeric' => true], ['label' => 'Sessions', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Addon versions'], ['label' => 'Fixed in'], ['label' => 'First seen', 'numeric' => true, 'local' => 'First seen'], ['label' => 'Last seen', 'numeric' => true, 'local' => 'Last seen']]" :rows="$d['rows']" />
 @endif
     </x-module>
   </x-sheet>

@@ -17,7 +17,7 @@ class ListAddonErrors
     /**
      * @return array{
      *     totals: array{signatures: int, count: int, sessions: int, characters: int},
-     *     rows: list<array{kind: string, place: string, message: string, count: int, sessions: int, characters: int, versions: list<string>, first_at: string, last_at: string, stack: string}>
+     *     rows: list<array{fix: array{version: string, commit: string}|null, kind: string, place: string, message: string, count: int, sessions: int, characters: int, versions: list<string>, first_at: string, last_at: string, stack: string}>
      * }
      */
     public function handle(): array
@@ -37,6 +37,8 @@ class ListAddonErrors
                 min(e.first_at)::text as first_at, max(e.last_at)::text as last_at, (array_agg(e.stack order by e.last_at desc))[1] as stack",
             )->get();
 
+        $fixes = self::fixes();
+
         return [
             'totals' => [
                 'signatures' => (int) ($totals->signatures ?? 0),
@@ -45,6 +47,7 @@ class ListAddonErrors
                 'characters' => (int) ($totals->characters ?? 0),
             ],
             'rows' => array_values($rows->map(fn (object $row): array => [
+                'fix' => $fixes[self::key((string) $row->kind, (string) $row->place, (string) $row->message)] ?? null,
                 'kind' => (string) $row->kind,
                 'place' => (string) $row->place,
                 'message' => (string) $row->message,
@@ -57,6 +60,35 @@ class ListAddonErrors
                 'stack' => (string) $row->stack,
             ])->all()),
         ];
+    }
+
+    private static function key(string $kind, string $place, string $message): string
+    {
+        return $kind."\0".$place."\0".$message;
+    }
+
+    /**
+     * The rows of config/addon_errors.php by signature. A row that lacks one of its five keys as a non-empty string
+     * fails the page.
+     *
+     * @return array<string, array{version: string, commit: string}>
+     */
+    private static function fixes(): array
+    {
+        $fixes = [];
+        foreach ((array) config('addon_errors.fixes') as $i => $fix) {
+            $values = [];
+            foreach (['kind', 'place', 'message', 'version', 'commit'] as $name) {
+                $value = is_array($fix) ? ($fix[$name] ?? null) : null;
+                if (! is_string($value) || $value === '') {
+                    throw new \UnexpectedValueException("config/addon_errors.php fixes[{$i}]: '{$name}' must be a non-empty string");
+                }
+                $values[$name] = $value;
+            }
+            $fixes[self::key($values['kind'], $values['place'], $values['message'])] = ['version' => $values['version'], 'commit' => $values['commit']];
+        }
+
+        return $fixes;
     }
 
     /**

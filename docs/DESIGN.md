@@ -1425,9 +1425,15 @@ public character links to its page. The list is read on each request, not cached
 most (`ListAddonErrors`, `ErrorsPage`). It has the page head and nav of the other admin pages, a figure strip (errors,
 times raised, sessions, characters) and one table with a row per signature: the place with the message beside it, the
 kind (Lua error, Blocked call, Forbidden call), the times raised (the sum over sessions of the highest count each wrote),
-the sessions and characters it came from, the addon versions of those sessions, when it was first and last seen, and
-the stack of the last line under a "Latest stack" disclosure. It is read on each request and never cached, and prints
-every text escaped.
+the sessions and characters it came from, the addon versions of those sessions, the version that fixed it ("Fixed
+in"), when it was first and last seen, and the stack of the last line under a "Latest stack" disclosure. The fixes are
+rows of `config/addon_errors.php` (`fixes`: `kind`, `place`, `message`, `version`, `commit`), committed with the code
+because the data cannot be written from outside; `version` is the first published addon release that holds the fix and
+`commit` is its short SHA in Medalink/scarlet. A row matches an error when its kind, place and message equal the
+signature exactly, and a row missing one of the five as a non-empty string fails the page. "Fixed in" is empty for an
+error with no row, and otherwise shows the version with the commit beside it; when any addon version reported for the
+error is that version or newer (`version_compare`; `0.0.0-dev` is lower), the note reads "Seen again in" those
+versions instead. It is read on each request and never cached, and prints every text escaped.
 
 **Who sees it.** An account opens it when one of its sign-ins is listed in `scarlet.admins`, which `SCARLET_ADMINS`
 sets as `provider:subject` pairs separated by commas (`google:1234`). Email cannot be the key: no email is stored
