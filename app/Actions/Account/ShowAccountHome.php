@@ -80,7 +80,7 @@ class ShowAccountHome
 
     /**
      * @param  list<int>  $ids
-     * @return array{character_id: int, start: int}|null
+     * @return array{character_id: int, start: int}|null the newest counted piece, which BuildRecap turns into its run
      */
     private function latest(array $ids): ?array
     {

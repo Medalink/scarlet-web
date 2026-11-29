@@ -5,40 +5,38 @@ namespace App\Support\Recap;
 use App\Support\MovementMode;
 use App\Support\SessionTitle;
 use Illuminate\Support\Facades\DB;
-use stdClass;
 
-/** The titles of sessions from the rows alone, as BuildRecap sets them, without building the recaps: what a list of sessions needs. */
+/** The titles of runs from the rows alone, as BuildRecap sets them, without building the recaps: what a list of sessions needs. */
 final class Headline
 {
     /**
-     * Four queries for all the sessions of one character.
+     * Four queries for all the runs of one character.
      *
-     * @param  list<stdClass>  $sessions  rows of `sessions`
-     * @return array<int, array{rule: string, text: string}> the title of each session, by `session_start`
+     * @param  list<array{start: int, starts: non-empty-list<int>, level: array{0: int, 1: int}, quests: int|null, kills: int|null, played_ms: int}>  $runs  each run's first start, the starts of its pieces, its levels, its quests and kills added up, and its played time
+     * @return array<int, array{rule: string, text: string}> the title of each run, by its first start
      */
-    public static function titles(int $character, array $sessions): array
+    public static function titles(int $character, array $runs): array
     {
-        $starts = array_map(fn (stdClass $session): int => (int) $session->session_start, $sessions);
-        $stretches = Stretches::readMany($character, $starts);
-        $gathered = Counters::gatheredMany($character, $starts);
-        $yards = DB::table('movement_stretches')->where('character_id', $character)->whereIn('session_start', $starts)
+        $pieces = array_column($runs, 'starts', 'start');
+        $stretches = Stretches::readMany($character, $pieces);
+        $gathered = Counters::gatheredMany($character, $pieces);
+        $yards = DB::table('movement_stretches')->where('character_id', $character)->whereIn('session_start', array_merge(...array_values($pieces)))
             ->whereIn('mode', [MovementMode::Run->value, MovementMode::Walk->value, MovementMode::Mount->value, MovementMode::Swim->value])
             ->selectRaw('session_start, sum(yards) as yards')->groupBy('session_start')->pluck('yards', 'session_start');
 
         $titles = [];
-        foreach ($sessions as $session) {
-            $start = (int) $session->session_start;
-            $level = (int) $session->level_start;
+        foreach ($runs as $run) {
+            $start = $run['start'];
             $titles[$start] = SessionTitle::make(
-                [$level, max($level, (int) $session->level_end)],
+                $run['level'],
                 $stretches[$start]['zone'],
                 $stretches[$start]['dungeon'],
-                (int) $session->quests_done,
-                (int) $session->kills,
+                (int) $run['quests'],
+                (int) $run['kills'],
                 $gathered[$start] ?? [],
-                (int) ($yards[$start] ?? 0) / 1760,
+                array_sum(array_map(fn (int $piece): int => (int) ($yards[$piece] ?? 0), $run['starts'])) / 1760,
                 count(array_unique(array_column($stretches[$start]['zones'], 'name'))),
-                intdiv((int) $session->played_ms, 1000),
+                intdiv($run['played_ms'], 1000),
             );
         }
 

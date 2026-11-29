@@ -118,17 +118,24 @@ final class Counters
     }
 
     /**
-     * `gathered()` for several sessions of one character in one query.
+     * `gathered()` for several runs of one character in one query.
      *
-     * @param  list<int>  $starts
-     * @return array<int, array<string, int>>
+     * @param  array<int, list<int>>  $runs  the starts of each run's pieces, by the run's first start
+     * @return array<int, array<string, int>> by the run's first start
      */
-    public static function gatheredMany(int $character, array $starts): array
+    public static function gatheredMany(int $character, array $runs): array
     {
+        $runOf = [];
+        foreach ($runs as $start => $pieces) {
+            foreach ($pieces as $piece) {
+                $runOf[$piece] = $start;
+            }
+        }
         $out = [];
-        foreach (DB::table('gathers')->where('character_id', $character)->whereIn('session_start', $starts)->where('looted', true)
+        foreach (DB::table('gathers')->where('character_id', $character)->whereIn('session_start', array_keys($runOf))->where('looted', true)
             ->selectRaw('session_start, kind, count(*) as n')->groupBy('session_start', 'kind')->get() as $row) {
-            $out[(int) $row->session_start][(string) $row->kind] = (int) $row->n;
+            $start = $runOf[(int) $row->session_start];
+            $out[$start][(string) $row->kind] = ($out[$start][(string) $row->kind] ?? 0) + (int) $row->n;
         }
 
         return $out;

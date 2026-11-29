@@ -23,22 +23,24 @@ final class Stretches
     }
 
     /**
-     * `read()` for several sessions of one character in two queries.
+     * `read()` for several runs of one character in two queries.
      *
-     * @param  list<int>  $starts
+     * @param  array<int, list<int>>  $runs  the starts of each run's pieces, by the run's first start
      * @return array<int, array{zone: string, dungeon: array{name: string, runs: int}|null, zones: list<array{name: string, at: int, secs: int}>}>
      */
-    public static function readMany(int $character, array $starts): array
+    public static function readMany(int $character, array $runs): array
     {
+        $starts = array_merge(...array_values($runs));
         $spans = DB::table('play_spans')->where('character_id', $character)->whereIn('session_start', $starts)
             ->whereNotNull('zone_name')->where('zone_name', '!=', '')->orderBy('at')->get(['session_start', 'at', 'ms', 'zone_name', 'instance_type'])->groupBy('session_start');
-        $runs = DB::table('dungeon_runs')->where('character_id', $character)->whereIn('session_start', $starts)->where('continues_previous', false)
+        $dungeons = DB::table('dungeon_runs')->where('character_id', $character)->whereIn('session_start', $starts)->where('continues_previous', false)
             ->selectRaw('session_start, name, count(*) as n')->groupBy('session_start', 'name')->get()
             ->mapWithKeys(fn (object $row): array => [$row->session_start.'|'.$row->name => (int) $row->n]);
 
         $out = [];
-        foreach ($starts as $start) {
-            $out[$start] = self::assemble($start, $spans->get($start, []), fn (string $zone): int => max(1, $runs->get($start.'|'.$zone, 0)));
+        foreach ($runs as $start => $pieces) {
+            $own = collect($pieces)->flatMap(fn (int $piece): iterable => $spans->get($piece, []));
+            $out[$start] = self::assemble($start, $own, fn (string $zone): int => max(1, array_sum(array_map(fn (int $piece): int => $dungeons->get($piece.'|'.$zone, 0), $pieces))));
         }
 
         return $out;

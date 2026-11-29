@@ -4,8 +4,10 @@ namespace App\View\Character;
 
 use App\Actions\Sessions\BuildRecap;
 use App\Actions\Sessions\ListCharacterSessions;
+use App\Actions\Sessions\ShowSession;
 use App\Http\Requests\Web\CharacterRequest;
 use App\Models\Character;
+use App\Support\Recap\Runs;
 use App\View\DateForm;
 use App\View\Dates;
 use App\View\Format;
@@ -41,7 +43,7 @@ final class SessionsSection
         $base = '/c/'.rawurlencode($character->name);
         $latest = $page['sessions'][0];
         $recap = $this->recap->handle($character, $latest['start'], $economy);
-        $total = (int) $character->sessions_decoded;
+        $total = Runs::count($character->id, ShowSession::MIN_PLAYED_MS);
 
         return [
             'latest' => $recap === null ? null : ['recap' => $recap, 'href' => $base.'/sessions/'.$latest['start']],

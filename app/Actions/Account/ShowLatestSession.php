@@ -6,7 +6,7 @@ use App\Actions\Sessions\BuildRecap;
 use App\Models\Account;
 use Illuminate\Support\Facades\DB;
 
-/** The newest counted session across the characters of an account, as a recap, for the card on the front page. */
+/** The run that holds the newest counted piece across the characters of an account, as a recap, for the card on the front page. BuildRecap turns the piece into its run. */
 class ShowLatestSession
 {
     public function __construct(private readonly BuildRecap $recap) {}

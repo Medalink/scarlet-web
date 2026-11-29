@@ -60,6 +60,12 @@ final class Runs
         return $found === null ? null : (int) $found->first;
     }
 
+    /** How many runs of the character have at least `$minPlayedMs` played. */
+    public static function count(int $character, int $minPlayedMs): int
+    {
+        return (int) DB::scalar(self::numbered().' select count(*) from (select 1 from numbered group by run having sum(played_ms) >= ?) kept', [...self::bindings($character), $minPlayedMs]);
+    }
+
     /** @return list<int> */
     private static function bindings(int $character): array
     {
