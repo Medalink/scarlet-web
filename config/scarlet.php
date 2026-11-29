@@ -88,9 +88,9 @@ return [
         'name_votes_per_install_day' => 20_000,
         'shared_votes_per_install_day' => 50_000,
         'sweep_max_failures' => 3,
-        /** The part header `session`, in epoch seconds: the WoW era, at most one year ahead of the server clock. */
-        'session_min' => 946_684_800,
-        'session_future' => 31_536_000,
+        /** The part header `session`, in epoch seconds: from 2019-08-25 (the first WoW Classic era) to one day ahead of the server clock. */
+        'session_min' => 1_566_691_200,
+        'session_future' => 86_400,
     ],
     // The Forever Armory names the ruleset of a character (docs/DESIGN.md, Rulesets). One request at a time.
     'armory' => [

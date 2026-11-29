@@ -2,6 +2,7 @@
 
 namespace App\Actions\Feats;
 
+use App\Models\Character;
 use App\Support\Feat;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Cache;
@@ -31,8 +32,9 @@ class CountHolders
             }
             $rows = DB::query()->fromRaw('(values '.implode(', ', $tiers).') as v(feat, tier, threshold)', $bindings)
                 ->leftJoin('character_feats as cf', fn (JoinClause $join) => $join->on('cf.feat', '=', 'v.feat')->on('cf.value', '>=', 'v.threshold'))
+                ->leftJoin('characters as c', fn (JoinClause $join) => $join->on('c.id', '=', 'cf.character_id')->where('c.plausibility', '=', Character::PLAUSIBLE))
                 ->groupBy('v.feat', 'v.tier')
-                ->selectRaw('v.feat, v.tier, count(cf.character_id) as holders')
+                ->selectRaw('v.feat, v.tier, count(c.id) as holders')
                 ->get();
             $holders = [];
             foreach (Feat::cases() as $feat) {

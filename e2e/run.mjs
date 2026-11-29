@@ -44,6 +44,7 @@ import * as remember from "./checks/remember.mjs";
 import * as figures from "./checks/figures.mjs";
 import * as renames from "./checks/renames.mjs";
 import * as runs from "./checks/runs.mjs";
+import * as plausibility from "./checks/plausibility.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner", "renames"];
 const SERVER_CONNECTIONS = 3;
@@ -142,6 +143,7 @@ const REGISTRY = [
   { lane: "owner", name: "the account's own Tailoring page holds nothing of a character from another install, which everyone's page shows", run: own.ownPagesLeaveOutOtherInstalls },
   { lane: "owner", name: "the account's own camps page shows its campfire visit and sits among its thirteen own pages", run: own.ownCampsPageShowsTheAccount },
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },
+  { lane: "owner", name: "an upload with a session outside the accepted window is refused, and forged or overlapping sessions are flagged, never counted and never on a board, a feat's top or the shared items", run: plausibility.forgedUploadsAreRefusedOrFlaggedAndNeverRank },
   { lane: "owner", name: "the development sign-in sets an HttpOnly remember cookie that lasts 30 days", serial: "remember", run: remember.signInSetsRememberCookie },
   { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", serial: "remember", run: remember.rememberCookieAloneSignsIn },
   { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", serial: "remember", run: remember.signOutEndsTheRememberedSignIn },

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Feats;
 
+use App\Models\Character;
 use App\Support\Feat;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class RebuildFeatShares
     {
         $seconds = $hours * 3600;
         $of = DB::table('character_feats as cf')->join('characters as c', 'c.id', '=', 'cf.character_id')
-            ->where('c.recorded_seconds', '>=', $seconds)->groupBy('cf.feat')->selectRaw('cf.feat, count(*) as n')->pluck('n', 'feat');
+            ->where('c.recorded_seconds', '>=', $seconds)->where('c.plausibility', Character::PLAUSIBLE)->groupBy('cf.feat')->selectRaw('cf.feat, count(*) as n')->pluck('n', 'feat');
 
         $tiers = [];
         $bindings = [];
@@ -31,7 +32,7 @@ class RebuildFeatShares
             }
         }
         $counted = DB::table('character_feats as cf')->join('characters as c', 'c.id', '=', 'cf.character_id')
-            ->where('c.recorded_seconds', '>=', $seconds)->select('cf.feat', 'cf.value', 'cf.character_id');
+            ->where('c.recorded_seconds', '>=', $seconds)->where('c.plausibility', Character::PLAUSIBLE)->select('cf.feat', 'cf.value', 'cf.character_id');
         $holders = DB::query()->fromRaw('(values '.implode(', ', $tiers).') as v(feat, tier, threshold, d)', $bindings)
             ->leftJoinSub($counted, 'cf', fn (JoinClause $join) => $join->on('cf.feat', '=', 'v.feat')->whereRaw('(case when v.d = 0 then floor(cf.value) else round(cf.value::numeric, v.d) end) >= v.threshold'))
             ->groupBy('v.feat', 'v.tier')

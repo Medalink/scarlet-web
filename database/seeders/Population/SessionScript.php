@@ -95,7 +95,8 @@ final class SessionScript
             $cap ? '' : $this->xp, $cap ? '' : CharacterPlan::need($this->level), $this->copper, self::LEVEL_CAP);
         $this->book->at(120, 'RU', 0, 1, 1, 1, $pvp, $pvp, $this->plan->factionName(), $pvp, $this->plan->realm, $this->plan->realm, '', 's', 0, 0);
         $this->book->at(240, 'GR', 0, $this->plan->kind === RulesetKind::Hardcore ? 1 : 0);
-        $this->book->at(360, 'TP', $this->slot['played'] + 4, $this->rng->interval(300, 7200));
+        $played = $this->slot['played'] + 4;
+        $this->book->at(360, 'TP', $played, min($played, $this->rng->interval(300, 7200)));
         $this->zone($zone, 1500);
     }
 

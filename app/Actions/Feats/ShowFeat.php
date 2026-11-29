@@ -2,6 +2,7 @@
 
 namespace App\Actions\Feats;
 
+use App\Models\Character;
 use App\Support\Feat;
 use App\Support\FeatCatalog;
 use Illuminate\Database\Query\Builder;
@@ -60,6 +61,6 @@ class ShowFeat
 
     private function listed(Builder $query, Feat $feat): Builder
     {
-        return $query->where('c.is_public', true)->when($feat->economy(), fn ($economy) => $economy->where('c.show_economy', true));
+        return $query->where('c.is_public', true)->where('c.plausibility', Character::PLAUSIBLE)->when($feat->economy(), fn ($economy) => $economy->where('c.show_economy', true));
     }
 }

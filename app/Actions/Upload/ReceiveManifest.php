@@ -11,6 +11,7 @@ use App\Support\Exceptions\ApiException;
 use App\Support\GroupRefusals;
 use App\Support\Manifest;
 use App\Support\PartClaims;
+use App\Support\SessionWindow;
 use App\Support\SharingGroups;
 use App\Support\WantedParts;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,7 @@ class ReceiveManifest
                 throw ApiException::invalidRequest('A part is in a group that is not on.', ['group' => [$part['group']]]);
             }
         }
+        SessionWindow::assertContains($manifest->parts);
         $refused = $this->refusals->among($install, $manifest->groups);
         if ($refused !== []) {
             throw ApiException::groupRefused($refused);

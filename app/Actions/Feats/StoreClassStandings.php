@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * `class_standings` (one row for each figure of the character's class builder, and the time spent drinking for every
  * class that has a builder, at the character's level now) and the band of figures `/c/{name}` shows (`class_bands`). A
  * figure the character's rows cannot answer has no row. Safe to run twice. A character whose class has no page keeps no
- * rows. The character's row is locked before its rows are read, as a decode and a group removal lock it, so what is
+ * rows, and neither does one with a flagged session (`Character::FLAGGED`), so no class page compares it. The character's row is locked before its rows are read, as a decode and a group removal lock it, so what is
  * stored was true when the lock was taken.
  */
 class StoreClassStandings
@@ -28,7 +28,7 @@ class StoreClassStandings
             if ($character === null) {
                 return;
             }
-            $read = $this->read->handle($character);
+            $read = $character->plausibility === Character::PLAUSIBLE ? $this->read->handle($character) : null;
             $now = now();
             $ruleset = DB::table('sessions')->where('character_id', $characterId)->orderByDesc('session_start')->value('ruleset_id');
             $rows = $read === null ? [] : array_map(fn (StandingFigure $figure): array => [

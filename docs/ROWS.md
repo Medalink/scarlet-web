@@ -1017,17 +1017,36 @@ One per decode, last. Keys in order:
 "Rulesets". The `rulesets` row of that kind is looked up or created. `gr_preset`, `gr_hardcore`, `war_mode`, `game_mode`
 and `mode_record` stay in the session's `extra`; `xp_off` is the column `sessions.xp_off`.
 
-**Plausibility flags** (a character with any flag in a session stays out of leaderboards and rollups until the
-flags stop; thresholds are the decoder's):
+**Plausibility flags.** A session with any flag is stored and its fact rows carry `counted = false`. A character with a
+flagged session is `flagged`: it stays off the public leaderboards, the feat pages (tops, latest earners, holder counts,
+shares, places), the class standings and the account crests, and a flagged session never votes on a shared name, item,
+zone, recipe, spell or talent layout. Every margin is far above what the game allows. The decoder writes its flags in
+`part/src/plausibility.rs`; `CheckSessionPlausibility` writes the three that need other sessions.
 
 | Flag | Raised when |
 | --- | --- |
 | `time_order` | a part has a line earlier than the one before it (a negative `dt`). The first line of a part has none before it: its `dt` counts from the session's start, and a line from just before the session began is not a step back |
 | `session_over_24h` | `played_ms` is more than 24 hours |
-| `xp_over_level` | the XP gained at one level (below 60) is more than 1.5 times the XP that level needs (OVERVIEW.md table) |
-| `level_skip` | an `L` line raises the level by more than 1 |
+| `xp_over_level` | the XP gained at one level is more than 1.5 times the XP that level needs (OVERVIEW.md table, levels 1 to 59; more than 500,000 at a level from 60 up to the cap), an `X` line has a negative amount, or XP is gained at or above the level cap (the `S` line's `levelCap`, 60 without one) more than 5 seconds after reaching it |
+| `level_skip` | an `L` line raises the level by more than 1, lowers it or passes the level cap (100 without one), or the `S` line's level does |
 | `levels_too_fast` | `played_ms` divided by the levels gained in the session is under 20 seconds. An `L` line that repeats the current level gains none |
 | `ruleset_changed` | a later `GR`, `PB`, `XD`, `GA` or `RU` (record) line differs from the first one |
+| `kills_rate` | more than 500 plus one kill (`K`) for every second played |
+| `bosses_rate` | more than 20 plus one boss kill (`B`) for every 30 seconds played |
+| `movement_impossible` | a `W` line has a mode other than `f`, `w`, `m`, `s` or `a`, a negative yard, second or jump count, more yards than its mode allows (`w` 12 yd/s plus 25, `s` 25 plus 30, `f` and `m` 35 plus 50, `a` 60 plus 100) or more jumps than 2.5 a second plus 10; the stretches add up to more than the session's seconds plus 120, more than 40 yards a second plus 500 or more than 2 jumps a second plus 30; a flight lasts over an hour, or there are more than 10 flights plus one for every 15 seconds |
+| `casts_rate` | more than 200 plus 6 casts (`C`) for every second played, more than 100 plus 2 casts of one spell for every second, or cast or channel time (`C`, `CH`) above the session's length plus 60 seconds |
+| `meter_impossible` | a damage, healing, damage taken or absorb total (`DM`) over 50 million or over 100,000 for every second of its fight plus 500,000, a fight longer than the session plus 120 seconds, a session's total of one such meter over 50,000 a second plus 1 million, an interrupt or dispel total over 500 plus 5 for every second of its fight, or a top spell (`DS`) over 50 million |
+| `death_impossible` | a recap hit (`DR`) with a negative amount, an amount or overkill over 5 million or an overkill below -1 (the client's "none"), or more than 50 deaths plus one for every 10 seconds played |
+| `camp_time_impossible` | an aura of the campsite (`A 0`) ended with negative seconds or, when it did not carry over from before the session, with more seconds than the session plus 120 or 120 seconds off the time between its lines |
+| `money_impossible` | the opening balance or a balance (`S`, `ST`, `M`) is negative or over 10 million gold, or the session earned or spent over 5 million gold |
+| `activity_rate` | more quests turned in than 100 plus one for every 5 seconds, abandoned than 100 plus one for every 2 seconds, emotes than 200 plus 3 a second, loot windows than 300 plus 2 a second, object gathers than 100 plus one for every 2 seconds, crafts than 200 plus 2 a second or creatures seen than 500 plus 2 a second; a creature level outside 1 to 100 (or -1); an item quality outside 0 to 7, an item level outside 0 to 1000 or a sell price over 100,000 gold |
+| `played_time_impossible` | a `TP` read is negative or over 10 years, has a level time more than 60 seconds above its total, a total more than 60 seconds below the read before it in the session, or one that gained more than the clock plus 300 seconds |
+| `distance_rate` | (ingest) the measured distance of the session is over 0.015 world widths for every second played plus 2.5 |
+| `session_overlap` | (ingest) the session overlaps another session of the character by more than 60 seconds; both are flagged |
+| `played_counter_jump` | (ingest) the played counter at the start of the session is more than the wall-clock gap since the session before it plus 300 seconds above that session's counter at its end, both sessions otherwise clean. A counter that falls is not flagged: a hardcore character made again under the same name starts at zero |
+
+The ingest flags are written after every decode of the character (`sessions.flags`, `sessions.counted` and the fact rows
+of a session that starts or stops counting), so they follow the character's other sessions and not the decoder version.
 
 ## Missing groups
 

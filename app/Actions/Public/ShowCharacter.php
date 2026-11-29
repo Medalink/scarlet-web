@@ -48,7 +48,7 @@ class ShowCharacter
 
         return [
             'overview' => $r,
-            'feats' => $this->feats->handle($character, $this->catalog->handle()['feats'], false, (bool) $r['economy']),
+            'feats' => $this->feats->handle($character, $this->catalog->handle()['feats'], false, (bool) $r['economy'], (bool) $r['owner']),
             'rates' => $this->rates->handle($character),
             'class' => $this->class->handle($character),
             'battlegrounds' => $this->battlegrounds->handle($name, $viewer),

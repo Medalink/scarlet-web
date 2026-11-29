@@ -58,7 +58,7 @@ class SessionRows
         foreach (self::COLUMNS as $column) {
             $row[$column] = $summary[$column] ?? null;
         }
-        $row['names_counted'] = true;
+        $row['names_counted'] = $counted;
 
         PlaySession::query()->upsert([$row], ['character_id', 'session_start'], array_values(array_diff(array_keys($row), ['character_id', 'session_start', 'created_at', 'decoded_at'])));
 

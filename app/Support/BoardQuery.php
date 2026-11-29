@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Character;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -149,10 +150,12 @@ class BoardQuery
         };
     }
 
-    /** Who is on a board: the public characters, or for a player's own page the player's characters, private ones included. */
+    /** Who is on a board: the public characters no session of which is flagged, or for a player's own page the player's characters, private and flagged ones included. */
     private function listed(Builder $query, PageScope $scope): Builder
     {
-        return $scope->characters === null ? $query->where('c.is_public', true) : $query->whereIn('c.id', $scope->characters);
+        return $scope->characters === null
+            ? $query->where('c.is_public', true)->where('c.plausibility', Character::PLAUSIBLE)
+            : $query->whereIn('c.id', $scope->characters);
     }
 
     /** Narrows a by-character table to the characters of a player's own page. */

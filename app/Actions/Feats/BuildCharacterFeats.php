@@ -21,22 +21,23 @@ class BuildCharacterFeats
      * @param  list<array<string, mixed>>  $catalog
      * @param  bool  $shares  whether each feat carries the share of the tier held
      * @param  bool|null  $economy  whether the gold feats are in; the character's own choice when null
+     * @param  bool  $owner  whether the viewer is the owner, the only one a character flagged implausible shows its feats to
      * @return array{character: array<string, mixed>, feats: list<array<string, mixed>>, closest: list<array<string, mixed>>}
      */
-    public function handle(Character $character, array $catalog, bool $shares, ?bool $economy = null): array
+    public function handle(Character $character, array $catalog, bool $shares, ?bool $economy = null, bool $owner = true): array
     {
-        $feats = $this->ofCharacter($character, $catalog, $shares, $economy ?? (bool) $character->show_economy);
+        $feats = $this->ofCharacter($character, $catalog, $shares, $economy ?? (bool) $character->show_economy, $owner);
 
-        return ['character' => $this->summary($character, $feats), 'feats' => $feats, 'closest' => $this->closest($feats)];
+        return ['character' => $this->summary($character, $feats, $owner), 'feats' => $feats, 'closest' => $this->closest($feats)];
     }
 
     /**
      * @param  list<array<string, mixed>>  $catalog
      * @return list<array<string, mixed>>
      */
-    private function ofCharacter(Character $character, array $catalog, bool $shares, bool $economy): array
+    private function ofCharacter(Character $character, array $catalog, bool $shares, bool $economy, bool $owner): array
     {
-        $rows = $this->rows->handle($character, $economy);
+        $rows = $this->rows->handle($character, $economy, $owner);
         $fields = $this->fields->handle($character, $rows);
         $byKey = [];
         foreach ($rows as $row) {
@@ -63,8 +64,9 @@ class BuildCharacterFeats
      * @param  list<array<string, mixed>>  $feats
      * @return array<string, mixed>
      */
-    private function summary(Character $character, array $feats): array
+    private function summary(Character $character, array $feats, bool $owner): array
     {
+        $shown = $owner || $character->plausibility === Character::PLAUSIBLE;
         $tiers = [0, 0, 0, 0, 0];
         $general = $classes = $roleFeats = 0;
         $roles = [];
@@ -83,7 +85,7 @@ class BuildCharacterFeats
                 $roles[(string) $feat['collection']] = (string) $feat['collection'];
             }
         }
-        $public = DB::table('characters')->where('is_public', true)->where('feat_score', '>', 0);
+        $public = DB::table('characters')->where('is_public', true)->where('plausibility', Character::PLAUSIBLE)->where('feat_score', '>', 0);
         $this->publicScored ??= (clone $public)->count();
 
         return [
@@ -94,8 +96,8 @@ class BuildCharacterFeats
             'held' => array_sum($tiers),
             'total' => count($feats),
             'tiers' => $tiers,
-            'score' => (int) $character->feat_score,
-            'place' => $character->is_public && $character->feat_score > 0 ? 1 + (clone $public)->where('feat_score', '>', $character->feat_score)->count() : null,
+            'score' => $shown ? (int) $character->feat_score : 0,
+            'place' => $character->is_public && $character->plausibility === Character::PLAUSIBLE && $character->feat_score > 0 ? 1 + (clone $public)->where('feat_score', '>', $character->feat_score)->count() : null,
             'of' => $character->is_public ? $this->publicScored : null,
             'general' => $general,
             'class_feats' => $classes,

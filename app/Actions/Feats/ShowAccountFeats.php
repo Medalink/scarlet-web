@@ -2,6 +2,7 @@
 
 namespace App\Actions\Feats;
 
+use App\Models\Character;
 use App\Support\AccountRule;
 use App\Support\Feat;
 use App\Support\FeatText;
@@ -17,13 +18,14 @@ use Illuminate\Support\Facades\DB;
 class ShowAccountFeats
 {
     /**
-     * @param  list<int>  $characterIds  the characters of one account; those with no stored feats are left out
+     * @param  list<int>  $characterIds  the characters of one account; those with no stored feats or a flagged session are left out
      * @param  bool|null  $economy  whether the gold feats are in; when null, whether any of the characters shows its economy
      * @return array{held: int, total: int, tiers: array<int, int>, characters: int, cards: list<array<string, mixed>>}|null null for no character with feats
      */
     public function handle(array $characterIds, ?bool $economy = null): ?array
     {
-        $characterIds = array_values(array_map(fn ($id): int => (int) $id, DB::table('character_feats')->whereIn('character_id', $characterIds)->distinct()->pluck('character_id')->all()));
+        $characterIds = array_values(array_map(fn ($id): int => (int) $id, DB::table('character_feats as cf')->join('characters as c', 'c.id', '=', 'cf.character_id')
+            ->whereIn('cf.character_id', $characterIds)->where('c.plausibility', Character::PLAUSIBLE)->distinct()->pluck('cf.character_id')->all()));
         if ($characterIds === []) {
             return null;
         }

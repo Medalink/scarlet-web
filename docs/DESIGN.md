@@ -995,11 +995,21 @@ How the tables are built (decisions the first implementation made):
   other figures, and `camp_stays_daily_character`, which feeds a public board. This replaces
   "a character that fails stays out of the rollups": the unit is the session, and a replaced session that no longer
   fails counts again on its next decode. The character keeps `plausibility` (`ok` or `flagged`, flagged while any of its
-  sessions is) for the leaderboards.
+  sessions is). Leaderboards, a feat's top and latest earners, its holder counts and shares, a character's place by feat
+  score, the class standings and an account's crests list plausible characters only (`Character::PLAUSIBLE`), and a
+  flagged character's feats, tiers and score are shown to its owner alone (`ShowCharacterFeats`, `BuildCharacterFeats`;
+  the public character answer and page, and the class page, leave them out). The flags
+  are the decoder's (`part/src/plausibility.rs`) and three of `CheckSessionPlausibility`, which judges a character's
+  sessions against each other after each decode and flips `counted` on the session and its fact rows (docs/ROWS.md,
+  "Plausibility flags"). A character's level, time played, first level and the span it was seen read counted sessions
+  only, its class, race, faction and realm prefer them, and a flagged session never produces a counted
+  `character_levels` row.
 - **Names.** `names` holds one row per candidate name of an id with `votes`, the number of installs behind the
   sessions that reported it (`name_votes` holds one row per name and install, and an install casts at most a daily
   budget of votes); the shown name is the one with most votes. A session adds its votes once
-  (`sessions.names_counted`), so a second decode changes nothing.
+  (`sessions.names_counted`), so a second decode changes nothing. A flagged session adds none and writes no shared
+  name, item, zone, recipe, spell or talent layout, and leaves `names_counted` false so a clean decode can still vote.
+  A session creates at most as many new shared rows as its installs have votes left in the day.
 - **Time per level.** A level's time spans sessions, so it cannot come from a daily rollup of `play_spans`. Ingest
   rebuilds `character_levels` (a hypertable on the time the character first stood at the level) for the character after
   each session: one row per level whose start Scarlet saw, with `seconds` at that level, `before_seconds` (the game's
@@ -1312,8 +1322,11 @@ design says so plainly instead of pretending:
 - A character page is public from its first upload; its owner can make it private. Gold and trades stay hidden
   unless the owner switches "show economy" on.
 - Each decode runs plausibility checks (time order, session length against the clock, experience against the level
-  table, level gains against played time). A character that fails is kept but left out of leaderboards and rollups
-  until the data stops failing.
+  table, level gains against played time, kill, cast, movement, damage, money and activity rates, the played counter
+  and, across sessions, overlap and a counter that runs ahead of the clock). A part's session must lie between
+  2019-08-25 and one day past the server's clock, or the manifest and the parts request are refused with 422. A
+  character that fails is kept but left out of leaderboards, feats, standings and shared tables until the data stops
+  failing.
 - A report link on public pages; a held name can be released by the account that holds it or by the operator.
 
 **Limits.** Registration: 5 installs per address per hour. Upload: 4 MiB per request, 64 MiB decompressed, 200 MiB per

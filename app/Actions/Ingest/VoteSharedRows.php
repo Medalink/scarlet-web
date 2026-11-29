@@ -15,7 +15,9 @@ class VoteSharedRows
      * the value the row serves changes only when another value holds strictly more voters than the served one. A
      * voter is an account, or an install that no account is linked to, so one person's installs count once. The
      * installs behind the character vote, each with its latest value of a field and at most
-     * `scarlet.ingest.shared_votes_per_install_day` changed or new vote rows a day. A row that has no votes yet
+     * `scarlet.ingest.shared_votes_per_install_day` changed or new vote rows a day. A session creates at most as many
+     * new rows as its installs have votes left, the most any one of them has, so one install never mints unlimited
+     * ids; with no install behind the character (the seeders) there is no limit. A row that has no votes yet
      * when the first vote reaches it keeps its served value as the vote of one voter that is none of the installs. The
      * row a write displaces is kept in `previous` where the table has one.
      *
@@ -72,7 +74,10 @@ class VoteSharedRows
     {
         $ids = array_keys($chunk);
         $existing = DB::table($kind->table())->whereIn($kind->key(), $ids)->pluck($kind->key())->map(fn (mixed $id): int => (int) $id)->all();
-        $created = array_diff($ids, $existing);
+        $new = array_values(array_diff($ids, $existing));
+        $created = $remaining === [] ? $new : array_slice($new, 0, max($remaining));
+        $chunk = array_diff_key($chunk, array_flip(array_diff($new, $created)));
+        $ids = array_keys($chunk);
         $this->create($kind, array_intersect_key($chunk, array_flip($created)));
 
         $served = $this->lockServed($kind, $ids);

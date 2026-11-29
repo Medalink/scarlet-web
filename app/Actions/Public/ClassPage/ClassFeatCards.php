@@ -26,7 +26,7 @@ class ClassFeatCards
     public function handle(ClassRead $read): array
     {
         $class = $tree = [];
-        foreach ($this->feats->handle($read->character, false) as $feat) {
+        foreach ($this->feats->handle($read->character, false, false) as $feat) {
             $scope = FeatRules::RULES[$feat['key']][0] ?? null;
             if ($scope === $read->class && count($class) < self::PER_SCOPE) {
                 $class[] = $feat;

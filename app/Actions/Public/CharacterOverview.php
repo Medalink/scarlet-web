@@ -124,7 +124,7 @@ class CharacterOverview
             'skills' => $skills,
             'talents' => $this->talents->handle($id),
             'records' => $records,
-            'feats' => $last === null ? [] : $this->feats->handle($character, $economy),
+            'feats' => $last === null ? [] : $this->feats->handle($character, $economy, $owner),
             'standings' => $this->standings->handle($character),
             'killed' => $this->mostKilled->handle($id),
             'crafted' => $this->mostCrafted->handle($id),

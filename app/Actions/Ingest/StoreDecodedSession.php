@@ -20,6 +20,7 @@ class StoreDecodedSession
         private readonly SummarizeTalents $talents,
         private readonly SummarizeBaselines $baselines,
         private readonly MarkSessionJoins $joins,
+        private readonly CheckSessionPlausibility $plausibility,
         private readonly RebuildCharacterLevels $levels,
         private readonly FlagCompleteLevelMoney $moneyLevels,
         private readonly ResolveDungeonJoins $dungeonJoins,
@@ -32,7 +33,8 @@ class StoreDecodedSession
 
     /**
      * Replace one session's rows with a fresh decode, in one short transaction: delete the session's rows,
-     * insert the new ones, write the session row and the dictionaries, then bring the character's levels,
+     * insert the new ones, write the session row and, for a counted session, the dictionaries, judge the character's
+     * sessions against each other (`CheckSessionPlausibility`), then bring the character's levels,
      * dungeon runs and summary up to date. The parts the decode read are marked decoded, also when they hold nothing
      * to store, so the sweep does not queue them again; a part whose row is gone by the time the character is locked
      * is dropped instead, so a decode never marks parts it no longer sees. A character is locked while this runs, so
@@ -59,6 +61,7 @@ class StoreDecodedSession
 
             $range = $this->union($old, $this->replace($characterId, $sessionStart, $ruleset?->id, $decoded, $namesCounted));
             $this->joins->handle($characterId);
+            $range = $this->union($range, $this->plausibility->handle($characterId));
             $range = $this->union($range, $this->levels->handle($characterId));
             $range = $this->union($range, $this->moneyLevels->handle($characterId));
             $this->dungeonJoins->handle($characterId, $sessionStart);
@@ -88,6 +91,9 @@ class StoreDecodedSession
         $this->insertRows->handle($characterId, $sessionStart, $rulesetId, $counted, $decoded);
         $span = $this->sessionRows->write($characterId, $sessionStart, $rulesetId, $counted, $decoded->summary);
         $this->distance->handle($characterId, $sessionStart);
+        if (! $counted) {
+            return $span;
+        }
         $this->dictionaries->handle($characterId, $decoded, countVotes: ! $namesCounted, sessionStart: $sessionStart);
         $this->reference->handle($characterId, $decoded, $sessionStart);
         $this->layouts->handle($characterId, $decoded, countUpload: ! $namesCounted);

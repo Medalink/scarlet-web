@@ -39,13 +39,13 @@ class RebuildCharacterLevels
                        s.counter_start_ms + round(greatest(extract(epoch from (d.at - s.start_at)), 0) * 1000) as anchor
                 from level_ups d
                 join sessions s on s.character_id = d.character_id and s.session_start = d.session_start
-                where d.character_id = ? and d.ding and s.counter_start_ms is not null
+                where d.character_id = ? and d.ding and d.counted and s.counted and s.counter_start_ms is not null
                 order by d.reached, d.at
             ), entries as (
                 select level, entry_at, session_start, ruleset_id, anchor from seen
                 union all
                 select 1, f.start_at, f.session_start, f.ruleset_id, f.counter_start_ms
-                from (select * from sessions where character_id = ? order by session_start limit 1) f
+                from (select * from sessions where character_id = ? and counted order by session_start limit 1) f
                 where f.level_start = 1 and f.counter_start_ms is not null and f.counter_start_ms <= ?
                   and not exists (select 1 from seen where level = 1)
             )

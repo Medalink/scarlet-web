@@ -73,7 +73,7 @@ class Records
     /** @return array{damage: int, level: int|null, zone_id: int|null, zone: string|null, killer: string}|null */
     private function blow(int $characterId): ?array
     {
-        $deaths = DB::table('deaths')->where('character_id', $characterId)->where('damage', '>', 0)->whereNotNull('killer')->orderByDesc('damage')->orderBy('at')
+        $deaths = DB::table('deaths')->where('character_id', $characterId)->where('counted', true)->where('damage', '>', 0)->whereNotNull('killer')->orderByDesc('damage')->orderBy('at')
             ->selectRaw('damage, level, zone_id, (select z.name from zones z where z.id = deaths.zone_id) as zone, killer_kind, killer');
         foreach ($deaths->cursor() as $death) {
             if ($death->killer_kind === KillerKind::Player->value || PlayerNameShape::matches($death->killer)) {

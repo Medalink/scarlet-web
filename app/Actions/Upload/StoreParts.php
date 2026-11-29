@@ -12,6 +12,7 @@ use App\Support\Exceptions\ApiException;
 use App\Support\GroupRefusals;
 use App\Support\PartClaims;
 use App\Support\PartTool;
+use App\Support\SessionWindow;
 use App\Support\SharingGroups;
 use App\Support\UploadQuota;
 use App\Support\WantedParts;
@@ -97,13 +98,7 @@ class StoreParts
             throw ApiException::groupRefused($refused);
         }
 
-        $sessionMin = (int) config('scarlet.ingest.session_min');
-        $sessionMax = time() + (int) config('scarlet.ingest.session_future');
-        foreach ($parts as $part) {
-            if ($part['session'] < $sessionMin || $part['session'] > $sessionMax) {
-                throw ApiException::invalidRequest("part {$part['id']} has a session outside the accepted window.", ['parts.'.$part['id'] => ["A session between {$sessionMin} and {$sessionMax} (epoch seconds)."]]);
-            }
-        }
+        SessionWindow::assertContains($parts);
 
         $ownerOf = $this->owners($install);
         $owners = [];

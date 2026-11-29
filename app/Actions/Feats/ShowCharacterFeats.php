@@ -15,12 +15,15 @@ class ShowCharacterFeats
      * Earned feats first, rarest first: the fewest characters holding the tier this one holds, then the higher tier, then
      * the order of `Feat`. The feats not yet earned follow, closest to Uncommon first. Rarity orders the list and is not in
      * a row. The gold feats are left out unless `$economy`. `pinned` marks the feats the owner pinned; pinning does not
-     * move a row.
+     * move a row. A character whose data is flagged implausible has no feats for anyone but its owner (`$owner`).
      *
      * @return list<array{key: string, name: string, value: int|float, tier: int, tier_name: string|null, threshold: int|null, next: int|null, pinned: bool}>
      */
-    public function handle(Character $character, bool $economy): array
+    public function handle(Character $character, bool $economy, bool $owner = true): array
     {
+        if (! $owner && $character->plausibility !== Character::PLAUSIBLE) {
+            return [];
+        }
         /** @var array<string, list<int>> $holders */
         $holders = $this->holders->handle();
         $order = array_flip(array_map(fn (Feat $feat): string => $feat->value, Feat::cases()));
