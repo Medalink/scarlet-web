@@ -88,11 +88,15 @@ class CheckSessionPlausibility
         $open = [];
         $clean = null;
         foreach ($sessions as $at => $session) {
-            if ($session['start_ms'] < $minMs || $session['start_ms'] > $session['decoded_ms'] + $futureMs) {
+            $dateBad = $session['start_ms'] < $minMs || $session['start_ms'] > $session['decoded_ms'] + $futureMs;
+            if ($dateBad) {
                 $found[$at][] = 'session_date_impossible';
             }
             if ($session['distance'] !== null && $session['distance'] > ($session['played_ms'] / 1000.0) * self::DISTANCE_PER_SECOND + self::DISTANCE_BURST) {
                 $found[$at][] = 'distance_rate';
+            }
+            if ($dateBad) {
+                continue;
             }
 
             $open = array_filter($open, fn (int $other): bool => $sessions[$other]['end_ms'] - self::OVERLAP_SLACK_MS > $session['start_ms']);

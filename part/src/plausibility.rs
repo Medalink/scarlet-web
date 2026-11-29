@@ -16,7 +16,6 @@ const XP_TO_NEXT_LEVEL: [i64; 59] = [
 ];
 
 const DEFAULT_CAP: i64 = 60;
-const XP_LEVEL_UNKNOWN_MAX: i64 = 500_000;
 const CAP_GRACE_MS: i64 = 5_000;
 const MODES: [&str; 5] = ["f", "w", "m", "s", "a"];
 const MONEY_MAX: i64 = 100_000_000_000;
@@ -164,14 +163,11 @@ impl Plausibility {
             return;
         };
         if self.level > 0 {
-            if l > self.level {
-                for reached in (self.level + 1)..=l {
-                    self.levels_gained += 1;
-                    if self.levels_gained >= 2 {
-                        self.full_levels_min_ms = self
-                            .full_levels_min_ms
-                            .saturating_add(min_level_ms(reached));
-                    }
+            if l == self.level + 1 {
+                self.levels_gained += 1;
+                if self.levels_gained >= 2 {
+                    self.full_levels_min_ms =
+                        self.full_levels_min_ms.saturating_add(min_level_ms(l));
                 }
             }
             self.level_skip |= l > self.level + 1 || l < self.level;
@@ -201,8 +197,7 @@ impl Plausibility {
                 .iter()
                 .any(|(l, x)| match usize::try_from(*l - 1) {
                     Ok(i) if i < XP_TO_NEXT_LEVEL.len() => *x > XP_TO_NEXT_LEVEL[i] * 3 / 2,
-                    Ok(_) => *l < self.cap() && *x > XP_LEVEL_UNKNOWN_MAX,
-                    Err(_) => false,
+                    _ => false,
                 })
     }
 

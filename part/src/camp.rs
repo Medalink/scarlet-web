@@ -239,8 +239,7 @@ impl Camp {
     }
 
     /// Writes the rows and says whether an aura's own seconds are impossible: negative, longer than the session, or
-    /// far from the time between its lines (an aura already on at the start counts from before it, so only the sign
-    /// is read there).
+    /// far from the time between its lines.
     pub fn finish(
         mut self,
         session: i64,

@@ -1027,7 +1027,7 @@ zone, recipe, spell or talent layout. Every margin is far above what the game al
 | --- | --- |
 | `time_order` | a part has a line earlier than the one before it (a negative `dt`). The first line of a part has none before it: its `dt` counts from the session's start, and a line from just before the session began is not a step back |
 | `session_over_24h` | `played_ms` is more than 24 hours |
-| `xp_over_level` | the XP gained at one level is more than 1.5 times the XP that level needs (OVERVIEW.md table, levels 1 to 59; more than 500,000 at a level from 60 up to the cap), an `X` line has a negative amount, or XP is gained at or above the level cap (the `S` line's `levelCap`, 60 without one) more than 5 seconds after reaching it |
+| `xp_over_level` | the XP gained at one level is more than 1.5 times the XP that level needs (OVERVIEW.md table, levels 1 to 59), an `X` line has a negative amount, or XP is gained at or above the level cap (at most 60) more than 5 seconds after reaching it |
 | `level_skip` | an `L` line raises the level by more than 1, lowers it or passes the level cap (at most 60), or the `S` line's level does |
 | `levels_too_fast` | `played_ms` divided by the levels gained in the session is under 20 seconds, or when two or more levels are gained in one session `played_ms` is under the summed minimum time for the full levels after the first (15 s for levels 2 to 5, 30 s for 6 to 10, 90 s for 11 to 20, 180 s for 21 to 30, 300 s for 31 to 40, 450 s for 41 to 60). An `L` line that repeats the current level gains none |
 | `ruleset_changed` | a later `GR`, `PB`, `XD`, `GA` or `RU` (record) line differs from the first one |
