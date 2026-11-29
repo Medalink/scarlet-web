@@ -1,7 +1,7 @@
 <x-layouts.sc :title="$d['title'].': WoW Forever leaderboard'" current="leaderboards" :description="$d['title'].' on WoW Forever, ranked among public characters.'">
 <div class="wrap">
   <x-back href="/leaderboards" label="Leaderboards" />
-  <x-page-head :title="$d['title']">
+  <x-page-head :title="$d['title']" wrap>
     <x-slot:filters>
       <x-scope-switch :choice="$scope['choice']" :path="$path" :names="$scope['names']" :as="$scope['as']" :query="$scope['query']" />
       <x-pick label="Board" :options="$d['boards']" :selected="$d['boardSelected']" />
