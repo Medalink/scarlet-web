@@ -131,8 +131,9 @@ export async function adminReadsTheErrorsAndNoOneElseDoes(ctx) {
   const registered = await client.register();
   if (registered.status !== 201 && registered.status !== 200) expectStatus(registered, 201, "POST /api/v1/installs for the errors install");
   const jar = new Jar();
+  const fixture = loadFixture(FAULT_READER);
   try {
-    await upload(client, loadFixture(FAULT_READER), `the upload of ${FAULT_READER}`);
+    await upload(client, fixture, `the upload of ${FAULT_READER}`);
     await signIn(ctx.http, jar);
     await linkToAccount(ctx.http, jar, client);
 
@@ -150,6 +151,14 @@ export async function adminReadsTheErrorsAndNoOneElseDoes(ctx) {
     if (!answer.text.includes('href="/admin/errors"') || !clean(answer.text).includes("Ingest Errors")) throw new Error(`${PAGE}: the admin nav should list Errors after Ingest`);
     const nav = expectStatus(await ctx.http.request("/admin", { jar, headers: HTML }), 200, "GET /admin as the admin");
     if (!nav.text.includes('href="/admin/errors"')) throw new Error("/admin: the admin nav should link to /admin/errors");
+
+    expectStatus(await client.request("DELETE", "/api/v1/upload/groups/errors"), 200, "DELETE groups/errors");
+    const removed = expectStatus(await ctx.http.request(PAGE, { jar, headers: HTML }), 200, `GET ${PAGE} once the errors group is removed`);
+    expectNoErrorText(`${PAGE} once the errors group is removed`, removed.text);
+    expectStatus(await client.manifest(fixture.name, fixture.groups, fixture.manifest.parts), 409, "the manifest of an install whose errors group was removed");
+    expectStatus(await client.request("PUT", "/api/v1/upload/groups/errors"), 200, "PUT groups/errors");
+    await upload(client, fixture, "the errors group sent again");
+    expectErrorsPage(expectStatus(await ctx.http.request(PAGE, { jar, headers: HTML }), 200, `GET ${PAGE} once the errors group is back`).text);
 
     const pages = [`/c/${FAULT_READER}`, `/c/${FAULT_READER}/sessions/${FIRST_SESSION}`, `/c/${FAULT_READER}/sessions/${SECOND_SESSION}`];
     const owned = ["/account", "/account/privacy", "/account/storage", "/account/storage/history", "/account/api-keys", "/professions?scope=mine", "/camps?scope=mine", "/map?scope=mine", "/feats?scope=mine", ...pages];
