@@ -36,6 +36,8 @@
  * Four of them also read the character page: Quill-Lark (a counted claim beside Scarlet's kill), Quill-Gale (the claim superseded), Quill-Jade (a held claim and no kill) and
  * Quill-Slate (a counted claim and no row) must show the Boss kills head figure as Scarlet's `boss_kills` rows plus the counted amounts with "From addons N" under it, as Scarlet's
  * count alone with its since and no line, as no figure, and as the addon's count alone; with the flag off or to a visitor below `E2E_MIN_CHARACTERS` the addon term is absent. The `readers` characters have no boss row and no claim and show no Boss kills figure.
+ * After the readers, Quill-Tern uploads a counted `rxp` kill claim of 100 alone, its owner reads the page (Kills 100), and then it uploads the session whose 130 kills
+ * supersede the claim: the owner's page read again at once, inside the rollup read cache's window, shows Scarlet's kills alone, never the claim's 100 on top.
  */
 
 import crypto from "node:crypto";
@@ -1121,6 +1123,33 @@ async function readers() {
   }
   const audited = artisan("addons:audit");
   check("addons:audit passes with the page readers' claims", audited.status === 0, audited.stdout + audited.stderr);
+  await decodedAfterView();
+}
+
+const TERN = 30;
+
+const killsTile = (html) => Number(html.match(/<span class="sc-label">Kills<\/span>\s*<span[^>]*data-count="(\d+)"/)?.[1] ?? Number.NaN);
+
+async function ownerPage(name) {
+  const jar = new Jar();
+  await signIn(http, jar);
+  return expectStatus(await http.page(`/c/${name}`, { jar }), 200, `GET /c/${name} signed in`).text;
+}
+
+async function decodedAfterView() {
+  const name = "Quill-Tern";
+  const scarletKills = () => Number(db(`select coalesce(sum(kills), 0) from sessions where ${own(name)} and counted`));
+  const claims = countsPartsOf([rxpKill(TERN, 0, 1800, 16, 100)], name);
+  await upload(known(claims), name);
+  await settleOne(name, (s) => s.claims === 1 && verdictsOf(name)[0]?.startsWith("kill level=16 counted 100 r"), "the kill claim before its decode");
+  await forgetReads();
+  const before = killsTile(await ownerPage(name));
+  const added = PAGES_ON ? 100 : 0;
+  check(`${name}, the owner before the decode: Kills ${added}, the claim's alone`, before === added, `${before}`);
+  await upload(known([...countSession(name, slot(TERN), { level: 16, kills: 130, stays: [[60, 1560]] }), ...claims]), name);
+  await settleOne(name, (s) => s.sessions === 1 && scarletKills() > 100 && verdictsOf(name)[0]?.startsWith("kill level=16 superseded 0 r"), "the decode that supersedes the kill claim");
+  const after = killsTile(await ownerPage(name));
+  check(`${name}, the owner read again at once after the decode supersedes the claim: Kills ${scarletKills()}, Scarlet's alone, never the claim's 100 on top`, after === scarletKills(), `${after}`);
 }
 
 async function main() {
