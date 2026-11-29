@@ -1414,9 +1414,9 @@ most characters against theirs. It keeps its answer 30 seconds. `limited` counts
 day counts only as refused.
 
 **Characters.** `/admin/characters` lists every character, public and private, the most recently seen first, 50 to a
-page (`App\Actions\Admin\ListCharacters`). `?q=` matches part of the name (`name_key`, which the trigram index serves),
-or `#12` the characters of account 12; `?show=public` or `private` keeps one visibility. A row shows the level, race
-and class, realm, account, installs, decoded sessions, played time, first and last seen and a plausibility flag; a
+page (`App\Actions\Admin\ListCharacters`). `?q=` matches part of the name (`name_key`, which the trigram index serves)
+or of a former name (`character_names`, Renames), or `#12` the characters of account 12; `?show=public` or `private` keeps one visibility. A row shows the former names
+of a renamed character beside its name ("was A, B", newest first), the level, race and class, realm, account, installs, decoded sessions, played time, first and last seen and a plausibility flag; a
 public character links to its page. The list is read on each request, not cached.
 
 **Errors.** `/admin/errors` lists the errors Scarlet's own code hit (Scarlet errors), the newest last seen first, 100 at

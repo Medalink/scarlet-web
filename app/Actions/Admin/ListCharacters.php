@@ -3,11 +3,13 @@
 namespace App\Actions\Admin;
 
 use App\Models\Character;
+use App\Models\CharacterName;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Every character for /admin/characters, public and private, newest seen first (docs/DESIGN.md, Admin). A search matches
- * part of the name, or `#12` the characters of account 12; `public` true or false keeps one visibility.
+ * part of the name or of a name the character held before a rename (docs/DESIGN.md, Renames), or `#12` the characters of
+ * account 12; `public` true or false keeps one visibility. A row lists those former names, the newest first.
  */
 class ListCharacters
 {
@@ -42,9 +44,14 @@ class ListCharacters
             ->orderByRaw('characters.last_seen_at desc nulls last')->orderByDesc('characters.id')
             ->forPage($page, self::PER_PAGE)->get();
 
+        $former = CharacterName::query()->whereIn('character_id', $rows->pluck('id')->all())
+            ->orderByDesc('renamed_at')->orderByDesc('id')->get(['character_id', 'name', 'name_key'])
+            ->groupBy('character_id');
+
         return [
             'rows' => array_values($rows->map(fn (object $row): array => [
                 'name' => (string) $row->name,
+                'former' => $former->get($row->id, collect())->where('name_key', '!=', Character::keyFor((string) $row->name))->pluck('name')->map(fn (mixed $name): string => (string) $name)->values()->all(),
                 'account_id' => $row->account_id === null ? null : (int) $row->account_id,
                 'class' => $row->class === null ? null : (string) $row->class,
                 'race' => $row->race === null ? null : (string) $row->race,
@@ -75,7 +82,9 @@ class ListCharacters
             return $query->where('characters.account_id', (int) $account[1]);
         }
         if ($search !== '') {
-            $query->where('characters.name_key', 'like', '%'.addcslashes(Character::keyFor($search), '%_\\').'%');
+            $like = '%'.addcslashes(Character::keyFor($search), '%_\\').'%';
+            $query->where(fn (Builder $match) => $match->where('characters.name_key', 'like', $like)
+                ->orWhereIn('characters.id', CharacterName::query()->where('name_key', 'like', $like)->select('character_id')));
         }
 
         return $query;

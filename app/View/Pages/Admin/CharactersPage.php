@@ -50,9 +50,10 @@ final class CharactersPage
         $name = (string) $row['name'];
         $class = is_string($row['class']) ? $row['class'] : null;
         $race = is_string($row['race']) ? $row['race'] : null;
+        $former = is_array($row['former']) ? $row['former'] : [];
 
         return ['cells' => [
-            ['text' => Format::characterName($name), 'dot' => true, 'characterClass' => strtoupper((string) $class), ...($row['public'] ? ['href' => '/c/'.rawurlencode($name)] : []), ...($row['flagged'] ? ['tag' => 'Flagged'] : [])],
+            ['text' => Format::characterName($name), 'dot' => true, 'characterClass' => strtoupper((string) $class), ...($row['public'] ? ['href' => '/c/'.rawurlencode($name)] : []), ...($row['flagged'] ? ['tag' => 'Flagged'] : []), ...($former === [] ? [] : ['note' => 'was '.implode(', ', array_map(Format::characterName(...), $former))])],
             $row['public'] ? 'Public' : 'Private',
             is_int($row['level']) ? (string) $row['level'] : '',
             trim(Format::raceName($race).' '.Format::className($class)),
