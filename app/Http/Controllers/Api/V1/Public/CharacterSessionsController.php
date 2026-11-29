@@ -7,7 +7,10 @@ use App\Actions\Sessions\ShowSession;
 use App\Http\Requests\Api\PublicRequest;
 use Illuminate\Http\JsonResponse;
 
-/** The sessions of a public character whose owner keeps its session pages on. Any other character answers 404, its owner included: a key does not tell the API whose character it is. */
+/**
+ * The sessions of a public character whose owner keeps its session pages on: runs, each listed once under the start of its first piece. The show of a piece inside a run answers
+ * its run, with the run's own `start` and `links.page`. Any other character answers 404, its owner included: a key does not tell the API whose character it is.
+ */
 class CharacterSessionsController extends PublicController
 {
     public function index(PublicRequest $request, ListSessions $list, string $name): JsonResponse
