@@ -23,6 +23,7 @@ pub mod imports;
 pub mod load;
 pub mod payload;
 pub mod peer;
+pub mod plausibility;
 pub mod professions;
 pub mod pseudo;
 pub mod reconcile;

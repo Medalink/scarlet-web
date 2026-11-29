@@ -238,7 +238,17 @@ impl Camp {
         }
     }
 
-    pub fn finish(mut self, session: i64, end_ms: i64, known: Known, w: &mut Rows) {
+    /// Writes the rows and says whether an aura's own seconds are impossible: negative, longer than the session, or
+    /// far from the time between its lines (an aura already on at the start counts from before it, so only the sign
+    /// is read there).
+    pub fn finish(
+        mut self,
+        session: i64,
+        end_ms: i64,
+        played_s: i64,
+        known: Known,
+        w: &mut Rows,
+    ) -> bool {
         for (spell, (kind, held)) in std::mem::take(&mut self.open) {
             self.done.push(Aura {
                 spell,
@@ -259,6 +269,10 @@ impl Camp {
             }))
             .collect();
         self.done.sort_by_key(|a| (a.held.start, a.spell));
+        let impossible = self
+            .done
+            .iter()
+            .any(|a| time_impossible(session, a, played_s));
         let away = merged(std::mem::take(&mut self.afk));
         let spans_of = |wanted: Kind| {
             merged(
@@ -311,6 +325,7 @@ impl Camp {
                 .opt("deaths", deaths);
             w.end();
         }
+        impossible
     }
 
     fn outcome(&self, a: &Aura, known: Known) -> [Option<i64>; 2] {
@@ -386,6 +401,19 @@ impl Camp {
         w.opt("map", map).opt("x", x).opt("y", y);
         w.end();
     }
+}
+
+const HELD_SLACK_S: i64 = 120;
+
+fn time_impossible(session: i64, a: &Aura, played_s: i64) -> bool {
+    let Some(held) = a.held_s else { return false };
+    if held < 0 {
+        return true;
+    }
+    if carried(session, a) {
+        return false;
+    }
+    held > played_s + HELD_SLACK_S || (held - round_s(a.end - a.held.start)).abs() > HELD_SLACK_S
 }
 
 fn carried(session: i64, a: &Aura) -> bool {

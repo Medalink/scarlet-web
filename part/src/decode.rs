@@ -13,6 +13,7 @@ use crate::class::{Class, Now, OPEN_WORLD, place_of};
 use crate::death::Hit;
 use crate::group::{GroupBook, Rule};
 use crate::peer::Peers;
+use crate::plausibility::{Plausibility, Totals};
 use crate::professions::{Here, Present, Professions, item_of};
 use crate::reference::Reference;
 use crate::rows::Rows;
@@ -27,20 +28,11 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 20;
+pub const DECODER_VERSION: u32 = 21;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
 const MAX_HOUR_CUTS: usize = 24 * 7;
-
-/// XP a level needs to reach the next one, level 1 first (docs/OVERVIEW.md).
-const NEED: [i64; 59] = [
-    400, 900, 1400, 2100, 2800, 3600, 4500, 5400, 6500, 7600, 8800, 10100, 11400, 12900, 14400,
-    16000, 17700, 19400, 21300, 23200, 25200, 27300, 29400, 31700, 34000, 36400, 38900, 41400,
-    44300, 47400, 50800, 54500, 58600, 62800, 67100, 71600, 76100, 80800, 85700, 90700, 95800,
-    101000, 106300, 111800, 117500, 123200, 129100, 135100, 141200, 147500, 153900, 160400, 167100,
-    173900, 180800, 187900, 195000, 202300, 209800,
-];
 
 pub struct Summary {
     pub rows: usize,
@@ -74,7 +66,7 @@ pub fn num(f: &[&str], i: usize) -> Option<i64> {
         .or_else(|| s.parse::<f64>().ok().map(|x| x.round() as i64))
 }
 
-fn level(f: &[&str], i: usize) -> Option<i64> {
+pub(crate) fn level(f: &[&str], i: usize) -> Option<i64> {
     num(f, i).filter(|l| (1..=i64::from(i16::MAX)).contains(l))
 }
 
@@ -247,9 +239,7 @@ struct Dec<'o> {
     earned: i64,
     spent: i64,
     xp_total: i64,
-    level_xp: BTreeMap<i64, i64>,
-    levels_gained: i64,
-    level_skip: bool,
+    plaus: Plausibility,
     zones_seen: BTreeSet<String>,
     // collected for the end
     death_list: Vec<Death>,
@@ -472,6 +462,7 @@ impl Dec<'_> {
             }
             return;
         }
+        self.plaus.on_line(t, code, &f);
         if self.started && code != "TP" && code != "DP" {
             self.end_ms = self.end_ms.max(t);
         }
@@ -978,12 +969,6 @@ impl Dec<'_> {
         // An `L` line that repeats the level (an import writes one at its start, the client may after a
         // reload) gains nothing, so it must not count toward the "levels too fast" flag.
         let ding = self.level > 0 && l > self.level;
-        if ding {
-            self.levels_gained += l - self.level;
-            if l > self.level + 1 {
-                self.level_skip = true;
-            }
-        }
         self.level = l;
         self.last_level_t = t;
         self.charge(t, false);
@@ -1091,7 +1076,6 @@ impl Dec<'_> {
         };
         self.camp.on_xp(t, amount);
         self.xp_total += amount;
-        *self.level_xp.entry(self.level).or_default() += amount;
         self.fact("xp_gains", t);
         let id = matches!(field(f, 3), "k" | "q")
             .then(|| leading_id(field(f, 4)).map(|n| n as i64))
@@ -1246,7 +1230,10 @@ impl Dec<'_> {
             crafts: self.has.professions,
             xp: self.has.xp,
         };
-        std::mem::take(&mut self.camp).finish(s, self.end_ms, known, &mut self.w);
+        let played_s = round_s(self.end_ms.max(self.start_ms) - self.start_ms);
+        let camp_time =
+            std::mem::take(&mut self.camp).finish(s, self.end_ms, played_s, known, &mut self.w);
+        self.plaus.camp_time(camp_time);
         self.baselines.finish(&mut self.w);
         let present = Present {
             professions: self.has.professions,
@@ -1392,29 +1379,17 @@ impl Dec<'_> {
         let start = self.start_ms;
         let end = self.end_ms.max(start);
         let played_ms = end - start;
-        let mut flags: Vec<&str> = Vec::new();
-        if backsteps > 0 {
-            flags.push("time_order");
-        }
-        if played_ms > 86_400_000 {
-            flags.push("session_over_24h");
-        }
-        if self
-            .level_xp
-            .iter()
-            .any(|(l, x)| (1..60).contains(l) && *x > NEED[(*l - 1) as usize] * 3 / 2)
-        {
-            flags.push("xp_over_level");
-        }
-        if self.level_skip {
-            flags.push("level_skip");
-        }
-        if self.levels_gained > 0 && played_ms / self.levels_gained < 20_000 {
-            flags.push("levels_too_fast");
-        }
-        if self.signal_changed {
-            flags.push("ruleset_changed");
-        }
+        let flags = self.plaus.finish(&Totals {
+            played_ms,
+            backsteps,
+            ruleset_changed: self.signal_changed,
+            kills: self.kills,
+            deaths: self.deaths,
+            quests: self.quests,
+            earned: self.earned,
+            spent: self.spent,
+            money_start: self.money_start,
+        });
         let flag = |v: Option<&str>| match v {
             Some("1") => Some(true),
             Some("0") => Some(false),
@@ -1628,9 +1603,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         earned: 0,
         spent: 0,
         xp_total: 0,
-        level_xp: BTreeMap::new(),
-        levels_gained: 0,
-        level_skip: false,
+        plaus: Plausibility::default(),
         zones_seen: BTreeSet::new(),
         death_list: Vec::new(),
         points: Vec::new(),
