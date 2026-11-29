@@ -22,11 +22,9 @@ use App\Actions\Public\Character\Standings;
 use App\Actions\Public\Character\Talents;
 use App\Actions\Public\Character\ZoneHours;
 use App\Actions\Rollups\AddonCharacterTerms;
-use App\Actions\Rollups\AddonFishingTerms;
 use App\Actions\Rollups\LevellingCurve;
 use App\Actions\Rollups\TimePerLevel;
 use App\Models\Character;
-use App\Support\CharacterScope;
 use App\Support\KillerKind;
 use App\Support\PlayerNameShape;
 use App\Support\Rollup;
@@ -70,7 +68,6 @@ class CharacterOverview
         private readonly ShowCharacterFeats $feats,
         private readonly Standings $standings,
         private readonly LifetimeBaselines $lifetime,
-        private readonly AddonFishingTerms $addonTerms,
         private readonly AddonCharacterTerms $addonCounts,
     ) {}
 
@@ -79,10 +76,9 @@ class CharacterOverview
      * it public, and always to its owner (`$viewerAccountId` is the signed-in account). Money is in the answer only
      * for the owner, or when the owner chose to show the economy. Null when the character is unknown or private.
      *
-     * With `$addons` the answer also has `addons`, what other addons counted of the character's fishing
-     * (`AddonFishingTerms`), and `addonCounts`, what they counted of its kills, quests, dungeon runs and boss kills
-     * (`AddonCharacterTerms`): to its owner, and to everyone only where one character is enough to show a bucket
-     * (`scarlet.min_characters` of 1). Null otherwise.
+     * With `$addons` the answer also has `addonCounts`, what other addons counted of the character's kills, quests and
+     * boss kills (`AddonCharacterTerms`): to its owner, and to everyone only where one character is enough to show a
+     * bucket (`scarlet.min_characters` of 1). Null otherwise.
      *
      * @return array<string, mixed>|null
      */
@@ -150,7 +146,6 @@ class CharacterOverview
 
         return [
             ...$answer,
-            'addons' => $shown ? $this->addonTerms->handle(new CharacterScope([$id], null)) : null,
             'addonCounts' => $shown ? $this->addonCounts->handle($id) : null,
         ];
     }

@@ -22,8 +22,8 @@
  * With both installs linked it also reads the public and the account's own fishing page and the character's page.
  * The account's characters page shows each lifetime read once, with what Scarlet and the counted addons add up to inside its window and the ceiling note of rule 7: fishing's casts, catches and fish, and Mastercraft's herb and ore attempts against the herb and ore gathers of an invented gatherer.
  * Two more characters, one with counted `rxp` kills, `rxp` quest claims and an `fdj` run beside Scarlet's rows and one whose claims are all superseded, check
- * that the character page's Kills, Quests and Dungeon runs equal Scarlet plus the counted amounts read from the database, with "From addons" to the owner and
- * to a visitor where `E2E_MIN_CHARACTERS` (boot.mjs, default 1) is 1. `node e2e/addon-counts.mjs readers` runs only those two, for
+ * that the character page's Kills and Quests tiles equal Scarlet plus the counted amounts read from the database, to the owner and
+ * to a visitor where `E2E_MIN_CHARACTERS` (boot.mjs, default 1) is 1, and that its dungeon line counts Scarlet's own runs and never shows "From addons". `node e2e/addon-counts.mjs readers` runs only those two, for
  * `E2E_MIN_CHARACTERS=2 node e2e/boot.mjs -- node e2e/addon-counts.mjs readers`.
  * By default they show Scarlet, what the addons added and the total, which equal the database's; run with
  * ADDON_COUNTS_PAGES=false (boot.mjs passes it on) they show Scarlet's own numbers and nothing from addons. ADDON_PAGES_DIR=<folder> keeps the pages read, for a before and after comparison.
@@ -34,8 +34,8 @@
  * the one kill of a session, 30 and 100 seconds after a session, outside every session, two characters of one install holding one claim (one with the row, one with a
  * combat session only) and claims the rule does not map or bounds. Each names its total, its verdicts and, with the combat group removed and restored, the same hash.
  * Four of them also read the character page: Quill-Lark (a counted claim beside Scarlet's kill), Quill-Gale (the claim superseded), Quill-Jade (a held claim and no kill) and
- * Quill-Slate (a counted claim and no row) must show the Boss kills head figure as Scarlet's `boss_kills` rows plus the counted amounts with "From addons N" under it, as Scarlet's
- * count alone with its since and no line, as no figure, and as the addon's count alone; with the flag off or to a visitor below `E2E_MIN_CHARACTERS` the addon term is absent. The `readers` characters have no boss row and no claim and show no Boss kills figure.
+ * Quill-Slate (a counted claim and no row) must show the bosses of the combat chapter's dungeon line (" · N bosses") as Scarlet's `boss_kills` rows plus the counted amounts, and no boss count
+ * where the character has no dungeon run; with the flag off or to a visitor below `E2E_MIN_CHARACTERS` the addon term is absent. The `readers` characters have no boss row and no claim and show no boss count.
  * After the readers, Quill-Tern uploads a counted `rxp` kill claim of 100 alone, its owner reads the page (Kills 100), and then it uploads the session whose 130 kills
  * supersede the claim: the owner's page read again at once, inside the rollup read cache's window, shows Scarlet's kills alone, never the claim's 100 on top.
  */
@@ -356,7 +356,7 @@ const PAGES_ON = process.env.ADDON_COUNTS_PAGES !== "false";
 
 const plain = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-async function pagesRead(character = NAME, prefix = "") {
+async function pagesRead(character = NAME, prefix = "", html = false) {
   await rollupsRefreshed({ http });
   await forgetReads();
   const jar = new Jar();
@@ -364,7 +364,7 @@ async function pagesRead(character = NAME, prefix = "") {
   const read = {};
   for (const [name, route, signed] of pagesOf(character)) {
     const answer = expectStatus(await http.page(route, signed ? { jar } : {}), 200, `GET ${route}${signed ? " signed in" : ""}`);
-    read[name] = plain(answer.text);
+    read[name] = html ? answer.text : plain(answer.text);
     if (PAGES_DIR) fs.writeFileSync(path.join(PAGES_DIR, `${prefix}${name}.html`), answer.text);
   }
   return read;
@@ -410,10 +410,10 @@ async function addonOnly() {
     check(`addon only, the public and the account's own fishing page show the three terms, ${terms}`, addonPages.every((name) => shown[name].includes(terms)), addonPages.map((name) => shown[name].slice(0, 500)).join(" | "));
     check(`addon only, their heads count the total casts, ${count(state.total[0])}`, addonPages.every((name) => shown[name].includes(`Fishing ${count(state.total[0])} casts`)));
     check("addon only, the pages show Scarlet's own figures empty, with no note that says no one has recorded", addonPages.every((name) => !shown[name].includes("What comes up") && !shown[name].includes("Numbers appear once") && !shown[name].includes("Scarlet records this once")));
-    check(`addon only, the character page counts ${count(state.total[1])} fish caught from addons, to the owner and to a visitor`, ["character", "character-owner"].every((name) => shown[name].includes(`${count(state.total[1])} Fish caught From addons ${count(state.counted[1])}`)), shown.character.slice(0, 600));
+    check("addon only, the character page shows no fishing figure from addons, to the owner and to a visitor", ["character", "character-owner"].every((name) => !shown[name].includes("Fish caught") && !shown[name].includes("From addons")), shown.character.slice(0, 600));
     return;
   }
-  check("addon only, with the flag off no page shows what addons counted", Object.values(shown).every((text) => !text.includes("From addons") && !text.includes(`${count(state.total[1])} Fish caught`)), Object.values(shown).map((text) => text.slice(0, 300)).join(" | "));
+  check("addon only, with the flag off no page shows what addons counted", Object.values(shown).every((text) => !text.includes("From addons")), Object.values(shown).map((text) => text.slice(0, 300)).join(" | "));
 }
 
 const sum = (rows) => rows.join("/");
@@ -993,19 +993,21 @@ function bossClaimCases() {
   ];
 }
 
+const bossesInDungeonLine = (text) => text.match(/ · ([\d,]+) boss(?:es)?\b/)?.[1];
+
 async function bossPages(names) {
   const visitorSees = PAGES_ON && MIN_CHARACTERS <= 1;
   const mode = PAGES_ON ? `a minimum of ${MIN_CHARACTERS} characters` : "the flag off";
   for (const name of names) {
     const { scarlet, counted } = tallyOf(name, "boss");
+    const runs = Number(db(`select count(*) from dungeon_runs where ${own(name)} and counted and not continues_previous`));
     const shown = await pagesRead(name, `${name}-`);
     for (const [page, sees] of [["character-owner", PAGES_ON], ["character", visitorSees]]) {
-      const added = sees ? counted : 0;
-      const total = scarlet + added;
-      const text = shown[page];
-      const ok = total === 0 ? !text.includes("Boss kills") : figureShown(text, "Boss kills", total, added);
-      const say = total === 0 ? "no Boss kills figure" : `Boss kills ${total} (Scarlet ${scarlet}${added > 0 ? `, From addons ${added}, no since` : ", since and no From addons"})`;
-      check(`${name}, ${page === "character" ? "a visitor" : "the owner"} with ${mode}: ${say}`, ok, text.slice(0, 700));
+      const total = scarlet + (sees ? counted : 0);
+      const line = bossesInDungeonLine(shown[page]);
+      const expected = runs > 0 && total > 0 ? count(total) : undefined;
+      const say = expected === undefined ? "no boss count in the dungeon line" : `${expected} ${total === 1 ? "boss" : "bosses"} in the dungeon line (Scarlet ${scarlet}${sees && counted > 0 ? `, addons ${counted}` : ""})`;
+      check(`${name}, ${page === "character" ? "a visitor" : "the owner"} with ${mode}: ${say}`, line === expected, shown[page].slice(0, 700));
     }
   }
 }
@@ -1086,14 +1088,8 @@ function readerFigures(name) {
       'addRuns', (select coalesce(sum((c.counted ->> 'runs')::bigint), 0) ${added("run", "fdj", "'counted', 'residual'")}))`));
 }
 
-const figureShown = (text, label, total, added) =>
-  new RegExp(`${label}${added > 0 ? "" : " since \\d+ \\w+"} ${count(total)}(?![\\d,]) ${added > 0 ? `From addons ${count(added)}(?![\\d,])` : "(?!From addons)"}`).test(text);
-const sinceLabels = (text, added) => {
-  const shown = (label) => new RegExp(`${label} since \\d+ \\w+`).test(text);
-  return ["Kills", "Quests", "Dungeon runs"].every((label) => shown(label) === (added === 0));
-};
-const runsShown = (text, total, added) =>
-  text.includes(`${count(total)} dungeon run${total === 1 ? "" : "s"} in all. ${added > 0 ? `From addons ${count(added)}.` : ""}`.trimEnd()) && text.includes("From addons") === added > 0;
+const tileCount = (html, label) => html.match(new RegExp(`<span class="sc-label">${label}</span>\\s*<span[^>]* data-count="(\\d+)"`))?.[1];
+const dungeonLineRuns = (html) => html.match(/<p class="mt-4 text-\[15\.5px\]">([\d,]+) runs?\b/)?.[1];
 
 async function readers() {
   await fresh(client, second);
@@ -1108,17 +1104,16 @@ async function readers() {
   const visitorSees = PAGES_ON && MIN_CHARACTERS <= 1;
   const mode = PAGES_ON ? `a minimum of ${MIN_CHARACTERS} characters` : "the flag off";
   for (const person of [reader, echoed]) {
-    const shown = await pagesRead(person.name, `${person.name}-`);
+    const html = await pagesRead(person.name, `${person.name}-`, true);
     for (const [page, sees] of [["character-owner", PAGES_ON], ["character", visitorSees]]) {
-      check(`${person.name}, ${page === "character" ? "a visitor" : "the owner"} with ${mode}: no Boss kills figure without a boss row or claim`, !shown[page].includes("Boss kills"), shown[page].slice(0, 700));
-      const added = { kills: sees ? person.addKills : 0, quests: sees ? person.addQuests : 0, runs: sees ? person.addRuns : 0 };
-      const expected = `${person.kills + added.kills} kills, ${person.quests + added.quests} quests, ${person.runs + added.runs} runs`;
-      const text = shown[page];
-      const kills = figureShown(text, "Kills", person.kills + added.kills, added.kills);
-      const quests = figureShown(text, "Quests", person.quests + added.quests, added.quests);
-      const runs = runsShown(text, person.runs + added.runs, added.runs);
-      check(`${person.name}, ${page === "character" ? "a visitor" : "the owner"} with ${mode}: Kills, Quests and Dungeon runs ${sees && person.addKills > 0 ? "carry no since" : "keep their since"}`, sinceLabels(text, person.addKills > 0 && sees ? 1 : 0), text.slice(0, 700));
-      check(`${person.name}, ${page === "character" ? "a visitor" : "the owner"} with ${mode}: ${expected}${sees && person.addKills > 0 ? ", with From addons beside each" : ", Scarlet's own and no From addons"}`, kills && quests && runs, `${kills} ${quests} ${runs} ${text.slice(0, 700)}`);
+      const who = `${person.name}, ${page === "character" ? "a visitor" : "the owner"} with ${mode}`;
+      const text = plain(html[page]);
+      check(`${who}: no boss count in the dungeon line without a boss row or claim`, bossesInDungeonLine(text) === undefined, text.slice(0, 700));
+      const kills = person.kills + (sees ? person.addKills : 0);
+      const quests = person.quests + (sees ? person.addQuests : 0);
+      const tiles = [tileCount(html[page], "Kills"), tileCount(html[page], "Quests")];
+      check(`${who}: the Kills and Quests tiles count ${kills} kills and ${quests} quests, ${sees && person.addKills > 0 ? "Scarlet's and the addons'" : "Scarlet's own"}`, tiles[0] === String(kills) && tiles[1] === String(quests), `${tiles.join("/")} ${text.slice(0, 700)}`);
+      check(`${who}: the page shows no "From addons" and counts only Scarlet's ${person.runs} dungeon runs`, !text.includes("From addons") && dungeonLineRuns(html[page]) === count(person.runs), `${dungeonLineRuns(html[page])} ${text.slice(0, 700)}`);
     }
   }
   const audited = artisan("addons:audit");
@@ -1128,7 +1123,7 @@ async function readers() {
 
 const TERN = 30;
 
-const killsTile = (html) => Number(html.match(/<span class="sc-label">Kills<\/span>\s*<span[^>]*data-count="(\d+)"/)?.[1] ?? Number.NaN);
+const killsTile = (html) => Number(tileCount(html, "Kills") ?? Number.NaN);
 
 async function ownerPage(name) {
   const jar = new Jar();
