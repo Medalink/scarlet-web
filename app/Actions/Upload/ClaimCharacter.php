@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Log;
  */
 class ClaimCharacter
 {
-    public function __construct(private readonly ResolveFormerNames $former) {}
+    public function __construct(
+        private readonly ResolveFormerNames $former,
+        private readonly RenameCharacter $rename,
+    ) {}
 
     /**
      * @param  bool  $create  false answers null for a name nobody uploaded yet, true makes the character
@@ -122,7 +125,7 @@ class ClaimCharacter
         }
 
         try {
-            $renamed = DB::transaction(fn (): ?Character => $this->rewrite($held->id, $name));
+            $renamed = DB::transaction(fn (): ?Character => $this->rename->handle($held->id, $name));
         } catch (UniqueConstraintViolationException) {
             Log::warning('A GUID names a character whose new name another request took.', ['character_id' => $held->id]);
 
@@ -133,25 +136,6 @@ class ClaimCharacter
         }
 
         return $renamed;
-    }
-
-    private function rewrite(int $characterId, string $name): ?Character
-    {
-        $character = Character::query()->whereKey($characterId)->lockForUpdate()->first();
-        $key = Character::keyFor($name);
-        if ($character === null || $character->name_key === $key) {
-            return $character;
-        }
-
-        CharacterName::query()->where('character_id', $character->id)->where('name_key', $key)->delete();
-        CharacterName::query()->upsert(
-            [['character_id' => $character->id, 'name_key' => $character->name_key, 'name' => $character->name, 'renamed_at' => now()]],
-            ['character_id', 'name_key'],
-            ['name', 'renamed_at'],
-        );
-        $character->forceFill(['name' => $name, 'name_key' => $key])->save();
-
-        return $character;
     }
 
     /** Stores the GUID of a character that has none, unless another character holds it. */

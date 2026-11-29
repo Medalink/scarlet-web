@@ -364,6 +364,24 @@ App 1.1.0 keeps one folder per character name and uploads each folder on its own
 and a manifest owns all of the install's claims of it. A character joined by `characters:link` (below) has two folders
 that stay: each manifest settles only its own claims (Upload protocol, step 2), or it would delete the parts of the other.
 
+A rename the server never saw a GUID for makes a second character under the new name, so the admin list and the
+public site show one player twice. `php artisan characters:link {former} {current}` joins them: the older row (`former`)
+survives and takes the newer name, its own name goes to `character_names` (`RenameCharacter`, the same logic as a GUID
+rename) marked `linked`, and the newer row (`current`) goes away. The command refuses when `former` is the newer row,
+when the two share no install and no account, and when they hold different GUIDs. One transaction, after locking both
+rows lowest id first, tags every claim of each row's parts with that row's own name (`part_claims.name_key`, any
+install), moves the newer row's parts, install links and former names to the survivor, carries its account and GUID
+when the survivor has none, takes the stricter of the two rows' `is_public`, `show_economy` and `show_sessions`, takes
+the newer row's `pinned_feats`, `declared_kind` and Armory answer when it has them, deletes its decoded rows
+(`DeleteFactRows`) and the row itself, marks the addon days as not reconciled and renames the survivor. After the
+commit every session of the survivor's parts without a decoded row decodes again, the rollups refresh over the
+survivor's time and the claims reconcile. Run again once linked, the command changes nothing and does that last step
+again, so a push lost after the commit is mended by running it a second time; it prints the sessions it queued.
+
+The app's folder of each name goes on uploading to the survivor and the linked former name keeps its claims apart
+(Upload protocol, step 2), so neither manifest deletes the other's parts. The re-decode adds one upload to
+`talent_trees.uploads` per moved session and dates the newer row's feat events again; this is the known cost of a link.
+
 While no character holds a former name, `/c/{name}` and its sub-pages and `/api/v1/public/characters/{name}` answer 301
 to the same address under the current name, only for a character the viewer may see; a private character still answers
 404. A name a character holds now is never a former name. The personal map, the names of other players on a character's
