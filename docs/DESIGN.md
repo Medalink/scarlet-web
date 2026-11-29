@@ -33,6 +33,18 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 - **Character**: `Name-Surname`. WoW Forever has no realms. Pages show the first name and surname apart, `Name Surname`
   (`Format::characterName`); URLs, the API and the database keep `Name-Surname`. Search finds a character by either.
 - **Session**: from an `S` line to its `ES` (login or reload to logout or reload). Keyed by its start in epoch seconds.
+  A row of `sessions` is a *piece*.
+- **Run**: what the app shows as one session: the pieces of one character where each starts at most 300 seconds after
+  the latest end so far (`coalesce(end_at, session_start + played)`). A run never spans characters and is read over the
+  character's whole history, at request time, by `App\Support\Recap\Runs`; nothing about it is stored. Its address is
+  the start of its first piece. The recap, the session page, the session list and the session API show runs: played
+  time, kills, deaths, quests, xp, copper and distance are the pieces' added up, the levels run from the first piece's
+  start level to the highest end level, class and ruleset are the first piece's, the end is the latest end, and
+  `runs` counts `dungeon_runs` rows that do not continue the run before. `/c/{name}/sessions/{start}` answers 200 for
+  a run's first piece, 302 to it for any other piece of the run and 404 for a number that is no piece; the API show of
+  an inner piece answers 200 with the run, under the run's own `start` and `links.page`. The earlier and later links
+  are the previous and next run with at least 60 seconds played. The history table and the character API's `sessions`
+  key stay per piece, and `own` still compares with earlier pieces of 10 minutes or more.
 - **Sharing group**: a set of line codes a player can stop sharing. Every code is in exactly one group
   ([groups.tsv](groups.tsv)).
 - **Part**: the lines of one group in one session.

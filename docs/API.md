@@ -664,20 +664,20 @@ Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1
 
 #### `GET /public/characters/{name}/sessions`
 
-The sessions of a public character, newest first, 20 a page, for a character whose owner keeps the session pages on. Any other character answers 404.
+The sessions of a public character, newest first, 20 a page, for a character whose owner keeps the session pages on. A session is a run: the recorded pieces of play that each start within 5 minutes of the latest end so far, as the app shows them. A run with under 60 seconds played is not listed. Any other character answers 404.
 
 | Parameter | In | Type | Meaning |
 | --- | --- | --- | --- |
 | `name` | path | string | The character name. |
 | `after` | query | integer | The `next` of the previous page: the start of the oldest session it listed. |
 
-`data`: `sessions`, each with `start` (the id of the session in its address: epoch seconds), `end`, `played` (seconds), `level` (`[at the start, at the end]`), `title` (`rule`, one of `level`, `dungeon`, `quests`, `kills`, `gather`, `travel` or `time`, and the English `text`), and `kills`, `quests`, `deaths` and `xp`, each `null` when the player did not share that group; and `next`, the `after` of the next page, `null` on the last.
+`data`: `sessions`, each with `start` (the id of the session in its address: epoch seconds, the start of the first piece of the run), `end` (the latest end of its pieces), `played` (seconds, the pieces added up), `level` (`[at the start, at the end]`), `title` (`rule`, one of `level`, `dungeon`, `quests`, `kills`, `gather`, `travel` or `time`, and the English `text`), and `kills`, `quests`, `deaths` and `xp`, each `null` when the player did not share that group; and `next`, the `after` of the next page, `null` on the last.
 
 Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/characters/Tolvir-Greane/sessions`
 
 #### `GET /public/characters/{name}/sessions/{start}`
 
-One session of a public character as a recap: title, played time, levels, experience by source, counters, five-minute buckets, zones in order, levels, moments, route, the top lists, the best of the last 30 sessions, and how it compares with sessions at the same levels. The data of the page at /c/{name}/sessions/{start}.
+One session of a public character, the whole run, as a recap. A piece inside a run answers its run, under the run's own `start` and `links.page`; a number that is no piece answers 404. `links.earlier` and `links.later` are the previous and next run with at least 60 seconds played. Title, played time, levels, experience by source, counters, five-minute buckets, zones in order, levels, moments, route, the top lists, the best of the last 30 sessions, and how it compares with sessions at the same levels. The data of the page at /c/{name}/sessions/{start}.
 
 | Parameter | In | Type | Meaning |
 | --- | --- | --- | --- |
