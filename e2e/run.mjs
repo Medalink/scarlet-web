@@ -8,8 +8,10 @@
  * --leave skips the removal at the end, so a dev instance keeps the uploaded characters to look at.
  * Without --url it reads E2E_URL. Only a local address is accepted. The upload lane always runs first, because the
  * other lanes read what it uploaded. The owner lane runs after them, because it links the uploading install to an
- * account, and the removal always runs last. Exit 0 when every check passes, 1 when one
- * fails, 2 on a usage error.
+ * account, and the removal always runs last. Its checks run three at a time. The ones marked serial conflict with
+ * the other members of their group (the upload ages, the account's economy switches, the remember-cookie chain), so
+ * only one of a group runs at a time, and one check among them runs while the lane is quiet. Exit 0 when every
+ * check passes, 1 when one fails, 2 on a usage error.
  */
 
 import os from "node:os";
@@ -120,29 +122,29 @@ const REGISTRY = [
   { lane: "browser", name: "search suggests while typing", run: browser.searchSuggestsWhileTyping },
   { lane: "browser", name: "every date on a character page and a session page is rewritten into the contract's form with an exact hover text", run: browser.datesReadInTheBrowser },
   { lane: "browser", name: "a character's head counts its figures up to their full values while the walked cells draw in, and shows the finished head at once under reduced motion", run: figures.characterPlaysItsHistoryBack },
+  { lane: "owner", name: `a character page shows the Skills, Reputation and Records of the app from the lines uploaded, drops each with its sharing group and shows it again once the group is back`, run: goals.goalsPageShowsSkillsReputationAndRecords },
+  { lane: "owner", name: "a skill a character unlearned shows under Unlearned with its rank and last-held day, one under an empty expanded header too, and one under a collapsed header or renamed between reads stays learned", run: unlearned.unlearnedSkillsShowWhereAndWhenTheyWereHeld },
   { lane: "owner", name: "the owner sees a toast for a new feat once, and a visitor sees none", run: owner.ownerSeesNewFeatOnce },
-  { lane: "owner", name: "the admin ingest chart paints the stacked bars it draws and every key swatch in a colour, and its thin lines hold their width", run: figures.adminStacksAndKeysArePainted },
+  { lane: "owner", name: "the admin ingest chart paints the stacked bars it draws and every key swatch in a colour, and its thin lines hold their width", serial: "aging", run: figures.adminStacksAndKeysArePainted },
   { lane: "owner", name: "the admin opens the admin pages privately, /admin/api counts the upload and a character asked for by name, /admin/clients shows the install clients, and /admin/characters finds the characters", run: admin.adminSeesTheApiCalls },
   { lane: "owner", name: "a character the owner made private has no class page, world map or trails for a visitor, and has them again once public", run: classPage.hiddenCharacterHidesItsClassPage },
   { lane: "owner", name: "the owner turns the session pages off and a visitor gets a 404 while the owner keeps the page", run: session.sessionSwitchHidesThePage },
   { lane: "owner", name: "the four account pages load under one section nav and the old settings address redirects", run: account.accountPagesLoadUnderOneNav },
-  { lane: "owner", name: "a character's privacy modal opens, closes with Escape, gives focus back, and its Show economy switch changes the public page", run: account.privacyModalOpensClosesAndSaves },
-  { lane: "owner", name: "the storage page lists only the uploads of the last 24 hours and its history lists the older ones too", run: account.storageListsOnlyTheLastDay },
+  { lane: "owner", name: "a character's privacy modal opens, closes with Escape, gives focus back, and its Show economy switch changes the public page", serial: "economy", run: account.privacyModalOpensClosesAndSaves },
+  { lane: "owner", name: "the storage page lists only the uploads of the last 24 hours and its history lists the older ones too", serial: "aging", run: account.storageListsOnlyTheLastDay },
   { lane: "owner", name: "the storage totals match the parts, size and sessions the install's status reports", run: account.storageTotalsMatchTheUpload },
-  { lane: "owner", name: "the upload history, served one upload to a page, lists every upload once in both directions, across a tie of one minute, and answers an old ?page and an address past the end", run: account.historyKeysetPagesThroughEveryUploadOnce },
-  { lane: "owner", name: "a privacy switch sends and gets back one component, the changed character's, and scans no part", run: account.privacySwitchRerendersOnlyItsCharacter },
+  { lane: "owner", name: "the upload history, served one upload to a page, lists every upload once in both directions, across a tie of one minute, and answers an old ?page and an address past the end", serial: "aging", run: account.historyKeysetPagesThroughEveryUploadOnce },
+  { lane: "owner", name: "a privacy switch sends and gets back one component, the changed character's, and scans no part", serial: true, run: account.privacySwitchRerendersOnlyItsCharacter },
   { lane: "owner", name: "an old /account anchor (#keys, #uploads, #delete, #sharing) lands on the page that holds its section", run: account.oldAnchorsLandOnTheirPages },
   { lane: "owner", name: "a click in the privacy modal's side margin and a drag out of it leave it open, and a backdrop click closes it", run: account.modalClosesOnlyOnABackdropClick },
-  { lane: "owner", name: "the feats page shows the catalog to a visitor and one character on compare and mine, and a feat has its own page", run: feats.featsHubFollowsTheScope },
+  { lane: "owner", name: "the feats page shows the catalog to a visitor and one character on compare and mine, and a feat has its own page", serial: "economy", run: feats.featsHubFollowsTheScope },
   { lane: "owner", name: "the account's own profession pages show its characters and stay private", run: own.ownProfessionPagesShowTheAccount },
   { lane: "owner", name: "the account's own Tailoring page holds nothing of a character from another install, which everyone's page shows", run: own.ownPagesLeaveOutOtherInstalls },
   { lane: "owner", name: "the account's own camps page shows its campfire visit and sits among its thirteen own pages", run: own.ownCampsPageShowsTheAccount },
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },
-  { lane: "owner", name: "a character page shows the Skills, Reputation and Records of the app from the lines uploaded, drops each with its sharing group and shows it again once the group is back", run: goals.goalsPageShowsSkillsReputationAndRecords },
-  { lane: "owner", name: "a skill a character unlearned shows under Unlearned with its rank and last-held day, one under an empty expanded header too, and one under a collapsed header or renamed between reads stays learned", run: unlearned.unlearnedSkillsShowWhereAndWhenTheyWereHeld },
-  { lane: "owner", name: "the development sign-in sets an HttpOnly remember cookie that lasts 30 days", run: remember.signInSetsRememberCookie },
-  { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", run: remember.rememberCookieAloneSignsIn },
-  { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", run: remember.signOutEndsTheRememberedSignIn },
+  { lane: "owner", name: "the development sign-in sets an HttpOnly remember cookie that lasts 30 days", serial: "remember", run: remember.signInSetsRememberCookie },
+  { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", serial: "remember", run: remember.rememberCookieAloneSignsIn },
+  { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", serial: "remember", run: remember.signOutEndsTheRememberedSignIn },
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
@@ -209,6 +211,7 @@ const ctx = {
 const EOL = "\n";
 const indented = (message) => String(message).split(EOL).map((line) => `  ${line}`).join(EOL);
 const STAGES = [["keys"], ["upload", "api", "pages", "browser", "renames"], ["owner"], ["removal"]];
+const AT_ONCE = { owner: 3 };
 const uploaded = Promise.withResolvers();
 let failed = 0;
 let skipped = 0;
@@ -216,7 +219,8 @@ let total = 0;
 
 async function runLane(lane) {
   const lines = [];
-  for (const check of REGISTRY.filter((entry) => entry.lane === lane)) {
+  const checks = REGISTRY.filter((entry) => entry.lane === lane);
+  const run = async (check) => {
     let at = performance.now();
     const took = () => `${(performance.now() - at).toFixed(0).padStart(5)}ms`;
     total += 1;
@@ -232,11 +236,43 @@ async function runLane(lane) {
       if (error instanceof Skip) {
         skipped += 1;
         lines.push(`skip ${check.lane} ${check.name}: ${error.message}`);
-        continue;
+        return;
       }
       failed += 1;
       lines.push(`FAIL ${took()}  ${check.lane}  ${check.name}`, indented(error.message));
     }
+  };
+  const atOnce = AT_ONCE[lane] ?? 1;
+  if (atOnce === 1 || !checks.some((check) => check.serial)) {
+    for (const check of checks) await run(check);
+  } else {
+    let next = 0;
+    let running = 0;
+    let exclusive = false;
+    const busy = new Set();
+    await new Promise((done) => {
+      const settled = (check) => {
+        running -= 1;
+        if (check.serial === true) exclusive = false;
+        busy.delete(check.serial);
+        if (running === 0 && next >= checks.length) done();
+        else start();
+      };
+      const start = () => {
+        while (next < checks.length) {
+          const check = checks[next];
+          const admitted = check.serial === true ? running === 0 : !exclusive && running < atOnce && (check.serial === undefined || !busy.has(check.serial));
+          if (!admitted) return;
+          next += 1;
+          running += 1;
+          if (check.serial === true) exclusive = true;
+          if (check.serial !== undefined) busy.add(check.serial);
+          run(check).then(() => settled(check), () => settled(check));
+          if (check.serial === true) return;
+        }
+      };
+      start();
+    });
   }
   if (lane === "upload") uploaded.resolve(!lines.some((line) => line.startsWith("FAIL")));
   return lines;
@@ -245,10 +281,13 @@ async function runLane(lane) {
 process.on("SIGINT", () => process.exit(130));
 process.on("SIGTERM", () => process.exit(143));
 const started = performance.now();
+const stageWalls = [];
 try {
   for (const stage of STAGES) {
     const lanes = stage.filter((lane) => lane === "keys" || lane === "upload" || (lane === "removal" && !options.leave) || only.includes(lane));
+    const at = performance.now();
     for (const lines of await Promise.all(lanes.map(runLane))) console.log(lines.join(EOL));
+    stageWalls.push(`${stage.join("+")}: ${((performance.now() - at) / 1000).toFixed(1)}s`);
   }
 } finally {
   ctx.browser?.stopNow();
@@ -256,5 +295,6 @@ try {
 }
 const counts = [...http.counts].map(([limiter, count]) => `${limiter} ${count}`).join(", ");
 console.log(`requests by limiter: ${counts}; repeated after a server reset: ${gate.retried}`);
+console.log(stageWalls.join(", "));
 console.log(`e2e: ${total} checks, ${failed} failed, ${skipped} skipped, ${((performance.now() - started) / 1000).toFixed(1)}s`);
 process.exit(failed > 0 ? 1 : 0);

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { ECHO, Jar, NAME, SHOWN, WARRIOR, expectError, expectJson, expectStatus, sleep, uncached } from "../support.mjs";
-import { ERROR_PAGE, heading, linkToAccount, signIn } from "./pages.mjs";
+import { ERROR_PAGE, heading, signIn } from "./pages.mjs";
+import { linkedInstall } from "./owner.mjs";
 
 const SPEC_WAIT_MS = 20_000;
 const SPEC_POLL_MS = 250;
@@ -171,8 +172,7 @@ export async function featsHubFollowsTheScope(ctx) {
   }
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  await linkedInstall(ctx);
   const first = SHOWN.split(" ")[0];
   const read = async (route) => {
     const answer = await ctx.http.request(route, { jar, headers: { Accept: "text/html" } });

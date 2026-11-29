@@ -1,5 +1,5 @@
 import { Jar, NAME, SHOWN, STRICT, Skip, WARLOCK, expectJson, expectStatus, sleep } from "../support.mjs";
-import { browserFor } from "./owner.mjs";
+import { browserFor, linkedInstall } from "./owner.mjs";
 import { ERROR_PAGE, form, heading, linkToAccount, signIn, tokenIn } from "./pages.mjs";
 
 const OWNER = { headers: { Accept: "text/html" } };
@@ -11,8 +11,7 @@ const KEY = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVi
 export async function owner(ctx) {
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  await linkedInstall(ctx);
   return jar;
 }
 
@@ -280,7 +279,9 @@ async function partsReads(ctx, jar) {
 
 /**
  * A privacy switch changed in the modal sends one component to the server and gets one back, the changed character's,
- * without the other characters' names, and the database counts no scan of `parts` while it saves.
+ * without the other characters' names, and the database counts no scan of `parts` while it saves. A scan another
+ * check's upload left queued can get into the measured window; when one does, the count settles and the next save is
+ * measured instead.
  */
 export async function privacySwitchRerendersOnlyItsCharacter(ctx) {
   const browser = await browserFor(ctx);
@@ -289,7 +290,7 @@ export async function privacySwitchRerendersOnlyItsCharacter(ctx) {
   const opener = PRIVACY_OPENER(SHOWN);
   const economy = `dialog[open] input[aria-label="Show economy for ${SHOWN}"]`;
   const tab = await browser.open(`${ctx.base}/account/privacy`, { width: 1280, height: 800, cookies: jar.entries() });
-  let flipped = false;
+  let flipped = 0;
   try {
     const others = await tab.evaluate(`[...document.querySelectorAll('button[aria-label^="Privacy of "]')].map((button) => button.getAttribute('aria-label').slice('Privacy of '.length)).filter((name) => name !== '${SHOWN}').join('|')`);
     if (others === "") throw new Error("the account should have a second character for this check to prove anything");
@@ -297,22 +298,27 @@ export async function privacySwitchRerendersOnlyItsCharacter(ctx) {
     await tab.evaluate(RECORD_UPDATES);
     await tab.evaluate(`document.querySelector('${opener}').click()`);
     await tab.until(`document.querySelector('${economy}') !== null`, WAIT_MS, "the modal did not open");
-    const before = await partsReads(ctx, jar);
-    await tab.evaluate(`document.querySelector('${economy}').click()`);
-    flipped = true;
-    await tab.until(`${UPDATES}.length >= 1`, WAIT_MS, "the switch did not reach the server");
-    await sleep(1500);
-    const after = await partsReads(ctx, jar);
-    const update = JSON.parse(await tab.evaluate(`JSON.stringify(${UPDATES}[0])`));
+    const measure = async () => {
+      const before = await partsReads(ctx, jar);
+      const index = JSON.parse(await tab.evaluate(`JSON.stringify(${UPDATES}.length)`));
+      await tab.evaluate(`document.querySelector('${economy}').click()`);
+      flipped += 1;
+      await tab.until(`${UPDATES}.length >= ${index + 1}`, WAIT_MS, "the switch did not reach the server");
+      await sleep(1500);
+      return { before, after: await partsReads(ctx, jar), index };
+    };
+    let attempt = await measure();
+    for (let tries = 0; attempt.after !== attempt.before && tries < 3; tries += 1) attempt = await measure();
+    const update = JSON.parse(await tab.evaluate(`JSON.stringify(${UPDATES}[${attempt.index}])`));
     const problems = [];
     if (update.sent !== 1) problems.push(`the browser should send one component, it sent ${update.sent}`);
     if (update.answered.length !== 1) problems.push(`the server should answer with one component, it answered with ${update.answered.length}`);
     for (const name of others.split("|")) if (update.answered.some((html) => html.includes(name))) problems.push(`the answer should not carry ${name}`);
     if (!update.answered.some((html) => html.includes(SHOWN))) problems.push(`the answer should carry ${SHOWN}`);
-    if (after !== before) problems.push(`saving a switch should scan parts 0 times, the database counted ${after - before}`);
+    if (attempt.after !== attempt.before) problems.push(`saving a switch should scan parts 0 times, the database counted ${attempt.after - attempt.before}`);
     if (problems.length > 0) throw new Error(problems.join("; "));
   } finally {
-    if (flipped) {
+    if (flipped % 2 === 1) {
       await tab.evaluate(`document.querySelector('${economy}')?.click()`);
       await sleep(1500);
     }

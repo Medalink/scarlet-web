@@ -1,4 +1,4 @@
-import { Jar, PROBE, Skip, expectJson, expectStatus } from "../support.mjs";
+import { Jar, PROBE, Skip, expectStatus } from "../support.mjs";
 import { hasNoWindow } from "./browser.mjs";
 import { linkToAccount, signIn } from "./pages.mjs";
 
@@ -7,12 +7,21 @@ const HEARD_MS = 10_000;
 const OPEN_TOAST = `document.querySelector(".feat-toast")`;
 const SERVER_HEARD = `performance.getEntriesByType("resource").some((entry) => entry.initiatorType === "fetch" && entry.name.includes("livewire") && entry.responseEnd > 0)`;
 
+/** Links the lane's install to the account once and lets every owner-lane check await that, so checks running side by side do not race on the link. */
+export async function linkedInstall(ctx) {
+  ctx.linking ??= (async () => {
+    const jar = new Jar();
+    await signIn(ctx.http, jar);
+    await linkToAccount(ctx.http, jar, ctx.client);
+  })();
+  await ctx.linking;
+}
+
 export async function browserFor(ctx) {
-  if (!ctx.browser) {
-    await hasNoWindow(ctx).catch((error) => {
-      if (!(error instanceof Skip)) throw error;
-    });
-  }
+  ctx.browserStart ??= hasNoWindow(ctx).catch((error) => {
+    if (!(error instanceof Skip)) throw error;
+  });
+  await ctx.browserStart;
   if (!ctx.browser) throw new Skip("no browser is running: the window check did not pass");
   return ctx.browser;
 }
@@ -29,8 +38,7 @@ export async function ownerSeesNewFeatOnce(ctx) {
   const browser = await browserFor(ctx);
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  await linkedInstall(ctx);
 
   const tab = await browser.open(ctx.base + route, { width: 1280, height: 800, cookies: jar.entries() });
   try {

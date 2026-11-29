@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { Jar, NAME, SHOWN, expectJson, expectStatus, sleep } from "../support.mjs";
 import { browserOf } from "./browser.mjs";
-import { browserFor } from "./owner.mjs";
-import { ERROR_PAGE, heading, linkToAccount, signIn } from "./pages.mjs";
+import { browserFor, linkedInstall } from "./owner.mjs";
+import { ERROR_PAGE, heading, signIn } from "./pages.mjs";
 
 const SWITCH_MS = 8000;
 const SWITCH = `input[aria-label="Show sessions for ${SHOWN}"]`;
@@ -132,8 +132,7 @@ export async function sessionSwitchHidesThePage(ctx) {
   const browser = await browserFor(ctx);
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  await linkedInstall(ctx);
 
   const route = `/c/${NAME}/sessions/${await firstSession(ctx)}`;
   const tab = await browser.open(`${ctx.base}/account/privacy`, { width: 1280, height: 800, cookies: jar.entries() });

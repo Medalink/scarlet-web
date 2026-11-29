@@ -9,8 +9,8 @@ import * as shaman from "../shaman-expected.mjs";
 import * as warlock from "../warlock-expected.mjs";
 import * as warrior from "../warrior-expected.mjs";
 import { CHARACTER_MAP, CHARACTER_TRAILS } from "./map.mjs";
-import { browserFor } from "./owner.mjs";
-import { ERROR_PAGE, linkToAccount, signIn } from "./pages.mjs";
+import { browserFor, linkedInstall } from "./owner.mjs";
+import { ERROR_PAGE, signIn } from "./pages.mjs";
 
 const SWITCH_MS = 5000;
 const BAND_WAIT_MS = 60_000;
@@ -143,8 +143,7 @@ export async function hiddenCharacterHidesItsClassPage(ctx) {
   const browser = await browserFor(ctx);
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  await linkedInstall(ctx);
 
   const character = `/c/${WARLOCK}`;
   const classPage = `${character}/warlock`;

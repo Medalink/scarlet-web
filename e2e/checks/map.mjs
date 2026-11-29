@@ -1,5 +1,6 @@
 import { Jar, WARLOCK, expectJson, expectStatus } from "../support.mjs";
-import { ERROR_PAGE, heading, linkToAccount, signIn } from "./pages.mjs";
+import { ERROR_PAGE, heading, signIn } from "./pages.mjs";
+import { linkedInstall } from "./owner.mjs";
 
 const PRIVATE_CACHE = "max-age=0, must-revalidate, no-cache, no-store, private";
 const CELL = 5;
@@ -56,8 +57,7 @@ export async function ownMapIsClosedToVisitors(ctx) {
 export async function ownMapShowsTheAccount(ctx) {
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  await linkedInstall(ctx);
 
   const page = expectStatus(await ctx.http.page("/map?scope=mine", { jar }), 200, "GET /map?scope=mine signed in");
   if (ERROR_PAGE.test(page.text) || !heading("Your characters").test(page.text)) throw new Error(`/map?scope=mine should be headed Your characters, saw ${page.text.slice(0, 300)}`);

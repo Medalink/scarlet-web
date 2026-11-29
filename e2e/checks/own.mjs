@@ -1,5 +1,6 @@
-import { ECHO, INSTALL_CHARACTERS, Jar, expectJson, expectStatus, rollupsRefreshed } from "../support.mjs";
-import { ERROR_PAGE, heading, linkToAccount, signIn } from "./pages.mjs";
+import { ECHO, INSTALL_CHARACTERS, Jar, expectStatus, rollupsRefreshed } from "../support.mjs";
+import { ERROR_PAGE, heading, signIn } from "./pages.mjs";
+import { linkedInstall } from "./owner.mjs";
 import { PAGES, STRANGER_SHOWN, holdsWithNoDigitBeside, textOf } from "./professions.mjs";
 
 const OWN_FISHING = "/professions/fishing?scope=mine";
@@ -8,10 +9,9 @@ const COOKING = PAGES.find((page) => page.slug === "cooking");
 const TAILORING = PAGES.find((page) => page.slug === "tailoring");
 const PRIVATE_CACHE = "max-age=0, must-revalidate, no-cache, no-store, private";
 
-async function signedInJar(ctx, { linked }) {
+async function signedInJar(ctx) {
   const jar = new Jar();
   await signIn(ctx.http, jar);
-  if (linked) await linkToAccount(ctx.http, jar, ctx.client);
   return jar;
 }
 
@@ -36,9 +36,8 @@ function missingFrom(text, phrases) {
  */
 export async function ownProfessionPagesShowTheAccount(ctx) {
   await rollupsRefreshed(ctx);
-  const jar = await signedInJar(ctx, { linked: false });
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  const jar = await signedInJar(ctx);
+  await linkedInstall(ctx);
 
   const fishing = await ownPage(ctx, jar, OWN_FISHING);
   const text = textOf(fishing.text);
@@ -77,9 +76,8 @@ export async function ownProfessionPagesShowTheAccount(ctx) {
  */
 export async function ownPagesLeaveOutOtherInstalls(ctx) {
   await rollupsRefreshed(ctx);
-  const jar = await signedInJar(ctx, { linked: false });
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  const jar = await signedInJar(ctx);
+  await linkedInstall(ctx);
 
   const everyones = textOf(expectStatus(await ctx.http.page("/professions/tailoring"), 200, "GET /professions/tailoring").text);
   const absent = missingFrom(everyones, TAILORING.shows);
@@ -98,7 +96,7 @@ export async function ownPagesLeaveOutOtherInstalls(ctx) {
 
 /** Once the upload is removed the signed-in account owns no character: its pages are the plain state, never the public numbers. */
 export async function accountWithNoCharacterSeesThePlainState(ctx) {
-  const jar = await signedInJar(ctx, { linked: false });
+  const jar = await signedInJar(ctx);
   const page = await ownPage(ctx, jar, OWN_FISHING);
   const text = textOf(page.text);
   const wanted = ["No play recorded for your characters yet", "Scarlet records this once a character of yours has recorded casts."];
@@ -118,9 +116,8 @@ const CAMP_STRANGER = ["Visits 2", "Characters 2"];
 /** Echo-Witness sits by a campfire for 90 seconds: the account's own camps page shows that visit, among the thirteen own pages. */
 export async function ownCampsPageShowsTheAccount(ctx) {
   await rollupsRefreshed(ctx);
-  const jar = await signedInJar(ctx, { linked: false });
-  const me = expectJson(expectStatus(await ctx.client.me(), 200, "GET /api/v1/installs/me"), "installs/me");
-  if (me.linked !== true) await linkToAccount(ctx.http, jar, ctx.client);
+  const jar = await signedInJar(ctx);
+  await linkedInstall(ctx);
 
   const camps = await ownPage(ctx, jar, OWN_CAMPS);
   const missing = missingFrom(textOf(camps.text), CAMP_SHOWS);
@@ -159,7 +156,7 @@ export async function ownCampsPageShowsTheAccount(ctx) {
 
 /** Once the upload is removed the account's camps page is the plain state. */
 export async function accountWithNoCharacterSeesTheCampsPlainState(ctx) {
-  const jar = await signedInJar(ctx, { linked: false });
+  const jar = await signedInJar(ctx);
   const text = textOf((await ownPage(ctx, jar, OWN_CAMPS)).text);
   const wanted = ["No play recorded for your characters yet", "Scarlet records this once a character of yours has camped."];
   const missing = wanted.filter((phrase) => !text.includes(phrase));
