@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $character_id
  * @property string $name_key
  * @property string $name
+ * @property bool $linked the app's folder of this name still uploads on its own (`characters:link`)
  */
 class CharacterName extends Model
 {
@@ -22,7 +23,7 @@ class CharacterName extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['renamed_at' => 'datetime'];
+        return ['renamed_at' => 'datetime', 'linked' => 'boolean'];
     }
 
     /** @return BelongsTo<Character, $this> */

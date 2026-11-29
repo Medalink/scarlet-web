@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Cache;
  * The part ids the last manifest of an install asked for, per character. /upload/parts refuses
  * a part that is not in the list. The list lives a day in the cache as the ids packed into one
  * binary string, at most scarlet.upload.max_wanted_ids of them; an install that lost it sends
- * its manifest again.
+ * its manifest again. The name key the manifest carried is kept beside the list, so the parts that answer it are
+ * claimed under that name (ClaimScope).
  */
 final class WantedParts
 {
@@ -21,11 +22,24 @@ final class WantedParts
         return max(0, (int) config('scarlet.upload.max_wanted_ids'));
     }
 
-    /** @param  list<string>  $ids  lower-case hex */
-    public static function remember(string $installId, int $characterId, array $ids): void
+    /**
+     * @param  list<string>  $ids  lower-case hex
+     * @param  string  $nameKey  `Character::keyFor` of the name the manifest carried
+     */
+    public static function remember(string $installId, int $characterId, array $ids, string $nameKey): void
     {
         $ids = array_slice($ids, 0, self::limit());
-        Cache::put(self::key($installId, $characterId), hex2bin(implode('', $ids)), now()->addHours(self::HOURS));
+        $expires = now()->addHours(self::HOURS);
+        Cache::put(self::key($installId, $characterId), hex2bin(implode('', $ids)), $expires);
+        Cache::put(self::nameKey($installId, $characterId), $nameKey, $expires);
+    }
+
+    /** @return string|null the name key of the manifest that asked for the ids, null when the cache has none */
+    public static function name(string $installId, int $characterId): ?string
+    {
+        $name = Cache::get(self::nameKey($installId, $characterId));
+
+        return is_string($name) ? $name : null;
     }
 
     /** @return array<string, int> the ids as keys */
@@ -58,5 +72,10 @@ final class WantedParts
     private static function key(string $installId, int $characterId): string
     {
         return 'upload-wanted:'.$installId.':'.$characterId;
+    }
+
+    private static function nameKey(string $installId, int $characterId): string
+    {
+        return 'upload-wanted-name:'.$installId.':'.$characterId;
     }
 }

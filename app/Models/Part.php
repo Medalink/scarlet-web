@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ClaimScope;
 use App\Support\Database\BinaryValue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -36,11 +37,16 @@ class Part extends Model
     }
 
     /**
+     * The parts an install claims, within a scope when the character has linked former names.
+     *
      * @param  Builder<Part>  $query
      * @return Builder<Part>
      */
-    public function scopeClaimedBy(Builder $query, Install $install): Builder
+    public function scopeClaimedBy(Builder $query, Install $install, ?ClaimScope $scope = null): Builder
     {
-        return $query->whereHas('claims', fn (Builder $claims) => $claims->where('install_id', $install->id));
+        return $query->whereHas('claims', function (Builder $claims) use ($install, $scope): void {
+            $claims->where('install_id', $install->id);
+            $scope?->constrain($claims);
+        });
     }
 }

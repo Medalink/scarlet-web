@@ -16,14 +16,15 @@ final class PartDigest
 
     /**
      * @param  list<string>  $groups
+     * @param  ClaimScope  $scope  the claims of the install that the name sent owns
      * @return array{count: int, digest: string}
      */
-    public static function of(Install $install, int $characterId, array $groups): array
+    public static function of(Install $install, int $characterId, array $groups, ClaimScope $scope): array
     {
         $row = Part::query()
             ->where('character_id', $characterId)
             ->whereIn('group_key', $groups)
-            ->claimedBy($install)
+            ->claimedBy($install, $scope)
             ->selectRaw('count(*) as n')
             ->selectRaw("coalesce(bit_xor(('x' || encode(substr(id, 1, 8), 'hex'))::bit(64)::bigint), 0) as w1")
             ->selectRaw("coalesce(bit_xor(('x' || encode(substr(id, 9, 8), 'hex'))::bit(64)::bigint), 0) as w2")

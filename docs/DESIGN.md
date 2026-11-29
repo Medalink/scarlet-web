@@ -284,7 +284,13 @@ All upload requests are JSON or binary over HTTPS under `/api/v1/upload`, signed
    `id, session, group, raw bytes`, zstd-compressed. The server answers with the ids it needs, records that this install
    lists the parts it already holds, and drops this install's claim on the parts the manifest no longer lists (a group
    turned off with removal, a replaced session). A part is deleted when no install claims it. A character played on two
-   PCs keeps what each PC uploaded, and each install's `/sync` compares only the parts it claims. The answer lists at
+   PCs keeps what each PC uploaded, and each install's `/sync` compares only the parts it claims. A claim also records
+   the name it was listed under (`part_claims.name_key`: the name the manifest sent, or the name of the manifest that
+   asked for the part when `/parts` made the claim). The tag matters only for a character with linked former names
+   (Renames, `character_names.linked`). Without one, the digest and a manifest's drops use every claim of the install.
+   With some, the name sent X owns the install's claims tagged X when X is a linked name, and otherwise the claims whose tag
+   is not a linked name (untagged ones too); `/sync` counts them, a manifest drops only them, and a stored part it lists
+   that is outside them is claimed under X. The answer lists at
    most 50,000 ids (`need`) and counts the rest in `remaining`; the next manifest lists them once the first page is stored.
 3. **Send.** `POST /parts`, `Content-Type: application/vnd.scarlet.parts+zstd`: one zstd frame (level 19, window up
    to 8 MiB) over the needed parts, each as a 4-byte little-endian length and the part text. At most 4 MiB compressed
@@ -339,7 +345,7 @@ GUID (`guid`, `Player-<realm>-<8 hex>`), which the app reads from the addon; `ch
 
 - The GUID belongs to a character whose name differs, and the install may upload that character (it sent it, or both
   belong to one account): the character is renamed in place (`name`, `name_key`), its old name goes to `character_names`
-  (`character_id`, `name_key`, `name`, `renamed_at`; one row per character and former name), and the upload carries on.
+  (`character_id`, `name_key`, `name`, `renamed_at`, `linked`; one row per character and former name; `linked` is set only by `characters:link`), and the upload carries on.
   No part moves and nothing is decoded again.
 - The GUID belongs to a character the install may not upload: the GUID is ignored and the name decides, as before. No
   GUID is stored or changed and the upload never fails over it, since a GUID is visible in game and anyone can send one.
@@ -352,6 +358,11 @@ GUID (`guid`, `Player-<realm>-<8 hex>`), which the app reads from the addon; `ch
 - The GUID is unknown: the name decides, and a character without a GUID takes it. A character whose GUID differs from
   the one sent keeps its own (a character deleted and made again under one name).
 - A manifest without `guid`, or with one that is not a player GUID, is what it was before.
+
+App 1.1.0 keeps one folder per character name and uploads each folder on its own (`/upload/sync`, then
+`/upload/manifest`). After a GUID rename a newer app moves the folder to the new name, so the character has one folder
+and a manifest owns all of the install's claims of it. A character joined by `characters:link` (below) has two folders
+that stay: each manifest settles only its own claims (Upload protocol, step 2), or it would delete the parts of the other.
 
 While no character holds a former name, `/c/{name}` and its sub-pages and `/api/v1/public/characters/{name}` answer 301
 to the same address under the current name, only for a character the viewer may see; a private character still answers

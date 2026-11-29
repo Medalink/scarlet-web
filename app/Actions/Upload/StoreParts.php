@@ -34,7 +34,9 @@ class StoreParts
     /**
      * Step 3 of the upload protocol: open the batch, check every part against what the last manifest
      * asked for, store the new ones and queue one decode per session that got a part. Repeating a
-     * request stores nothing and answers the same. The install claims every part of the request, new or already held.
+     * request stores nothing and answers the same. The install claims every part of the request, new or already held,
+     * under the name of the manifest that asked for the character's parts, or the name the part's text names when the
+     * cache lost it (ClaimScope).
      * The child unwraps only the parts the checks accept and the server does not hold yet, so a batch of strangers
      * or of parts already stored costs the inflate alone, and so does one the quota would refuse. The quota is billed
      * for the work the request did.
@@ -175,7 +177,14 @@ class StoreParts
             }
         }
 
-        PartClaims::add($install, array_column($parts, 'id'));
+        $byName = [];
+        foreach ($parts as $part) {
+            $nameKey = WantedParts::name($install->id, $owners[$part['id']]->id) ?? Character::keyFor($part['character']);
+            $byName[$nameKey][] = $part['id'];
+        }
+        foreach ($byName as $nameKey => $ids) {
+            PartClaims::add($install, $ids, (string) $nameKey);
+        }
 
         return ['stored' => array_column($parts, 'id'), 'created' => count($new)];
     }
