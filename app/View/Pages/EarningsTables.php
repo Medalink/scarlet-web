@@ -41,7 +41,12 @@ final class EarningsTables
             'hours' => Format::duration($row['seconds']), 'nodes' => Format::count($row['nodes'], 'node'),
             'share' => $this->placeShare($row) / $top * 100, 'href' => '/map?'.http_build_query(['scope' => 'mine', 'zone' => $row['map']]),
         ], $places['rows']);
-        $marks = array_map(fn (array $row): array => ['kind' => 'place', 'label' => (string) $row['rank'], 'u' => (float) $row['u'], 'v' => (float) $row['v']], $places['rows']);
+        $marks = [];
+        foreach ($places['rows'] as $row) {
+            if ($row['u'] !== null && $row['v'] !== null) {
+                $marks[] = ['kind' => 'place', 'label' => (string) $row['rank'], 'u' => $row['u'], 'v' => $row['v']];
+            }
+        }
 
         return [
             'rows' => $rows, 'heading' => $this->placesHeading(), 'map' => MapSpec::marked($marks),

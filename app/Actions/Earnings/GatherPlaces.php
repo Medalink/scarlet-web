@@ -26,15 +26,15 @@ class GatherPlaces
      *
      * Raw SQL: `lag`, a lateral join on the `(character_id, at)` index and an `unnest` of the price book have no builder methods.
      *
-     * @return array{total: int, rows: list<array{map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float, v: float}>}
+     * @return array{total: int, rows: list<array{map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>}
      */
     public function handle(EarningsScope $scope, PriceBook $prices, GatherKind $kind, EarningsSort $sort, int $page, int $per, ?int $item = null): array
     {
-        /** @var array{total: int, rows: list<array{map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float, v: float}>} */
+        /** @var array{total: int, rows: list<array{map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
         return $this->read->kept('earnings-places', [...$scope->inputs(), 'prices' => $prices->key(), 'kind' => $kind->value, 'sort' => $sort->value, 'page' => $page, 'per' => $per, 'item' => $item], fn (): array => $this->read($scope, $prices, $kind, $sort, $page, $per, $item));
     }
 
-    /** @return array{total: int, rows: list<array{map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float, v: float}>} */
+    /** @return array{total: int, rows: list<array{map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
     private function read(EarningsScope $scope, PriceBook $prices, GatherKind $kind, EarningsSort $sort, int $page, int $per, ?int $item): array
     {
         $rows = DB::select('with '.EarningsSql::ATTEMPTS.<<<'SQL'
@@ -80,7 +80,8 @@ class GatherPlaces
             'rows' => array_values(array_map(fn (stdClass $row): array => [
                 'map' => (int) $row->map, 'name' => $row->name === null ? null : (string) $row->name, 'cx' => (int) $row->cx, 'cy' => (int) $row->cy,
                 'nodes' => (int) $row->nodes, 'seconds' => (float) $row->seconds, 'worth' => (int) $row->worth,
-                'rate' => $row->rate === null ? null : (float) $row->rate, 'u' => (float) $row->u, 'v' => (float) $row->v,
+                'rate' => $row->rate === null ? null : (float) $row->rate,
+                'u' => $row->u === null ? null : (float) $row->u, 'v' => $row->v === null ? null : (float) $row->v,
             ], $rows)),
         ];
     }

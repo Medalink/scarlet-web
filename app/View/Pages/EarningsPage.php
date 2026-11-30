@@ -181,7 +181,9 @@ final class EarningsPage
         }
         $character = $answer->calls['character'];
         if ($character !== null) {
-            $calls[] = ['label' => 'Best character', 'value' => $character['name'], 'small' => self::html('%s, %s of the '.($crafting ? 'profit' : 'total'), Format::balance($character['made']), Format::percent($character['share']))];
+            $calls[] = ['label' => 'Best character', 'value' => $character['name'], 'small' => $character['share'] === null
+                ? Format::balance($character['made'])
+                : self::html('%s, %s of the '.($crafting ? 'profit' : 'total'), Format::balance($character['made']), Format::percent($character['share']))];
         }
 
         return $calls;

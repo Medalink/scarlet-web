@@ -14,6 +14,8 @@ use App\Support\SortDirection;
  */
 class ProfessionEarningsRequest extends ScopeRequest
 {
+    private const int MAX_NAME = 64;
+
     private const int MAX_SEARCH = 60;
 
     private const int MAX_PAGE = 100000;
@@ -26,7 +28,7 @@ class ProfessionEarningsRequest extends ScopeRequest
         return [
             ...parent::rules(),
             'tab' => ['nullable', 'string', 'max:32'],
-            'character' => ['nullable', 'string', 'max:64'],
+            'character' => ['nullable', 'string'],
             'days' => ['nullable', 'string', 'max:8'],
             'sort' => ['nullable', 'string', 'max:16'],
             'page' => ['nullable', 'string', 'max:8'],
@@ -45,7 +47,7 @@ class ProfessionEarningsRequest extends ScopeRequest
 
         return new EarningsQuery(
             tab: $tab !== EarningsQuery::ALL && Profession::fromSlug($tab) !== null ? $tab : EarningsQuery::ALL,
-            character: $name === '' ? null : $name,
+            character: $name === '' || mb_strlen($name) > self::MAX_NAME ? null : $name,
             period: EarningsPeriod::tryFrom($this->text('days')) ?? EarningsPeriod::Month,
             placeSort: $this->placeSort(),
             page: $this->number('page'),

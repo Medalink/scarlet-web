@@ -188,7 +188,7 @@ class ProfessionEarnings
         return $rows;
     }
 
-    /** @return array{total: int, page: int, rows: list<array{rank: int, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float, v: float}>} */
+    /** @return array{total: int, page: int, rows: list<array{rank: int, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
     private function placesPage(EarningsScope $scope, PriceBook $prices, EarningsQuery $query, GatherKind $kind): array
     {
         $page = $query->page;
@@ -265,8 +265,10 @@ class ProfessionEarnings
     private function bestCharacter(array $characters): ?array
     {
         $total = array_sum(array_column($characters, 'made'));
+        $top = $characters[0]['made'];
+        $share = $total > 0 ? $top / $total : null;
 
-        return $characters[0]['made'] <= 0 ? null : [...$characters[0], 'share' => $characters[0]['made'] / max(1, $total)];
+        return $top <= 0 ? null : [...$characters[0], 'share' => $share !== null && $share <= 1 ? $share : null];
     }
 
     /**
