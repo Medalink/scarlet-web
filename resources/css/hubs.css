@@ -678,6 +678,8 @@ pre.json b { color: var(--fg); font-weight: 600; } pre.json i { color: var(--sof
 .places-list .no { font: 500 0.82rem/1 var(--mono); color: var(--muted); }
 .places-list .where { color: var(--fg); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .places-list .where small, .places-list .rate small { color: var(--muted); font-weight: 400; }
+.places-list .where small { white-space: nowrap; }
+.map-places .sub { margin: 0 0 0.6rem; }
 .places-list .rate { font: 800 1.5rem/1 var(--display); color: var(--fg); text-align: right; white-space: nowrap; }
 .places-list .rate small { font: 400 0.82rem/1 var(--body); margin-left: 0.3rem; }
 .places-list .facts { grid-column: 2 / -1; font-size: 0.9rem; color: var(--muted); }

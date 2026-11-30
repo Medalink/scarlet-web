@@ -30,7 +30,8 @@
     @php($p = $d['places'])
     <section class="map-places" aria-labelledby="map-places-h">
       <h2 id="map-places-h">{{ $p['heading'] }}</h2>
-      <p class="sub">{{ $p['open'] }}. <a href="{{ $p['earnings'] }}">Your professions</a></p>
+      <p class="sub">{{ $p['open'] }}</p>
+      <p class="sub"><a href="{{ $p['earnings'] }}">Your professions</a></p>
       <div data-map-carry><x-seg label="Rank places by" :items="$p['sorts']" /></div>
       @if ($p['none'])
       <x-note>{{ $p['none'] }}</x-note>
