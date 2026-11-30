@@ -23,6 +23,10 @@
 .ss-cast > span > i:first-child { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .ss-cast b { color: var(--fg); font-weight: 600; margin-right: 5px; }
 .ss-totals { margin: 0; font-size: 15px; }
+.ss-with { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); text-wrap: balance; }
+.ss-with em { margin-right: 11px; font-style: normal; color: var(--muted); white-space: nowrap; }
+.ss-with span { display: inline-block; margin-right: 11px; white-space: nowrap; }
+.ss-with i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; }
 
 .ss-rate { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 190px; padding-right: 20px; text-align: right; }
 .ss-rate b { font: 750 34px/1 var(--display); color: var(--fg); white-space: nowrap; }

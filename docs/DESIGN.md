@@ -1910,7 +1910,7 @@ character's sessions list, the hub and the design system use, is not this card a
   no distance. Right: the rate, a large figure over `XP an hour` or `gold an hour`. The newest run of the first page is the taller hero, with 24 small columns under the figure
   (XP per time bucket, or the copper that came in per bucket for a gold run). A run with no rate draws no figure.
   Under the totals, the `With` row names the other players of the run, as the app's card does: the word `With`, then at
-  most five names, each with the class-colour dot of its class file (no dot when none is known), then `+N more` for the
+  most five names, each with the class-colour dot of its class file (a grey dot when none is known), then `+N more` for the
   rest of a raid. It is read from `group_mates` (decoder version 25), for the pieces of the run: a player in two pieces
   is one name, the seconds added and a flag true if true in either piece, and every character of the account is left
   out. Order: friends and guild mates first, then the most seconds grouped, then the name. A run with no other player
@@ -1934,9 +1934,10 @@ character's sessions list, the hub and the design system use, is not this card a
   by character and session start for every piece of the page, run only for the signed-in owner and only with `social` on. A page where some band has no route and a zone that has a sheet adds one
   query for all of them (`map_rects` by the zone names, read only for the ids the committed `map-sheets/manifest.json` draws,
   a file read of 35 KB). A page of 12 measured 51 queries and about 70 ms on the first page (the hero's columns included)
-  and 46 queries and about 70 ms after it (50, 45 and about 70 ms before the sheet), over the seeded development account
-  of 18 characters, with a warm cache; the route reads (two queries each) and the title reads of each distinct main
-  character dominate.
+  and 46 queries and about 70 ms after it before the `With` rows, and 52 queries and about 72 ms and 47 queries and
+  about 72 ms with them (7 of the 12 bands drew a row), over the seeded development account of 6 characters with 234
+  `group_mates` rows, five warm runs each; the route reads (two queries each) and the title reads of each distinct
+  main character dominate.
 - **Words.** The `h1` is `Sessions`. An account with no run shows one sentence. No tagline, helper text or label
   beyond the ones above.
 

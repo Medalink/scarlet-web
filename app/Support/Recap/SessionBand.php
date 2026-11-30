@@ -7,7 +7,7 @@ use App\Support\RateKind;
 /**
  * One card of /account/sessions (Session bands in DESIGN.md): an account run with the facts the band draws, read without building a recap.
  * `cast` lists the characters of the run, the main one first, each with its level at the start and end and its own rate. `columns` is filled for the hero only.
- * `mates`, the other players of the run, is not read yet and nothing draws it.
+ * `mates` is the `With` row: at most `BandMates::SHOWN` other players of the run and the count of the rest, or null when the run has none.
  */
 final readonly class SessionBand
 {
@@ -20,7 +20,7 @@ final readonly class SessionBand
      * @param  int  $earned  the copper the run took in, drawn with the totals when the rate counts gold
      * @param  int  $spent  the copper the run paid out
      * @param  list<int>  $columns
-     * @param  list<array<string, mixed>>|null  $mates
+     * @param  array{top: list<array{name: string, class: string|null, friend: bool, guild: bool, secs: int}>, more: int}|null  $mates
      */
     public function __construct(
         public int $start,

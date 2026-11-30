@@ -10,6 +10,7 @@ use App\Support\RateKind;
 use App\Support\Recap\AccountRuns;
 use App\Support\Recap\BandColumns;
 use App\Support\Recap\BandMap;
+use App\Support\Recap\BandMates;
 use App\Support\Recap\Headline;
 use App\Support\Recap\SessionBand;
 use App\Support\SessionRate;
@@ -42,6 +43,7 @@ class ListAccountSessions
         foreach ($page as $run) {
             $drafts[$run['start']] = $this->draft($run, $rows, $own);
         }
+        $mates = BandMates::read($page, array_values($own->pluck('name')->map(fn (mixed $name): string => (string) $name)->all()));
         $reads = $this->headlines($drafts);
         $maps = BandMap::specs(array_map(fn (array $draft): array => ['character' => $draft['main'], 'starts' => $draft['mainStarts'], 'end' => $draft['mainEnd'], 'zone' => $reads[$draft['main']][$draft['mainStarts'][0]]['stretches']['zone']], $drafts));
 
@@ -64,6 +66,7 @@ class ListAccountSessions
                 earned: $draft['earned'],
                 spent: $draft['spent'],
                 columns: $hero && $headline !== null ? BandColumns::read($draft['main'], $draft['mainStarts'], $draft['mainEnd'], $headline['kind']) : [],
+                mates: $mates[$start] ?? null,
             );
         }
 

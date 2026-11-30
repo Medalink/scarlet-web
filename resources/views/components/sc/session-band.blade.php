@@ -29,7 +29,9 @@
       </div>
       @if ($totals !== [])<p class="ss-totals">@foreach ($totals as [$value, $label]){{ $value }} {{ $label }}@unless ($loop->last) · @endunless @endforeach</p>@endif
     </div>
-    @if ($band->mates !== null && isset($mates)){{ $mates }}@endif
+    @if ($band->mates)
+      <p class="ss-with"><em>With</em>@foreach ($band->mates['top'] as $mate)<span @if ($mate['friend'] || $mate['guild']) title="{{ implode(', ', array_filter([$mate['friend'] ? 'Friend' : '', $mate['guild'] ? 'Guild' : ''])) }}" @endif><i style="background:{{ ClassColor::of($mate['class']) }}"></i>{{ Format::characterName($mate['name']) }}</span>@endforeach @if ($band->mates['more'] > 0)<em>+{{ $band->mates['more'] }} more</em>@endif</p>
+    @endif
   </div>
   @if ($rate)
     <div class="ss-rate">
