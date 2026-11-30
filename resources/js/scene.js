@@ -31,14 +31,14 @@ async function start(stage) {
 }
 
 if (stage) {
-    if (!hasWebGL()) {
-        stage.dataset.state = 'off';
-    } else {
-        const watch = new IntersectionObserver(([entry]) => {
-            if (!entry.isIntersecting) return;
-            watch.disconnect();
-            start(stage);
-        }, { rootMargin: '200px' });
-        watch.observe(stage);
-    }
+    const watch = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        watch.disconnect();
+        if (!hasWebGL()) {
+            stage.dataset.state = 'off';
+            return;
+        }
+        start(stage);
+    }, { rootMargin: '200px' });
+    watch.observe(stage);
 }
