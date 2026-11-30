@@ -341,8 +341,8 @@ own character ids. The comp is `docs/comps/professions.html`.
 - The best character is the one that made the most. Its share is its figure over the account's, shown only when the
   account's figure is above 0; otherwise the card shows the figure alone.
 - Sold and held of an item counts, for the characters in scope, the sales credited to the units that came from the
-  item's rows in the tab and period. The origins are the item's haul times (`gather_items.at`) on a gathering tab, its
-  craft times on a crafting tab and, on All, those of the row's kind. A `character_sales` credit counts when its item
+  item's rows in the tab and period. The origins are the times of all the item's rows the tab holds, its hauls
+  (`gather_items.at`) and its crafts (`crafts.at`), whatever the row's kind. A `character_sales` credit counts when its item
   matches and its `obtained_at` is within `[origin - 2 s, origin + 5 s]` of an origin of the same character; credits
   are added by `via` (auction, vendor) into units and copper, whenever they sold. Held is the units of each
   `character_holdings` lot of the item whose `obtained_at` is near an origin the same way, counted once, valued at
