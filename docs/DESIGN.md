@@ -349,12 +349,18 @@ own character ids. The comp is `docs/comps/professions.html`.
   read through `ReagentValues`. A reagent's value is the lower of its market value (the value rule above) and its
   vendor asking price from `vendor_prices`, when it has one, so a reagent a vendor sells costs what the vendor asks
   when that is less than the market. One `crafts` row is one craft, whatever its output quantity. The profit of a
-  craft is the worth of what it made minus its reagent cost. A craft with no `recipe_id`, or whose recipe has no
-  `recipe_reagents` rows, has no known cost: it is left out of cost and profit, and the crafting tab says how many
-  crafts are, "N crafts have no recipe on record and are left out of profit". Worth crafted is the worth of every
-  craft; cost and profit cover the crafts with a cost. A craft with `item_id` null is left out of every figure and
-  row. A reagent with no value counts as nothing. A crafted item whose crafts all lack a cost shows "–" for cost and
-  profit, and so do the figures of a tab with no costed craft.
+  craft is the worth of what it made minus its reagent cost.
+- A craft is costed only when every number it needs is known, the rule of the app's professions view: its recipe has
+  `recipe_reagents` rows on record, every reagent has a value (the vendor's asking price counts), and the item it made
+  has a value. When any one is missing the whole craft is uncosted: it has no cost and no profit, never a cost that
+  counts the missing reagent as nothing. An uncosted craft is left out of every sum of cost and profit: the figures of
+  a tab, the headline of All, the day chart, the Cost and Profit of an item row and of an item's detail, and "Reagents
+  used". Worth crafted is still the worth of every craft. The crafting tab says how many crafts are left out, with the
+  app's two sentences and its plurals: "N craft has no recipe on record and is left out of profit" and "N craft has an
+  item with no price and is left out of profit" (a craft with a reagent or an output of no value is counted in the
+  second; "N crafts have ... and are left out of profit"). A craft with `item_id` null is left out of every figure and
+  row. A crafted item with no costed craft shows "–" for cost and profit, and so do the figures of a tab with no
+  costed craft; an item with some costed crafts shows the cost and profit of those crafts only, as the app does.
 - What a profession made is its gathered worth for a gathering profession and its profit for a crafting one. The
   headline of the All tab is gathered worth plus crafting profit, so nothing is counted twice. Professions and tabs are
   ordered by what they made. A crafted item's worth is shown beside its cost, never added to a gathered worth. The
@@ -370,8 +376,16 @@ own character ids. The comp is `docs/comps/professions.html`.
   today's value of the item (0 with none). Units bought, of unknown origin or never looted or crafted are not in it.
   A character whose sales are `blocked` or not yet built, and that has an origin of the item, makes the page say so:
   "Sold and held needs {labels of the missing groups} shared. Turn them on in What you share." with a link to
-  `/account`, and no figure at all, since a figure from the others would be partial. A character with no origin of the
-  item is not asked about. The block is left out when every count is 0.
+  `/account`, and no figure at all, since a figure from the others would be partial. With one missing group the
+  sentence says "Turn it on", with several "Turn them on". A character whose sales are on but not built yet says "Sold
+  and held is not worked out yet." A character with no origin of the item is not asked about. The block is left out
+  when every count is 0. `e2e/checks/earnings.mjs` reaches both sentences.
+- On the All tab the detail of an item is merged per item: the quantities, worth, cost and profit of every row the item
+  has in the tab, a gathered one and a crafted one together. The app shows the detail per row. The page keeps the
+  merge; the difference is deliberate.
+- An item whose worth is unknown shows "–" everywhere, in the row and in the detail's Worth, never "0c". A day chart
+  with fewer than 7 days draws bars of the width 7 days would have, so one day is one bar of a seventh of the chart,
+  not the whole width.
 
 **Query parameters.** All state is in the address and validated by `ProfessionEarningsRequest`. An unknown value falls
 back to the default, a `character` of more than 64 characters included; a `character` that is not the account's own
@@ -399,7 +413,9 @@ days, or all time from the first day with rows. An all-time chart over 60 days o
 and is titled "Total by week". A gathering tab titles it "Worth by day" ("by week"), a crafting tab "Profit by day"
 ("by week").
 A gathering tab shows "Places by gold per hour", a numbered ranked list of 10 beside a map marking the same 10 places,
-each row with an "Open in map" link to `/map?scope=mine&zone={uiMapID}`. The map has no note under it. The items table is searchable, sortable and 25 a
+sorted by "Gold per hour", "Total gold" or "Time spent" (`sort=rate|worth|hours`; the heading follows: "Places by gold
+per hour", "Places by total gold", "Places by time spent"), each row with an "Open in map" link to the map's places
+layer (Maps, "Best places"). The map has no note under it. The items table is searchable, sortable and 25 a
 page; items that tie on every sort key keep a fixed order, with the profession last. A selected item adds "Where you
 get it" ranked best to worst, "Sold and held", its market price over the last 30 days and its worth by character; on a
 crafting tab the characters count the item's crafts, on a gathering tab its hauls, and on All both. "Sold and held" has
