@@ -82,6 +82,23 @@ const LINEN_BOLT_RECIPE = 2963;
 const SINISTER_STRIKE = 1752;
 const EVISCERATE = 2098;
 
+const ROUGH_STONE = 2835;
+
+const TRADE_ITEMS = [
+  [SMALLFISH, 1, 15, 0],
+  [MACKEREL, 1, 20, 0],
+  [CLAM, 1, 25, 0],
+  [BLACK_PEARL, 2, 300, 0],
+  [COPPER_ORE, 1, 40, 0],
+  [PEACEBLOOM, 1, 20, 0],
+  [SILVERLEAF, 1, 35, 0],
+  [SCRAPS, 0, 2, 0],
+  [LIGHT_LEATHER, 1, 100, 0],
+  [CHARRED_WOLF_MEAT, 1, 8, 0],
+  [SHARPENING_STONE, 1, 30, 0],
+  [ROUGH_STONE, 1, 10, 0],
+];
+
 const GROUP_OF = {
   S: "core", Z: "core", ES: "core", L: "core",
   P: "movement", W: "movement", T: "movement", MO: "movement", MP: "movement",
@@ -90,7 +107,7 @@ const GROUP_OF = {
   R: "combat", U: "combat", SH: "combat", SR: "combat", DM: "combat", DP: "combat", DS: "combat",
   LO: "loot", I: "loot", DI: "loot",
   SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions",
-  IN: "names", SN: "names", TY: "names", SD: "names", II: "names", KN: "names", FN: "names",
+  IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
   ER: "errors",
 };
@@ -123,6 +140,10 @@ const ECHO_LINES = [
   [100, "IN", LIGHT_LEATHER, "Light Leather"],
   [100, "IN", CHARRED_WOLF_MEAT, "Charred Wolf Meat"],
   [100, "SN", WOLF_MEAT_RECIPE, "Charred Wolf Meat"],
+  ...TRADE_ITEMS.flatMap(([id, quality, sellPrice, bind]) => [
+    [110, "II", id, 7, 0, "", 1, 1, sellPrice, bind, 20],
+    [111, "IQ", id, quality],
+  ]),
   [500, "SL", FISHING, 5, 75, 0, "s"],
   [520, "SL", HERBALISM, 15, 75, 0, "s"],
   [540, "SL", MINING, 20, 75, 0, "s"],

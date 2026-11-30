@@ -25,14 +25,14 @@
 
 <div class="wrap">
   <section class="pg-head" aria-labelledby="h1">
-    <div><h1 id="h1">Your professions</h1><p class="sub">3 characters, 6 professions, market prices from 6 minutes ago.</p></div>
+    <div><h1 id="h1">Your professions</h1><p class="sub">3 characters, 6 professions.</p></div>
     <div class="filters">
       <div class="seg" role="group" aria-label="Scope"><a href="#">Everyone</a><a href="#">You vs everyone</a><a href="#" aria-current="true">Only you</a></div>
       <select class="pick" aria-label="Character"><option>Whole account</option><option>Name-Surname</option></select>
       <div class="seg" role="group" aria-label="Period"><a href="#">7 days</a><a href="#" aria-current="true">30 days</a><a href="#">All time</a></div>
     </div>
   </section>
-  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC. Worth is the 7-day median market price, or the vendor price when that is higher.</p>
+  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, scans to 29 Nov 2026 at 19:40 UTC. Worth is the market price, or the vendor price when that is higher.</p>
   <nav class="trades" aria-label="Professions"><a href="professions.html">All professions</a><a href="professions-mining.html" aria-current="page">Mining <small class="mut"><span class="money">14<i class="g">g</i>62<i class="s">s</i></span></small></a><a href="professions.html#herbalism">Herbalism <small class="mut"><span class="money">11<i class="g">g</i>8<i class="s">s</i></span></small></a><a href="professions-cooking.html">Cooking <small class="mut"><span class="money">6<i class="g">g</i>41<i class="s">s</i></span></small></a><a href="professions.html#skinning">Skinning <small class="mut"><span class="money">4<i class="g">g</i>90<i class="s">s</i></span></small></a></nav>
   <dl class="week n6" aria-label="Totals"><div><dt>Worth gathered</dt><dd><span class="money">14<i class="g">g</i>62<i class="s">s</i></span></dd></div><div><dt>Gold per hour</dt><dd><span class="money">1<i class="g">g</i>51<i class="s">s</i></span></dd></div><div><dt>Hours</dt><dd>9h 40m</dd></div><div><dt>Nodes</dt><dd>1,284</dd></div><div><dt>Places</dt><dd>23</dd></div><div><dt>Characters</dt><dd>2</dd></div></dl>
   <dl class="pair" style="grid-template-columns:repeat(3,minmax(0,1fr))" aria-label="Highlights"><div><dt>Best place</dt><dd>Saltmarsh Reach 45, 20<small><span class="money">2<i class="g">g</i>14<i class="s">s</i></span> an hour, 6.2 h</small></dd></div><div><dt>Best item</dt><dd>Deep Silver Ore<small><span class="money">9<i class="g">g</i>40<i class="s">s</i></span> from 212, <span class="money">44<i class="s">s</i></span> each</small></dd></div><div><dt>Best character</dt><dd>Name-Surname<small><span class="money">12<i class="g">g</i>90<i class="s">s</i></span>, 88% of the total</small></dd></div></dl>
@@ -45,7 +45,6 @@
     <section class="mod w7 last" aria-labelledby="h-map">
       <h2 id="h-map">Where the ten places are</h2>
       <div class="mapbox" style="aspect-ratio:3/2"><canvas id="where" role="img" aria-label="Heat of gathers on the world map with the ten places numbered"></canvas><a class="pin" style="left:45%;top:20%" href="#place-1" aria-label="Place 1">1</a><a class="pin" style="left:52%;top:36%" href="#place-2" aria-label="Place 2">2</a><a class="pin" style="left:62%;top:40%" href="#place-3" aria-label="Place 3">3</a><a class="pin" style="left:45%;top:30%" href="#place-4" aria-label="Place 4">4</a><a class="pin" style="left:30%;top:28%" href="#place-5" aria-label="Place 5">5</a><a class="pin" style="left:62%;top:72%" href="#place-6" aria-label="Place 6">6</a><a class="pin" style="left:78%;top:62%" href="#place-7" aria-label="Place 7">7</a><a class="pin" style="left:38%;top:58%" href="#place-8" aria-label="Place 8">8</a><a class="pin" style="left:70%;top:20%" href="#place-9" aria-label="Place 9">9</a><a class="pin" style="left:20%;top:44%" href="#place-10" aria-label="Place 10">10</a></div>
-      <p class="note">Numbers match the list. Position is the mean of the place's attempts.</p>
     </section>
 
     <section class="mod w12 first last" aria-labelledby="h-days">
@@ -70,7 +69,7 @@
       <ol class="rank"><li><a class="who" href="#">Name-Surname</a><span class="val">412 · 5g 06s</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Name-Surname</a><span class="val">96 · 1g 18s</span><span class="track"><i style="width:23%"></i></span></li></ol>
       <h3>Market price, last 30 days</h3>
       <div class="plot short"><svg id="price" role="img" aria-label="Median market price of the item on each of the last 30 days"></svg></div>
-      <p class="note">Low 1g 02s, high 1g 31s. Prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC.</p>
+      <p class="note">Low 1g 02s, high 1g 31s. Prices from <a href="https://ahledger.com">AHledger</a>, scans to 29 Nov 2026 at 19:40 UTC.</p>
     </section>
   </div>
 </div>

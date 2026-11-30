@@ -1654,7 +1654,6 @@ page("cooking.html", "Scarlet cooking: crafts, recipes and skill", "fishing", `
 })();
 `);
 
-// ---------------------------------------------------------------------------- your professions
 const gold = (g, s = 0, c = 0) => `<span class="money">${g ? `${g.toLocaleString("en-US")}<i class="g">g</i>` : ""}${s ? `${s}<i class="s">s</i>` : ""}${c || (!g && !s) ? `${c}<i class="c">c</i>` : ""}</span>`;
 const mineTabs = (cur, rows) => `<nav class="trades" aria-label="Professions"><a href="professions.html"${cur === "All" ? ' aria-current="page"' : ""}>All professions</a>${rows.map(([n, file, made]) => `<a href="${file}"${n === cur ? ' aria-current="page"' : ""}>${n} <small class="mut">${made}</small></a>`).join("")}</nav>`;
 const MINE_TABS = [["Mining", "professions-mining.html", gold(14, 62)], ["Herbalism", "professions.html#herbalism", gold(11, 8)], ["Cooking", "professions-cooking.html", gold(6, 41)], ["Skinning", "professions.html#skinning", gold(4, 90)]];
@@ -1666,7 +1665,7 @@ const mineHead = (sub) => `<section class="pg-head" aria-labelledby="h1">
       <div class="seg" role="group" aria-label="Period"><a href="#">7 days</a><a href="#" aria-current="true">30 days</a><a href="#">All time</a></div>
     </div>
   </section>
-  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC. Worth is the 7-day median market price, or the vendor price when that is higher.</p>`;
+  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, scans to 29 Nov 2026 at 19:40 UTC. Worth is the market price, or the vendor price when that is higher.</p>`;
 const mineFigs = (rows) => `<dl class="week n6" aria-label="Totals">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 const mineCalls = (rows) => `<dl class="pair" style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))" aria-label="Highlights">${rows.map(([l, v, f]) => `<div><dt>${l}</dt><dd>${v}<small>${f}</small></dd></div>`).join("")}</dl>`;
 const mineRank = (rows) => `<ol class="rank">${rows.map(([who, val, w]) => `<li><a class="who" href="#">${who}</a><span class="val">${val}</span><span class="track"><i style="width:${w}%"></i></span></li>`).join("")}</ol>`;
@@ -1684,7 +1683,7 @@ const sparkId = (id, label) => `<div class="plot short"><svg id="${id}" role="im
 
 const MINE_PRICES = `<h3>Market price, last 30 days</h3>
       ${sparkId("price", "Median market price of the item on each of the last 30 days")}
-      <p class="note">Low 1g 02s, high 1g 31s. Prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC.</p>`;
+      <p class="note">Low 1g 02s, high 1g 31s. Prices from <a href="https://ahledger.com">AHledger</a>, scans to 29 Nov 2026 at 19:40 UTC.</p>`;
 const mineByChar = `<ol class="rank"><li><a class="who" href="#">Name-Surname</a><span class="val">412 · 5g 06s</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Name-Surname</a><span class="val">96 · 1g 18s</span><span class="track"><i style="width:23%"></i></span></li></ol>`;
 const mineScript = (extra = "") => `
 (() => {
@@ -1723,7 +1722,7 @@ const MINE_PLACES = [
 
 page("professions.html", "Your professions: what each one earned", "fishing", `
 <div class="wrap">
-  ${mineHead("3 characters, 6 professions, market prices from 6 minutes ago.")}
+  ${mineHead("3 characters, 6 professions.")}
   ${mineTabs("All", MINE_TABS)}
   ${mineFigs([["Earned", gold(37, 1)], ["Worth gathered", gold(30, 60)], ["Crafting profit", gold(6, 41)], ["Gold per hour", gold(1, 18)], ["Hours gathering", "26h 12m"], ["Professions", "6"]])}
   ${mineCalls([["Best place", "Saltmarsh Reach 45, 20", `${gold(2, 14)} an hour, 6.2 h`], ["Best item", "Deep Silver Ore", `${gold(9, 40)} from 212, ${gold(0, 44)} each`], ["Best profession", "Mining", `${gold(14, 62)} gathered, ${gold(1, 51)} an hour`], ["Best character", "Name-Surname", `${gold(31, 4)}, 84% of the total`]])}
@@ -1773,7 +1772,7 @@ page("professions-empty.html", "Your professions: nothing on record", "fishing",
 
 page("professions-mining.html", "Your professions: mining", "fishing", `
 <div class="wrap">
-  ${mineHead("3 characters, 6 professions, market prices from 6 minutes ago.")}
+  ${mineHead("3 characters, 6 professions.")}
   ${mineTabs("Mining", MINE_TABS)}
   ${mineFigs([["Worth gathered", gold(14, 62)], ["Gold per hour", gold(1, 51)], ["Hours", "9h 40m"], ["Nodes", "1,284"], ["Places", "23"], ["Characters", "2"]])}
   ${mineCalls([["Best place", "Saltmarsh Reach 45, 20", `${gold(2, 14)} an hour, 6.2 h`], ["Best item", "Deep Silver Ore", `${gold(9, 40)} from 212, ${gold(0, 44)} each`], ["Best character", "Name-Surname", `${gold(12, 90)}, 88% of the total`]])}
@@ -1786,7 +1785,6 @@ page("professions-mining.html", "Your professions: mining", "fishing", `
     <section class="mod w7 last" aria-labelledby="h-map">
       <h2 id="h-map">Where the ten places are</h2>
       <div class="mapbox" style="aspect-ratio:3/2"><canvas id="where" role="img" aria-label="Heat of gathers on the world map with the ten places numbered"></canvas>${MINE_PLACES.map((p, i) => MINE_PIN(i + 1, p[6], p[7])).join("")}</div>
-      <p class="note">Numbers match the list. Position is the mean of the place's attempts.</p>
     </section>
 
     <section class="mod w12 first last" aria-labelledby="h-days">
@@ -1814,7 +1812,7 @@ page("professions-mining.html", "Your professions: mining", "fishing", `
 
 page("professions-cooking.html", "Your professions: cooking", "fishing", `
 <div class="wrap">
-  ${mineHead("3 characters, 6 professions, market prices from 6 minutes ago.")}
+  ${mineHead("3 characters, 6 professions.")}
   ${mineTabs("Cooking", MINE_TABS)}
   ${mineFigs([["Worth crafted", gold(11, 20)], ["Reagent cost", gold(4, 79)], ["Profit", gold(6, 41)], ["Items crafted", "142"], ["Recipes", "9"], ["Skill gained", "37"]])}
   <p class="note">2 crafts have no recipe on record and are left out of profit.</p>

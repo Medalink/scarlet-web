@@ -11,7 +11,7 @@
 //                 `densityUrl` a level at a time, or { grid: [columns], cells: [i, j, counter, ...] } on a grid of
 //                 columns by two thirds as many rows, or { grid: [columns], remote: url } for those cells read from url
 //                 after the first paint; dots [[u, v], ...]; paths [{ points: [[u, v], ...], mode }];
-//                 marks [{ kind: kill|death|quest|level, u, v }]
+//                 marks [{ kind: kill|death|quest|level, u, v }, or { kind: 'place', label, u, v } for a numbered disc]
 //   densityUrl    where a heat source is read (default /map/density)
 //   zones         [{ id, name, u0, v0, u1, v1, href? }]: the zone rectangles, for the pointer readout, `fit(id)` and
 //                 the zone names drawn on the map; a zone with an href is a link

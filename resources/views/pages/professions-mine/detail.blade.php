@@ -1,0 +1,25 @@
+@php($i = $d['detail'])
+<section class="mod w5 last item-detail" aria-labelledby="h-item">
+  <div class="mod-head"><h2 id="h-item">{{ $i['name'] }}</h2><a href="{{ $i['close'] }}">Close</a></div>
+  <dl class="pair calls" style="--cols:2">@foreach ($i['pair'] as $cell)<div><dt>{{ $cell['label'] }}</dt><dd>{{ $cell['value'] }}@if ($cell['small'])<small>{{ $cell['small'] }}</small>@endif</dd></div>@endforeach</dl>
+  @if ($i['crafted'] && $i['reagents'] !== [])
+  <h3>Reagents</h3>
+  <div class="scroll-x"><table class="data" style="margin-top:0.6rem">
+    <thead><tr><th>Reagent</th><th class="n">Quantity</th><th class="n">Each</th><th class="n">Cost</th></tr></thead>
+    <tbody>@foreach ($i['reagents'] as $reagent)<tr><td>{{ $reagent['name'] }}</td><td class="n">{{ $reagent['quantity'] }}</td><td class="n">{{ $reagent['each'] }}</td><td class="n">{{ $reagent['cost'] }}</td></tr>@endforeach</tbody>
+  </table></div>
+  @endif
+  @if (! $i['crafted'] && $i['places'] !== [])
+  <h3>Where you get it</h3>
+  <x-rank :rows="$i['places']" />
+  @endif
+  @if ($i['characters'] !== [])
+  <h3>By character</h3>
+  <x-rank :rows="$i['characters']" />
+  @endif
+  @if ($i['price'])
+  <h3>Market price, last 30 days</h3>
+  <x-plot id="price" label="Median market price of the item on each day it was priced" :spec="$i['price']['spec']" />
+  <p class="note">Low {{ $i['price']['low'] }}, high {{ $i['price']['high'] }}. Prices from <a href="{{ \App\Models\Market::SITE }}" rel="noopener">AHledger</a>, scans to {{ \App\View\Dates::moment($d['scannedAt']) }}.</p>
+  @endif
+</section>

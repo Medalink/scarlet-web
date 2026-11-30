@@ -118,7 +118,7 @@ function drawStops(ctx, view, points, style) {
 }
 
 // One mark vocabulary, as static-site/assets/map.js draws it: kill, death, quest and level.
-export function drawMark(ctx, kind, x, y) {
+export function drawMark(ctx, kind, x, y, label = '') {
     ctx.save();
     ctx.translate(x, y);
     ctx.lineCap = 'round';
@@ -161,6 +161,19 @@ export function drawMark(ctx, kind, x, y) {
         ctx.stroke();
         ctx.fillStyle = FG;
         ctx.fill();
+    } else if (kind === 'place') {
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fillStyle = FG;
+        ctx.fill();
+        ctx.strokeStyle = SHEET;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = SHEET;
+        ctx.font = '700 11px "Sofia Sans", "Bahnschrift", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(label), 0, 0.5);
     } else if (kind === 'level') {
         ring(() => {
             ctx.beginPath();
@@ -179,7 +192,7 @@ export function drawMarks(ctx, view, marks) {
     for (const mark of marks) {
         const [x, y] = view.toScreen(mark.u, mark.v);
         if (x > -8 && y > -8 && x < view.width + 8 && y < view.height + 8) {
-            drawMark(ctx, mark.kind, x, y);
+            drawMark(ctx, mark.kind, x, y, mark.label);
         }
     }
 }

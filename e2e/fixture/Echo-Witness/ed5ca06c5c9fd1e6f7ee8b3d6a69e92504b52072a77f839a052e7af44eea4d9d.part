@@ -1,0 +1,41 @@
+scarlet-part	1	Echo-Witness	1795270000	names
+100	IN	6291	Raw Brilliant Smallfish
+0	IN	6303	Raw Slitherskin Mackerel
+0	IN	7973	Big-mouth Clam
+0	IN	7971	Black Pearl
+0	IN	6256	Fishing Pole
+0	SN	8087	Shiny Bauble
+0	SN	1752	Sinister Strike
+0	SN	2098	Eviscerate
+0	IN	2770	Copper Ore
+0	IN	2447	Peacebloom
+0	IN	765	Silverleaf
+0	IN	2934	Ruined Leather Scraps
+0	IN	2318	Light Leather
+0	IN	2679	Charred Wolf Meat
+0	SN	2538	Charred Wolf Meat
+10	II	6291	7	0		1	1	15	0	20
+0	II	6303	7	0		1	1	20	0	20
+0	II	7973	7	0		1	1	25	0	20
+0	II	7971	7	0		1	1	300	0	20
+0	II	2770	7	0		1	1	40	0	20
+0	II	2447	7	0		1	1	20	0	20
+0	II	765	7	0		1	1	35	0	20
+0	II	2934	7	0		1	1	2	0	20
+0	II	2318	7	0		1	1	100	0	20
+0	II	2679	7	0		1	1	8	0	20
+0	II	2862	7	0		1	1	30	0	20
+0	II	2835	7	0		1	1	10	0	20
+1	IQ	6291	1
+0	IQ	6303	1
+0	IQ	7973	1
+0	IQ	7971	2
+0	IQ	2770	1
+0	IQ	2447	1
+0	IQ	765	1
+0	IQ	2934	0
+0	IQ	2318	1
+0	IQ	2679	1
+0	IQ	2862	1
+0	IQ	2835	1
+2089	TY	1	Combat

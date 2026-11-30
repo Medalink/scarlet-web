@@ -133,6 +133,12 @@ final class Format
         return new HtmlString('<span class="money">'.self::sign($copper, $signed).implode('', $parts).'</span>');
     }
 
+    /** Copper that can be below zero, such as a profit: signed only when it is a loss. */
+    public static function balance(int|float $copper): HtmlString
+    {
+        return self::money($copper, $copper < 0);
+    }
+
     /** Copper as plain text, "+9g 52s": a space between the coins. */
     public static function moneyText(int|float $copper, bool $signed = false): string
     {

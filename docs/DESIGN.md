@@ -260,6 +260,9 @@ own character ids. The comp is `docs/comps/professions.html`.
   whatever its output quantity. The profit of a craft is the worth of what it made minus its reagent cost. A craft
   with no `recipe_id`, or whose recipe has no `recipe_reagents` rows, has no known cost: it is left out of cost and
   profit, and the crafting tab says how many crafts are, "N crafts have no recipe on record and are left out of profit".
+  Worth crafted is the worth of every craft; cost and profit cover the crafts with a cost. A reagent with no value counts
+  as nothing. A crafted item whose crafts all lack a cost shows "–" for cost and profit, and so do the figures of a tab
+  with no costed craft.
 - What a profession made is its gathered worth for a gathering profession and its profit for a crafting one. The
   headline of the All tab is gathered worth plus crafting profit, so nothing is counted twice. Professions and tabs are
   ordered by what they made. A crafted item's worth is shown beside its cost, never added to a gathered worth.
@@ -277,13 +280,16 @@ back to the default; a `character` that is not the account's own is a 404.
 | `q`, `by`, `dir`, `p` | the items table: search text, `item`, `quantity`, `each`, `worth` (and on a crafting tab `cost`, `profit`), `asc` or `desc`, the page of 25 | none, `worth` (`profit` on a crafting tab), `desc`, 1 |
 | `item` | an item id | none |
 
-**Modules, in order.** The head has the scope switch, a character select, the period and the price line (the newest
-scan time of the prices used and the AHledger credit, as the item page shows it). The tabs are All and one for each
+**Modules, in order.** The head has the scope switch, a character select and the period. Under it one line credits the
+prices: "Auction prices from AHledger, scans to {scan time}. Worth is the market price, or the vendor price when that is
+higher." With no market row it says "No auction prices are on record. Worth is the vendor price." The scan time is the
+newest of the prices used, as the item page shows it. The tabs are All and one for each
 profession the account has rows for, best first by what it made, each showing that figure. A strip of figures and the
 callout cards (best place, best item, on All the best profession, and with more than one character the best character)
-follow. All shows the professions ranked by what they made, the characters by the same figure and worth by day.
+follow. All shows the professions ranked by what they made, the characters by the same figure and "Worth by day", the
+gathered worth plus the crafted worth of each UTC day: the last 7 or 30 days, or all time from the first day with rows.
 A gathering tab shows "Places by gold per hour", a numbered ranked list of 10 beside a map marking the same 10 places,
-each row with an "Open in map" link to `/map?scope=mine&zone={uiMapID}`. The items table is searchable, sortable and 25 a
+each row with an "Open in map" link to `/map?scope=mine&zone={uiMapID}`. The map has no note under it. The items table is searchable, sortable and 25 a
 page. A selected item adds "Where you get it" ranked best to worst, its market price over the last 30 days and its
 worth by character. A crafting tab has the figures (worth crafted, reagent cost, profit, items crafted, recipes, skill
 gained), the items table with Cost and Profit columns, sortable and profit first, and no map; the detail of a crafted item

@@ -3,30 +3,32 @@
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Account\ChooseScope;
+use App\Actions\Earnings\ProfessionEarnings;
 use App\Actions\Public\ListRulesets;
 use App\Actions\Public\ResolveScope;
 use App\Actions\Rollups\Professions;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\ScopeRequest;
+use App\Http\Requests\Web\ProfessionEarningsRequest;
 use App\View\Pages\Filters;
 use App\View\Pages\ProfessionsIndex;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Response;
 
-/** The professions with a page, side by side. Public. */
+/** The professions with a page, side by side. Public; with `?scope=mine` a signed-in player's own earnings. */
 class ProfessionsController extends Controller
 {
-    public function __invoke(ScopeRequest $request, ResolveScope $scopes, Professions $professions, ListRulesets $rulesets, ChooseScope $chooseScope): View
+    public function __invoke(ProfessionEarningsRequest $request, ResolveScope $scopes, Professions $professions, ListRulesets $rulesets, ChooseScope $chooseScope, ProfessionEarnings $earnings, ProfessionEarningsController $mine): View|Response
     {
+        if ($request->choice() === 'mine') {
+            return $mine($request, $earnings, $chooseScope);
+        }
         $scope = $scopes->handle($request->rulesetSlug(), $request->serverFilter());
         abort_if($scope === null, 404);
 
-        $mine = $request->viewer() !== null && $request->choice() === 'mine';
-        $switch = $chooseScope->handle($request->viewer(), $mine ? 'mine' : 'everyone', null, false, []);
-
         return view('pages.professions', [
-            'd' => ProfessionsIndex::data($professions->handle($scope->ids), $mine ? '?scope=mine' : ''),
-            'scope' => $switch,
-            'filters' => Filters::onPage($scope, $rulesets->handle(), '/professions', $mine ? ['scope' => 'mine'] : []),
+            'd' => ProfessionsIndex::data($professions->handle($scope->ids), ''),
+            'scope' => $chooseScope->handle($request->viewer(), 'everyone', null, false, []),
+            'filters' => Filters::onPage($scope, $rulesets->handle(), '/professions', []),
         ]);
     }
 }

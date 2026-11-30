@@ -54,6 +54,21 @@ final class MapSpec
     }
 
     /**
+     * A map with no heat that shows numbered places: each mark is `place` with its number as the label, at its world position.
+     *
+     * @param  list<array{kind: string, label: string, u: float, v: float}>  $marks
+     * @return array<string, mixed>
+     */
+    public static function marked(array $marks): array
+    {
+        return [
+            'fit' => WorldGrid::aroundPoints(array_map(fn (array $mark): array => [$mark['u'], $mark['v']], $marks)),
+            'zones' => [],
+            'layers' => ['heat' => null, 'dots' => [], 'marks' => $marks],
+        ];
+    }
+
+    /**
      * A personal map whose trails the page reads from `$url` after the first paint (`App\Actions\Public\MapTrails`): it
      * draws the cells of the modes the travel switch keeps and, while the flights switch is on, each flight route.
      *

@@ -31,6 +31,7 @@ import * as owner from "./checks/owner.mjs";
 import * as account from "./checks/account.mjs";
 import * as map from "./checks/map.mjs";
 import * as own from "./checks/own.mjs";
+import * as earnings from "./checks/earnings.mjs";
 import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
@@ -142,6 +143,10 @@ const REGISTRY = [
   { lane: "owner", name: "the feats page shows the catalog to a visitor and one character on compare and mine, and a feat has its own page", serial: "economy", run: feats.featsHubFollowsTheScope },
   { lane: "owner", name: "the account's own profession pages show its characters and stay private", run: own.ownProfessionPagesShowTheAccount },
   { lane: "owner", name: "the account's own Tailoring page holds nothing of a character from another install, which everyone's page shows", run: own.ownPagesLeaveOutOtherInstalls },
+  { lane: "owner", name: "the account's own earnings page shows the figures of its gathers and crafts at vendor prices, with reagent cost and profit, places and the map link, and stays private", run: earnings.ownEarningsPageShowsTheAccount },
+  { lane: "owner", name: "the earnings page's item search and sorts follow the address and fall back on unknown values", run: earnings.ownEarningsItemsSearchAndSort },
+  { lane: "owner", name: "an item opened on the earnings page shows where it comes from, or its reagents with quantity, price and cost", run: earnings.ownEarningsItemDetail },
+  { lane: "owner", name: "the earnings page narrows to one character, refuses a character of another install with 404 and says so for an empty period", run: earnings.ownEarningsFollowsTheCharacterAndPeriod },
   { lane: "owner", name: "the account's own camps page shows its campfire visit and sits among its thirteen own pages", run: own.ownCampsPageShowsTheAccount },
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },
   { lane: "owner", name: "an upload with a session outside the accepted window is refused, and forged or overlapping sessions are flagged, never counted and never on a board, a feat's top or the shared items", run: plausibility.forgedUploadsAreRefusedOrFlaggedAndNeverRank },

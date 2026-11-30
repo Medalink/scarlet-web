@@ -671,3 +671,29 @@ pre.json b { color: var(--fg); font-weight: 600; } pre.json i { color: var(--sof
 .dl-shots figcaption { margin-top: 0.5rem; }
 .dl-meta { color: var(--muted); font-size: 0.92rem; }
 .dl-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.95rem; }
+.trades small { color: var(--muted); }
+.places-list { margin-top: 1.1rem; }
+.places-list li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.2rem 0.8rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.places-list li:target { background: rgba(255, 45, 85, 0.08); }
+.places-list .no { font: 500 0.82rem/1 var(--mono); color: var(--muted); }
+.places-list .where { color: var(--fg); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.places-list .where small, .places-list .rate small { color: var(--muted); font-weight: 400; }
+.places-list .rate { font: 800 1.5rem/1 var(--display); color: var(--fg); text-align: right; white-space: nowrap; }
+.places-list .rate small { font: 400 0.82rem/1 var(--body); margin-left: 0.3rem; }
+.places-list .facts { grid-column: 2 / -1; font-size: 0.9rem; color: var(--muted); }
+.places-list .track { grid-column: 2 / -1; height: 0.35rem; background: var(--line); border-radius: 2px; }
+.places-list .track i { display: block; height: 100%; background: var(--accent); border-radius: 2px; min-width: 3px; }
+.data th a { color: var(--muted); text-decoration: none; }
+.data th a:hover, .data th a[aria-current="true"] { color: var(--fg); }
+.data tr[aria-selected="true"] td { background: rgba(255, 45, 85, 0.08); }
+.data tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 var(--accent); }
+.data .tag { margin-left: 0.4rem; font-size: 0.8em; color: var(--muted); }
+dl.pair.calls { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+@media (max-width: 700px) {
+dl.pair.calls { grid-template-columns: minmax(0, 1fr); }
+dl.pair.calls > div, dl.pair.calls > div + div { padding: 0.85rem 0 0.2rem; border-left: 0; }
+dl.pair.calls > div + div { border-top: 1px solid var(--line); }
+.places-list li { grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; }
+}
+.item-detail h3 { margin-top: 1.8rem; }
+.item-detail h3 + .rank, .item-detail h3 + .scroll-x { margin-top: 0.8rem; }
