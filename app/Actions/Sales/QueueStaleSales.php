@@ -4,6 +4,7 @@ namespace App\Actions\Sales;
 
 use App\Jobs\RebuildCharacterSales;
 use App\Support\SalesInputs;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,10 @@ class QueueStaleSales
      * `scarlet.sales.backfill_limit` characters are queued, on the backfill queue, whatever else that queue holds: a job
      * is unique per character, so a character already waiting is not queued twice. A cursor in the durable cache walks
      * the characters in id order, so a character that keeps failing is tried once a pass and cannot hold the others
-     * back; a pass that finds nothing starts the next one from the start.
+     * back. A tick aggregates the parts of the next `scarlet.sales.scan_limit` characters after the cursor and no
+     * others, so its cost does not grow with the table; the cursor stops at the last character queued when the queue
+     * limit was reached, otherwise at the last character looked at, and is dropped after the last character so the
+     * next tick starts the next pass from the start.
      * The query names its `having` in raw SQL because it compares the stored summary with an aggregate of the parts,
      * which the query builder cannot express; it binds no values (the digest is `SalesInputs::PARTS_DIGEST`).
      *
@@ -28,28 +32,48 @@ class QueueStaleSales
      */
     public function handle(): int
     {
-        $after = Cache::store('durable')->get(self::CURSOR);
+        $cache = Cache::store('durable');
+        $after = $cache->get(self::CURSOR);
+        $scan = (int) config('scarlet.sales.scan_limit');
+        $limit = (int) config('scarlet.sales.backfill_limit');
+
+        $window = DB::table('characters')
+            ->when(is_int($after), fn ($query) => $query->where('id', '>', $after))
+            ->orderBy('id')
+            ->limit($scan)
+            ->pluck('id');
+        if ($window->isEmpty()) {
+            $cache->forget(self::CURSOR);
+
+            return 0;
+        }
 
         $characters = DB::table('parts')
             ->leftJoin('character_sale_summaries as summaries', 'summaries.character_id', '=', 'parts.character_id')
             ->whereIn('parts.group_key', SalesInputs::GROUPS)
             ->when(is_int($after), fn ($query) => $query->where('parts.character_id', '>', $after))
+            ->where('parts.character_id', '<=', (int) $window->last())
             ->groupBy('parts.character_id', 'summaries.character_id', 'summaries.source_at', 'summaries.source_parts', 'summaries.source_digest')
             ->havingRaw('summaries.character_id is null or summaries.source_at is distinct from max(parts.created_at) or summaries.source_parts <> count(*) or summaries.source_digest is distinct from '.SalesInputs::PARTS_DIGEST)
             ->orderBy('parts.character_id')
-            ->limit((int) config('scarlet.sales.backfill_limit'))
+            ->limit($limit)
             ->pluck('parts.character_id');
 
-        if ($characters->isEmpty()) {
-            Cache::store('durable')->forget(self::CURSOR);
-
-            return 0;
-        }
         foreach ($characters as $characterId) {
             RebuildCharacterSales::dispatch((int) $characterId, true);
         }
-        Cache::store('durable')->forever(self::CURSOR, (int) $characters->last());
+        $this->moveCursor($cache, $characters->count() >= $limit ? (int) $characters->last() : (int) $window->last(), $window->count() < $scan && $characters->count() < $limit);
 
         return $characters->count();
+    }
+
+    private function moveCursor(Repository $cache, int $to, bool $passDone): void
+    {
+        if ($passDone) {
+            $cache->forget(self::CURSOR);
+
+            return;
+        }
+        $cache->forever(self::CURSOR, $to);
     }
 }

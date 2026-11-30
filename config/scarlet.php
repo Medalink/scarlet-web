@@ -147,6 +147,7 @@ return [
         'sessions_per_read' => 8,
         'insert_rows' => 1000,
         'backfill_limit' => 50,
+        'scan_limit' => 500,
     ],
     'feats' => [
         'timeout' => 120,
