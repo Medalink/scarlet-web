@@ -57,6 +57,7 @@ enum FactTable: string
     case SkillListings = 'skill_listings';
     case GroupSpans = 'group_spans';
     case GroupLoot = 'group_loot';
+    case GroupMates = 'group_mates';
     case LootRolls = 'loot_rolls';
     case PeerOpens = 'peer_opens';
     case PeerDrops = 'peer_drops';
@@ -87,7 +88,7 @@ enum FactTable: string
             self::SkillUps, self::SkillListings, self::Crafts, self::Gathers, self::GatherItems => SharingGroup::PROFESSIONS,
             self::PathPoints, self::MovementStretches, self::Flights => SharingGroup::MOVEMENT,
             self::CreatureSightings => SharingGroup::WORLD,
-            self::Emotes, self::HardcoreDeaths, self::WhoResults, self::InspectedGear, self::BattlegroundScores, self::GroupSpans => SharingGroup::SOCIAL,
+            self::Emotes, self::HardcoreDeaths, self::WhoResults, self::InspectedGear, self::BattlegroundScores, self::GroupSpans, self::GroupMates => SharingGroup::SOCIAL,
             self::BattlegroundMatches => SharingGroup::PVP,
             self::TalentChanges, self::TalentSnapshots, self::TalentRespecs, self::TalentGroupSpans => SharingGroup::BUILD,
         };

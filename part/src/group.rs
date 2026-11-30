@@ -1,9 +1,11 @@
 //! The group a character plays in: the stretches in which nothing about the group changed (`group_spans`, from `GP`,
-//! `GM` and `GL`), what the other members received (`group_loot`, from `LT`) and the loot rolls (`loot_rolls`, from
-//! `LD`, `RW` and `RL`). Other players are read as the upload carries them, a pseudonym each, and a span holds no
-//! name. docs/ROWS.md has the rows.
+//! `GM` and `GL`), what the other members received (`group_loot`, from `LT`), the loot rolls (`loot_rolls`, from
+//! `LD`, `RW` and `RL`) and the players grouped with (`group_mates`, from `GP`, `GM` and `GL m`, in `mates.rs`). Other
+//! players are read as the upload carries them, a pseudonym each except in `GM` and `GL m`, and a span holds no name.
+//! docs/ROWS.md has the rows.
 
 use crate::decode::{field, num};
+use crate::mates::Mates;
 use crate::peer::Peers;
 use crate::rows::Rows;
 use crate::talents::Ctx;
@@ -145,6 +147,7 @@ pub struct GroupBook {
     live: HashMap<(String, i64), usize>,
     events: Vec<Event>,
     item_event: HashMap<i64, usize>,
+    mates: Mates,
 }
 
 impl GroupBook {
@@ -152,6 +155,7 @@ impl GroupBook {
         GroupBook {
             own: own.to_string(),
             own_key: name_key(own),
+            mates: Mates::new(&name_key(own)),
             in_group: false,
             gp_size: None,
             roster_seen: false,
@@ -173,6 +177,7 @@ impl GroupBook {
     /// The session began at `t`: a span opened by the login lines starts here.
     pub fn on_started(&mut self, t: i64) {
         self.floor = t;
+        self.mates.on_started(t);
         if let Some(o) = self.open.as_mut() {
             o.start = o.start.max(t);
         }
@@ -185,6 +190,9 @@ impl GroupBook {
 
     pub fn on_gp(&mut self, ctx: &Ctx, w: &mut Rows, f: &[&str]) {
         self.in_group = field(f, 0) == "1";
+        if !self.in_group {
+            self.mates.leave_all(ctx.at);
+        }
         self.gp_size = if self.in_group { num(f, 1) } else { None };
         self.roster_seen = false;
         self.others.clear();
@@ -198,9 +206,11 @@ impl GroupBook {
             return;
         }
         if field(f, 0) == "1" {
+            self.mates.join(ctx, field(f, 1));
             self.others.insert(key);
             self.roster_seen = true;
         } else {
+            self.mates.leave(ctx.at, field(f, 1));
             self.others.remove(&key);
             self.known.remove(&key);
         }
@@ -215,6 +225,8 @@ impl GroupBook {
                     return;
                 }
                 let class = field(f, 9).to_string();
+                self.mates
+                    .look(field(f, 1), &class, field(f, 7) == "1", field(f, 6) == "1");
                 if !class.is_empty() {
                     self.classes.insert(key.clone(), class.clone());
                 }
@@ -557,6 +569,7 @@ impl GroupBook {
         if let Some(o) = self.open.take() {
             self.write(&o, end, session, w);
         }
+        self.mates.finish(session, end, w);
         for r in std::mem::take(&mut self.receipts) {
             Ctx {
                 session,

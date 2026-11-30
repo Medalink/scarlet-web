@@ -21,6 +21,7 @@ pub mod group;
 pub mod groups;
 pub mod imports;
 pub mod load;
+pub mod mates;
 pub mod payload;
 pub mod peer;
 pub mod plausibility;
