@@ -10,6 +10,7 @@ final class Nav
         'feats' => ['Feats', '/feats'],
         'leaderboards' => ['Leaderboards', '/leaderboards'],
         'map' => ['Map', '/map'],
+        'dungeons' => ['Dungeons', '/dungeons'],
         'loot' => ['Loot', '/loot'],
         'professions' => ['Professions', '/professions'],
         'talents' => ['Talents', '/talents'],

@@ -1504,7 +1504,7 @@ Versioned by path: `/api/v1`. A breaking change is `/api/v2`; fields are only ev
 - **Public**, read-only JSON, an API key on every request (Accounts, API keys): `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its
   series (`/levels`, `/xp`, `/deaths`, `/dungeons`, `/professions`, `/gold`, `/activity`), `/public/leaderboards/{board}`,
   `/public/camps`, `/public/professions/{slug}`, `/public/search?q=`, `/public/characters/{name}` and its series and sessions, `/public/feats` and `/public/feats/{key}`, `/public/creatures/{id}`, `/public/items/{id}`,
-  `/public/spells/{id}`, `/public/encounters/{id}`, `/public/zones/{id}`, `/public/quests/{id}`, `/public/map/heat`. `Access-Control-Allow-Origin: *`,
+  `/public/spells/{id}`, `/public/encounters/{id}`, `/public/zones/{id}`, `/public/dungeons`, `/public/dungeons/{instance}`, `/public/quests/{id}`, `/public/map/heat`. `Access-Control-Allow-Origin: *`,
   `Cache-Control: private, max-age=300` with an `ETag`, cursor pagination (`?cursor=`, `next_cursor` in the answer),
   600 requests a minute per account, `Authorization` allowed in a cross-origin request and its preflight answered.
   The reference is the `/developers` page, written from the same route table.
@@ -1562,8 +1562,8 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/account/professions`, `/account/professions/{slug}` | Private, signed in only. The twelve profession pages over only the account's characters (A player's own numbers, Rollups): the same view, scene, modules, filters and `ProfessionController` as `/professions/{slug}`, with the head saying whose numbers they are ("1 of your 3 characters") and linking everyone's page, the trades nav staying under `/account`, "you" for "players" in the module headings, "Your characters by catches" for the board, and no figure of characters who work the profession, since the head says it. `noindex`, no canonical link, no meta description, never edge cached (it is not in `routes/pages.php`, and `cache.headers:private;no_store` on the route sends `max-age=0, must-revalidate, no-cache, no-store, private`), not in the sitemap or in search. A route is a player's own when it is declared with `->defaults(ScopeRequest::OWN, true)`, which `ScopeRequest::ownCharacters()` reads; no controller tests a route name. An account with no character, or none with rows, gets the head ("0 of your 3 characters", or "No play recorded for your characters yet") and one line that Scarlet records this once a character of theirs has recorded the profession's attempts. `/account/professions` goes to the profession with the most attempts or crafts, Fishing when there are none, and carries `?ruleset=` and `?server=`. `/account` and `/account/characters` link it |
 | `/account/camps` | Private, signed in only. The camps page over only the account's characters, through the same `CampsController`, view and scene as `/camps`, declared on its route with `->defaults(ScopeRequest::OWN, true)` and read through `ScopeRequest::ownCharacters()`, with the title "Your camps", no meta description, the head saying "1 of your 3 characters" (the characters with camp stays of the account's played characters, from `ScopePlay`; "No play recorded for your characters yet" before any has played), linking everyone's camps, "you" for "players" in the module headings, "Your characters by time by the fire" for the board, and the trades nav of the own profession pages with Camps beside the twelve. Private in the same way as `/account/professions`: no index, no canonical, `Cache-Control: private, no-store`. The answer carries `scope_characters` only for a player's own, so the public API answer is unchanged. With no character, or none with a camp stay, one line says Scarlet records this once a character of yours has camped. `/account` and `/account/characters` link it |
 | `/account/characters` | Redirects to `/account`, where the account's characters, play time by day, gold, level times, imported history and the addons' account totals (Addon counts > Reading) are drawn. Alts exist only there and in the owner bar of `/c/{name}`, which links the account's other characters. No public page, board, rollup or API response groups, dedupes or weights by account: each character is its own player there, and `characters.account_id` and `first_install_id` are hidden from the model's serialization |
-
-A dungeon is `/zones/{id}` with the negative instance id (`/zones/-90`). Its page has a Map section with the dungeon's floor maps, one floor at a time, while they are on the `maps` disk (Maps, Dungeon maps).
+| `/dungeons`, `/dungeons/{instance}` | Public. **Index:** every dungeon and raid of the catalog on the `maps` disk (`App\Support\DungeonMaps::catalog()`), and any instance with counted runs that the catalog lacks, as cards ordered by the lowest level, dungeons first and raids after under their own heading. A card holds the name, the level range, runs, characters, median clear time and deaths a run, and the first floor's picture in the dark look; an instance with fewer than `min_characters` characters shows "Too few characters" in place of the figures. **Page:** `{instance}` is the instance map id (`/dungeons/90`). The head names it with its level range and its wings; the tiles are runs, characters, median clear time with the middle half, bosses a run and deaths a run. Wipes are not stored (a failed encounter leaves no row), so no wipe rate is shown. Clear time is spread over bins of 5 minutes for a dungeon and 15 for a raid, the last bin holding every longer run, and runs a day over the last 56 days, both read from the merged runs (`App\Support\MergedRuns`). Bosses are listed in game order (the catalog's order), each with kills, the characters who killed it, the kill rate (kills a run, 100% at most) and a link to `/encounters/{id}`, with the loot of each boss (`BossDrops`) in a collapsed row under it. The dungeon's loot is the loot index's item table narrowed to the zone `-{instance}` (`/loot?zone=-{instance}`), the creatures are the creatures met in that zone, and the deaths are the top killers of that zone, all under the ruleset and server filters of `/zones/{id}`. The Map section is the floor picker, the floor pictures, the numbered boss pins and the Kill places layer (Maps, Dungeon maps). Every read keeps the `min_characters` rule. A dungeon with no catalog entry and no run is 404 |
+| `/zones/-{instance}` | Redirects (301) to `/dungeons/{instance}`, with the query kept. `/zones/{id}` with a positive uiMap id is the zone page as before |
 
 ### Search engines and link previews
 
@@ -2550,15 +2550,32 @@ with a one-year cache under a path that carries the build's version.
 time: luminance mapped onto the sheet's greys, the sea darkest, so scarlet data reads on it the way it does on the
 landing page. The viewer remembers the choice. Survey is the default.
 
-**Dungeon maps.** A recording carries no position inside a dungeon, so a dungeon is not on the world map. Its page
-shows the map of each floor instead: the pictures the OpenMap addon ships (Blizzard's own dungeon maps, maps of WoW
-Forever's dungeons drawn by a player who lets OpenMap use them, and maps laid from the game's minimap pictures),
-drawn in the dark look by `tools/map-tiles/dungeons.mjs`: light and dark kept, most of the colour taken out. OpenMap's
-boss places become numbered pins, and each boss in the list under the map links to its creature page when the site
-knows a creature of that name. The pictures are not in git: they live on the `maps` disk under `dungeons/` with
-`dungeons.json`, `/dungeon-maps/{instance}/{floor}.webp` serves them, and a page has the section only while that list
-has its instance (`App\Support\DungeonMaps`). A drawn map is credited to its artist under the picture, by the name
-OpenMap credits, which comes from `dungeons.json` and is not in this repo.
+**Dungeon maps.** A dungeon is not on the world map. Its page (`/dungeons/{instance}`) shows the map of each floor:
+the pictures the OpenMap addon ships (Blizzard's own dungeon maps, maps of WoW Forever's dungeons drawn by a player
+who lets OpenMap use them, and maps laid from the game's minimap pictures), drawn in the dark look by
+`tools/map-tiles/dungeons.mjs`: light and dark kept, most of the colour taken out. A floor picture is 1002 by 668.
+OpenMap's boss places (shares of the picture, 0 to 1) become numbered pins, and each boss in the list under the map
+links to its creature page when the site knows a creature of that name. The pictures are not in git: they live on the
+`maps` disk under `dungeons/` with `dungeons.json`, `/dungeon-maps/{instance}/{floor}.webp` serves them, and a page has
+the section only while that list has its instance (`App\Support\DungeonMaps`). `dungeons.json` also lists every dungeon
+and raid with its level range, its wings and its bosses in game order (`DungeonMaps::catalog()`), which is what the
+index lists. A drawn map is credited to its artist under the picture, by the name OpenMap credits, which comes from
+`dungeons.json` and is not in this repo.
+
+**Kill places.** The addon writes a `KP` line after a kill's `K` line, inside an instance and only when the client
+gives a position: creature id, instance map id, and x, y, z in world yards times 10 (`kill_places`, decoder version
+23). It is where the character stood when the creature died, not where the creature stood. A floor picture lies on the
+instance map by `yards = [east, south, across]` in `dungeons.json` (from the minimap tables of OpenMap, MIT, whose
+notice the data carries): the yards east and south of the picture's top-left corner and the yards across it. A kill
+place of X, Y yards (the stored tenths over 10) is on that floor at `px = ((17066.67 - Y) - east) / across` across
+and `py = ((17066.67 - X) - south) / (across * 668 / 1002)` down, and only when both are from 0 to 1; a point outside
+that is on no floor of the picture and is not drawn there. A floor with no `yards` is never guessed at: its boss pins
+stay on the picture and its kill places go in a separate Kill places plot beside it, on a dark sheet in yard space with
+the points scaled to fit. Kill places are read by `App\Actions\Public\DungeonKillPlaces` into cells of 10 yards,
+counted in SQL, and a cell is kept only where `min_characters` characters killed in it. The page carries the cells of
+one instance (a cached read, `/dungeons/{instance}/places`), a creature filter narrows them, and the layer control says
+"Kill places: none recorded yet" while the instance has none. Whether the client gives a position inside an instance is not known
+from here; every module of the page reads without them.
 
 **Credit.** Every page that shows the art says "Map art © Blizzard Entertainment. Map by OpenMap." under the
 map, with OpenMap linked. Data or code copied from OpenMap into this repo carries its MIT notice
@@ -2570,7 +2587,7 @@ holds one row per zone map, loaded from `docs/map-rects.tsv`. Zephras Isle (2521
 game's world map does not hold, so the tables give it no rectangle: `tools/map-tiles/rects.mjs` places it by hand
 (`AWAY`) on the island the world's own art paints south of the Maelstrom, at the world's scale. The battlegrounds
 (1459 to 1461) and Darkspear Islands (2524) are not on the world either and have no rectangle; nothing has been
-recorded on them. The game's tables hold no map of a dungeon, and a recording carries no position inside one. Ingest stores `u, v` next to the zone position on
+recorded on them. The game's tables hold no map of a dungeon; a position inside one is a kill place (Dungeon maps, Kill places). Ingest stores `u, v` next to the zone position on
 `path_points`, `deaths` and `creature_sightings` (null for a map that is not on the world, such as a dungeon), and
 the heat rollups are keyed by a world cell: `cell_i = floor(u * 768)` and `cell_j = floor(v * 512)`, a grid of 768 by
 512. The world is 3:2 (16032 by 10688 px at the top zoom), so those cells are square: 20.875 px at the top zoom, about
@@ -2579,7 +2596,7 @@ the nulls of rows whose map has a rectangle, in windows of seven days, then refr
 again the sessions whose path points it placed; it finds nothing to do on a second run. `maps:load-rects` does the
 same after it loads the table, and the deploy runs that, so a rectangle added to the table reaches the points
 recorded before it, and nothing is uploaded again. Kills carry no
-position, so the map's third layer is the creatures met (`creature_sightings`), not kills.
+position on the world map, so its third layer is the creatures met (`creature_sightings`), not kills.
 
 **Heat levels.** Heat is kept at four cell sizes so that zooming in shows detail, not bigger squares. Level `n` is a grid
 of `192 * 2^n` columns by `128 * 2^n` rows: 192, 384, 768 and 1536 columns for paths (the fine rollups), 192, 384 and 768

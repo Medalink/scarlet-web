@@ -25,6 +25,7 @@ window.SC = { draw };
 
 import './site/tally.js';
 import './site/floors.js';
+import './site/kill-places.js';
 import './site/search.js';
 import './site/copy.js';
 import './site/dialog.js';

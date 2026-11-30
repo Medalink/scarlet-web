@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Actions\Public\CreatureRecord;
+use App\Actions\Public\DungeonIndex;
+use App\Actions\Public\DungeonRecord;
 use App\Actions\Public\EncounterRecord;
 use App\Actions\Public\ItemGroups;
 use App\Actions\Public\ItemRecord;
@@ -15,7 +17,7 @@ use App\Support\ItemGroupsJson;
 use App\Support\SourceArmsJson;
 use Illuminate\Http\JsonResponse;
 
-/** One creature, item, spell, boss encounter, zone or quest. */
+/** One creature, item, spell, boss encounter, zone, dungeon or quest. */
 class RecordController extends PublicController
 {
     public function creature(PublicRequest $request, CreatureRecord $record, int $id): JsonResponse
@@ -79,6 +81,33 @@ class RecordController extends PublicController
         return $this->respond([
             'id' => $answer['id'], 'name' => $answer['name'], 'instance_type' => $answer['instance_type'], 'rect' => $answer['rect'],
             'played' => $answer['played'], 'deaths' => $answer['deaths'], 'killers' => $answer['killers'], 'creatures' => $answer['creatures'],
+        ], $answer['scope']->describe());
+    }
+
+    public function dungeons(PublicRequest $request, DungeonIndex $index): JsonResponse
+    {
+        $answer = $index->handle($request->rulesetSlug(), $request->serverFilter());
+        if ($answer === null) {
+            $this->missing('The ruleset');
+        }
+
+        return $this->respond(array_map(fn (array $row): array => [
+            'instance' => $row['instance'], 'name' => $row['name'], 'raid' => $row['raid'], 'levels' => $row['levels'], 'wings' => $row['wings'],
+            'runs' => $row['runs'], 'path' => '/dungeons/'.$row['instance'],
+        ], $answer['instances']), $answer['scope']->describe());
+    }
+
+    public function dungeon(PublicRequest $request, DungeonRecord $record, int $instance): JsonResponse
+    {
+        $answer = $record->handle($instance, $request->rulesetSlug(), $request->serverFilter());
+        if ($answer === null) {
+            $this->missing('The dungeon');
+        }
+
+        return $this->respond([
+            'instance' => $answer['instance'], 'name' => $answer['name'], 'raid' => $answer['raid'], 'levels' => $answer['levels'], 'wings' => $answer['wings'],
+            'runs' => $answer['runs'], 'series' => $answer['series'], 'bosses' => $answer['bosses'], 'deaths' => $answer['deaths'], 'killers' => $answer['killers'],
+            'creatures' => $answer['creatures'], 'loot' => $answer['loot'], 'floors' => $answer['floors'], 'places' => $answer['places'],
         ], $answer['scope']->describe());
     }
 

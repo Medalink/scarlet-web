@@ -29,6 +29,7 @@ final class SitePages
         $pages = [
             self::page('Stats', '/stats', 'Dashboard of the recorded play of every ruleset', ['statistics', 'overview', 'numbers']),
             self::page('World map', '/map', 'Where characters walked, died and met creatures', ['map', 'heat', 'heatmap', 'deaths', 'paths']),
+            self::page('Dungeons', '/dungeons', 'Runs, clear times, bosses, loot and kill places of every dungeon and raid', ['dungeon', 'raid', 'instance', 'boss', 'clear time']),
             self::page('Loot', '/loot', 'What creatures, objects and containers gave and how often each item dropped', ['loot', 'drops', 'drop rate', 'drop rates', 'loot table']),
             self::page('Loot rules and group size', '/loot/groups', 'What group loot, free for all and group size change in what a corpse holds and who keeps it', ['loot rules', 'group loot', 'free for all', 'need before greed', 'round robin', 'rolls', 'group size']),
             self::page('Camps', '/camps', 'How players use the campsite: visits, Camp Benefits and what gets set up', ['camp', 'campfire', 'tent', 'chair', 'rested', 'benefits']),

@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Actions\Public\DungeonIndex;
+use App\Actions\Public\DungeonPlaceLayers;
+use App\Actions\Public\DungeonRecord;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\RecordRequest;
+use App\View\Pages\DungeonPages;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+
+/** The dungeons page, the page of one dungeon or raid, and the kill places its map draws. Public. */
+class DungeonController extends Controller
+{
+    public function index(RecordRequest $request, DungeonIndex $index): View
+    {
+        $answer = $index->handle($request->rulesetSlug(), $request->serverFilter());
+        abort_if($answer === null, 404);
+
+        return view('pages.dungeons', ['d' => DungeonPages::index($answer)]);
+    }
+
+    public function show(RecordRequest $request, DungeonRecord $record, int $instance): View
+    {
+        $answer = $record->handle($instance, $request->rulesetSlug(), $request->serverFilter());
+        abort_if($answer === null, 404);
+
+        return view('pages.dungeon', ['d' => DungeonPages::show($answer)]);
+    }
+
+    public function places(DungeonPlaceLayers $layers, int $instance): JsonResponse
+    {
+        return response()->json($layers->handle($instance))->header('Cache-Control', 'public, max-age=300');
+    }
+}

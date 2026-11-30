@@ -1,0 +1,33 @@
+.dg-grid { margin-top: 1.2rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); list-style: none; padding: 0; }
+.dg-card { display: grid; grid-template-rows: auto 1fr; height: 100%; background: var(--panel); color: inherit; text-decoration: none; }
+.dg-thumb { display: block; width: 100%; aspect-ratio: 1002 / 668; object-fit: cover; background: var(--win); }
+.dg-body { display: grid; align-content: start; gap: 0.35rem; padding: 0.9rem 1rem 1.1rem; }
+.dg-name { font: 750 1.6rem/1 var(--display); color: var(--fg); text-wrap: balance; }
+.dg-card:hover .dg-name, .dg-card:focus-visible .dg-name { color: var(--soft); }
+.dg-card:focus-visible { outline-offset: -3px; }
+.dg-levels { color: var(--muted); font-size: 0.95rem; }
+.dg-facts { display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; margin-top: 0.3rem; font-size: 0.92rem; color: var(--text); }
+.dg-facts .mut { color: var(--muted); }
+
+.floor { margin-top: 1.2rem; display: grid; grid-template-columns: minmax(0, 1002px) minmax(0, 1fr); gap: 0 2rem; align-items: start; }
+.floor[hidden] { display: none; }
+.floor figcaption { grid-column: 1; margin-top: 0.6rem; font-size: 0.85rem; color: var(--muted); }
+.floor-map { position: relative; border: 1px solid var(--line2); background: var(--win); }
+.floor-map img { display: block; width: 100%; height: auto; }
+.floor-dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--accent); }
+.floor-pin { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--fg); color: var(--ink); font: 700 0.8rem/1 var(--body); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
+.floor-bosses { margin: 0; padding-left: 1.6rem; display: grid; gap: 0.5rem; list-style: decimal; font-size: 1rem; color: var(--text); }
+.floor-bosses li::marker { color: var(--muted); font-weight: 700; }
+.floor-bosses a { color: var(--fg); }
+.layer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; margin-top: 1rem; font-size: 0.95rem; color: var(--text); }
+.layer label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.layer select { height: 34px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line2); border-radius: 3px; background: var(--panel); color: var(--fg); font: 400 15px/1 var(--body); }
+.layer .mut { color: var(--muted); }
+.floor-plot { margin-top: 1.4rem; max-width: 1002px; }
+.floor-plot[hidden] { display: none; }
+.floor-plot h3 { font: 750 1.4rem/1 var(--display); color: var(--fg); }
+.floor-plot canvas { display: block; width: 100%; aspect-ratio: 3 / 2; margin-top: 0.7rem; border: 1px solid var(--line2); background: var(--win); color: var(--accent); }
+@media (max-width: 1280px) {
+.floor { grid-template-columns: minmax(0, 1fr); }
+.floor-bosses { margin-top: 0.9rem; }
+}

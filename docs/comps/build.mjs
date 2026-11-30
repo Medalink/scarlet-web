@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const out = process.argv[2];
-const NAV = [["stats", "Stats"], ["world", "Map"], ["loot", "Loot"], ["camps", "Camps"], ["fishing", "Professions"], ["rulesets", "Rulesets"], ["leaderboards", "Leaderboards"], ["search", "Search"], ["developers", "API"]];
+const NAV = [["stats", "Stats"], ["world", "Map"], ["dungeons", "Dungeons"], ["loot", "Loot"], ["camps", "Camps"], ["fishing", "Professions"], ["rulesets", "Rulesets"], ["leaderboards", "Leaderboards"], ["search", "Search"], ["developers", "API"]];
 const TRADES_ALL = ["Fishing", "Herbalism", "Mining", "Skinning", "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "Cooking", "First Aid"];
 const TRADES = (cur) => TRADES_ALL.map((name) => `<a href="#"${name === cur ? ' aria-current="page"' : ""}>${name}</a>`).join("");
 const mark = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c5 0 3.4-7 8-7s3.4-6.4 8-6.4" fill="none" stroke="#ff2d55" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="5.4" r="2.8" fill="#ff2d55"/></svg>`;
@@ -859,6 +859,92 @@ page("zone.html", "Saltmarsh Reach: paths, deaths and levels", "search", `
 </div>`, `
 Comp.heatmap("map", { seed: 5, hot: [[3600, 4800, 900, 620], [5600, 4200, 700, 420], [7200, 3300, 650, 340], [4700, 2600, 500, 200], [6400, 5300, 520, 180]], deaths: [[3900, 4500], [5200, 4400], [5750, 3900], [7100, 3000], [6900, 3600], [4500, 2700], [3300, 5100], [6100, 5200]] });
 `);
+
+const dgSheets = ["assets/site.css", "assets/app.css", "../../resources/css/dungeons.css"];
+const dgCard = (name, levels, facts) => `<li><a class="dg-card" href="dungeon.html"><span class="dg-thumb"></span><span class="dg-body"><span class="dg-name">${name}</span><span class="dg-levels">${levels}</span><span class="dg-facts">${facts.map((f) => `<span>${f}</span>`).join("")}</span></span></a></li>`;
+const dgFacts = (runs, characters, median, deaths) => [`${runs} runs`, `${characters} characters`, `median ${median}`, `${deaths} deaths a run`];
+page("dungeons.html", "Dungeons and raids in WoW Forever: runs, clear times and loot", "dungeons", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Dungeons</h1><p class="sub">9,446 runs in 11 dungeons and raids.</p></div>
+    <div class="filters">${rulesetSeg}</div>
+  </section>
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-dungeons"><h2 id="h-dungeons">Dungeons</h2>
+      <ul class="dg-grid">
+        ${dgCard("Greywater Deep", "Levels 15 to 22", dgFacts("2,418", "811", "42m", "1.8"))}
+        ${dgCard("The Ember Vault", "Levels 24 to 32", dgFacts("1,960", "702", "58m", "2.6"))}
+        ${dgCard("Thornwall Keep", "Levels 30 to 38", dgFacts("1,512", "590", "1h 14m", "3.1"))}
+        ${dgCard("Sunken Archive", "Levels 40 to 48", dgFacts("1,203", "433", "51m", "2.2"))}
+        ${dgCard("Hall of Ash", "Levels 52 to 60", ["877 runs", "301 characters", "median 1h 32m", "4.4 deaths a run"])}
+        ${dgCard("Old Brineworks", "Levels 55 to 60", ["Too few characters"])}
+      </ul>
+    </section>
+    <section class="mod w12 first last" aria-labelledby="h-raids"><h2 id="h-raids">Raids</h2>
+      <ul class="dg-grid">
+        ${dgCard("Cinderspire", "Level 60", ["412 runs", "96 characters", "median 2h 40m", "9.8 deaths a run"])}
+        ${dgCard("The Pale Cistern", "Level 60", ["Too few characters"])}
+      </ul>
+    </section>
+  </div>
+</div>`, "", false, { sheets: dgSheets });
+
+const dgBars = (id, label, values) => {
+  const top = Math.max(...values);
+  const bars = values.map((v, i) => `<rect x="${i * 24 + 4}" y="${120 - (v / top) * 110}" width="18" height="${(v / top) * 110}" fill="#cf1f45"/>`).join("");
+  return `<div class="plot"><svg id="${id}" viewBox="0 0 ${values.length * 24 + 8} 126" role="img" aria-label="${label}">${bars}</svg></div>`;
+};
+const dgPins = [[22, 70], [48, 40], [74, 62]].map(([x, y], i) => `<span class="floor-pin" style="left:${x}%;top:${y}%" aria-hidden="true">${i + 1}</span>`).join("");
+page("dungeon.html", "Greywater Deep: runs, clear times, bosses and loot", "dungeons", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Greywater Deep</h1><p class="sub">Levels 15 to 22. Wings: The Flooded Hall, The Drowned Stair. <a href="dungeons.html">All dungeons</a></p></div>
+    <div class="filters">${rulesetSeg}</div>
+  </section>
+  <section class="week n6" aria-label="Totals">
+    <div><dt>Runs</dt><dd>2,418</dd></div><div><dt>Characters</dt><dd>811</dd></div><div><dt>Median clear time</dt><dd>42m</dd></div>
+    <div><dt>Middle half</dt><dd>35m to 53m</dd></div><div><dt>Bosses a run</dt><dd>2.7</dd></div><div><dt>Deaths a run</dt><dd>1.8</dd></div>
+  </section>
+  <div class="sheet">
+    <section class="mod w7 first" aria-labelledby="h-t"><h2 id="h-t">Clear times</h2>
+      ${dgBars("clear-times", "Runs by the time from entering to leaving", [4, 12, 40, 96, 150, 120, 88, 60, 36, 22, 12, 8])}
+      <p class="note">Each bar is 5 minutes of time inside. The last bar holds every longer run.</p>
+    </section>
+    <section class="mod w5 last" aria-labelledby="h-d"><h2 id="h-d">Runs a day</h2>
+      ${dgBars("runs-a-day", "Runs started each day of the last eight weeks", [30, 44, 38, 52, 61, 48, 70, 66, 58, 80, 74, 69])}
+    </section>
+    <section class="mod w12 first last" aria-labelledby="h-b"><h2 id="h-b">Bosses</h2>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem"><thead><tr><th>Boss</th><th class="n">Kills</th><th class="n">Characters</th><th class="n">Kill rate</th><th>Loot</th></tr></thead>
+      <tbody>
+        <tr><td><a href="creature.html">Brinewarden Oss</a></td><td class="n">2,204</td><td class="n">790</td><td class="n">91%</td><td>2 items</td></tr>
+        <tr><td><a href="creature.html">The Drowned Matron</a></td><td class="n">1,881</td><td class="n">702</td><td class="n">78%</td><td>1 item</td></tr>
+        <tr><td><a href="creature.html">Greywater Hydra</a></td><td class="n">1,502</td><td class="n">611</td><td class="n">62%</td><td>1 item</td></tr>
+      </tbody></table></div>
+      <p class="note">A kill counts once however many players of the group uploaded it. Drop rates are over the kills of every ruleset.</p>
+    </section>
+    <section class="mod w12 first last floors" aria-labelledby="h-map"><h2 id="h-map">Map</h2>
+      <div class="mod-head"><div class="seg" role="group" aria-label="Floor"><button type="button" aria-pressed="true">The Flooded Hall</button><button type="button" aria-pressed="false">The Drowned Stair</button></div></div>
+      <div class="layer"><label><input type="checkbox" checked> Kill places</label><select aria-label="Creature"><option>All creatures</option><option>Drowned Cultist (812)</option></select><span class="mut">3,402 kills drawn</span></div>
+      <figure class="floor">
+        <div class="floor-map"><div style="aspect-ratio:1002/668;background:#17181b"></div>${dgPins}</div>
+        <ol class="floor-bosses" aria-label="Bosses on The Flooded Hall"><li><a href="creature.html">Brinewarden Oss</a></li><li><a href="creature.html">The Drowned Matron</a></li><li><a href="creature.html">Greywater Hydra</a></li></ol>
+        <figcaption>Map art © Blizzard Entertainment. Map by <a href="#">OpenMap</a>.</figcaption>
+      </figure>
+    </section>
+    <section class="mod w12 first last" aria-labelledby="h-l"><h2 id="h-l">Loot</h2>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem"><thead><tr><th>Item</th><th class="n">Dropped</th><th>Best source</th></tr></thead>
+      <tbody><tr><td><a href="item.html">Reed-Wrapped Cudgel</a></td><td class="n">530</td><td><a href="creature.html">Brinewarden Oss</a> 24%</td></tr><tr><td><a href="item.html">Matron's Pearl Loop</a></td><td class="n">338</td><td><a href="creature.html">The Drowned Matron</a> 18%</td></tr></tbody></table></div>
+      <p class="note">Loot covers every ruleset. <a href="loot.html">All loot in Greywater Deep</a></p>
+    </section>
+    <section class="mod w7 first" aria-labelledby="h-c"><h2 id="h-c">Creatures</h2>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem"><thead><tr><th>Creature</th><th>Level</th><th>Kind</th><th class="n">Kills</th><th class="n">Seen</th></tr></thead>
+      <tbody><tr><td><a href="creature.html">Drowned Cultist</a></td><td>16 to 18</td><td>Normal</td><td class="n">9,402</td><td class="n">11,010</td></tr><tr><td><a href="creature.html">Brinewarden Oss</a></td><td>20</td><td>Boss</td><td class="n">2,204</td><td class="n">2,640</td></tr></tbody></table></div>
+    </section>
+    <section class="mod w5 last" aria-labelledby="h-k"><h2 id="h-k">Deadliest here</h2>
+      <ol class="rank"><li><a class="who" href="creature.html">The Drowned Matron</a><span class="val">412 deaths</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="creature.html">Drowned Cultist</a><span class="val">290</span><span class="track"><i style="width:70%"></i></span></li><li><span class="who">Drowning</span><span class="val">88</span><span class="track"><i style="width:21%"></i></span></li></ol>
+    </section>
+  </div>
+</div>`, "", false, { sheets: dgSheets });
 
 // ---------------------------------------------------------------------------------- quest
 page("quest.html", "The Marsh Takes Its Due: turn-ins and levels", "search", `

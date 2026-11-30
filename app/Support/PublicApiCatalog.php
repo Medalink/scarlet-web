@@ -191,6 +191,20 @@ final class PublicApiCatalog
                 'example' => '/zones/1446', 'where' => ['id' => '-?'.RecordId::pattern()],
             ],
             [
+                'name' => 'dungeons', 'group' => 'Records', 'path' => '/dungeons', 'action' => [RecordController::class, 'dungeons'],
+                'summary' => 'Every dungeon and raid the game lists, with its levels, wings and the runs recorded in it.',
+                'params' => ['ruleset', 'server'],
+                'returns' => '`data`: a list of `instance` (the instance map id), `name`, `raid`, `levels` (lowest and highest, or `null`), `wings`, `path` and `runs` (`runs`, `characters`, `deaths`, `bosses`, and `q1`, `median` and `q3` of the seconds inside; `null` while fewer than `meta.min_characters` characters ran it).',
+                'example' => '/dungeons', 'where' => [],
+            ],
+            [
+                'name' => 'dungeon', 'group' => 'Records', 'path' => '/dungeons/{instance}', 'action' => [RecordController::class, 'dungeon'],
+                'summary' => 'One dungeon or raid: its runs and clear times, its bosses with what each dropped, its loot, the creatures met, what killed characters and where creatures died on its floors.',
+                'params' => [['instance', 'path', 'integer', 'The instance map id, as in the address of its page.'], 'ruleset', 'server'],
+                'returns' => '`data`: `runs` (as in `/public/dungeons`), `series` (`step`, the seconds in a clear-time bin; `times`, the runs in each bin, the last bin holding every longer run; `days`, the runs started each of the last 56 days), `bosses` in game order (`name`, `encounter_id`, `kills`, `characters`, `drop_kills` and `drops`: `item_id`, `item`, `quality`, `dropped`, `characters`), `deaths`, `killers`, `creatures` (`npc_id`, `name`, `sightings`, `level_min`, `level_max`, `classification`, `kills`), `loot` (as the rows of `/public/loot/items`), `floors` (`name`, `credit`, `src`, `width`, `height`, `bosses` with `x` and `y` as a share of the picture, and `yards`: the `east` and `south` of its top-left corner and `across` it, or `null`) and `places` (where creatures died, over every ruleset: `cell` the side of a cell in tenths of a yard, `kills`, `creatures` and `cells` as [`npc_id`, column, row, kills], the column and row being the world x and y of the cell in tenths of a yard divided by `cell`, rounded down).',
+                'example' => '/dungeons/2999', 'where' => ['instance' => RecordId::pattern()],
+            ],
+            [
                 'name' => 'quest', 'group' => 'Records', 'path' => '/quests/{id}', 'action' => [RecordController::class, 'quest'],
                 'summary' => 'One quest: accepts, turn-ins, abandons, experience, and the levels and zones where it is turned in.',
                 'params' => [['id', 'path', 'integer', 'The quest id, as in the address of its page.'], 'ruleset', 'server'],

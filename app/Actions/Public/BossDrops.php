@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 class BossDrops
 {
     /** One drop reaches every uploader in the group, within seconds: rows of an encounter and item this close are one drop. */
-    private const int GROUP_WINDOW_SECONDS = 600;
+    public const int GROUP_WINDOW_SECONDS = 600;
 
     /**
      * What boss encounters dropped, counted once per uploader group (`boss_loot`, from `EL`). Within a window, the

@@ -68,12 +68,6 @@
 @media (max-width: 900px) {
 .mod, .mod.w8, .mod.w7, .mod.w6, .mod.w5, .mod.w12 { grid-column: span 12; padding-inline: 0; border-left: 0; }
 }
-.floor { margin-top: 1.2rem; display: grid; grid-template-columns: minmax(0, 1002px) minmax(0, 1fr); gap: 0 2rem; align-items: start; }
-.floor[hidden] { display: none; }
-.floor figcaption { grid-column: 1; }
-@media (max-width: 1280px) {
-.floor { grid-template-columns: minmax(0, 1fr); }
-}
 .xp { margin-top: 1.4rem; }
 .xp-plot { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.5rem; }
 .xp-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 0.78rem; color: var(--muted); height: 13rem; line-height: 1; }

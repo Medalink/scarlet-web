@@ -8,6 +8,7 @@ export default defineConfig({
             input: [
                 'resources/css/class.css',
                 'resources/css/class-section.css',
+                'resources/css/dungeons.css',
                 'resources/css/tailwind.css',
                 'resources/js/sc.js',
                 'resources/js/map/design.js',

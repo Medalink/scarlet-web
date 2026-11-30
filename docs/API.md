@@ -782,6 +782,33 @@ One zone: time played, deaths, what killed characters there and the creatures me
 
 Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/zones/1446`
 
+#### `GET /public/dungeons`
+
+Every dungeon and raid the game lists, with its levels, wings and the runs recorded in it.
+
+| Parameter | In | Type | Meaning |
+| --- | --- | --- | --- |
+| `ruleset` | query | string | A ruleset slug from `/rulesets`. Leave out for all rulesets. |
+| `server` | query | string | `all`, `pve` or `pvp`: the rulesets of one kind of server. Ignored when `ruleset` is given. |
+
+`data`: a list of `instance` (the instance map id), `name`, `raid`, `levels` (lowest and highest, or `null`), `wings`, `path` and `runs` (`runs`, `characters`, `deaths`, `bosses`, and `q1`, `median` and `q3` of the seconds inside; `null` while fewer than `meta.min_characters` characters ran it).
+
+Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/dungeons`
+
+#### `GET /public/dungeons/{instance}`
+
+One dungeon or raid: its runs and clear times, its bosses with what each dropped, its loot, the creatures met, what killed characters and where creatures died on its floors.
+
+| Parameter | In | Type | Meaning |
+| --- | --- | --- | --- |
+| `instance` | path | integer | The instance map id, as in the address of its page. |
+| `ruleset` | query | string | A ruleset slug from `/rulesets`. Leave out for all rulesets. |
+| `server` | query | string | `all`, `pve` or `pvp`: the rulesets of one kind of server. Ignored when `ruleset` is given. |
+
+`data`: `runs` (as in `/public/dungeons`), `series` (`step`, the seconds in a clear-time bin; `times`, the runs in each bin, the last bin holding every longer run; `days`, the runs started each of the last 56 days), `bosses` in game order (`name`, `encounter_id`, `kills`, `characters`, `drop_kills` and `drops`: `item_id`, `item`, `quality`, `dropped`, `characters`), `deaths`, `killers`, `creatures` (`npc_id`, `name`, `sightings`, `level_min`, `level_max`, `classification`, `kills`), `loot` (as the rows of `/public/loot/items`), `floors` (`name`, `credit`, `src`, `width`, `height`, `bosses` with `x` and `y` as a share of the picture, and `yards`: the `east` and `south` of its top-left corner and `across` it, or `null`) and `places` (where creatures died, over every ruleset: `cell` the side of a cell in tenths of a yard, `kills`, `creatures` and `cells` as [`npc_id`, column, row, kills], the column and row being the world x and y of the cell in tenths of a yard divided by `cell`, rounded down). A place is on a floor with `yards` at `px = ((17066.67 - y) - east) / across` and `py = ((17066.67 - x) - south) / (across * 668 / 1002)`, both 0 to 1, with x and y in yards.
+
+Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/dungeons/2999`
+
 #### `GET /public/quests/{id}`
 
 One quest: accepts, turn-ins, abandons, experience, and the levels and zones where it is turned in.
