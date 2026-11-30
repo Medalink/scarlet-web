@@ -1,7 +1,7 @@
 /**
  * The session of the fixture character Shard-Keeper (e2e/fixture/Shard-Keeper): six hours of a warlock that plays
  * levels 50, 51 and 52 for two hours each, with the lines every module of the Warlock class page reads (docs/ROWS.md,
- * "The class tables"): soul shards made and spent by spell, Life Taps in and out of fights, four demons, curses,
+ * "The class tables"): soul shards made and spent by spell, Life Taps in and out of fights, five demons, curses,
  * Shadow Trances, Shadowburn kills, a damage meter, stones, summons, a death three seconds after a tap and one
  * self-resurrection, and the talents Nightfall, Shadowburn and Siphon Life. Each line is `[milliseconds since the
  * session began, code, ...fields]`, as e2e/build-fixture.mjs reads them. The figures the page must show are in
@@ -33,6 +33,7 @@ const SUMMON_IMP = 688;
 const SUMMON_VOIDWALKER = 697;
 const SUMMON_SUCCUBUS = 712;
 const SUMMON_FELHUNTER = 691;
+const SUMMON_INCUBUS = 713;
 const HEALTH_FUNNEL = 11695;
 const FEAR = 6215;
 const DEATH_COIL = 17926;
@@ -319,7 +320,7 @@ const SPELL_NAMES = [
   [IMMOLATE, "Immolate"], [AGONY_4, "Curse of Agony"], [AGONY_5, "Curse of Agony"], [WEAKNESS, "Curse of Weakness"], [ELEMENTS, "Curse of the Elements"],
   [TONGUES, "Curse of Tongues"], [SIPHON_LIFE, "Siphon Life"], [SHADOWBURN, "Shadowburn"], [SHADOWBURN_TALENT, "Shadowburn"], [SOUL_FIRE, "Soul Fire"],
   [HEALTHSTONE_GREATER, "Create Healthstone (Greater)"], [HEALTHSTONE_PLAIN, "Create Healthstone"], [SOULSTONE_GREATER, "Create Soulstone (Greater)"],
-  [RITUAL, "Ritual of Summoning"], [SUMMON_IMP, "Summon Imp"], [SUMMON_VOIDWALKER, "Summon Voidwalker"], [SUMMON_SUCCUBUS, "Summon Succubus"],
+  [RITUAL, "Ritual of Summoning"], [SUMMON_IMP, "Summon Imp"], [SUMMON_VOIDWALKER, "Summon Voidwalker"], [SUMMON_SUCCUBUS, "Summon Succubus"], [SUMMON_INCUBUS, "Summon Incubus"],
   [SUMMON_FELHUNTER, "Summon Felhunter"], [HEALTH_FUNNEL, "Health Funnel"], [FEAR, "Fear"], [DEATH_COIL, "Death Coil"], [HOWL, "Howl of Terror"],
   [BANISH, "Banish"], [DRINK, "Drink"], [SHADOW_TRANCE, "Shadow Trance"], [NIGHTFALL, "Nightfall"], [SIPHON_LIFE, "Siphon Life"],
   [SOULSTONE_RESURRECTION, "Soulstone Resurrection"],
@@ -361,7 +362,7 @@ export const WARLOCK_LINES = [
   ...summon(SUMMON_VOIDWALKER, 2_998_000, "Voidwalker", "Zharmok"),
   [12_600_000, "PT", "", ""],
   ...summon(SUMMON_SUCCUBUS, 12_998_000, "Succubus", "Nethira"),
-  ...summon(SUMMON_FELHUNTER, 15_398_000, "Felhunter", "Shaadrun"),
+  ...summon(SUMMON_INCUBUS, 15_398_000, "Incubus", "Vorlesh"),
   ...summon(SUMMON_FELHUNTER, 17_998_000, "Felhunter", "Shaadrun"),
   [2 * HOUR, "L", 51],
   [4 * HOUR, "L", 52],

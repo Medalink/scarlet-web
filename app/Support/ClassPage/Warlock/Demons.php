@@ -28,6 +28,7 @@ final readonly class Demons
         'Imp' => [688, '#d9a336'],
         'Voidwalker' => [697, 'var(--class)'],
         'Succubus' => [712, 'var(--soft)'],
+        'Incubus' => [713, '#c8452f'],
         'Felhunter' => [691, '#2fb3b3'],
     ];
 

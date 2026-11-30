@@ -21,6 +21,7 @@ scarlet-part	1	Shard-Keeper	1795540000	names
 1	SN	688	Summon Imp
 1	SN	697	Summon Voidwalker
 1	SN	712	Summon Succubus
+1	SN	713	Summon Incubus
 1	SN	691	Summon Felhunter
 1	SN	11695	Health Funnel
 1	SN	6215	Fear
@@ -32,7 +33,7 @@ scarlet-part	1	Shard-Keeper	1795540000	names
 1	SN	18094	Nightfall
 1	SN	18265	Siphon Life
 1	SN	20707	Soulstone Resurrection
-68	IN	6265	Soul Shard
+67	IN	6265	Soul Shard
 1	IN	5510	Greater Healthstone
 1	IN	5509	Healthstone
 1	IN	16895	Greater Soulstone

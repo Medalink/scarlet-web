@@ -30,7 +30,7 @@ export const CALLOUTS = [
   ["Zharmok", "Voidwalker, out 2.7 hours", "45% of demon time"],
   ["Nethira", "Succubus, out 0.7 hours", "11% of demon time"],
   ["Piptik", "Imp, out 0.8 hours", "14% of demon time"],
-  ["Shaadrun", "Felhunter, out 1.7 hours", "29% of demon time"],
+  ["Shaadrun", "Felhunter, out 1.0 hours", "17% of demon time"],
 ];
 
 export const SHARDS = [
@@ -53,8 +53,9 @@ export const TAPS = [
 
 export const DEMONS = [
   ["Voidwalker", "2.7 h"],
-  ["Felhunter", "1.7 h"],
+  ["Felhunter", "1.0 h"],
   ["Imp", "0.8 h"],
+  ["Incubus", "0.7 h"],
   ["Succubus", "0.7 h"],
   ["No demon out", "0.1 h"],
   ["Summons", "5"],

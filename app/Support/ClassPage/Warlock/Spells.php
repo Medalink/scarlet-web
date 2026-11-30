@@ -10,7 +10,7 @@ use App\Support\ClassRows\SpellTotals;
 final readonly class Spells
 {
     /** The summons that bring a demon out, by name (the names of `App\Support\FeatRules` for the demon caller). */
-    public const array SUMMONS = ['Summon Imp', 'Summon Voidwalker', 'Summon Succubus', 'Summon Felhunter', 'Summon Felguard', 'Inferno', 'Ritual of Doom'];
+    public const array SUMMONS = ['Summon Imp', 'Summon Voidwalker', 'Summon Succubus', 'Summon Incubus', 'Summon Felhunter', 'Summon Felguard', 'Inferno', 'Ritual of Doom'];
 
     public function __construct(
         public SpellTotals $lifeTap,
