@@ -2,9 +2,9 @@
 
 namespace App\Actions\Public\Character;
 
-use App\Actions\Rollups\RulesetSummaries;
 use App\Support\LootVia;
 use App\Support\NameKind;
+use App\Support\SessionRate;
 use App\Support\SharingGroup;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -66,10 +66,10 @@ class SessionRecords
             $hour = fn (int|float $count): float => $count * 3600 / $seconds;
             $gathers = (int) ($gathered[$s->session_start] ?? 0);
             $top = $looted[$s->session_start]['top'] ?? null;
-            $net = $s->copper_earned === null ? 0 : (int) $s->copper_earned - (int) $s->copper_spent;
+            $earned = $s->copper_earned === null ? null : (int) $s->copper_earned;
             $values = [
-                self::XP_HOUR => $s->xp_total !== null && ($level[0] ?? 0) < RulesetSummaries::TARGET_LEVEL ? $hour((int) $s->xp_total) : 0,
-                self::GOLD_HOUR => $economy ? $hour($net) : 0,
+                self::XP_HOUR => SessionRate::xpPerHour($s->xp_total === null ? null : (int) $s->xp_total, $level[0], $seconds) ?? 0,
+                self::GOLD_HOUR => $economy ? SessionRate::goldPerHour($earned, (int) $s->copper_spent, $seconds) ?? 0 : 0,
                 self::KILLS_HOUR => $hour((int) $s->kills),
                 self::GATHERS_HOUR => $hour($gathers),
                 self::XP => (int) $s->xp_total,
