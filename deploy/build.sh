@@ -40,4 +40,13 @@ t_done=$(now)
 t_start=$(cat "$started")
 phase slot-wait "$t_wait" "$t_start"
 phase docker-build "$t_start" "$t_done"
+
+keep=5
+running=$(sudo -n docker ps -a --format '{{.Image}}' | sed -n 's/^scarlet-web-app://p' | sort -u)
+for old in $(sudo -n docker images scarlet-web-app --format '{{.Tag}}' | tail -n +"$((keep + 1))"); do
+  case " $running " in *" $old "*) continue ;; esac
+  sudo -n docker rmi "scarlet-web-app:$old" >/dev/null 2>&1 || true
+done
+sudo -n docker builder prune -f --keep-storage 10GB >/dev/null 2>&1 || true
+
 echo "built $sha"
