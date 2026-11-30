@@ -46,7 +46,6 @@ class ProfessionEarnings
         $professions = $this->professions($gathered, $crafted);
         $profession = $query->profession();
         $tab = new TabReads($gathered['days'], $crafted['days'], $profession);
-        $kinds = $this->kinds($profession, $professions);
         $places = $profession?->gatherKind() === null ? null : $this->placesPage($scope, $prices, $query, $profession->gatherKind());
         $crafting = $profession !== null && $profession->gatherKind() === null;
         $items = $this->itemsPage($scope, $prices, $query, $profession, $crafting);
@@ -67,7 +66,7 @@ class ProfessionEarnings
             places: $places,
             items: $items,
             calls: [
-                'place' => $this->bestPlace($scope, $prices, $kinds),
+                'place' => $this->bestPlace($scope, $prices, $profession),
                 'item' => $this->bestItem($scope, $prices, $profession, $crafting),
                 'profession' => $profession === null && $professions !== [] ? $professions[0] : null,
                 'character' => count($characters) > 1 ? $this->bestCharacter($characters) : null,
@@ -128,30 +127,6 @@ class ProfessionEarnings
     }
 
     /**
-     * The gathering kinds the tab reads: its own, or every one with rows on the All tab.
-     *
-     * @param  list<array{slug: string, label: string, made: int, crafting: bool, seconds: float, rate: float|null}>  $professions
-     * @return list<GatherKind>
-     */
-    private function kinds(?Profession $profession, array $professions): array
-    {
-        if ($profession !== null) {
-            $kind = $profession->gatherKind();
-
-            return $kind === null ? [] : [$kind];
-        }
-        $kinds = [];
-        foreach ($professions as $row) {
-            $kind = Profession::fromSlug($row['slug'])?->gatherKind();
-            if ($kind !== null) {
-                $kinds[] = $kind;
-            }
-        }
-
-        return $kinds;
-    }
-
-    /**
      * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
      * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, uncosted: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
      * @param  list<array{slug: string, label: string, made: int, crafting: bool, seconds: float, rate: float|null}>  $professions
@@ -188,7 +163,7 @@ class ProfessionEarnings
         return $rows;
     }
 
-    /** @return array{total: int, page: int, rows: list<array{rank: int, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
+    /** @return array{total: int, page: int, rows: list<array{rank: int, kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
     private function placesPage(EarningsScope $scope, PriceBook $prices, EarningsQuery $query, GatherKind $kind): array
     {
         $page = $query->page;
@@ -229,20 +204,18 @@ class ProfessionEarnings
     }
 
     /**
-     * @param  list<GatherKind>  $kinds
+     * The place of the best gold per hour among the places of the tab, read once for every gathering kind of the All tab; null on a crafting tab.
+     *
      * @return array<string, mixed>|null
      */
-    private function bestPlace(EarningsScope $scope, PriceBook $prices, array $kinds): ?array
+    private function bestPlace(EarningsScope $scope, PriceBook $prices, ?Profession $profession): ?array
     {
-        $best = null;
-        foreach ($kinds as $kind) {
-            $row = $this->places->handle($scope, $prices, $kind, EarningsSort::Rate, 1, 1)['rows'][0] ?? null;
-            if ($row !== null && $row['rate'] !== null && ($best === null || $row['rate'] > $best['rate'])) {
-                $best = [...$row, 'kind' => $kind->value];
-            }
+        if ($profession !== null && $profession->gatherKind() === null) {
+            return null;
         }
+        $row = $this->places->handle($scope, $prices, $profession?->gatherKind(), EarningsSort::Rate, 1, 1)['rows'][0] ?? null;
 
-        return $best;
+        return $row === null || $row['rate'] === null ? null : $row;
     }
 
     /** @return array<string, mixed>|null */

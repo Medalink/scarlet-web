@@ -146,7 +146,7 @@ final class EarningsTables
             'pair' => $this->pair($detail, $crafted),
             'places' => array_map(fn (array $place): array => [
                 'label' => ($place['name'] ?? 'Map '.$place['map']).' '.$place['cx'].', '.$place['cy'], 'href' => '/map?'.http_build_query(['scope' => 'mine', 'zone' => $place['map']]),
-                'value' => $place['rate'] === null ? Format::balance($place['worth']) : self::html('%s an hour', Format::balance((int) round($place['rate']))),
+                'value' => $place['rate'] === null ? ($place['worth'] > 0 ? Format::balance($place['worth']) : self::NONE) : self::html('%s an hour', Format::balance((int) round($place['rate']))),
                 'share' => (float) ($place['rate'] ?? $place['worth']) / $top * 100,
             ], $detail['places']),
             'characters' => array_map(fn (array $row): array => [

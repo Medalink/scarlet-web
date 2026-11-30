@@ -19,7 +19,7 @@ final readonly class EarningsAnswer
      * @param  array<string, int|float|null>  $figures
      * @param  list<array{name: string, made: int}>  $characters
      * @param  list<array{day: string, value: int}>  $days
-     * @param  array{total: int, page: int, rows: list<array{rank: int, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>}|null  $places
+     * @param  array{total: int, page: int, rows: list<array{rank: int, kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>}|null  $places
      * @param  array{total: int, page: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, from: string|null}>}  $items
      * @param  array{place: array<string, mixed>|null, item: array<string, mixed>|null, profession: array<string, mixed>|null, character: array<string, mixed>|null}  $calls
      * @param  array<string, mixed>|null  $detail
