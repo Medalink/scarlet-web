@@ -12,6 +12,7 @@ enum FactTable: string
     case LevelUps = 'level_ups';
     case XpGains = 'xp_gains';
     case Kills = 'kills';
+    case KillPlaces = 'kill_places';
     case Deaths = 'deaths';
     case DeathHits = 'death_hits';
     case SpellCasts = 'spell_casts';
@@ -75,7 +76,7 @@ enum FactTable: string
         return match ($this) {
             self::PlaySpans, self::LevelUps => SharingGroup::CORE,
             self::XpGains => SharingGroup::XP,
-            self::Kills, self::Deaths, self::DeathHits, self::SpellCasts, self::MeterTotals, self::MeterSpells,
+            self::Kills, self::KillPlaces, self::Deaths, self::DeathHits, self::SpellCasts, self::MeterTotals, self::MeterSpells,
             self::StateTimes, self::ClassTallies,
             self::DungeonRuns, self::BossKills, self::CampStays, self::CampBenefits, self::InstanceLocks => SharingGroup::COMBAT,
             self::QuestEvents, self::QuestBaselines => SharingGroup::QUESTS,
