@@ -77,8 +77,8 @@ class EarningsItems
             ),
             listed as (
                 select u.*, n.name, it.quality,
-                       case when u.qty > 0 and u.worth is not null and u.worth > 0 then (u.worth / u.qty)::bigint end as each,
-                       case when u.qty > 0 and u.other_worth is not null and u.other_worth > 0 then (u.other_worth / u.qty)::bigint end as other_each,
+                       case when u.qty > 0 and u.worth is not null and u.worth > 0 then round(u.worth::numeric / u.qty)::bigint end as each,
+                       case when u.qty > 0 and u.other_worth is not null and u.other_worth > 0 then round(u.other_worth::numeric / u.qty)::bigint end as other_each,
                        case when u.worth > 0 and u.other_worth > 0
                             then (case :basis::text when 'now' then u.worth::float8 / u.other_worth else u.other_worth::float8 / u.worth end) - 1 end as change
                 from (select * from gathered union all select * from made) u

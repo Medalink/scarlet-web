@@ -144,7 +144,7 @@ export async function placesShowTheirRankMoveAtBothBases(ctx) {
   });
 }
 
-/** An item's detail pairs both prices, chosen basis first, and what was sold stays the same at both bases while what is held follows the basis. */
+/** An item's detail pairs both prices, at the time first, and what was sold stays the same at both bases while what is held follows the basis. */
 export async function itemDetailPairsTheBasesAndKeepsSoldMoney(ctx) {
   const jar = await signedIn(ctx);
 
@@ -157,7 +157,7 @@ export async function itemDetailPairsTheBasesAndKeepsSoldMoney(ctx) {
     ]);
     const now = await read(ctx, jar, `${ALL}&item=${LINEN_CLOTH}&prices=now`);
     expectShown("an item at current prices", now, [
-      "Each, current 1 s Each, at the time 60 c Price change ▲ 67% Worth, current 20 s Worth, at the time 12 s",
+      "Each, at the time 60 c Each, current 1 s Price change ▲ 67% Worth, at the time 12 s Worth, current 20 s",
       "Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 · 8 s ▲ 67% was 4 s 80 c",
     ]);
     const crafted = await read(ctx, jar, `${ALL}&tab=blacksmithing&item=${SHARPENING_STONE}&prices=then`);

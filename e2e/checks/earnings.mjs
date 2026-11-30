@@ -197,7 +197,7 @@ export async function ownEarningsRanksPlacesAndLeavesUncostedCraftsOut(ctx) {
   expectAbsent("a pouch crafted from costed and uncosted recipes", pouch, ["Ember Thread"]);
 
   const pebble = await read(ctx, jar, `${ALL}&tab=mining&item=90103`);
-  expectShown("an item with no value", pebble, ["Quantity 10 Each, current – Each, at the time – Price change – Worth, current – Worth, at the time –", "Slate Pebble"]);
+  expectShown("an item with no value", pebble, ["Quantity 10 Each, at the time – Each, current – Price change – Worth, at the time – Worth, current –", "Slate Pebble"]);
   expectAbsent("an item with no value", pebble, ["Worth 0 c"]);
 }
 

@@ -468,8 +468,10 @@ gathering or crafting rows sees a state naming what is missing.
 - A figure that follows prices shows a change chip beside it and the same figure at the other basis in muted text:
   "was {figure}" at Current, "now {figure}" at At the time. The chip is ▲ with the percent in green (`#43b581`) when
   prices rose since and ▼ in amber (`#f0a23b`) when they fell, one decimal under 10% and whole above; with no change
-  the chip is left out, and the items table shows "same". The strip's worth, cost and profit figures, the callout
-  cards, the ranked professions and characters and the item rows have it. Counts, time and skill have none.
+  the chip and the other figure are left out, and the items table shows "same". A figure at or under zero at either
+  basis, a loss for one, has no chip, since a percent of it would mislead. The strip's worth, cost and profit figures,
+  the callout cards and the ranked professions and characters have it. An item row has the chip in its "Price change"
+  column and the other figure under its worth, cost and profit. Counts, time and skill have none.
 - The prices line under the head follows the basis. At Current: "Auction prices from AHledger, scans to {scan time}.
   Worth is the market price, or the vendor price when that is higher." At At the time: "Auction prices from AHledger.
   Worth is the market price on the day each item was gathered or crafted, or the vendor price when that is higher."
@@ -484,9 +486,11 @@ gathering or crafting rows sees a state naming what is missing.
   has a key for the two dots.
 - The items table has a "Price change" column, sortable (`by=change`); an item with no value at either basis shows "–"
   and sorts last.
-- The detail of an item shows "Each, at the time", "Each, current", "Worth, at the time" and "Worth, current" (and
-  for a crafted item cost and profit as pairs the same way), the chosen basis first and the other muted. "Each, at
-  the time" is the worth at the time over the quantity. Its 30 day price chart marks the days the item was gathered
+- The detail of a gathered item shows its quantity, "Each, at the time", "Each, current", "Price change", "Worth, at
+  the time" and "Worth, current". A crafted item shows worth, cost and profit as pairs the same way and no quantity,
+  which its row in the table has. An item that is both shows all of them. At the time comes first on both bases, so
+  a figure keeps its place when the switch changes, with the basis not chosen muted. "Each, at the time" is the worth
+  at the time over the quantity. Its 30 day price chart marks the days the item was gathered
   or crafted with a dot sized by the quantity, draws a dashed line at the average price at the time and an accent dot
   at today's value, with a key: "Days you gathered it" ("crafted"), "Your average, {price}", "Now, {price}". When
   units fell back to the first price on record it says "{n} from before {date} use the first price on record."
@@ -506,7 +510,10 @@ asking price alone, so the app costs a reagent as `ReagentValues` does. `GET
 /installs/me/item-values/{item}/days` returns the last 30 days of one item's median market price. `GET
 /installs/me/item-values/days?ids=&from=` returns the day values of up to 200 items for every UTC day from `from` to
 yesterday, with each item's first day on record, so the app prices a haul at the time as the page does. A day that
-is over does not change, so the app keeps what it read and asks only for the days after it.
+is over does not change, so the app keeps what it read and asks only for the days after it. While the app holds no
+answer (it has not reached the website, or uploading is off), its "At the time" option is disabled, it leaves out the
+"Price change" column and the paired figures, and it shows current prices. An item with no priced day in the answer is
+worth on every past day what it is worth today.
 
 ### The Fishing Log
 

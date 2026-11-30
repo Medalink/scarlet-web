@@ -113,7 +113,7 @@ final class EarningsDetail
     }
 
     /**
-     * The figures of the item as pairs, the chosen basis first and the other muted: a gathered item has its quantity, each,
+     * The figures of the item as pairs, at the time first and the basis not chosen muted: a gathered item has its quantity, each,
      * price change and worth; a crafted one worth, cost and profit; an item that is both adds cost and profit.
      *
      * @param  array<string, mixed>  $detail
@@ -141,7 +141,7 @@ final class EarningsDetail
     }
 
     /**
-     * One cell for each figure at the chosen basis, then one for each at the other, muted.
+     * One cell for each figure at the time, then one for each at current prices; the basis not chosen is muted.
      *
      * @param  list<array{0: string, 1: string}>  $keys  the label and the key of each figure
      * @param  array<string, mixed>  $detail
@@ -150,9 +150,9 @@ final class EarningsDetail
     private function both(array $keys, array $detail, PriceBasis $basis): array
     {
         $cells = [];
-        foreach ([false, true] as $other) {
+        foreach ([PriceBasis::Then, PriceBasis::Now] as $shown) {
+            $other = $shown !== $basis;
             foreach ($keys as [$label, $key]) {
-                $shown = $other ? $basis->other() : $basis;
                 $cells[] = ['label' => $label.', '.($shown === PriceBasis::Then ? 'at the time' : 'current'), 'value' => $this->money($detail[$other ? 'other_'.$key : $key]), 'off' => $other];
             }
         }
