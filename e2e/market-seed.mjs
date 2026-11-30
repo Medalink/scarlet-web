@@ -36,6 +36,7 @@ function runner() {
   return (statement) => execFileSync(given[0], [...given.slice(1), "-v", "ON_ERROR_STOP=1", "-c", statement], { encoding: "utf8", env, maxBuffer: 16 << 20 });
 }
 
+let seeded = 0;
 const number = (value) => (value === null || value === undefined ? "null" : String(Math.trunc(Number(value))));
 const quoted = (value) => `'${String(value).replace(/[^0-9A-Za-z.\-]/g, "")}'`;
 
@@ -53,13 +54,15 @@ export async function withMarketPrices({ prices, items = [] }, body) {
   };
   clean();
   try {
-    const markets = MARKETS.map((id) => `(${quoted(id)}, 'era', 'alliance', 'us', ${quoted(id)}, true)`).join(", ");
+    seeded += 1;
+    const scan = `date_trunc('second', now()) + interval '${seeded} seconds'`;
+    const markets = MARKETS.map((id) => `(${quoted(id)}, 'era', 'alliance', 'us', ${quoted(id)}, true, ${scan})`).join(", ");
     const itemRows = items.map((item) => `(${number(item.item)}, ${number(item.sell)}, ${number(item.bind)}, ${number(item.quality)})`).join(", ");
     const priceRows = prices
       .map((price) => `(${quoted(utcDay(price.day))}, ${quoted(MARKETS[price.market])}, ${number(price.item)}, now(), ${number(price.median)}, ${number(price.median)}, ${number(price.median)}, ${number(price.median7d)}, 1)`)
       .join(", ");
     run(
-      `insert into markets (id, ruleset, faction, region, label, enabled) values ${markets};` +
+      `insert into markets (id, ruleset, faction, region, label, enabled, scanned_at) values ${markets};` +
         (items.length === 0 ? "" : `insert into items (item_id, sell_price, bind_type, quality) values ${itemRows};`) +
         (prices.length === 0 ? "" : `insert into market_price_days (day, market_id, item_id, scanned_at, low, min_buyout, median, median_7d, quantity) values ${priceRows};`),
     );
