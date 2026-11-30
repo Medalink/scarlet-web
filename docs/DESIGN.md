@@ -235,7 +235,8 @@ not written twice, in PHP or anywhere else.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
   than a chunk of them. The binary holds the character's lines of the four groups.
 - **Vendor asking prices.** `VS` lines (`itemID:price:stack:limit:cost`) give what a vendor asked. The binary writes
-  one row per entry: the item and the copper for a single unit, the price divided by the stack and rounded up. An entry
+  one row per item: the lowest copper for a single unit (the price divided by the stack and rounded up) and when it
+  was last seen. An entry
   whose `cost` names currency or items is skipped, since its gold price is not the price. A limited stock (`limit`) does
   not change the price and is not read. An entry with a stack under 1 or a price under 1 copper is skipped.
   `vendor_prices(item_id, copper, seen_at)` keeps the lowest unit price seen for each item by any character and the

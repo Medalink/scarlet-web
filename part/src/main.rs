@@ -20,6 +20,7 @@ const USAGE: &str = "usage:
   scarlet-part unbatch --in <file> --out-dir <dir> [--stored] [--accept <id file>] [--max-inflated <bytes>] [--room <units> [--part-charge <units>]]
   scarlet-part inflate < <zstd frame> > <bytes>
   scarlet-part decode <part file>... | --parts-dir <dir> [--session <n>] | --stdin [--out <file>] [--imports | --fishing | --counts | --errors]
+  scarlet-part sales --stdin [--out <file>]
   scarlet-part check-overview --parts-dir <dir> --overview <overview.json>
   scarlet-part decoder-version
   scarlet-part reconcile [--explain] < <json: kind, now, character, rows, others>
@@ -101,6 +102,7 @@ fn run(mut args: Vec<OsString>) -> Result<(), String> {
         "unbatch" => unbatch(args),
         "inflate" => inflate(),
         "decode" => decode(args),
+        "sales" => sales(args),
         "decoder-version" => {
             flags(args, &[], &[])?;
             println!("{}", scarlet_part::decode::DECODER_VERSION);
@@ -438,6 +440,19 @@ fn write_rows(out: Option<&String>, rows: &str) -> Result<(), String> {
             .write_all(rows.as_bytes())
             .map_err(|e| e.to_string()),
     }
+}
+
+fn sales(args: Vec<OsString>) -> Result<(), String> {
+    use scarlet_part::sales_rows::{SalesRows, read_parts};
+    let (f, _) = flags(args, &["out"], &["stdin"])?;
+    if !f.contains_key("stdin") {
+        return Err(USAGE.into());
+    }
+    let mut rows = SalesRows::new();
+    read_parts(&mut std::io::stdin().lock(), &mut rows)?;
+    let mut out = String::new();
+    rows.write(&mut out)?;
+    write_rows(f.get("out"), &out)
 }
 
 fn decode(args: Vec<OsString>) -> Result<(), String> {

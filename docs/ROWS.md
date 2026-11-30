@@ -1096,9 +1096,9 @@ Exactly one, last. `total` (copper of every sale), `attributed` (the part credit
 
 ### `vendor_price` (economy: `VS`)
 
-`item_id`, `copper`, `at`. One row per entry of a `VS` line: `copper` is the price for one unit, the entry's price divided
-by its stack and rounded up, and `at` the line's time. An entry whose `cost` is not empty, with a stack under 1 or with a
-price under 1 copper is skipped. `limit` is not read.
+`item_id`, `copper`, `at`. One row per item, by item id, over every `VS` line given: `copper` is the lowest price for
+one unit (an entry's price divided by its stack and rounded up) and `at` the newest time of any entry kept for the item.
+An entry whose `cost` is not empty, with a stack under 1 or with a price under 1 copper is skipped. `limit` is not read.
 
 ## Missing groups
 
