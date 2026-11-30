@@ -205,7 +205,10 @@ not written twice, in PHP or anywhere else.
   a notice that pairs with neither is counted in `unpaid_notices` and sells with no money.
 - **The whole history, in time order.** The result depends on everything the character has ever done, since a sale
   takes the oldest unit first and an invoice can arrive weeks after its notice. A rebuild therefore reads all of the
-  character's parts of the four groups below, never one session. The binary turns each part's times into absolute
+  character’s parts of the four groups below, never one session. A rename never rewrites the stored parts, so the
+  parts of a renamed character name its former name in their headers as well; the rebuild passes the names the
+  character is known by (its current name and its former ones, Renames) and a part whose header names one of them
+  counts as the character’s. The binary turns each part's times into absolute
   milliseconds by adding every line's time to the one before it, as the writer stored it, and drops a line whose time is
   not within 400 days of its part's start without losing its place in that sum, so the lines after it keep their times.
   It collects every line and sorts them by time, then by group, then by session, then by position in its part, before the rule runs, so the result does not depend on the order the parts were read in. Two lines of

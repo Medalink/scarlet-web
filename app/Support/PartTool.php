@@ -126,11 +126,13 @@ class PartTool
      * The sale, holding, vendor price and summary rows of `scarlet-part sales` (docs/ROWS.md, Sales rows) for the parts
      * of one character, written by the child to a work file and read back a row at a time. The parts are fed to the
      * child as the iterable yields them, so the worker holds the parts of one step of the iterable and no more. The
-     * file goes when the answer is dropped.
+     * `$names` are every name the character is known by (docs/DESIGN.md, Renames); a part whose header names one of them
+     * counts as the character's. The file goes when the answer is dropped.
      *
      * @param  iterable<string>  $bodies  the `body` column of each part
+     * @param  list<string>  $names  the character's current name and its former ones
      */
-    public function salesRows(iterable $bodies): RowFile
+    public function salesRows(iterable $bodies, array $names = []): RowFile
     {
         $file = WorkDir::file(WorkDir::SALES_PREFIX);
         $rows = new RowFile($file);
@@ -140,7 +142,12 @@ class PartTool
             }
         })();
 
-        $run = Process::timeout((int) config('scarlet.sales.timeout') - 30)->input($frames)->run([$this->binary(), 'sales', '--stdin', '--out', $file]);
+        $command = [$this->binary(), 'sales', '--stdin', '--out', $file];
+        foreach ($names as $name) {
+            $command[] = $name;
+        }
+
+        $run = Process::timeout((int) config('scarlet.sales.timeout') - 30)->input($frames)->run($command);
         if (! $run->successful()) {
             throw new RuntimeException('scarlet-part sales failed: '.$this->message($run->errorOutput()));
         }

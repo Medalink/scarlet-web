@@ -20,7 +20,7 @@ const USAGE: &str = "usage:
   scarlet-part unbatch --in <file> --out-dir <dir> [--stored] [--accept <id file>] [--max-inflated <bytes>] [--room <units> [--part-charge <units>]]
   scarlet-part inflate < <zstd frame> > <bytes>
   scarlet-part decode <part file>... | --parts-dir <dir> [--session <n>] | --stdin [--out <file>] [--imports | --fishing | --counts | --errors]
-  scarlet-part sales --stdin [--out <file>]
+  scarlet-part sales --stdin [--out <file>] [<name>...]
   scarlet-part check-overview --parts-dir <dir> --overview <overview.json>
   scarlet-part decoder-version
   scarlet-part reconcile [--explain] < <json: kind, now, character, rows, others>
@@ -444,11 +444,11 @@ fn write_rows(out: Option<&String>, rows: &str) -> Result<(), String> {
 
 fn sales(args: Vec<OsString>) -> Result<(), String> {
     use scarlet_part::sales_rows::{SalesRows, read_parts};
-    let (f, _) = flags(args, &["out"], &["stdin"])?;
+    let (f, names) = flags(args, &["out"], &["stdin"])?;
     if !f.contains_key("stdin") {
         return Err(USAGE.into());
     }
-    let mut rows = SalesRows::new();
+    let mut rows = SalesRows::new().with_names(names);
     read_parts(&mut std::io::stdin().lock(), &mut rows)?;
     match f.get("out") {
         Some(path) => {

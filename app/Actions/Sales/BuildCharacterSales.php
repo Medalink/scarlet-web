@@ -3,6 +3,8 @@
 namespace App\Actions\Sales;
 
 use App\Jobs\RebuildCharacterSales;
+use App\Models\Character;
+use App\Models\CharacterName;
 use App\Models\Part;
 use App\Support\PartTool;
 use App\Support\SalesInputs;
@@ -59,7 +61,7 @@ class BuildCharacterSales
         $build = (string) Str::uuid();
         try {
             $read = 0;
-            $staged = $this->staged($build, $characterId, $read);
+            $staged = $this->staged($build, $characterId, $read, $this->names($characterId));
             if ($staged === null) {
                 return;
             }
@@ -142,12 +144,13 @@ class BuildCharacterSales
      * Run the binary over the character's parts and stage its rows, counting the parts streamed in `$read`. Null when the character was deleted meanwhile,
      * which is what makes a staging insert fail on its foreign key; any other failure goes on.
      *
+     * @param  list<string>  $names  the names the character is known by
      * @return Staged|null
      */
-    private function staged(string $build, int $characterId, int &$read): ?array
+    private function staged(string $build, int $characterId, int &$read, array $names): ?array
     {
         try {
-            return $this->stage->handle($build, $characterId, $this->tool->salesRows($this->bodies($characterId, $read)));
+            return $this->stage->handle($build, $characterId, $this->tool->salesRows($this->bodies($characterId, $read), $names));
         } catch (QueryException $e) {
             if (DB::table('characters')->where('id', $characterId)->exists()) {
                 throw $e;
@@ -155,6 +158,26 @@ class BuildCharacterSales
 
             return null;
         }
+    }
+
+    /**
+     * The names the character is known by: its current one and the former ones (docs/DESIGN.md, Renames). A part's
+     * header names the name it was recorded under and a rename never rewrites the parts, so the parts of a renamed
+     * character name more than one of them.
+     *
+     * @return list<string>
+     */
+    private function names(int $characterId): array
+    {
+        $names = array_values(CharacterName::query()->where('character_id', $characterId)->orderBy('id')
+            ->pluck('name')->map(fn (mixed $name): string => (string) $name)->all());
+        $character = Character::find($characterId);
+        if ($character === null) {
+            return $names;
+        }
+        array_unshift($names, $character->name);
+
+        return $names;
     }
 
     /**

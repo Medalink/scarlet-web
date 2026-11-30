@@ -6,7 +6,7 @@ use crate::build::{at_near, parse_header};
 use crate::rows::Rows;
 use crate::sales::{Sales, Via};
 use crate::wire::{self, MAX_DECOMPRESSED};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
 
 /// The groups a rebuild reads, in the order that breaks a tie between two lines at one millisecond.
@@ -60,6 +60,7 @@ const FLUSH_BYTES: usize = 64 << 10;
 /// fields in `text`, which is one buffer for all of them, so a line allocates nothing of its own.
 #[derive(Default)]
 pub struct SalesRows {
+    allowed: HashSet<String>,
     character: Option<String>,
     lines: Vec<Line>,
     text: String,
@@ -71,8 +72,18 @@ impl SalesRows {
         Self::default()
     }
 
-    /// Keeps the lines of one part that the rule reads. A part of another group is ignored; a part with no valid header or
-    /// of another character than the first is an error. A line whose time is not near its part's start is skipped, and
+    /// The names the character is known by, its current one and its former ones (docs/DESIGN.md, Renames): a part whose
+    /// header names one of them counts as the character's. Without any, only the first part's name is accepted.
+    pub fn with_names(self, names: impl IntoIterator<Item = String>) -> Self {
+        Self {
+            allowed: names.into_iter().collect(),
+            ..self
+        }
+    }
+
+    /// Keeps the lines of one part that the rule reads. A part of another group is ignored; a part with no valid header
+    /// or of a character that is neither the first part's nor one of the names given to `with_names` is an error. A line
+    /// whose time is not near its part's start is skipped, and
     /// its time still counts for the lines after it, since the writer stores each time against the line before.
     pub fn add(&mut self, text: &str) -> Result<(), String> {
         let (character, session, group) =
@@ -82,7 +93,7 @@ impl SalesRows {
         };
         let rank = rank as u8;
         match &self.character {
-            Some(first) if first != character => {
+            Some(first) if first != character && !self.allowed.contains(character) => {
                 return Err("parts of more than one character".to_string());
             }
             Some(_) => {}
