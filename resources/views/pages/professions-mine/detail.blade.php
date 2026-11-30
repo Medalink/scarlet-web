@@ -19,7 +19,7 @@
   <x-rank :rows="$i['sold']['rows']" />
   @endif
   @if ($i['sold']['needs'])
-  <p class="note">Sold and held needs {{ $i['sold']['needs'] }} shared. Turn them on in <a href="{{ $i['sold']['account'] }}">What you share</a>.</p>
+  <p class="note">Sold and held needs {{ $i['sold']['needs'] }} shared. {{ $i['sold']['turn'] }} in <a href="{{ $i['sold']['account'] }}">What you share</a>.</p>
   @elseif ($i['sold']['pending'])
   <p class="note">Sold and held is not worked out yet.</p>
   @endif

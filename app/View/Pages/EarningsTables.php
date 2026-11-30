@@ -159,7 +159,7 @@ final class EarningsTables
      * neither.
      *
      * @param  array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int}}  $sold
-     * @return array{rows: list<array{label: string, value: Htmlable, share: null}>, needs: string|null, pending: bool, account: string}|null
+     * @return array{rows: list<array{label: string, value: Htmlable, share: null}>, needs: string|null, turn: string, pending: bool, account: string}|null
      */
     private function sold(array $sold): ?array
     {
@@ -173,7 +173,10 @@ final class EarningsTables
             return null;
         }
 
-        return ['rows' => $rows, 'needs' => $sold['needs'] === [] ? null : implode(' and ', array_map(fn (string $label): string => '“'.$label.'”', $sold['needs'])), 'pending' => $sold['pending'], 'account' => '/account'];
+        return [
+            'rows' => $rows, 'needs' => $sold['needs'] === [] ? null : implode(' and ', array_map(fn (string $label): string => '“'.$label.'”', $sold['needs'])),
+            'turn' => count($sold['needs']) > 1 ? 'Turn them on' : 'Turn it on', 'pending' => $sold['pending'], 'account' => '/account',
+        ];
     }
 
     /**

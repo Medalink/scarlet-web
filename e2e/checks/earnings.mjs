@@ -142,6 +142,9 @@ export async function ownEarningsItemDetail(ctx) {
   expectShown("a gathered item whose characters share too little", gathered, ["Sold and held needs", "shared. Turn them on in What you share"]);
   expectAbsent("a gathered item whose characters share too little", gathered, ["Sold at auction", "Sold to vendors"]);
   if (!/<a href="\/account">What you share<\/a>/.test(gathered.text)) throw new Error("the sentence about what to share should link /account");
+  const lacksOne = await read(ctx, jar, `${ALL}&tab=mining&character=${ECHO}&item=${COPPER_ORE}`);
+  expectShown("a gathered item whose character lacks one group", lacksOne, ["Sold and held needs “Gold, vendors, auctions, mail and trade” shared. Turn it on in What you share"]);
+  expectAbsent("a gathered item whose character lacks one group", lacksOne, ["Turn them on"]);
 
   const cloth = await read(ctx, jar, `${ALL}&item=${LINEN_CLOTH}`);
   expectShown("sold and held", cloth, ["Sold and held", "Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 ·"]);
