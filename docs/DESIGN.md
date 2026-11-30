@@ -240,7 +240,9 @@ not written twice, in PHP or anywhere else.
   that copy and not for the binary or the inserts of staged rows. A reader sees the old rows or the new ones, never a
   mix, because the swap is one transaction. A character deleted or a group removed while a build stages leaves nothing:
   a deleted character takes its staged rows with it by the foreign key, a removal deletes them with the sales rows, and
-  a build whose parts changed copies nothing and queues itself again.
+  a build whose parts changed copies nothing and queues itself again. A build also counts the parts it streams to the
+  binary: when that is not the number it counted at its start, a part came or went while it read, even one that came
+  and went again before the swap, so it keeps no vendor price, copies nothing and queues itself again.
 - **When they are rebuilt.** `RebuildCharacterSales` is a bounded job, unique per character while queued and safe to run
   twice. It is queued after a session of the character is decoded, after `StoreImportedRecords` stores records, and when
   a sharing group of the four is turned off or deleted. In that last case the rows are deleted at once, before the job

@@ -35,8 +35,8 @@ class BuildCharacterSales
      * saved next, before anything of the character's is replaced, so a failure leaves no summary and the retry saves
      * them again. Then one short transaction takes the character's row lock, the lock a group removal takes, checks that
      * the parts are still the ones the build read, deletes the character's rows, copies the staged rows in with one
-     * statement per table and writes the summary. If the parts changed, nothing is replaced and the job is queued
-     * again; if the character is gone, nothing is written. The staged rows are deleted when the build ends however it
+     * statement per table and writes the summary. If the parts changed, or the build streamed another number of parts
+     * than it counted at its start, nothing is replaced and the job is queued again; if the character is gone, nothing is written. The staged rows are deleted when the build ends however it
      * ends; what a build that died left is deleted by `SweepStagedSales`. A build whose parts are the ones the stored
      * summary was built from does nothing, so running it twice is safe.
      */
@@ -58,8 +58,14 @@ class BuildCharacterSales
 
         $build = (string) Str::uuid();
         try {
-            $staged = $this->staged($build, $characterId);
+            $read = 0;
+            $staged = $this->staged($build, $characterId, $read);
             if ($staged === null) {
+                return;
+            }
+            if ($read !== $source['parts']) {
+                RebuildCharacterSales::dispatch($characterId);
+
                 return;
             }
             $this->keepPrices($staged['prices']);
@@ -104,11 +110,11 @@ class BuildCharacterSales
     }
 
     /**
-     * The `body` of each part, oldest session first, a few sessions at a time.
+     * The `body` of each part, oldest session first, a few sessions at a time. `$read` counts the parts as they are given.
      *
      * @return Generator<int, string>
      */
-    private function bodies(int $characterId): Generator
+    private function bodies(int $characterId, int &$read): Generator
     {
         $starts = Part::query()
             ->where('character_id', $characterId)
@@ -126,21 +132,22 @@ class BuildCharacterSales
                 ->orderBy('group_key')
                 ->get(['body']);
             foreach ($parts as $part) {
+                $read++;
                 yield $part->body();
             }
         }
     }
 
     /**
-     * Run the binary over the character's parts and stage its rows. Null when the character was deleted meanwhile,
+     * Run the binary over the character's parts and stage its rows, counting the parts streamed in `$read`. Null when the character was deleted meanwhile,
      * which is what makes a staging insert fail on its foreign key; any other failure goes on.
      *
      * @return Staged|null
      */
-    private function staged(string $build, int $characterId): ?array
+    private function staged(string $build, int $characterId, int &$read): ?array
     {
         try {
-            return $this->stage->handle($build, $characterId, $this->tool->salesRows($this->bodies($characterId)));
+            return $this->stage->handle($build, $characterId, $this->tool->salesRows($this->bodies($characterId, $read)));
         } catch (QueryException $e) {
             if (DB::table('characters')->where('id', $characterId)->exists()) {
                 throw $e;
