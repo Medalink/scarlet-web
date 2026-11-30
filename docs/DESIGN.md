@@ -210,14 +210,14 @@ not written twice, in PHP or anywhere else.
   its part, before the rule runs, so the result does not depend on the order the parts were read in. Two lines of
   different groups at the same millisecond keep a fixed order, not the order the recorder wrote them in; the rule ranks
   returns and purchases before items and items before sales at one time, so this changes nothing but ties of equal rank.
-- **Groups it needs.** `loot` (`I`) and `economy` (`AU`, `AV`) are required: a character that shares neither of them
-  has no rows, and its summary says which is missing. `names` (`IN`) and `imports` (`YS`, `YU`) are not required, and
-  without them the rule runs on what it has. Without `names`, an item name in an `AV` invoice and an `AU s` notice's
-  item cannot be matched, so no notice pairs: every notice is counted in `unpaid_notices` and sells its units for no
-  money, and every invoice is a sale of no known item that takes no unit from a queue, so its money is unattributed.
-  Auction sales then show units with no copper, and the money of the auctions is in the totals only. Without `imports`, the sales and returned auctions that the companion read from other addons are not
-  seen. The summary names every one of the four groups the character has no part of, and a group counts as shared when
-  the character has a stored part of it.
+- **Groups it needs.** `loot` (`I`), `economy` (`AU`, `AV`) and `names` (`IN`) are required: a character that lacks
+  any of them is `blocked`, has no rows, and its summary says which are missing. Without `names`, an item name in an
+  `AV` invoice and an `AU s` notice's item cannot be matched, so no notice pairs and the auction money cannot be tied
+  to an item; the site shows no figure from such a build rather than one with the auction money missing. `imports`
+  (`YS`, `YU`) is not required: without it the sales and returned auctions that the companion read from other addons
+  are not seen, and the rule runs on what it has. The summary names every one of the four groups the character has no
+  part of, and a group counts as shared when the character has a stored part of it. `missing_groups` lists the missing
+  groups, required or not, and `status` is `blocked` when a required one is among them.
 - **Tables.** Three plain tables, one set of rows per character, with foreign keys to `characters` that delete them
   with it. `character_sales` has one row per credit: the item (0 when the sale named none), units, copper, `via`
   (`auction` or `vendor`), when the units were obtained and when they sold. `character_holdings` has one row per
@@ -245,7 +245,7 @@ not written twice, in PHP or anywhere else.
   not change the price and is not read. An entry with a stack under 1 or a price under 1 copper is skipped.
   `vendor_prices(item_id, copper, seen_at)` keeps the lowest unit price seen for each item by any character and the
   newest time any entry for the item was seen. It is reference data like `items`: it names no character or account, a
-  character's deletion leaves it, and it is read by later reagent costs, not by any page yet.
+  character's deletion leaves it, and it is read by the reagent cost of Your professions, through `ReagentValues`.
 - **The app.** The desktop app calls the same `scarlet_part::sales` code over the same lines, so its figures and the
   website's agree because the code is the same.
 
@@ -299,6 +299,9 @@ own character ids. The comp is `docs/comps/professions.html`.
 
 **Definitions.** The page is built to these, and `e2e/checks/earnings.mjs` checks them on the fixture.
 
+- A period of N days is today and the N-1 days before it, whole UTC days (the site stores no time zone), so it starts
+  at 00:00 UTC of `today - (N - 1)`. Totals, lists, the items table and the chart use the same days. All time is all
+  time.
 - A farming run is the attempts of one profession by one character in one session, each starting within 10 minutes of
   the one before. It is computed from `gathers.at` with `lag`, since `gap` stops at 120 s and would cut a herb or ore
   route at every long walk. Only `counted` rows are read, as the trips read them.
@@ -312,26 +315,46 @@ own character ids. The comp is `docs/comps/professions.html`.
 - An item belongs to the place of the attempt that opened its loot window: the last `counted` row of `gathers` of the
   same character and kind at or before the item's `at`, within 10 minutes, found by a lateral join on the
   `(character_id, at)` index. An item with no such attempt, or with no `source_id` (the contents of a container opened
-  later), counts in the totals and in no place.
+  later), counts in the totals and in no place. A place with no coordinates (no heat position on any of its attempts)
+  stays in the list and has no mark on the map. A place is listed for an item with no value too, with no rate.
+- An item belongs to the period of the attempt that produced it, and to the period of its own time only when it has
+  no attempt. The attempt is found as above, and it decides the day, the period and the item's place.
 - Worth is the quantity times the item's value from the value rule of Imported market prices, at today's prices, never
   at the price of the day it was gathered. The rule is one Action, `ItemValues`, read by the loot tables, this page and
   the app's price endpoint.
 - The gold per hour of a place is the worth of its items divided by its hours. A place with under 5 minutes of time has
   no rate and sorts after every place with one when sorted by rate.
 - The reagent cost of a craft is the sum over its recipe's `recipe_reagents` rows of quantity times the reagent's value,
-  read through `ReagentValues`, the one place a vendor buy price can be added later. One `crafts` row is one craft,
-  whatever its output quantity. The profit of a craft is the worth of what it made minus its reagent cost. A craft
-  with no `recipe_id`, or whose recipe has no `recipe_reagents` rows, has no known cost: it is left out of cost and
-  profit, and the crafting tab says how many crafts are, "N crafts have no recipe on record and are left out of profit".
-  Worth crafted is the worth of every craft; cost and profit cover the crafts with a cost. A reagent with no value counts
-  as nothing. A crafted item whose crafts all lack a cost shows "–" for cost and profit, and so do the figures of a tab
-  with no costed craft.
+  read through `ReagentValues`. A reagent's value is the lower of its market value (the value rule above) and its
+  vendor asking price from `vendor_prices`, when it has one, so a reagent a vendor sells costs what the vendor asks
+  when that is less than the market. One `crafts` row is one craft, whatever its output quantity. The profit of a
+  craft is the worth of what it made minus its reagent cost. A craft with no `recipe_id`, or whose recipe has no
+  `recipe_reagents` rows, has no known cost: it is left out of cost and profit, and the crafting tab says how many
+  crafts are, "N crafts have no recipe on record and are left out of profit". Worth crafted is the worth of every
+  craft; cost and profit cover the crafts with a cost. A craft with `item_id` null is left out of every figure and
+  row. A reagent with no value counts as nothing. A crafted item whose crafts all lack a cost shows "–" for cost and
+  profit, and so do the figures of a tab with no costed craft.
 - What a profession made is its gathered worth for a gathering profession and its profit for a crafting one. The
   headline of the All tab is gathered worth plus crafting profit, so nothing is counted twice. Professions and tabs are
-  ordered by what they made. A crafted item's worth is shown beside its cost, never added to a gathered worth.
+  ordered by what they made. A crafted item's worth is shown beside its cost, never added to a gathered worth. The
+  day chart of All and of a crafting tab adds the profit of each day's costed crafts, never their worth.
+- The best character is the one that made the most. Its share is its figure over the account's, shown only when the
+  account's figure is above 0; otherwise the card shows the figure alone.
+- Sold and held of an item counts, for the characters in scope, the sales credited to the units that came from the
+  item's rows in the tab and period. The origins are the item's haul times (`gather_items.at`) on a gathering tab, its
+  craft times on a crafting tab and, on All, those of the row's kind. A `character_sales` credit counts when its item
+  matches and its `obtained_at` is within `[origin - 2 s, origin + 5 s]` of an origin of the same character; credits
+  are added by `via` (auction, vendor) into units and copper, whenever they sold. Held is the units of each
+  `character_holdings` lot of the item whose `obtained_at` is near an origin the same way, counted once, valued at
+  today's value of the item (0 with none). Units bought, of unknown origin or never looted or crafted are not in it.
+  A character whose sales are `blocked` or not yet built, and that has an origin of the item, makes the page say so:
+  "Sold and held needs {labels of the missing groups} shared. Turn them on in What you share." with a link to
+  `/account`, and no figure at all, since a figure from the others would be partial. A character with no origin of the
+  item is not asked about. The block is left out when every count is 0.
 
 **Query parameters.** All state is in the address and validated by `ProfessionEarningsRequest`. An unknown value falls
-back to the default; a `character` that is not the account's own is a 404.
+back to the default, a `character` of more than 64 characters included; a `character` that is not the account's own
+is a 404.
 
 | Parameter | Values | Default |
 | --- | --- | --- |
@@ -349,21 +372,31 @@ higher." With no market row it says "No auction prices are on record. Worth is t
 newest of the prices used, as the item page shows it. The tabs are All and one for each
 profession the account has rows for, best first by what it made, each showing that figure. A strip of figures and the
 callout cards (best place, best item, on All the best profession, and with more than one character the best character)
-follow. All shows the professions ranked by what they made, the characters by the same figure and "Worth by day", the
-gathered worth plus the crafted worth of each UTC day: the last 7 or 30 days, or all time from the first day with rows.
+follow. The strip's time figure is labelled "Time". All shows the professions ranked by what they made, the characters
+by the same figure and "Total by day", the gathered worth plus the crafting profit of each UTC day: the last 7 or 30
+days, or all time from the first day with rows. An all-time chart over 60 days or more adds the days of each week
+and is titled "Total by week". A gathering tab titles it "Worth by day" ("by week"), a crafting tab "Profit by day"
+("by week").
 A gathering tab shows "Places by gold per hour", a numbered ranked list of 10 beside a map marking the same 10 places,
 each row with an "Open in map" link to `/map?scope=mine&zone={uiMapID}`. The map has no note under it. The items table is searchable, sortable and 25 a
-page. A selected item adds "Where you get it" ranked best to worst, its market price over the last 30 days and its
-worth by character. A crafting tab has the figures (worth crafted, reagent cost, profit, items crafted, recipes, skill
+page; items that tie on every sort key keep a fixed order, with the profession last. A selected item adds "Where you
+get it" ranked best to worst, "Sold and held", its market price over the last 30 days and its worth by character; on a
+crafting tab the characters count the item's crafts, on a gathering tab its hauls, and on All both. "Sold and held" has
+the rows "Sold at auction", "Sold to vendors" and "Held", each as units and money, and a row shows only when its units
+are above 0. A crafting tab has the figures (worth crafted, reagent cost, profit, items crafted, recipes, skill
 gained), the items table with Cost and Profit columns, sortable and profit first, and no map; the detail of a crafted item
-lists its reagents with quantity, each and cost. An account with no gathering or crafting rows sees a state naming
-what is missing.
+lists "Reagents used": the quantities and costs summed over every costed craft of the item in the tab, character and
+period, with the price each used, market or vendor, so the Cost column adds up to the item's Cost. An account with no
+gathering or crafting rows sees a state naming what is missing.
+
+The All tab reads the top place of every gathering profession in one query.
 
 Reads are Actions under `App\Actions\Earnings`, aggregated in SQL over the account's character ids, priced through
 `ItemValues` and kept as `RollupRead` keeps a read.
 
 **The app's price endpoints.** Both are install-signed, read the same Actions as the page and are in API.md.
-`GET /installs/me/item-values?ids=` returns the value of up to 500 items and the newest scan time; `GET
+`GET /installs/me/item-values?ids=` returns the value of up to 500 items, each with the vendor's asking price when
+`vendor_prices` has one, and the newest scan time; `GET
 /installs/me/item-values/{item}/days` returns the last 30 days of one item's median market price.
 
 ### The Fishing Log
