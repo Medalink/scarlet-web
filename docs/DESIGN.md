@@ -2923,8 +2923,9 @@ shows places is private (`ScopeRequest::PRIVATE_CACHE`), noindex.
 - With no `zone` the map opens on the zone of the best place of the sort (rank 1, whatever the page). With no place the
   map opens as it would without `tab`, and the list shows "No gathering is recorded for your characters in this period."
 - The page says what was open: a line "Mining, last 30 days, all characters, by gold per hour" with a link back to the
-  earnings page on the same tab, period, character and sort. "Open in map" on the earnings page, on a place of a tab and
-  of an item's detail, carries `tab`, `days`, `character`, `sort` and the place's `zone`.
+  earnings page on the same tab, period, character, sort and page. "Open in map" on the earnings page, on a place of a
+  tab and of an item's detail, carries `tab`, `days`, `character`, `sort`, the list's `page` when it is past 1 and the
+  place's `zone`, so the place keeps the rank it had on the earnings page.
 - The query is `GatherPlaces` for one page of 10, ranked in SQL, selecting only the columns the list and the pins use.
   It is kept as every earnings read is, per scope, prices, kind, sort and page.
 
