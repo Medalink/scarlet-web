@@ -23,6 +23,27 @@ const READ: [(&str, &str); 6] = [
 
 const VENDOR_LIST: (&str, &str) = ("economy", "VS");
 
+/// What a vendor asks for one of each item on its list, as `(item, copper)`, from the fields of a `VS` line after its
+/// code. A stack's price is divided by its size and rounded up. An entry bought with anything but money, or with no
+/// price or stack size, has no asking price. The website and the app both read vendor lists through this.
+pub fn vendor_asks<S: AsRef<str>>(fields: &[S]) -> Vec<(i64, i64)> {
+    let Some(list) = fields.get(2) else {
+        return Vec::new();
+    };
+    list.as_ref()
+        .split(',')
+        .filter_map(|entry| {
+            let mut e = entry.split(':');
+            let id = e.next()?.trim().parse::<i64>().ok()?;
+            let price = e.next()?.trim().parse::<i64>().ok()?;
+            let stack = e.next()?.trim().parse::<i64>().ok()?;
+            let cost = e.nth(1).unwrap_or("").trim();
+            (cost.is_empty() && price >= 1 && stack >= 1)
+                .then(|| (id, price.saturating_add(stack - 1) / stack))
+        })
+        .collect()
+}
+
 struct Line {
     ms: i64,
     session: i64,
@@ -114,19 +135,7 @@ impl SalesRows {
     }
 
     fn add_vendor_list(&mut self, at: i64, f: &[&str]) {
-        for entry in f.get(2).unwrap_or(&"").split(',') {
-            let mut e = entry.split(':');
-            let id = e.next().and_then(|v| v.trim().parse::<i64>().ok());
-            let price = e.next().and_then(|v| v.trim().parse::<i64>().ok());
-            let stack = e.next().and_then(|v| v.trim().parse::<i64>().ok());
-            let cost = e.nth(1).unwrap_or("").trim();
-            let (Some(id), Some(price), Some(stack)) = (id, price, stack) else {
-                continue;
-            };
-            if !cost.is_empty() || price < 1 || stack < 1 {
-                continue;
-            }
-            let each = price.saturating_add(stack - 1) / stack;
+        for (id, each) in vendor_asks(f) {
             let seen = self.prices.entry(id).or_insert((each, at));
             seen.0 = seen.0.min(each);
             seen.1 = seen.1.max(at);
