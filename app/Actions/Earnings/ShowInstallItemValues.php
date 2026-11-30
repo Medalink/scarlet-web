@@ -12,21 +12,27 @@ class ShowInstallItemValues
     /**
      * What the items are worth at today's prices, as the app reads them, with the credit AHledger's terms ask to show beside them.
      * An item a vendor was seen to sell also carries the lowest price a vendor asked for it, `vendor_buy`; it does not change `copper`.
+     * An item with an asking price and no value is returned with `vendor_buy` alone, since that price is what it costs as a reagent.
      *
      * @param  list<int>  $ids
-     * @return array{scanned_at: string|null, credit: array{name: string, url: string}, values: list<array{item_id: int, copper: int, from: string, vendor_buy?: int}>}
+     * @return array{scanned_at: string|null, credit: array{name: string, url: string}, values: list<array{item_id: int, copper?: int, from?: string, vendor_buy?: int}>}
      */
     public function handle(array $ids): array
     {
         $worth = $this->values->handle($ids);
-        $asks = $this->asks->handle(array_keys($worth['values']));
+        $asks = $this->asks->handle($ids);
         $values = [];
-        foreach ($worth['values'] as $id => $value) {
-            $row = ['item_id' => $id, 'copper' => $value['copper'], 'from' => $value['from']];
+        foreach (array_values(array_unique($ids)) as $id) {
+            $row = ['item_id' => $id];
+            if (isset($worth['values'][$id])) {
+                $row += ['copper' => $worth['values'][$id]['copper'], 'from' => $worth['values'][$id]['from']];
+            }
             if (isset($asks[$id])) {
                 $row['vendor_buy'] = $asks[$id];
             }
-            $values[] = $row;
+            if (count($row) > 1) {
+                $values[] = $row;
+            }
         }
 
         return ['scanned_at' => $worth['scanned_at'], 'credit' => ['name' => Market::CREDIT, 'url' => Market::SITE], 'values' => $values];

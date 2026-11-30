@@ -439,7 +439,8 @@ Reads are Actions under `App\Actions\Earnings`, aggregated in SQL over the accou
 
 **The app's price endpoints.** Both are install-signed, read the same Actions as the page and are in API.md.
 `GET /installs/me/item-values?ids=` returns the value of up to 500 items, each with the vendor's asking price when
-`vendor_prices` has one, and the newest scan time; `GET
+`vendor_prices` has one, and the newest scan time. An item with an asking price and no value is returned with the
+asking price alone, so the app costs a reagent as `ReagentValues` does. `GET
 /installs/me/item-values/{item}/days` returns the last 30 days of one item's median market price.
 
 ### The Fishing Log

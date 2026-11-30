@@ -228,8 +228,10 @@ is not a positive whole number of at most 9 digits.
 `copper` is the value of one item and `from` says where it comes from, `market` (the median over the enabled markets of
 each one's newest 7 day median, the last 7 days) or `vendor`. `vendor_buy` is the lowest copper a vendor asked for one
 unit of the item, present only when the site has seen one (`{"item_id": 2589, "copper": 55, "from": "market",
-"vendor_buy": 30}`); an item with a vendor price and no market value is still left out. `copper` is not changed by it:
-the lower of the two is what the earnings page uses as a reagent's cost. An item with no value is left out. `scanned_at` is the
+"vendor_buy": 30}`). `copper` is not changed by it:
+the lower of the two is what the earnings page uses as a reagent's cost. An item with an asking price and no value is
+returned with `vendor_buy` alone, no `copper` and no `from` (`{"item_id": 2320, "vendor_buy": 10}`): the asking price is
+its cost as a reagent and it has no worth. An item with neither is left out. `scanned_at` is the
 newest scan among the markets that priced the items asked for, `null` when none did. The credit must be shown where
 the figures are.
 

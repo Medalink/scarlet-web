@@ -31,7 +31,7 @@ export async function installReadsItemValues(ctx) {
 
 /**
  * The vendor asking prices the fixture's sales rebuild kept ride beside the value as `vendor_buy` and never change it. An
- * item with a vendor price and no value stays left out, so a server with no market rows may return neither item.
+ * item with an asking price and no value is returned with `vendor_buy` alone, so both items are in every answer.
  */
 export async function installReadsVendorAsks(ctx) {
   await rollupsRefreshed(ctx);
@@ -43,7 +43,12 @@ export async function installReadsVendorAsks(ctx) {
     const wanted = asks.get(entry.item_id);
     if (wanted !== undefined && entry.vendor_buy !== wanted) problems.push(`item ${entry.item_id} vendor_buy ${JSON.stringify(entry.vendor_buy)}, expected ${wanted}`);
     if (wanted === undefined && "vendor_buy" in entry) problems.push(`item ${entry.item_id} has a vendor_buy of ${entry.vendor_buy} but no vendor was seen to sell it`);
-    if (!Number.isInteger(entry.copper) || entry.copper <= 0) problems.push(`item ${entry.item_id} copper ${JSON.stringify(entry.copper)}`);
+    if (("copper" in entry) !== ("from" in entry)) problems.push(`item ${entry.item_id} has one of copper and from without the other`);
+    if ("copper" in entry && (!Number.isInteger(entry.copper) || entry.copper <= 0)) problems.push(`item ${entry.item_id} copper ${JSON.stringify(entry.copper)}`);
+    if (!("copper" in entry) && !("vendor_buy" in entry)) problems.push(`item ${entry.item_id} has neither a value nor an asking price`);
+  }
+  for (const item of asks.keys()) {
+    if (!(answer.values ?? []).some((entry) => entry.item_id === item)) problems.push(`item ${item} has an asking price and is not in the answer`);
   }
   if (problems.length > 0) throw new Error(`${READ}?ids=${ids}: ${problems.join("; ")}, saw ${JSON.stringify(answer.values).slice(0, 400)}`);
 }
