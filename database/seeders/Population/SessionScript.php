@@ -37,6 +37,8 @@ final class SessionScript
 
     private readonly bool $dies;
 
+    private ?int $instance = null;
+
     /**
      * @param  array{start: int, seconds: int, startLevel: int, endLevel: int, last: bool, final: int, played: int}  $slot
      */
@@ -165,6 +167,7 @@ final class SessionScript
     private function dungeon(array $dungeon, int $limit): void
     {
         [$instance, [$name, , $bosses]] = $dungeon;
+        $this->instance = $instance;
         $this->book->at(60_000, 'Z', '', $instance, 'party', 1, $name, '');
         $this->group(60_100);
         $at = 90;
@@ -185,8 +188,14 @@ final class SessionScript
             $end = $this->fight($at + 2, $id, true);
             $this->book->at($end * 1000, 'E', 0, $instance * 100 + $bossAt, 1, $end - $at);
             $this->book->at($end * 1000 + 100, 'B', $instance * 100 + $bossAt, $boss);
+            $this->bossLoot($instance * 100 + $bossAt, $end * 1000 + 150);
             $at = $end + $this->rng->interval(30, 80);
+
+            if ($bossAt === 1 && $this->rng->chance(45)) {
+                $at = $this->death($at, false);
+            }
         }
+        $this->instance = null;
         $outside = $this->zones()[0];
         $this->zone($outside, ($at + 5) * 1000);
         $this->ungroup(($at + 6) * 1000);
@@ -294,6 +303,7 @@ final class SessionScript
         $at += 2;
         $length = max(1, $at - $start);
         $this->book->at($at * 1000, 'K', $creature, 1);
+        $this->killPlace($creature, $at * 1000);
         $this->gain($at + 1, $this->xpPerKill() * ($boss ? 3 : 1), 'k', $creature);
         $this->book->at($at * 1000 + 400, 'F', 0, $length);
         $dealt = $this->rng->interval(40, 120) * $length * (1 + intdiv($this->level, 12));
@@ -322,6 +332,31 @@ final class SessionScript
         $this->book->at($at * 1000, 'A', 1, $id, 1, $auras[$id], 1, '');
 
         return $id;
+    }
+
+    /** Where the player stood when a creature died inside the dungeon: the creature's own corner of the map, a few yards apart each kill. */
+    private function killPlace(int $creature, int $ms): void
+    {
+        if ($this->instance === null) {
+            return;
+        }
+        [$x, $y, $spread] = World::PLACES[$this->instance] ?? [($this->instance * 37) % 1500 + 200, ($this->instance * 53) % 1500 + 200, 200];
+        $spot = Rng::for('kill-place:'.$creature);
+        $centreX = $x + $spot->interval(-$spread, $spread);
+        $centreY = $y + $spot->interval(-$spread, $spread);
+        $this->book->at($ms, 'KP', $creature, $this->instance, ($centreX * 10) + $this->rng->interval(-60, 60), ($centreY * 10) + $this->rng->interval(-60, 60), $this->rng->interval(-200, 600));
+    }
+
+    /** The boss encounter's notices of what the group received: one or two pieces of gear, the same ones every kill. */
+    private function bossLoot(int $encounter, int $ms): void
+    {
+        foreach (array_slice(Rng::for('boss-loot:'.$encounter)->shuffled(World::GEAR), 0, 2) as $slot => $item) {
+            if ($slot > 0 && ! $this->rng->chance(50)) {
+                continue;
+            }
+            $this->book->item($item);
+            $this->book->at($ms + $slot, 'EL', $encounter, $item, 1, $this->plan->name, $this->plan->class->value);
+        }
     }
 
     private function loot(int $at, int $creature, bool $boss): void

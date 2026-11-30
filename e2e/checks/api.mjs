@@ -5,6 +5,7 @@ import { GATHER_KEYS } from "./professions.mjs";
 const CONCURRENCY = 6;
 const READ_AFTER_REFRESH = "/professions/";
 const RULESET = "unidentified";
+const DUNGEON = "36";
 const FACTS_WAIT_MS = 10_000;
 const FACTS_POLL_MS = 250;
 const RECORDS = { characters: NAME, creatures: "113", items: "769", objects: "1731", quests: "783", zones: "1436", spells: "2660", encounters: "1065" };
@@ -32,6 +33,8 @@ const SHAPES = [
   ["/loot/items", ["item_id", "name", "dropped", "sources", "best"]],
   ["/loot/groups", ["source", "figures", "effects", "kept", "share", "rolls", "kills_by_size", "composition", "marks"]],
   ["/zones/{id}", ["id", "name", "rect", "played", "deaths", "killers", "creatures"]],
+  ["/dungeons", ["instance", "name", "raid", "levels", "wings", "runs", "path"]],
+  ["/dungeons/{instance}", ["instance", "name", "raid", "levels", "wings", "runs", "series", "bosses", "deaths", "killers", "creatures", "loot", "floors", "places"]],
   ["/quests/{id}", ["id", "name", "totals", "levels", "zones"]],
   ["/spells/{id}", ["id", "name", "facts", "recipe"]],
   ["/encounters/{id}", ["id", "drops"]],
@@ -57,6 +60,7 @@ function fixtureExample(example, session) {
   if (parts[1] in RECORDS) parts[2] = RECORDS[parts[1]];
   if (parts[1] === "characters" && parts[3] === "sessions" && parts[4] !== undefined) parts[4] = String(session);
   if (parts[1] === "rulesets" && parts[2] !== "all" && parts.length === 3) parts[2] = RULESET;
+  if (parts[1] === "dungeons" && parts.length === 3) parts[2] = DUNGEON;
   return parts.join("/") + (query ? "?" + query : "");
 }
 
@@ -133,6 +137,8 @@ export async function recordsAreServed(ctx) {
     ["/spells/2660", (data) => data.name === "Rough Sharpening Stone" && data.recipe?.reagents?.[0]?.name === "Rough Stone", "the recipe Rough Sharpening Stone with the reagent Rough Stone"],
     ["/encounters/1065", (data) => data.drops?.length === 1 && data.drops[0].dropped === 1 && data.drops[0].characters === 2, "one drop of Chunk of Boar Meat counted once from 2 characters"],
     ["/zones/1436", (data) => data.name === "Westfall", "the name Westfall"],
+    [`/dungeons/${DUNGEON}`, (data) => /Deadmines/.test(data.name) && data.instance === Number(DUNGEON) && Array.isArray(data.bosses) && data.places.kills === 0 && data.places.cells.length === 0, "the Deadmines with no kill places recorded"],
+    ["/dungeons", (data) => data.some((row) => row.instance === Number(DUNGEON) && row.path === `/dungeons/${DUNGEON}`), "the Deadmines in the list"],
     ["/zones/1429", (data) => data.name === "Elwynn Forest", "the name Elwynn Forest"],
   ];
   const problems = await pool(wanted, CONCURRENCY, async ([route, holds, what]) => {

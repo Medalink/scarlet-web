@@ -40,6 +40,9 @@ final class World
     public const array CITIES = [1453 => 'Stormwind City', 1455 => 'Ironforge', 1454 => 'Orgrimmar', 1458 => 'Undercity'];
 
     /** instance map id => [name, lowest level, bosses]. */
+    /** instance map id => the yards (x, y) a dungeon's kill places centre on and how far they spread; the others use `placeOf()`. */
+    public const array PLACES = [2999 => [1600, 400, 250], 3065 => [250, -50, 250]];
+
     public const array DUNGEONS = [
         36 => ['The Deadmines', 15, ['Rhahk\'Zor', 'Sneed\'s Shredder', 'Gilnid', 'Mr. Smite', 'Captain Greenskin', 'Edwin VanCleef']],
         33 => ['Shadowfang Keep', 18, ['Rethilgore', 'Baron Silverlaine', 'Commander Springvale', 'Archmage Arugal']],
@@ -50,6 +53,8 @@ final class World
         129 => ['Razorfen Downs', 37, ['Tuten\'kash', 'Mordresh Fire Eye', 'Amnennar the Coldbringer']],
         189 => ['Scarlet Monastery', 34, ['Interrogator Vishas', 'Houndmaster Loksey', 'Herod', 'High Inquisitor Whitemane']],
         70 => ['Uldaman', 41, ['Revelosh', 'Ironaya', 'Archaedas']],
+        2999 => ['Ruins of Lordaeron', 15, ['Witherfang', 'The Abandoned', 'The Butcher', 'Rath\'mael', 'Lordaeron Captain', 'Viktor the Vile', 'Bjork']],
+        3065 => ['The Hall of Thanes', 13, ['Faldrim Anvilmar', 'Infurnus', 'Plunder', 'Durgen Dirgehammer']],
         349 => ['Maraudon', 46, ['Noxxion', 'Princess Theradras']],
         329 => ['Stratholme', 58, ['Timmy the Cruel', 'Baroness Anastari', 'Baron Rivendare']],
         289 => ['Scholomance', 58, ['Rattlegore', 'Jandice Barov', 'Darkmaster Gandling']],
