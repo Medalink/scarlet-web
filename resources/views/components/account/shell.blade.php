@@ -5,7 +5,7 @@
     <h1 class="sc-title" style="font-size:66px">{{ $heading ?? $title }}</h1>
     <form method="post" action="/logout" class="mb-2 ml-auto">@csrf<button type="submit" class="sc-btn quiet small">Sign out</button></form>
   </div>
-  <x-sc.page-nav class="mt-6" :pages="['/account' => 'Account', '/account/privacy' => 'Privacy', '/account/api-keys' => 'API keys', '/account/storage' => 'Storage']" :current="$current" />
+  <x-sc.page-nav class="mt-6" :pages="['/account' => 'Account', '/account/sessions' => 'Sessions', '/account/privacy' => 'Privacy', '/account/api-keys' => 'API keys', '/account/storage' => 'Storage']" :current="$current" />
 @if (session('notice'))
   <p class="sc-note mt-4" role="status">{{ session('notice') }}</p>
 @endif

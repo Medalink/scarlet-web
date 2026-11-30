@@ -39,11 +39,11 @@ function present(manifest, z, x, y) {
 
 /**
  * Draws the Survey sheet behind a route into `layer`: the part of the world `art` names, as the tiles of the finest level
- * that needs at most 40 of them, fitted to `box` (left, top, w, h in the card's units). `art.frame` is [u0, v0, u1, v1]
+ * that needs at most `most` of them (40 unless a band asks for fewer), fitted to `box` (left, top, w, h in the card's units). `art.frame` is [u0, v0, u1, v1]
  * as fractions of the zone `art.map` when it has one, else of the world. The tiles reach the edges of the `card` (width
  * and height in the same units), not only the frame's. Nothing is drawn when the site has no sheets.
  */
-export async function routeArt(layer, art, box, card) {
+export async function routeArt(layer, art, box, card, most = MOST_TILES) {
     const loaded = await sheets();
     const frame = loaded && inWorld(art, loaded.places);
     if (!frame) {
@@ -63,7 +63,7 @@ export async function routeArt(layer, art, box, card) {
         const last = Math.min(l.cols - 1, Math.floor((shown.right * l.width) / TILE));
         const top = Math.max(0, Math.floor((shown.top * l.height) / TILE));
         const bottom = Math.min(l.rows - 1, Math.floor((shown.bottom * l.height) / TILE));
-        return (last - first + 1) * (bottom - top + 1) <= MOST_TILES;
+        return (last - first + 1) * (bottom - top + 1) <= most;
     }) ?? loaded.levels[0];
     const tiles = [svg('rect', { x: -9999, y: -9999, width: 20000, height: 20000, fill: loaded.ground })];
     for (let y = Math.max(0, Math.floor((shown.top * level.height) / TILE)); y <= Math.min(level.rows - 1, Math.floor((shown.bottom * level.height) / TILE)); y++) {

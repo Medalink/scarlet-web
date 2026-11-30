@@ -17,6 +17,8 @@ final readonly class SessionBand
      * @param  array<string, mixed>|null  $map  RecapView::route with art
      * @param  list<array{name: string, class: string, level: array{0: int, 1: int}, played: int, rate: array{kind: RateKind, perHour: int}|null}>  $cast
      * @param  list<array{0: int, 1: string}>  $totals  a value and its label, a zero left out
+     * @param  int  $earned  the copper the run took in, drawn with the totals when the rate counts gold
+     * @param  int  $spent  the copper the run paid out
      * @param  list<int>  $columns
      * @param  list<array<string, mixed>>|null  $mates
      */
@@ -30,6 +32,8 @@ final readonly class SessionBand
         public ?array $map,
         public array $cast,
         public array $totals,
+        public int $earned = 0,
+        public int $spent = 0,
         public array $columns = [],
         public ?array $mates = null,
     ) {}

@@ -77,7 +77,7 @@
   </section>
 
   <section class="mt-14">
-    <h2 class="sc-h">Session strip, session card, route</h2>
+    <h2 class="sc-h">Session strip, session card, session band, route</h2>
     <div class="sc-panel mt-4 px-5 py-4"><x-sc.strip :recap="$d['recap']" /></div>
     <p class="sc-cap">Zones on top, experience in five-minute columns, combat time as a red line, then levels, deaths, feats and quests at their minute. Local clock times along the foot. Hover for the minute, the zone and the nearest event.</p>
     <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
@@ -85,6 +85,11 @@
       <div class="sc-panel px-3 py-3"><p class="sc-label mb-2 px-2">Route</p><x-sc.route :recap="$d['recap']" /></div>
     </div>
     <p class="sc-cap">The compact strip drops the clock row. The route is the session's path fitted to one sheet: scarlet fades in from the oldest part, flight paths are dashed violet, level-ups are diamonds, deaths a skull.</p>
+    <div class="ss-list mt-8">
+      <x-sc.session-band :band="$d['bands']['hero']" :hero="true" />
+      <x-sc.session-band :band="$d['bands']['row']" />
+    </div>
+    <p class="sc-cap">The session band is the account's Sessions card: the route over the Survey sheet fading into the card, the cast with each character's own rate, and the rate on the right. The newest run of a page is the taller hero with its columns.</p>
   </section>
 
   <section class="mt-14">

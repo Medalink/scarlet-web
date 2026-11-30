@@ -1819,19 +1819,25 @@ character's sessions list, the hub and the design system use, is not this card a
 - **Main character.** The cast is ordered as the app's `Group::chars()` orders it: by the sum of `end - start` over
   that character's pieces in the run, largest first, a tie keeping first appearance in `(start, end, character_id)`
   order. The first is the main character. The band links to the main character's session page at the start of its
-  first piece in the run, and the title is that page's title.
+  first piece in the run. The title and zone are read from that character's own pieces of the run (`Headline::read`, the
+  reading `titles()` uses), so when the character's own history cuts those pieces into more runs than the account's run does,
+  the session page it links can carry another title.
 - **Rate, one definition.** Per cast member, over that character's own pieces in the run. Under
   `SessionRecords::MIN_PLAYED` seconds played there is none. A character below `RulesetSummaries::TARGET_LEVEL` at the
   start of its first piece gets XP an hour (the XP gained over the played hours; none when no XP was gained). A
   character at that level gets gold an hour, `(copper_earned - copper_spent) * 3600 / seconds`, which can be negative
   and is drawn signed; none when the economy group was never sent or no money moved. `SessionRecords` and the band
   read the same function. The page is the owner's, so economy figures are always shown. The headline figure is the main
-  character's; each later cast member shows its own as `31g 40s an hour` or `11,200 XP an hour` after its played time.
+  character's; each later cast member shows its own after its played time, a loss with its sign.
 - **Card.** Left, a band of the Survey sheet of the run's main map with the route on it, fading into the card on its
-  right edge, and a zone label bottom left (`Zone`, then `+N zones`). Middle: `day · clock to clock · played`, the title,
-  the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played time),
-  and the totals (kills, quests, dungeon runs, deaths; a zero is left out). Right: the rate, a large figure over `XP an
-  hour` or `gold an hour`. The newest run of the first page is the taller hero, with 24 small columns under the figure
+  right edge, and a zone label bottom left (`Zone`, then `+N zones`). The route stays clear of the bottom 26 px
+  (`data-route-foot`), where the label is written, so the start ring never sits on it. A run with no recorded route keeps
+  the band column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`,
+  the title, the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played
+  time, and each one after the first its rate as `7g 20s an hour` or `7,200 XP an hour`), and the totals in this order:
+  `N kills`, `N quests`, `N dungeon runs`, `N deaths`, each left out at zero. When the headline rate is gold the totals
+  end with `<money> earned` and `<money> spent` (each left out at zero), which explain the net figure. No XP total and
+  no distance. Right: the rate, a large figure over `XP an hour` or `gold an hour`. The newest run of the first page is the taller hero, with 24 small columns under the figure
   (XP per time bucket, or the copper that came in per bucket for a gold run). A run with no rate draws no figure.
   The `With` row of other players is not built; its slot is `mates`, null in the read model, and nothing draws.
 - **Sizes.** Row: band 330 px, rate block 190 px, figure 34 px, title 23 px, at least 108 px high. Hero: band 500 px,
@@ -1839,12 +1845,16 @@ character's sessions list, the hub and the design system use, is not this card a
   look (`brightness(1.75) contrast(1.06)`), the route as on the session page (walked line scarlet 2 px, flown dashed
   violet, start circle, white level diamonds, scarlet end diamond), and class colours come from `ClassColor`. Under
   720 px the band goes on top at full width (150 px, hero 210 px) and the rate block sits under the text.
-- **Map art.** The tiles load only once a band is near the viewport, at the zoom that needs the fewest tiles for its
-  width; the route draws at once. The page carries the credit line of Maps: "Map art © Blizzard Entertainment. Map by
+- **Map art.** The route element carries `data-route-lazy="12"`: the route draws at once, and the tiles load only once the
+  band is within 300 px of the viewport, at the finest zoom that needs at most 12 tiles (the session page keeps its 40 and
+  loads at once). The page carries the credit line of Maps: "Map art © Blizzard Entertainment. Map by
   OpenMap." with OpenMap linked.
 - **Cost.** A page is 12 runs and never builds a recap per card: one query for the pieces, one for the `sessions` rows
   of the page, one each for the zones and the levels, and one route read per card for the main character's pieces.
-  The hero reads the recap of its main character's run for its columns.
+  The hero reads its columns from `xp_gains`, or from the `money_changes` that came in for a gold run, of the main
+  character's pieces: one query, not a recap. A page of 12 measured 50 queries and about 145 ms on the first page (the hero's
+  columns included) and 45 queries and about 65 ms after it, over an account of 6 characters and 175 pieces; the route
+  reads (two queries each) and the title reads of each distinct main character dominate.
 - **Words.** The `h1` is `Sessions`. An account with no run shows one sentence. No tagline, helper text or label
   beyond the ones above.
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\AccountApiKeysController;
 use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\AccountPrivacyController;
+use App\Http\Controllers\Web\AccountSessionsController;
 use App\Http\Controllers\Web\AccountStorageController;
 use App\Http\Controllers\Web\AccountUploadHistoryController;
 use App\Http\Controllers\Web\AuthCallbackController;
@@ -45,6 +46,7 @@ Route::get('/account/map/trails', LegacyRedirectController::class)->defaults('to
 
 Route::middleware(['auth', 'throttle:account'])->group(function (): void {
     Route::get('/account', AccountController::class);
+    Route::get('/account/sessions', AccountSessionsController::class)->middleware('cache.headers:private;no_store');
     Route::get('/account/privacy', AccountPrivacyController::class);
     Route::get('/account/api-keys', AccountApiKeysController::class);
     Route::get('/account/storage', AccountStorageController::class);

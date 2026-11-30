@@ -61,6 +61,8 @@ class ListAccountSessions
                 map: $maps[$start],
                 cast: $draft['cast'],
                 totals: $draft['totals'],
+                earned: $draft['earned'],
+                spent: $draft['spent'],
                 columns: $hero && $headline !== null ? BandColumns::read($draft['main'], $draft['mainStarts'], $draft['mainEnd'], $headline['kind']) : [],
             );
         }
@@ -89,7 +91,7 @@ class ListAccountSessions
      * @param  array{start: int, end: int, pieces: non-empty-list<array{character: int, start: int, end: int, played_ms: int}>}  $run
      * @param  array<string, stdClass>  $rows
      * @param  Models<int, Character>  $own
-     * @return array{end: int, played: int, main: int, mainName: string, mainStarts: non-empty-list<int>, mainEnd: int, mainSummary: array{start: int, starts: non-empty-list<int>, level: array{0: int, 1: int}, quests: int|null, kills: int|null, played_ms: int}, cast: list<array{name: string, class: string, level: array{0: int, 1: int}, played: int, rate: array{kind: RateKind, perHour: int}|null}>, totals: list<array{0: int, 1: string}>}
+     * @return array{end: int, played: int, main: int, mainName: string, mainStarts: non-empty-list<int>, mainEnd: int, mainSummary: array{start: int, starts: non-empty-list<int>, level: array{0: int, 1: int}, quests: int|null, kills: int|null, played_ms: int}, cast: list<array{name: string, class: string, level: array{0: int, 1: int}, played: int, rate: array{kind: RateKind, perHour: int}|null}>, totals: list<array{0: int, 1: string}>, earned: int, spent: int}
      */
     private function draft(array $run, array $rows, Models $own): array
     {
@@ -119,6 +121,8 @@ class ListAccountSessions
             'mainSummary' => $summaries[$main],
             'cast' => $cast,
             'totals' => $this->totals($all),
+            'earned' => (int) self::sum($all, 'copper_earned'),
+            'spent' => (int) self::sum($all, 'copper_spent'),
         ];
     }
 

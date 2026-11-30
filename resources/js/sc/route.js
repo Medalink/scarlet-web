@@ -33,6 +33,21 @@ function trail(canvas, spec, { scale, left, top, sheetH }) {
     }
 }
 
+const NEAR = '300px';
+
+function whenNear(element, run) {
+    if (!('IntersectionObserver' in window)) {
+        run();
+        return;
+    }
+    const watch = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        watch.disconnect();
+        run();
+    }, { rootMargin: NEAR });
+    watch.observe(element);
+}
+
 export function route(element) {
     const spec = JSON.parse(element.dataset.route);
     const W = element.clientWidth || 400;
@@ -45,11 +60,14 @@ export function route(element) {
     const wide = spec.aspect >= 1;
     const sheetW = wide ? 1000 : 1000 * spec.aspect;
     const sheetH = wide ? 1000 / spec.aspect : 1000;
-    const scale = Math.min((W - 2 * pad) / sheetW, (H - 2 * pad) / sheetH);
+    const foot = +element.dataset.routeFoot || 0;
+    const scale = Math.min((W - 2 * pad) / sheetW, (H - foot - 2 * pad) / sheetH);
     const left = (W - sheetW * scale) / 2;
-    const top = (H - sheetH * scale) / 2;
+    const top = (H - foot - sheetH * scale) / 2;
     if (spec.art) {
-        routeArt(backdrop, spec.art, { left, top, w: sheetW * scale, h: sheetH * scale }, { w: W, h: H });
+        const paint = () => routeArt(backdrop, spec.art, { left, top, w: sheetW * scale, h: sheetH * scale }, { w: W, h: H }, +element.dataset.routeLazy || undefined);
+        if (element.dataset.routeLazy === undefined) paint();
+        else whenNear(element, paint);
     }
     if (spec.cells) {
         trail(canvas, spec, { scale, left, top, sheetH });

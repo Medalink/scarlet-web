@@ -6,6 +6,7 @@
 @import './crest-tiers.css';
 @import './scarlet.css';
 @import './hubs.css';
+@import './sessions.css';
 @import './talent-frame.css';
 
 @source '../views/components';
