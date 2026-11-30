@@ -1064,6 +1064,42 @@ zone, recipe, spell or talent layout. Every margin is far above what the game al
 The ingest flags are written after every decode of the character (`sessions.flags`, `sessions.counted` and the fact rows
 of a session that starts or stops counting), so they follow the character's other sessions and not the decoder version.
 
+## Sales rows
+
+```
+scarlet-part sales --stdin [--out <file>]
+```
+
+Reads the stored parts of **one character** (the `--stdin` framing of `decode`), of the groups `loot`, `economy`,
+`imports` and `names`, in any order, and writes the rows below, newline-delimited with `"t"` first. Parts of other groups
+and lines the rule does not read are ignored; a part of another character is an error. Times are epoch milliseconds
+(`session * 1000` plus the line's running time, as `decode` reads them). The rule is `scarlet_part::sales` (DESIGN.md,
+"Sales and holdings"); the output is a pure function of the parts given and does not depend on their order.
+
+### `sale` (`I`, `AU`, `AV`, `IN`, `YS`, `YU`)
+
+`item_id`, `units`, `copper`, `via`, `obtained_at`, `sold_at`. One row per credit, oldest `obtained_at` first, then
+`sold_at`: `units` of the item, `copper` their share of the sale's net, `via` `auction` or `vendor`, when the units were
+looted or crafted and when they sold. `item_id` is 0 when the sale named none. Units that were bought or of unknown
+origin have no row; their money is in `sales_summary`.
+
+### `holding` (`I`, `AU`, `AV`, `IN`, `YS`, `YU`)
+
+`item_id`, `units`, `obtained_at`. One row per looted or crafted lot the character still owns or has posted, oldest
+first.
+
+### `sales_summary`
+
+Exactly one, last. `total` (copper of every sale), `attributed` (the part credited to a lot), `unattributed`,
+`auction_sales`, `vendor_sales` (counts), `unpaid_notices` (`AU s` notices that matched no invoice or import).
+`total = attributed + unattributed` and `attributed` is the sum of the `sale` rows' `copper`.
+
+### `vendor_price` (economy: `VS`)
+
+`item_id`, `copper`, `at`. One row per entry of a `VS` line: `copper` is the price for one unit, the entry's price divided
+by its stack and rounded up, and `at` the line's time. An entry whose `cost` is not empty, with a stack under 1 or with a
+price under 1 copper is skipped. `limit` is not read.
+
 ## Missing groups
 
 A session with no part for a group (the player switched it off, or the session had no line of it) cannot be told from
@@ -1097,6 +1133,12 @@ lines of three groups, and each kind is written with its group: `a`, `b`, `x`, `
 no `combat` part. `item_flows` is read from `I` and `DI` lines, so it is written with a `loot` part and
 deleted with it; its `spell_id` is null without a `combat` part and a removed `combat` nulls it, so a removed group
 reads as one never sent.
+The sales rows are not session rows. They are stored per character as `character_sales` (`sale`: `item_id`, `units`,
+`copper`, `via`, `obtained_at`, `sold_at`), `character_holdings` (`holding`: `item_id`, `units`, `obtained_at`) and
+`character_sale_summaries` (`sales_summary` and `status`, `missing_groups`, `built_at`, `source_at`), and `vendor_price`
+is folded into `vendor_prices(item_id, copper, seen_at)`. A character with no `loot` or no `economy` part has no sale or
+holding rows and `status` `blocked`; one with no `names` or no `imports` part has rows built from what it has, and
+`missing_groups` lists the four groups it has no part of.
 
 ## Counting rules
 

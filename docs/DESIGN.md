@@ -186,6 +186,64 @@ and observed numbers and stay apart from both:
   account page, both labelled with the source. Both show the returned auctions (expired and cancelled) as a count, with the items in all.
   Removing the group or the character deletes its rows.
 
+### Sales and holdings
+
+For each character the site works out what was sold at auction, what was sold to vendors and what is still held, by
+the rule the desktop app uses. The rule is one piece of code, `scarlet_part::sales` (`part/src/sales.rs`). The website
+runs it through `scarlet-part sales`, and the app runs the same code from the same crate, so the two never differ. It is
+not written twice, in PHP or anywhere else.
+
+- **What the rule reads.** Only these lines: `I` (items that entered or left the bags, with where), `AU` (kinds `s`
+  sold, `e` expired, `x` cancelled and `y` bought), `AV` (seller invoices, which hold the money of an auction sale), `IN`
+  (item names), `YS` (imported sales) and `YU` (imported returned auctions). Each item has a first-in first-out queue of
+  lots the character owns and one of lots it has posted. A lot is looted (`I` where `l`), crafted (`c`), bought from a
+  vendor (`v`) or of unknown origin. A sale takes units from the posted queue first and then the owned one, and credits
+  each unit's share of the net to the time its lot was obtained. Only looted and crafted units are credited; units
+  bought or of unknown origin count in the totals as unattributed. Units still in a queue that were looted or crafted are
+  the holdings. An `AU s` notice has no money, so it pairs with the seller invoice that holds it (same item, same count,
+  the invoice read up to 30 days after the notice, 60 seconds of clock slack) or with an imported sale within 48 hours;
+  a notice that pairs with neither is counted in `unpaid_notices` and sells with no money.
+- **The whole history, in time order.** The result depends on everything the character has ever done, since a sale
+  takes the oldest unit first and an invoice can arrive weeks after its notice. A rebuild therefore reads all of the
+  character's parts of the four groups below, never one session. The binary turns each part's times into absolute
+  milliseconds the way `decode` does, collects every line, and sorts them by time, then by group, then by position in
+  its part, before the rule runs, so the result does not depend on the order the parts were read in. Two lines of
+  different groups at the same millisecond keep a fixed order, not the order the recorder wrote them in; the rule ranks
+  returns and purchases before items and items before sales at one time, so this changes nothing but ties of equal rank.
+- **Groups it needs.** `loot` (`I`) and `economy` (`AU`, `AV`) are required: a character that shares neither of them
+  has no rows, and its summary says which is missing. `names` (`IN`) and `imports` (`YS`, `YU`) are not required, and
+  without them the rule runs on what it has. Without `names`, an item name in an `AV` invoice and an `AU s` notice's
+  item cannot be matched, so no notice pairs: every notice is counted in `unpaid_notices` and sells its units for no
+  money, and every invoice is a sale of no known item that takes no unit from a queue, so its money is unattributed.
+  Auction sales then show units with no copper, and the money of the auctions is in the totals only. Without `imports`, the sales and returned auctions that the companion read from other addons are not
+  seen. The summary names every one of the four groups the character has no part of, and a group counts as shared when
+  the character has a stored part of it.
+- **Tables.** Three plain tables, one set of rows per character, with foreign keys to `characters` that delete them
+  with it. `character_sales` has one row per credit: the item (0 when the sale named none), units, copper, `via`
+  (`auction` or `vendor`), when the units were obtained and when they sold. `character_holdings` has one row per
+  unsold lot: item, units and when obtained. `character_sale_summaries` has one row per character: the totals
+  (`total`, `attributed`, `unattributed`, `auction_sales`, `vendor_sales`, `unpaid_notices`), `status` (`built` or
+  `blocked`), the missing groups, when the rows were built and the time of the newest part they were built from. The
+  rule carries no looted or crafted flag on a credit, so the rows do not say which it was. None of these tables is a
+  hypertable, and none belongs to a session: a rebuild replaces all rows of the character in one short transaction.
+- **When they are rebuilt.** `RebuildCharacterSales` is a bounded job, unique per character while queued and safe to run
+  twice. It is queued after a session of the character is decoded, after `StoreImportedRecords` stores records, and when
+  a sharing group of the four is turned off or deleted. In that last case the rows are deleted at once, before the job
+  is queued, since a rebuild may wait behind others and the removed group's data must not stay. `sales:rebuild` queues
+  the characters that have no summary or whose summary is older than their newest part of the four groups, a few at a
+  time, on the backfill queue. It runs every ten minutes.
+- **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
+  than a chunk of them. The binary holds the character's lines of the four groups.
+- **Vendor asking prices.** `VS` lines (`itemID:price:stack:limit:cost`) give what a vendor asked. The binary writes
+  one row per entry: the item and the copper for a single unit, the price divided by the stack and rounded up. An entry
+  whose `cost` names currency or items is skipped, since its gold price is not the price. A limited stock (`limit`) does
+  not change the price and is not read. An entry with a stack under 1 or a price under 1 copper is skipped.
+  `vendor_prices(item_id, copper, seen_at)` keeps the lowest unit price seen for each item by any character and the
+  newest time any entry for the item was seen. It is reference data like `items`: it names no character or account, a
+  character's deletion leaves it, and it is read by later reagent costs, not by any page yet.
+- **The app.** The desktop app calls the same `scarlet_part::sales` code over the same lines, so its figures and the
+  website's agree because the code is the same.
+
 ### Imported market prices
 
 Beside the prices our own players saw (`auction_prices`), the site imports each Forever auction house's prices from
@@ -1078,6 +1136,10 @@ the SHA-256 of the lines a layout was learned from; `uploads` counts the session
 account or an install that no account is linked to, then the one with the most uploads. A layout stored before senders
 were recorded counts as one sender.
 A name becomes the shown one for an id when most uploads agree on it.
+
+Derived per character, plain tables rebuilt from the whole history and not from a session: `character_sales`,
+`character_holdings` and `character_sale_summaries` ("Sales and holdings"). `vendor_prices` is a reference table of the
+lowest vendor asking price seen for each item, written by the same rebuild.
 
 The talent tables are the build group's. Removing the group deletes their rows and clears `characters.spec_tab_id`,
 `talent_points` and `build_hash`, which copy the character's latest snapshot. `php artisan talents:backfill` queues a
