@@ -33,12 +33,13 @@ class QueueStaleSales
     public function handle(): int
     {
         $cache = Cache::store('durable');
-        $after = $cache->get(self::CURSOR);
+        $stored = $cache->get(self::CURSOR);
+        $after = is_numeric($stored) ? (int) $stored : null;
         $scan = (int) config('scarlet.sales.scan_limit');
         $limit = (int) config('scarlet.sales.backfill_limit');
 
         $window = DB::table('characters')
-            ->when(is_int($after), fn ($query) => $query->where('id', '>', $after))
+            ->when($after !== null, fn ($query) => $query->where('id', '>', $after))
             ->orderBy('id')
             ->limit($scan)
             ->pluck('id');
@@ -51,7 +52,7 @@ class QueueStaleSales
         $characters = DB::table('parts')
             ->leftJoin('character_sale_summaries as summaries', 'summaries.character_id', '=', 'parts.character_id')
             ->whereIn('parts.group_key', SalesInputs::GROUPS)
-            ->when(is_int($after), fn ($query) => $query->where('parts.character_id', '>', $after))
+            ->when($after !== null, fn ($query) => $query->where('parts.character_id', '>', $after))
             ->where('parts.character_id', '<=', (int) $window->last())
             ->groupBy('parts.character_id', 'summaries.character_id', 'summaries.source_at', 'summaries.source_parts', 'summaries.source_digest')
             ->havingRaw('summaries.character_id is null or summaries.source_at is distinct from max(parts.created_at) or summaries.source_parts <> count(*) or summaries.source_digest is distinct from '.SalesInputs::PARTS_DIGEST)
