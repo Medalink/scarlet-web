@@ -260,7 +260,8 @@ class ProfessionEarnings
         $costs = array_filter(array_column($crafted, 'cost'), fn (?int $cost): bool => $cost !== null);
         $profits = array_filter(array_column($crafted, 'profit'), fn (?int $profit): bool => $profit !== null);
         $quantity = array_sum(array_column($rows, 'quantity'));
-        $worth = array_sum(array_column($rows, 'worth'));
+        $worths = array_filter(array_column($rows, 'worth'), fn (?int $worth): bool => $worth !== null);
+        $worth = $worths === [] ? null : array_sum($worths);
         $days = $this->marketDays->handle($item);
 
         return [
