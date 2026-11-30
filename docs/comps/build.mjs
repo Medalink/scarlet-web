@@ -2213,3 +2213,67 @@ ${plot("lines", "wait", { w: 660, h: 250, ...MONTH, ...yAxis(peak(p90Daily)[1], 
 ${plot("bars", "decoded", { w: 480, h: 250, ...MONTH_BARS_THIRD, ...yAxis(peak(decodedMonth)[1]), data: decodedMonth })}
 Comp.hours("when", (d, h) => ${JSON.stringify(uploadHours.levels)}[d][h]);
 `, true);
+
+const BAND_CLASS = { WARRIOR: "#C69B6D", MAGE: "#5CC8EE", PRIEST: "#F0F1F3", ROGUE: "#FFF468", PALADIN: "#F48CBA", WARLOCK: "#A79BF5", HUNTER: "#AAD372", DRUID: "#FF8A2B", SHAMAN: "#4A94FF" };
+const bandRng = (seed) => { let s = seed * 9301 + 49297; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+function bandRoute(seed) {
+  const r = bandRng(seed);
+  let x = 400 + r() * 200, y = 270 + r() * 130, a = r() * 6.28;
+  const pts = [];
+  for (let i = 0; i < 110; i++) {
+    a += (r() - 0.5) * 1.25;
+    x += Math.cos(a) * 15; y += Math.sin(a) * 9;
+    if (x < 250 || x > 750) { a = Math.PI - a; x = Math.max(250, Math.min(750, x)); }
+    if (y < 215 || y > 455) { a = -a; y = Math.max(215, Math.min(455, y)); }
+    pts.push([x, y]);
+  }
+  return pts;
+}
+function bandMap(session, bw, bh) {
+  const pts = bandRoute(session.seed);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const pad = 46;
+  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, vw = Math.max(...xs) - x0 + pad, vh = Math.max(...ys) - y0 + pad;
+  const k = Math.max(vw / bw, vh / bh);
+  const line = (seg) => seg.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
+  const diamond = (p, size, fill) => `<rect x="${(p[0] - size * k / 2).toFixed(1)}" y="${(p[1] - size * k / 2).toFixed(1)}" width="${(size * k).toFixed(1)}" height="${(size * k).toFixed(1)}" fill="${fill}" stroke="#141416" stroke-width="${(1.6 * k).toFixed(2)}" transform="rotate(45 ${p[0].toFixed(1)} ${p[1].toFixed(1)})"/>`;
+  const ridge = (cx, cy, rx, ry) => [1, 0.74, 0.5].map((f) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx * f}" ry="${ry * f}" fill="none" stroke="#f0f1f3" stroke-opacity="${(0.05 + (1 - f) * 0.05).toFixed(2)}" stroke-width="${(1.2 * k).toFixed(2)}"/>`).join("");
+  let out = `<svg viewBox="${x0.toFixed(0)} ${y0.toFixed(0)} ${vw.toFixed(0)} ${vh.toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-400" y="-400" width="1800" height="1500" fill="#1b1b1f"/>${ridge(320, 300, 190, 110)}${ridge(640, 380, 220, 130)}${ridge(520, 230, 150, 70)}`;
+  const cut = session.fly ? 16 : 0;
+  if (cut) out += `<polyline points="${line(pts.slice(0, cut + 1))}" fill="none" stroke="#9a7df2" stroke-width="${(1.6 * k).toFixed(2)}" stroke-dasharray="${(5 * k).toFixed(1)} ${(5 * k).toFixed(1)}" stroke-linecap="round"/>`;
+  const walked = pts.slice(cut);
+  for (let at = 0; at < walked.length - 1; at += 11) {
+    const seg = walked.slice(at, at + 12);
+    out += `<polyline points="${line(seg)}" fill="none" stroke="#ff2d55" stroke-width="${(2 * k).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" opacity="${Math.min(1, 0.38 + ((at + seg.length) / walked.length) * 0.62).toFixed(2)}"/>`;
+  }
+  out += `<circle cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="${(4.5 * k).toFixed(2)}" fill="#141416" stroke="#f0f1f3" stroke-width="${(1.8 * k).toFixed(2)}"/>`;
+  for (const f of session.levels) out += diamond(pts[Math.round(f * (pts.length - 1))], 8, "#f0f1f3");
+  return out + diamond(pts[pts.length - 1], 10, "#ff2d55") + "</svg>";
+}
+const bandColumns = (cols, fill) => {
+  const max = Math.max(...cols), bw = 190 / cols.length;
+  return `<svg viewBox="0 0 190 30" preserveAspectRatio="none" aria-hidden="true">${cols.map((v, i) => { const h = Math.max(1.5, (v / max) * 30); return `<rect x="${(i * bw).toFixed(1)}" y="${(30 - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" fill="${v ? fill : "#54545d"}" opacity="${v ? 0.9 : 0.6}"/>`; }).join("")}</svg>`;
+};
+const BAND_SESSIONS = [
+  { zone: "Searing Gorge", more: 3, when: "Yesterday · 6:06 PM to 11:18 PM · 5h 12m", title: "2 levels in Searing Gorge", totals: "612 kills · 26 quests · 2 dungeon runs · 1 death", rate: ["38,400", "XP an hour"], cols: [3, 5, 6, 4, 7, 8, 6, 2, 0, 5, 7, 9, 8, 6, 7, 5, 3, 6, 8, 9, 7, 4, 6, 5], cast: [["Maren Ashlow", "WARRIOR", "48 to 50", "4h 24m"], ["Tolvir Greane", "MAGE", "60", "48m", "31<i class=g>g</i>40<i class=s>s</i> an hour"]], seed: 7, levels: [0.42, 0.86], fly: true },
+  { zone: "Tanaris", more: 2, when: "Sat Nov 28 · 1:12 PM to 4:14 PM · 3h 2m", title: "Level 48 in Tanaris", totals: "404 kills · 11 quests", rate: ["31,900", "XP an hour"], cast: [["Maren Ashlow", "WARRIOR", "47 to 48"]], seed: 21, levels: [0.7] },
+  { zone: "Eastern Plaguelands", more: 0, when: "Fri Nov 27 · 8:40 PM to 11:20 PM · 2h 40m", title: "112 gold in Eastern Plaguelands", totals: "318 kills · 1 raid run · 112<i class=g>g</i>48<i class=s>s</i> gained", rate: ["42<i class=g>g</i>18<i class=s>s</i>", "gold an hour"], cast: [["Tolvir Greane", "MAGE", "60"]], seed: 33, levels: [] },
+  { zone: "Feralas", more: 1, when: "Thu Nov 26 · 5:02 PM to 9:07 PM · 4h 5m", title: "2 levels in Feralas", totals: "497 kills · 19 quests · 2 deaths", rate: ["29,100", "XP an hour"], cast: [["Maren Ashlow", "WARRIOR", "45 to 47"]], seed: 48, levels: [0.3, 0.8], fly: true },
+  { zone: "Elwynn Forest", more: 1, when: "Sat Nov 21 · 9:15 AM to 10:27 AM · 1h 12m", title: "2 levels in Elwynn Forest", totals: "141 kills · 9 quests", rate: ["9,800", "XP an hour"], cast: [["Ione Vale", "PRIEST", "20 to 22"]], seed: 90, levels: [0.4, 0.85] },
+];
+const bandCard = (s, hero) => {
+  const many = s.cast.length > 1;
+  const cast = s.cast.map(([name, cls, level, time, rate]) => `<span><i style="background:${BAND_CLASS[cls]}"></i><b>${name}</b>${level}${many ? ` · ${time}` : ""}${rate ? ` · ${rate}` : ""}</span>`).join("");
+  const gold = s.rate[1].startsWith("gold");
+  return `<a class="ss${hero ? " ss-hero" : ""}" href="#"><div class="ss-map">${bandMap(s, hero ? 500 : 330, hero ? 212 : 108)}<span class="ss-zone">${s.zone}${s.more ? `<i>+${s.more} ${s.more === 1 ? "zone" : "zones"}</i>` : ""}</span></div><div class="ss-body"><p class="ss-when">${s.when}</p><h3 class="ss-title">${s.title}</h3><div class="ss-line"><div class="ss-cast">${cast}</div><p class="ss-totals">${s.totals}</p></div></div><div class="ss-rate"><b>${s.rate[0]}</b><span>${s.rate[1]}</span>${hero ? bandColumns(s.cols, gold ? "#d9b25f" : "#ff2d55") : ""}</div></a>`;
+};
+page("account-sessions.html", "Sessions | Scarlet", "", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1"><div><h1 id="h1">Sessions</h1></div>
+    <div class="filters"><a class="btn quiet" href="#">Sign out</a></div></section>
+  <nav class="tabs" aria-label="Account"><a href="account.html">Account</a><a href="#" aria-current="page">Sessions</a><a href="#">Privacy</a><a href="#">API keys</a><a href="#">Storage</a></nav>
+  <div class="ss-ctl"><select class="pick" aria-label="Character"><option>All characters</option><option>Maren Ashlow</option><option>Tolvir Greane</option><option>Ione Vale</option></select></div>
+  <div class="ss-list">${BAND_SESSIONS.map((s, i) => bandCard(s, i === 0)).join("")}</div>
+  <p class="ss-more"><a class="btn quiet" href="#">Show more</a></p>
+  <p class="ss-credit">Map art © Blizzard Entertainment. Map by <a href="#">OpenMap</a>.</p>
+</div>`, "", true, { sheets: ["assets/site.css", "assets/app.css", "assets/sessions.css"] });

@@ -47,6 +47,10 @@ This file is the design. Build nothing that contradicts it; change it first. Num
   an inner piece answers 200 with the run, under the run's own `start` and `links.page`. The earlier and later links
   are the previous and next run with at least 60 seconds played. The history table and the character API's `sessions`
   key stay per piece, and `own` still compares with earlier pieces of 10 minutes or more.
+- **Account run**: what the app's Sessions view shows as one session: the pieces of any of the account's own
+  characters, where each starts at most 300 seconds after the latest end so far over all of them (Session bands).
+  A character's own run is always inside one account run; the reverse does not hold. `App\Support\Recap\AccountRuns`
+  numbers the pieces of a list of character ids in one query, read at request time; nothing about it is stored.
 - **Sharing group**: a set of line codes a player can stop sharing. Every code is in exactly one group
   ([groups.tsv](groups.tsv)).
 - **Part**: the lines of one group in one session.
@@ -1794,9 +1798,55 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/account/storage`, `/account/storage/history` | Storage: parts, size before compression, characters, sessions and installs, size by character, by sharing group and by install, the uploads of the last 24 hours with a link to the full history (every upload, `SCARLET_HISTORY_PAGE` to a page, 50 by default, newest first, read without a count by a keyset cursor on `(minute, character id)`, `?before=` and `?after=`, so a page costs what the first costs and a leftover `?page` is ignored), requests by day (Sent is the size of the requests' bodies), and Delete everything you uploaded. One upload is the parts of one character stored in the same minute. `parts` is read once grouped by character and group (`ShowStorage`), `part_claims` once grouped by install (`ShowInstallStorage`, shown as Parts each install lists, where a part two installs list counts for both), and the lists by `(character_id, created_at)` (`ListUploads`) |
 | `/account/professions`, `/account/professions/{slug}` | Private, signed in only. The twelve profession pages over only the account's characters (A player's own numbers, Rollups): the same view, scene, modules, filters and `ProfessionController` as `/professions/{slug}`, with the head saying whose numbers they are ("1 of your 3 characters") and linking everyone's page, the trades nav staying under `/account`, "you" for "players" in the module headings, "Your characters by catches" for the board, and no figure of characters who work the profession, since the head says it. `noindex`, no canonical link, no meta description, never edge cached (it is not in `routes/pages.php`, and `cache.headers:private;no_store` on the route sends `max-age=0, must-revalidate, no-cache, no-store, private`), not in the sitemap or in search. A route is a player's own when it is declared with `->defaults(ScopeRequest::OWN, true)`, which `ScopeRequest::ownCharacters()` reads; no controller tests a route name. An account with no character, or none with rows, gets the head ("0 of your 3 characters", or "No play recorded for your characters yet") and one line that Scarlet records this once a character of theirs has recorded the profession's attempts. `/account/professions` goes to the profession with the most attempts or crafts, Fishing when there are none, and carries `?ruleset=` and `?server=`. `/account` and `/account/characters` link it |
 | `/account/camps` | Private, signed in only. The camps page over only the account's characters, through the same `CampsController`, view and scene as `/camps`, declared on its route with `->defaults(ScopeRequest::OWN, true)` and read through `ScopeRequest::ownCharacters()`, with the title "Your camps", no meta description, the head saying "1 of your 3 characters" (the characters with camp stays of the account's played characters, from `ScopePlay`; "No play recorded for your characters yet" before any has played), linking everyone's camps, "you" for "players" in the module headings, "Your characters by time by the fire" for the board, and the trades nav of the own profession pages with Camps beside the twelve. Private in the same way as `/account/professions`: no index, no canonical, `Cache-Control: private, no-store`. The answer carries `scope_characters` only for a player's own, so the public API answer is unchanged. With no character, or none with a camp stay, one line says Scarlet records this once a character of yours has camped. `/account` and `/account/characters` link it |
+| `/account/sessions` | Private, signed in only: the account's sessions as band cards, newest first, the app's Sessions view (Session bands; comp `account-sessions.html`). `h1` is `Sessions`; a `Sessions` tab sits after `Account` in the account nav. `?character=Name-Surname` narrows the list to one of the account's own characters, a 404 for any other name and for a character of another install; `?before={start}` is the cursor, the first piece's start of the oldest run shown, and `Show more` follows it. The picker lists `All characters` and each own character that has sessions. Declared with `cache.headers:private;no_store`, noindex, not in the sitemap. One `ListAccountSessions` Action reads it |
 | `/account/characters` | Redirects to `/account`, where the account's characters, play time by day, gold, level times, imported history and the addons' account totals (Addon counts > Reading) are drawn. Alts exist only there and in the owner bar of `/c/{name}`, which links the account's other characters. No public page, board, rollup or API response groups, dedupes or weights by account: each character is its own player there, and `characters.account_id` and `first_install_id` are hidden from the model's serialization |
 | `/dungeons`, `/dungeons/{instance}` | Public. **Index:** every dungeon and raid of the catalog on the `maps` disk (`App\Support\DungeonMaps::catalog()`), and any instance with counted runs that the catalog lacks, as cards ordered by the lowest level, dungeons first and raids after under their own heading. A card holds the name, the level range, runs, characters, median clear time and deaths a run, and the first floor's picture in the dark look; an instance with fewer than `min_characters` characters shows "Too few characters" in place of the figures. **Page:** `{instance}` is the instance map id (`/dungeons/90`). The head names it with its level range and its wings; the tiles are runs, characters, median clear time with the middle half, bosses a run and deaths a run. The tiles are a tally: Runs and Characters count up to their full values once when the page opens, and the other tiles stay as text. Wipes are not stored (a failed encounter leaves no row), so no wipe rate is shown. Clear time is spread over bins of 5 minutes for a dungeon and 15 for a raid, the last bin holding every longer run, and runs a day over the last 56 days, both read from the merged runs (`App\Support\MergedRuns`). Bosses are listed in game order (the catalog's order), each with kills, the characters who killed it, the kill rate (kills a run, 100% at most) and a link to `/encounters/{id}`, with the loot of each boss (`BossDrops`) in a collapsed row under it. The dungeon's loot is the loot index's item table narrowed to the zone `-{instance}` (`/loot?zone=-{instance}`), the creatures are the creatures met in that zone, and the deaths are the top killers of that zone, all under the ruleset and server filters of `/zones/{id}`. The Map section is the floor picker, the floor pictures, the numbered boss pins and the Kill places layer (Maps, Dungeon maps). Every read keeps the `min_characters` rule. A dungeon with no catalog entry and no run is 404 |
 | `/zones/-{instance}` | Redirects (301) to `/dungeons/{instance}`, with the query kept. `/zones/{id}` with a positive uiMap id is the zone page as before |
+
+### Session bands
+
+`/account/sessions` lists account runs as band cards (comp `account-sessions.html`; `x-sc.session-band`). The card is the
+one the desktop app draws in its Sessions view: the two look the same. `x-sc.session-card`, which the account home, the
+character's sessions list, the hub and the design system use, is not this card and does not change.
+
+- **Account run.** `AccountRuns` numbers the `sessions` rows of a list of character ids, the account's own or one of
+  them, ordered by `(session_start, end, character_id)`: a piece starts a new run unless it starts at most
+  `Runs::GAP_SECONDS` after the largest end so far in the rows before it, whoever the character is (a running maximum,
+  so a piece that ends inside another's span does not cut the run). A run with under `ShowSession::MIN_PLAYED_MS` of
+  played time is left out, as in the character's list. Pages are newest first, 12 runs, and `before` is the first
+  start of the oldest run on the page before: a run depends only on earlier pieces, so the cursor drops the later rows
+  before numbering. One query reads a page's pieces as `(character_id, session_start, played_ms)`.
+- **Main character.** The cast is ordered as the app's `Group::chars()` orders it: by the sum of `end - start` over
+  that character's pieces in the run, largest first, a tie keeping first appearance in `(start, end, character_id)`
+  order. The first is the main character. The band links to the main character's session page at the start of its
+  first piece in the run, and the title is that page's title.
+- **Rate, one definition.** Per cast member, over that character's own pieces in the run. Under
+  `SessionRecords::MIN_PLAYED` seconds played there is none. A character below `RulesetSummaries::TARGET_LEVEL` at the
+  start of its first piece gets XP an hour (the XP gained over the played hours; none when no XP was gained). A
+  character at that level gets gold an hour, `(copper_earned - copper_spent) * 3600 / seconds`, which can be negative
+  and is drawn signed; none when the economy group was never sent or no money moved. `SessionRecords` and the band
+  read the same function. The page is the owner's, so economy figures are always shown. The headline figure is the main
+  character's; each later cast member shows its own as `31g 40s an hour` or `11,200 XP an hour` after its played time.
+- **Card.** Left, a band of the Survey sheet of the run's main map with the route on it, fading into the card on its
+  right edge, and a zone label bottom left (`Zone`, then `+N zones`). Middle: `day · clock to clock · played`, the title,
+  the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played time),
+  and the totals (kills, quests, dungeon runs, deaths; a zero is left out). Right: the rate, a large figure over `XP an
+  hour` or `gold an hour`. The newest run of the first page is the taller hero, with 24 small columns under the figure
+  (XP per time bucket, or the copper that came in per bucket for a gold run). A run with no rate draws no figure.
+  The `With` row of other players is not built; its slot is `mates`, null in the read model, and nothing draws.
+- **Sizes.** Row: band 330 px, rate block 190 px, figure 34 px, title 23 px, at least 108 px high. Hero: band 500 px,
+  rate block 230 px, figure 58 px, title 38 px, at least 212 px high. The map is drawn with the Survey sheet's own
+  look (`brightness(1.75) contrast(1.06)`), the route as on the session page (walked line scarlet 2 px, flown dashed
+  violet, start circle, white level diamonds, scarlet end diamond), and class colours come from `ClassColor`. Under
+  720 px the band goes on top at full width (150 px, hero 210 px) and the rate block sits under the text.
+- **Map art.** The tiles load only once a band is near the viewport, at the zoom that needs the fewest tiles for its
+  width; the route draws at once. The page carries the credit line of Maps: "Map art © Blizzard Entertainment. Map by
+  OpenMap." with OpenMap linked.
+- **Cost.** A page is 12 runs and never builds a recap per card: one query for the pieces, one for the `sessions` rows
+  of the page, one each for the zones and the levels, and one route read per card for the main character's pieces.
+  The hero reads the recap of its main character's run for its columns.
+- **Words.** The `h1` is `Sessions`. An account with no run shows one sentence. No tagline, helper text or label
+  beyond the ones above.
 
 ### Search engines and link previews
 

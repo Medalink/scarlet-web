@@ -1,0 +1,58 @@
+/* /account/sessions: what the session band adds to site.css and app.css. */
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem 1.7rem; margin: 1.5rem 0 1.4rem; border-bottom: 1px solid var(--line); }
+.tabs a { padding-bottom: 0.7rem; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text); text-decoration: none; font-size: 1rem; }
+.tabs a[aria-current="page"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
+
+.ss-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem; }
+.ss-list { display: grid; gap: 0.5rem; }
+.ss-more { margin-top: 0.9rem; }
+.ss-credit { margin-top: 1.4rem; font-size: 0.85rem; color: var(--muted); }
+.ss-credit a { color: var(--text); }
+
+.ss { position: relative; display: flex; min-height: 108px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); overflow: hidden; color: var(--text); text-decoration: none; }
+.ss:hover { border-color: var(--line2); }
+.ss-map { position: relative; flex: none; width: 330px; background: var(--bg); overflow: hidden; }
+.ss-map::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 55%, var(--panel)); }
+.ss-map svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ss-zone { position: absolute; z-index: 1; left: 12px; bottom: 9px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.04em; color: var(--fg); text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.ss-zone i { font-style: normal; color: var(--muted); margin-left: 6px; }
+
+.ss-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 12px 18px 12px 6px; }
+.ss-when { margin: 0; font-size: 14px; color: var(--muted); }
+.ss-title { margin: 0; font: 750 23px/1.05 var(--display); color: var(--fg); }
+.ss-line { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.ss-cast { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+.ss-cast span { white-space: nowrap; }
+.ss-cast span > i:first-child { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.ss-cast b { color: var(--fg); font-weight: 600; margin-right: 5px; }
+.ss-totals { margin: 0; font-size: 15px; }
+
+.ss-rate { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 190px; padding-right: 20px; text-align: right; }
+.ss-rate b { font: 750 34px/1 var(--display); color: var(--fg); white-space: nowrap; }
+.ss-rate span { margin-top: 3px; font-size: 14px; color: var(--muted); }
+.ss-rate svg { margin-top: 12px; width: 100%; height: 30px; }
+
+.ss.ss-hero { min-height: 212px; }
+.ss.ss-hero .ss-map { width: 500px; }
+.ss.ss-hero .ss-body { gap: 9px; }
+.ss.ss-hero .ss-title { font-size: 38px; }
+.ss.ss-hero .ss-line { flex-direction: column; gap: 8px; }
+.ss.ss-hero .ss-rate { width: 230px; }
+.ss.ss-hero .ss-rate b { font-size: 58px; }
+
+.ss .g, .ss .s { font-style: normal; font-size: 0.72em; margin: 0 0.28em 0 0.06em; }
+.ss .g { color: #d9b25f; }
+.ss .s { color: #b9bcc6; }
+
+@media (max-width: 720px) {
+  .ss, .ss.ss-hero { flex-direction: column; min-height: 0; }
+  .ss-map, .ss.ss-hero .ss-map { width: 100%; height: 150px; }
+  .ss.ss-hero .ss-map { height: 210px; }
+  .ss-map::after { background: linear-gradient(180deg, transparent 55%, var(--panel)); }
+  .ss-body, .ss.ss-hero .ss-body { padding: 4px 16px 6px; }
+  .ss-rate, .ss.ss-hero .ss-rate { width: auto; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0 8px; padding: 0 16px 14px; text-align: left; }
+  .ss-rate span { margin-top: 0; }
+  .ss-rate svg { flex-basis: 100%; margin-top: 10px; }
+  .ss-cast span { white-space: normal; }
+}

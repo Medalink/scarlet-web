@@ -30,6 +30,7 @@ A page is built from its comp and reviewed against it: same markup classes, same
 | `loot.html`, `object.html`, `container.html` | `/loot`, the loot index, `/objects/{id}`, and the What it holds module of a container item |
 | `world.html` | `/map`, the world map. The comp draws the invented sheet; the built page draws the tile pyramid of DESIGN.md "Maps" |
 | `account.html` | `/account` |
+| `account-sessions.html` | `/account/sessions`: the account's runs as band cards, the first one the taller hero. The comp draws an invented sheet with the route on it and holds no map art; it links `assets/sessions.css`, what the page adds to the shipped sheets |
 | `login.html`, `link.html` | `/login`, `/link` |
 | `developers.html` | `/developers` |
 | `admin.html` | `/admin`, the operator's overview: totals, 90 days of growth and what the characters are. The four admin pages share the segmented nav in the page head, and no other account can open them |
