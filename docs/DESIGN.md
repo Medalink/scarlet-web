@@ -227,7 +227,17 @@ not written twice, in PHP or anywhere else.
   `blocked`), the missing groups, when the rows were built, and the time of the newest part and the number of parts
   they were built from (`source_at`, `source_parts`). The
   rule carries no looted or crafted flag on a credit, so the rows do not say which it was. None of these tables is a
-  hypertable, and none belongs to a session: a rebuild replaces all rows of the character in one short transaction.
+  hypertable, and none belongs to a session. A rebuild writes its rows first to two staging tables,
+  `character_sales_staging` and `character_holdings_staging`, which have the columns of the two tables above plus the
+  build that wrote them (a uuid) and when; they go with their character and with the rows above when a group or the
+  character is removed. A build deletes its own staged rows when it ends however it ends, and the next build of the
+  character deletes rows an hour old, which a build that died left. Then one short transaction takes the character's row
+  lock (the one a group removal and a decode take), checks that the parts are still the ones the build read, deletes the
+  character's rows, copies the staged rows in with one statement per table and writes the summary. The lock is held for
+  that copy and not for the binary or the inserts of staged rows. A reader sees the old rows or the new ones, never a
+  mix, because the swap is one transaction. A character deleted or a group removed while a build stages leaves nothing:
+  a deleted character takes its staged rows with it by the foreign key, a removal deletes them with the sales rows, and
+  a build whose parts changed copies nothing and queues itself again.
 - **When they are rebuilt.** `RebuildCharacterSales` is a bounded job, unique per character while queued and safe to run
   twice. It is queued after a session of the character is decoded, after `StoreImportedRecords` stores records, and when
   a sharing group of the four is turned off or deleted. In that last case the rows are deleted at once, before the job
@@ -240,7 +250,9 @@ not written twice, in PHP or anywhere else.
   every ten minutes, ahead of the outdated redecode on the same tick, which waits for an empty backfill queue and so
   must not be what the scan waits for.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
-  than a chunk of them. The binary holds the character's lines of the four groups.
+  than a chunk of them. The binary holds the character's lines of the four groups. The rows it writes go to a work
+  file and are read back a row at a time into the staging tables in chunks, so the job holds no more than a chunk of
+  rows either.
 - **Vendor asking prices.** `VS` lines (`itemID:price:stack:limit:cost`) give what a vendor asked. The binary writes
   one row per item: the lowest copper for a single unit (the price divided by the stack and rounded up) and when it
   was last seen. An entry
@@ -1180,7 +1192,8 @@ A name becomes the shown one for an id when most uploads agree on it.
 
 Derived per character, plain tables rebuilt from the whole history and not from a session: `character_sales`,
 `character_holdings` and `character_sale_summaries` ("Sales and holdings"). `vendor_prices` is a reference table of the
-lowest vendor asking price seen for each item, written by the same rebuild.
+lowest vendor asking price seen for each item, written by the same rebuild. The rebuild stages its rows in
+`character_sales_staging` and `character_holdings_staging` first.
 
 The talent tables are the build group's. Removing the group deletes their rows and clears `characters.spec_tab_id`,
 `talent_points` and `build_hash`, which copy the character's latest snapshot. `php artisan talents:backfill` queues a

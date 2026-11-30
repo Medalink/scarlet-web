@@ -20,7 +20,7 @@ class DeleteFactRows
     /**
      * Delete decoded rows of some characters: those of one sharing group, or of every table; of one
      * session, or of every session. The rollups learn of it from TimescaleDB's invalidation log. The sales rows of a
-     * character (`SalesInputs::TABLES`) go with every table and with each of the four groups the rule reads, never with
+     * character (`SalesInputs::TABLES`, and the rows a rebuild has staged, `SalesInputs::STAGING`) go with every table and with each of the four groups the rule reads, never with
      * one session: they are built from the character's whole history.
      *
      * @param  list<int>  $characterIds
@@ -54,6 +54,9 @@ class DeleteFactRows
         if ($sessionStart === null && ($group === null || in_array($group, SalesInputs::GROUPS, true))) {
             foreach (SalesInputs::TABLES as $table) {
                 $deleted += DB::table($table)->whereIn('character_id', $characterIds)->delete();
+            }
+            foreach (SalesInputs::STAGING as $table) {
+                DB::table($table)->whereIn('character_id', $characterIds)->delete();
             }
         }
         if ($sessionStart === null && ($group === null || $group === SharingGroup::FISHING || $group === SharingGroup::ADDONS)) {

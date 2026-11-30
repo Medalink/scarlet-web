@@ -5,30 +5,41 @@ namespace App\Actions\Sales;
 use App\Jobs\RebuildCharacterSales;
 use App\Models\Part;
 use App\Support\PartTool;
-use App\Support\RowFile;
 use App\Support\SalesInputs;
 use App\Support\SalesStatus;
 use Generator;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
+/**
+ * @phpstan-import-type Staged from StageCharacterSales
+ */
 class BuildCharacterSales
 {
-    /** The widest value an unsigned integer column of the sales tables keeps (signed 32-bit, as for imported records). */
-    private const int MAX_ITEM = 2147483647;
+    /** Staged rows this old were left by a build that died, since a build never runs for as long. */
+    private const int STAGED_STALE_SECONDS = 3600;
 
-    public function __construct(private readonly PartTool $tool) {}
+    private const array SALE_COLUMNS = ['character_id', 'item_id', 'units', 'copper', 'via', 'obtained_at', 'sold_at'];
+
+    private const array HOLDING_COLUMNS = ['character_id', 'item_id', 'units', 'obtained_at'];
+
+    public function __construct(private readonly PartTool $tool, private readonly StageCharacterSales $stage) {}
 
     /**
      * Replace one character's sales, holdings and summary (docs/DESIGN.md, Sales and holdings) with a fresh build from
      * all of its parts of `loot`, `economy`, `imports` and `names`, and fold the vendor asking prices it saw into
      * `vendor_prices`. A character with no part of `loot`, of `economy` or of `names` gets no rows and a `blocked` summary
      * that names the groups it lacks. The parts are read a few sessions at a time and streamed to the binary, which writes
-     * the rows to a work file read back a row at a time. The rows and the vendor prices are written in one transaction
-     * under the character's row lock, the lock a group removal takes, and only when the parts are still the ones the
-     * build read; if they changed, nothing is written and the job is queued again. The prices go in the transaction that
-     * writes the summary, so a failure rolls both back and the retry writes both. A build whose parts are the ones the
-     * stored summary was built from does nothing, so running it twice is safe.
+     * the rows to a work file read back a row at a time into the staging tables, under no lock. The vendor prices are
+     * saved next, before anything of the character's is replaced, so a failure leaves no summary and the retry saves
+     * them again. Then one short transaction takes the character's row lock, the lock a group removal takes, checks that
+     * the parts are still the ones the build read, deletes the character's rows, copies the staged rows in with one
+     * statement per table and writes the summary. If the parts changed, nothing is replaced and the job is queued
+     * again; if the character is gone, nothing is written. The staged rows are deleted when the build ends however it
+     * ends. A build whose parts are the ones the stored summary was built from does nothing, so running it twice is
+     * safe.
      */
     public function handle(int $characterId): void
     {
@@ -41,12 +52,23 @@ class BuildCharacterSales
         }
         $missing = array_values(array_diff(SalesInputs::GROUPS, $source['groups']));
         if (array_diff(SalesInputs::REQUIRED, $source['groups']) !== []) {
-            $this->replace($characterId, $source, $missing, null);
+            $this->replace($characterId, $source, $missing, null, null);
 
             return;
         }
 
-        $this->replace($characterId, $source, $missing, $this->tool->salesRows($this->bodies($characterId)));
+        $this->sweep($characterId);
+        $build = (string) Str::uuid();
+        try {
+            $staged = $this->staged($build, $characterId);
+            if ($staged === null) {
+                return;
+            }
+            $this->keepPrices($staged['prices']);
+            $this->replace($characterId, $source, $missing, $build, $staged);
+        } finally {
+            $this->discard($characterId, $build);
+        }
     }
 
     /**
@@ -103,13 +125,32 @@ class BuildCharacterSales
     }
 
     /**
+     * Run the binary over the character's parts and stage its rows. Null when the character was deleted meanwhile,
+     * which is what makes a staging insert fail on its foreign key; any other failure goes on.
+     *
+     * @return Staged|null
+     */
+    private function staged(string $build, int $characterId): ?array
+    {
+        try {
+            return $this->stage->handle($build, $characterId, $this->tool->salesRows($this->bodies($characterId)));
+        } catch (QueryException $e) {
+            if (DB::table('characters')->where('id', $characterId)->exists()) {
+                throw $e;
+            }
+
+            return null;
+        }
+    }
+
+    /**
      * @param  array{groups: list<string>, newest: string|null, parts: int}  $source  what the build read
      * @param  list<string>  $missing
-     * @param  RowFile|null  $rows  null for a blocked character
+     * @param  Staged|null  $staged  null for a blocked character
      */
-    private function replace(int $characterId, array $source, array $missing, ?RowFile $rows): void
+    private function replace(int $characterId, array $source, array $missing, ?string $build, ?array $staged): void
     {
-        $changed = DB::transaction(function () use ($characterId, $source, $missing, $rows): bool {
+        $changed = DB::transaction(function () use ($characterId, $source, $missing, $build, $staged): bool {
             if (! DB::table('characters')->where('id', $characterId)->lockForUpdate()->exists()) {
                 return false;
             }
@@ -119,17 +160,17 @@ class BuildCharacterSales
             foreach (SalesInputs::TABLES as $table) {
                 DB::table($table)->where('character_id', $characterId)->delete();
             }
-            $prices = [];
-            $summary = $rows === null ? $this->blank() : $this->store($characterId, $rows, $prices);
-            $this->keepPrices($prices);
+            if ($build !== null && $staged !== null) {
+                $this->swapIn($characterId, $build, $staged);
+            }
             DB::table('character_sale_summaries')->insert([
                 'character_id' => $characterId,
-                'status' => ($rows === null ? SalesStatus::Blocked : SalesStatus::Built)->value,
+                'status' => ($staged === null ? SalesStatus::Blocked : SalesStatus::Built)->value,
                 'missing_groups' => json_encode($missing, JSON_THROW_ON_ERROR),
                 'built_at' => gmdate('Y-m-d H:i:s').'+00',
                 'source_at' => $source['newest'],
                 'source_parts' => $source['parts'],
-            ] + $summary);
+            ] + ($staged['summary'] ?? $this->blank()));
 
             return false;
         });
@@ -140,71 +181,41 @@ class BuildCharacterSales
     }
 
     /**
-     * Insert the sale and holding rows a chunk at a time, collect the vendor prices and return the summary's totals.
+     * Copy a build's staged rows into the character's tables, one statement each, and fail when a table got other
+     * than the number of rows the build staged (which is what a sweep or a removal that deleted them leaves), so the
+     * transaction rolls back and the old rows stay.
      *
-     * @param  array<int, array{item_id: int, copper: int, seen_at: string}>  $prices
-     * @return array{total: int, attributed: int, unattributed: int, auction_sales: int, vendor_sales: int, unpaid_notices: int}
+     * @param  Staged  $staged
      */
-    private function store(int $characterId, RowFile $rows, array &$prices): array
+    private function swapIn(int $characterId, string $build, array $staged): void
     {
-        $limit = (int) config('scarlet.sales.insert_rows');
-        $sales = [];
-        $holdings = [];
-        $summary = null;
-        foreach ($rows as $row) {
-            $kind = (string) $row['t'];
-            if ($kind === 'sale') {
-                $sales[] = [
-                    'character_id' => $characterId,
-                    'item_id' => self::item((int) $row['item_id']),
-                    'units' => max(0, (int) $row['units']),
-                    'copper' => (int) $row['copper'],
-                    'via' => (string) $row['via'],
-                    'obtained_at' => self::stamp((int) $row['obtained_at']),
-                    'sold_at' => self::stamp((int) $row['sold_at']),
-                ];
-            }
-            if ($kind === 'holding') {
-                $holdings[] = [
-                    'character_id' => $characterId,
-                    'item_id' => self::item((int) $row['item_id']),
-                    'units' => max(0, (int) $row['units']),
-                    'obtained_at' => self::stamp((int) $row['obtained_at']),
-                ];
-            }
-            if ($kind === 'vendor_price') {
-                $prices[] = ['item_id' => self::item((int) $row['item_id']), 'copper' => (int) $row['copper'], 'seen_at' => self::stamp((int) $row['at'])];
-            }
-            if ($kind === 'sales_summary') {
-                $summary = [
-                    'total' => (int) $row['total'],
-                    'attributed' => (int) $row['attributed'],
-                    'unattributed' => (int) $row['unattributed'],
-                    'auction_sales' => (int) $row['auction_sales'],
-                    'vendor_sales' => (int) $row['vendor_sales'],
-                    'unpaid_notices' => (int) $row['unpaid_notices'],
-                ];
-            }
-            if (count($sales) >= $limit) {
-                DB::table('character_sales')->insert($sales);
-                $sales = [];
-            }
-            if (count($holdings) >= $limit) {
-                DB::table('character_holdings')->insert($holdings);
-                $holdings = [];
-            }
+        $sales = DB::table('character_sales')->insertUsing(
+            self::SALE_COLUMNS,
+            DB::table('character_sales_staging')->select(self::SALE_COLUMNS)->where('character_id', $characterId)->where('build', $build),
+        );
+        $holdings = DB::table('character_holdings')->insertUsing(
+            self::HOLDING_COLUMNS,
+            DB::table('character_holdings_staging')->select(self::HOLDING_COLUMNS)->where('character_id', $characterId)->where('build', $build),
+        );
+        if ($sales !== $staged['sales'] || $holdings !== $staged['holdings']) {
+            throw new RuntimeException("build {$build} of character {$characterId} staged {$staged['sales']} sales and {$staged['holdings']} holdings but found {$sales} and {$holdings}");
         }
-        if ($sales !== []) {
-            DB::table('character_sales')->insert($sales);
-        }
-        if ($holdings !== []) {
-            DB::table('character_holdings')->insert($holdings);
-        }
-        if ($summary === null) {
-            throw new RuntimeException("scarlet-part sales wrote no summary for character {$characterId}");
-        }
+    }
 
-        return $summary;
+    /** Delete what a build staged. */
+    private function discard(int $characterId, string $build): void
+    {
+        foreach (SalesInputs::STAGING as $table) {
+            DB::table($table)->where('character_id', $characterId)->where('build', $build)->delete();
+        }
+    }
+
+    /** Delete what a build that died left staged for this character. */
+    private function sweep(int $characterId): void
+    {
+        foreach (SalesInputs::STAGING as $table) {
+            DB::table($table)->where('character_id', $characterId)->where('staged_at', '<', now()->subSeconds(self::STAGED_STALE_SECONDS))->delete();
+        }
     }
 
     /**
@@ -229,18 +240,5 @@ class BuildCharacterSales
     private function blank(): array
     {
         return ['total' => 0, 'attributed' => 0, 'unattributed' => 0, 'auction_sales' => 0, 'vendor_sales' => 0, 'unpaid_notices' => 0];
-    }
-
-    private static function item(int $id): int
-    {
-        return max(0, min($id, self::MAX_ITEM));
-    }
-
-    /** An instant in epoch milliseconds as a UTC timestamp with milliseconds. */
-    private static function stamp(int $ms): string
-    {
-        $ms = max(0, $ms);
-
-        return gmdate('Y-m-d H:i:s', intdiv($ms, 1000)).sprintf('.%03d', $ms % 1000).'+00';
     }
 }
