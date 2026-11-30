@@ -82,7 +82,10 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
   }
 
   const mining = await read(ctx, jar, `${ALL}&tab=mining`);
-  expectShown("mining tab", mining, ["Places by gold per hour", "3 nodes", "Where the place is", "Copper Ore", "Open in map", "1 to 1 of 1"], ["Worth gathered 1 s 60 c", "no rate"]);
+  expectShown("mining tab", mining, ["Places by gold per hour", "Gold per hour", "Total gold", "Time spent", "3 nodes", "Where the place is", "Copper Ore", "Open in map", "1 to 1 of 1"], ["Worth gathered 1 s 60 c", "no rate"]);
+  expectAbsent("mining tab", mining, ["Places by worth", "Places by hours"]);
+  const bySpent = await read(ctx, jar, `${ALL}&tab=mining&sort=hours`);
+  expectShown("mining tab by time spent", bySpent, ["Places by time spent"]);
   if (!/href="\/map\?[^"]*scope=mine/.test(mining.text)) throw new Error("the mining tab should link each place to the account's own map");
   expectAbsent("mining tab", mining, ["Reagent cost"]);
 

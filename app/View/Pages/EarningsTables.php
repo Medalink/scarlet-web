@@ -50,20 +50,11 @@ final class EarningsTables
         }
 
         return [
-            'rows' => $rows, 'heading' => $this->placesHeading(), 'map' => MapSpec::marked($marks),
-            'sorts' => array_map(fn (EarningsSort $sort): array => ['label' => $sort->label(), 'href' => $this->links->placeSort($sort), 'on' => $sort === $this->query->placeSort], EarningsSort::places()),
+            'rows' => $rows, 'heading' => $this->query->placeSort->placeHeading(), 'map' => MapSpec::marked($marks),
+            'sorts' => array_map(fn (EarningsSort $sort): array => ['label' => $sort->placeLabel(), 'href' => $this->links->placeSort($sort), 'on' => $sort === $this->query->placeSort], EarningsSort::places()),
             'pager' => $this->pager($places['page'], EarningsQuery::PLACES_PER_PAGE, $places['total'], count($rows), fn (int $page): string => $this->links->placePage($page)),
             'label' => count($rows) === 1 ? 'The place on the world map' : 'The '.count($rows).' places on the world map, numbered as in the list',
         ];
-    }
-
-    private function placesHeading(): string
-    {
-        return match ($this->query->placeSort) {
-            EarningsSort::Worth => 'Places by worth',
-            EarningsSort::Hours => 'Places by time spent',
-            default => 'Places by gold per hour',
-        };
     }
 
     /** @param  array<string, mixed>  $row */

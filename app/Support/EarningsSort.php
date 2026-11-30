@@ -28,12 +28,26 @@ enum EarningsSort: string
             : [self::Item, self::Quantity, self::Each, self::Worth];
     }
 
+    /** The name of a column of the items table. */
     public function label(): string
+    {
+        return ucfirst($this->value);
+    }
+
+    /** The name of the sort of the places, on the earnings page and on the map. */
+    public function placeLabel(): string
     {
         return match ($this) {
             self::Rate => 'Gold per hour',
-            self::Hours => 'Hours',
-            default => ucfirst($this->value),
+            self::Worth => 'Total gold',
+            self::Hours => 'Time spent',
+            default => $this->label(),
         };
+    }
+
+    /** The heading of a list of places in this order. */
+    public function placeHeading(): string
+    {
+        return 'Places by '.lcfirst($this->placeLabel());
     }
 }
