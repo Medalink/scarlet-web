@@ -32,6 +32,7 @@ import * as account from "./checks/account.mjs";
 import * as map from "./checks/map.mjs";
 import * as own from "./checks/own.mjs";
 import * as earnings from "./checks/earnings.mjs";
+import * as mapPlaces from "./checks/map-places.mjs";
 import * as itemValuesApi from "./checks/item-values-api.mjs";
 import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
@@ -152,6 +153,9 @@ const REGISTRY = [
   { lane: "owner", name: "the earnings page's item search and sorts follow the address and fall back on unknown values", run: earnings.ownEarningsItemsSearchAndSort },
   { lane: "owner", name: "an item opened on the earnings page shows where it comes from, or its reagents with quantity, price and cost", run: earnings.ownEarningsItemDetail },
   { lane: "owner", name: "the earnings page ranks a profession's places over two pages by rate, total gold or time spent, puts places under five minutes last, and leaves a craft with an unpriced reagent out of cost and profit", run: earnings.ownEarningsRanksPlacesAndLeavesUncostedCraftsOut },
+  { lane: "owner", name: "the map ranks the same places as the earnings page, one numbered pin for each row of the page shown, and stays private", run: mapPlaces.mapRanksTheSamePlacesAsTheEarningsPage },
+  { lane: "owner", name: "the map keeps the profession, period, sort and page in its links, opens on the zone of the best place and links a place in another zone", run: mapPlaces.mapKeepsTheChoicesAndOpensOnTheBestZone },
+  { lane: "owner", name: "the map without a profession is unchanged, a visitor sees the world map, a character with no gathers gets a plain note and a character of another install is a 404", run: mapPlaces.mapWithoutPlacesIsUnchanged },
   { lane: "owner", name: "the earnings page narrows to one character, refuses a character of another install with 404 and says so for an empty period", run: earnings.ownEarningsFollowsTheCharacterAndPeriod },
   { lane: "owner", name: "the account's own camps page shows its campfire visit and sits among its thirteen own pages", run: own.ownCampsPageShowsTheAccount },
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },

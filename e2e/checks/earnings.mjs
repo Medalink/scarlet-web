@@ -4,16 +4,16 @@ import { linkedInstall } from "./owner.mjs";
 import { holdsWithNoDigitBeside, textOf } from "./professions.mjs";
 
 const PRIVATE_CACHE = "max-age=0, must-revalidate, no-cache, no-store, private";
-const ALL = "/professions?scope=mine&days=all";
+export const ALL = "/professions?scope=mine&days=all";
 const STRANGER = "Tailor-Stranger";
-const IDLE_CHARACTER = "Ice-Reader";
+export const IDLE_CHARACTER = "Ice-Reader";
 const SHARPENING_STONE = 2862;
 const COPPER_ORE = 2770;
 const LINEN_BANDAGE = 1251;
 const LINEN_CLOTH = 2589;
 const NO_PRICES = "No auction prices are on record. Worth is the vendor price.";
 
-async function signedIn(ctx) {
+export async function signedIn(ctx) {
   await rollupsRefreshed(ctx);
   const jar = new Jar();
   await signIn(ctx.http, jar);
@@ -21,7 +21,7 @@ async function signedIn(ctx) {
   return jar;
 }
 
-async function read(ctx, jar, route, status = 200) {
+export async function read(ctx, jar, route, status = 200) {
   const answer = await ctx.http.page(route, { jar });
   if (answer.status === 429) throw new Error(`GET ${route} signed in: the account routes refused the request, wait a minute between runs, see DEV.md`);
   expectStatus(answer, status, `GET ${route} signed in`);
@@ -30,7 +30,7 @@ async function read(ctx, jar, route, status = 200) {
   return { ...answer, plain, vendorOnly: plain.includes(NO_PRICES) };
 }
 
-function expectShown(route, page, phrases, figures = []) {
+export function expectShown(route, page, phrases, figures = []) {
   const wanted = page.vendorOnly ? [...phrases, ...figures] : phrases;
   const missing = wanted.filter((phrase) => !holdsWithNoDigitBeside(page.plain, phrase));
   if (missing.length > 0) {
@@ -39,7 +39,7 @@ function expectShown(route, page, phrases, figures = []) {
   }
 }
 
-function expectAbsent(route, page, phrases) {
+export function expectAbsent(route, page, phrases) {
   const present = phrases.filter((phrase) => page.plain.includes(phrase));
   if (present.length > 0) throw new Error(`${route}: should not show ${present.map((phrase) => JSON.stringify(phrase)).join(", ")}`);
 }
