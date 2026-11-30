@@ -36,10 +36,10 @@ line. From then on the server refuses that install's signatures without one (`si
 signature cannot stand in for the five-line one.
 
 - `METHOD` is upper case. `path` is the request path as sent, from the leading `/`, with no host and no query string
-  (`/api/v1/upload/sync`). Only `GET /installs/me/item-values` takes a query string, `ids`, and the signature does not
-  cover it: sign `/api/v1/installs/me/item-values` and send `?ids=` after it. The signature is the same for every
-  `ids` of one second, so a second read in the same second is refused as `replayed_request` (below): give each read its
-  own second.
+  (`/api/v1/upload/sync`). Only `GET /installs/me/item-values` and `GET /installs/me/item-values/days` take a query
+  string, and the signature does not cover it: sign `/api/v1/installs/me/item-values` and send `?ids=` after it. The
+  signature is the same for every query of one path in one second, so a second read in the same second is refused as
+  `replayed_request` (below): give each read its own second.
 - The body hash is over the bytes on the wire: the compressed frame for `/manifest` and `/parts`. A request without a
   body hashes the empty string (`e3b0c442…b855`).
 - The server refuses a time more than 300 seconds from its own clock (`clock_skew`, which carries `server_time`) and
@@ -245,6 +245,30 @@ that day:
 ```
 
 Days no market priced are left out, oldest first. `422 invalid_request` when `item` is not a positive whole number of at most 9 digits.
+
+### `GET /installs/me/item-values/days?ids=&from=`
+
+What items were worth on each past UTC day, by the day value of the earnings page (docs/DESIGN.md, Your professions):
+the value rule of `GET /installs/me/item-values` as it stood on that day. `ids` is a comma list of item ids, 200 at
+most. `from` is a UTC date, `YYYY-MM-DD`. `422 invalid_request` for no id, more than 200, an id that is not a positive
+whole number of at most 9 digits, or a `from` that is not a date.
+
+```json
+{"from": "2026-11-22", "to": "2026-11-29", "recorded_from": "2026-11-22",
+ "items": [{"item_id": 2770, "first": "2026-11-22", "days": [["2026-11-22", 48], ["2026-11-23", 52]]},
+           {"item_id": 2934, "first": null, "days": [["2026-11-22", 12], ["2026-11-23", 12]]}]}
+```
+
+`to` is yesterday in UTC: today is left out, since its day value is today's value from `GET /installs/me/item-values`.
+`recorded_from` is the first day any enabled market has a price for, `null` with none, and the answer starts at the
+later of it and `from` (the `from` of the answer). A `from` after `to` answers with no items. `days` holds one pair of
+day and copper for each day the item had a value, oldest first; a day with no value is left out. `first` is the first
+day an enabled market priced the item, `null` when none has: its values are then the vendor price, the same every
+day. Days before `first` are left out. An item with no value on any day is left out.
+
+A haul or craft before an item's `first` uses the value of `first`: the first price on record. Ask with a `from` at
+or before the earliest haul or craft to hold it. A day that is over does not change, so keep what was read and ask again from the newest
+day held; that day is answered again and replaces the held one, which covers a scan that arrived after midnight.
 
 ### `GET /installs/me/class-page/{character?}`
 

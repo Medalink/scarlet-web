@@ -330,7 +330,8 @@ market and scan time beside each price.
 ### Your professions
 
 `/professions?scope=mine`, signed in only, is the player's earnings page: what the account's characters gathered and
-crafted, what it is worth at today's prices and where gathering pays most. Every other form of `/professions` is the
+crafted, what it is worth, at today's prices or at the prices of the day it was made, and where gathering pays most.
+Every other form of `/professions` is the
 public page and is unchanged. The page is private (`ScopeRequest::PRIVATE_CACHE`, `noindex`) and reads only the account's
 own character ids. The comp is `docs/comps/professions.html`.
 
@@ -356,16 +357,30 @@ own character ids. The comp is `docs/comps/professions.html`.
   stays in the list and has no mark on the map. A place is listed for an item with no value too, with no rate.
 - An item belongs to the period of the attempt that produced it, and to the period of its own time only when it has
   no attempt. The attempt is found as above, and it decides the day, the period and the item's place.
-- Worth is the quantity times the item's value from the value rule of Imported market prices, at today's prices, never
-  at the price of the day it was gathered. The rule is one Action, `ItemValues`, read by the loot tables, this page and
-  the app's price endpoint.
+- Worth is the quantity times the item's value at the price basis, picked with `prices`. At `now`, the default,
+  labelled "Current", the value is today's, from the value rule of Imported market prices (`ItemValues`, read by the
+  loot tables, this page and the app's price endpoints). At `then`, labelled "At the time", it is the item's day value
+  on the day the item belongs to (the UTC day of the attempt that produced it, or of the craft).
+- The day value of an item on UTC day D is the value rule as it stood on D. Its market part takes, for each enabled
+  market, the newest `market_price_days` row with `day` in `[D - 7, D]`, that row's `median_7d` or else its `median`,
+  and the median over the markets. The vendor price, poor quality, bind and quest parts are the rule's own and do not
+  depend on the day. The day value of today is today's value, so the two bases agree on anything made today. An item
+  made before its first market row on record takes the day value of that first day, "the first price on record",
+  never the vendor price for want of a row. One Action, `ItemDayValues`, owns the day value; it and `ItemValues` apply
+  one rule (`App\Support\ItemValueRule`), so the two cannot drift.
+- Everything worked out from a price follows the basis: worth, gold per hour, reagent cost, profit, whether a craft is
+  costed, the value of what is held, what a profession and a character made, every ranking and every sort. Sold money
+  is real coin and never changes. Every read returns each figure at the chosen basis and at the other one from one
+  pass over the rows, so the page can show both. The change of a figure is `(current - at the time) / at the time`
+  whichever basis is shown: up means the price rose since. A change under 0.5% is no change.
 - The gold per hour of a place is the worth of its items divided by its hours. A place with under 5 minutes of time has
   no rate and sorts after every place with one when sorted by rate.
 - The reagent cost of a craft is the sum over its recipe's `recipe_reagents` rows of quantity times the reagent's value,
   read through `ReagentValues`. A reagent's value is the lower of its market value (the value rule above) and its
   vendor asking price from `vendor_prices`, when it has one, so a reagent a vendor sells costs what the vendor asks
-  when that is less than the market. One `crafts` row is one craft, whatever its output quantity. The profit of a
-  craft is the worth of what it made minus its reagent cost.
+  when that is less than the market. At `then` the market value is the reagent's day value on the craft's UTC day; the
+  asking price is the one on record on both bases, since `vendor_prices` keeps no history. One `crafts` row is one
+  craft, whatever its output quantity. The profit of a craft is the worth of what it made minus its reagent cost.
 - A craft is costed only when every number it needs is known, the rule of the app's professions view: its recipe has
   `recipe_reagents` rows on record, every reagent has a value (the vendor's asking price counts), and the item it made
   has a value. When any one is missing the whole craft is uncosted: it has no cost and no profit, never a cost that
@@ -389,7 +404,8 @@ own character ids. The comp is `docs/comps/professions.html`.
   matches and its `obtained_at` is within `[origin - 2 s, origin + 5 s]` of an origin of the same character; credits
   are added by `via` (auction, vendor) into units and copper, whenever they sold. Held is the units of each
   `character_holdings` lot of the item whose `obtained_at` is near an origin the same way, counted once, valued at
-  today's value of the item (0 with none). Units bought, of unknown origin or never looted or crafted are not in it.
+  the item's value at the basis: today's value, or the day value of the lot's origin day (0 with none). Units bought,
+  of unknown origin or never looted or crafted are not in it.
   A character whose sales are `blocked` or not yet built, and that has an origin of the item, makes the page say so:
   "Sold and held needs {labels of the missing groups} shared. Turn them on in What you share." with a link to
   `/account`, and no figure at all, since a figure from the others would be partial. With one missing group the
@@ -416,8 +432,9 @@ is a 404.
 | `tab` | `all` or a profession slug | `all` |
 | `character` | the name of one of the account's characters | the whole account |
 | `days` | `7`, `30`, `all` | `30` |
+| `prices` | `now` (Current), `then` (At the time) | `now` |
 | `sort`, `page` | places by `rate`, `worth` or `hours`; the page of 10 | `rate`, 1 |
-| `q`, `by`, `dir`, `p` | the items table: search text, `item`, `quantity`, `each`, `worth` (and on a crafting tab `cost`, `profit`), `asc` or `desc`, the page of 25 | none, `worth` (`profit` on a crafting tab), `desc`, 1 |
+| `q`, `by`, `dir`, `p` | the items table: search text, `item`, `quantity`, `each`, `worth`, `change` (and on a crafting tab `cost`, `profit`), `asc` or `desc`, the page of 25 | none, `worth` (`profit` on a crafting tab), `desc`, 1 |
 | `item` | an item id | none |
 
 **Modules, in order.** The head has the scope switch, a character select and the period. Under it one line credits the
@@ -445,16 +462,51 @@ lists "Reagents used": the quantities and costs summed over every costed craft o
 period, with the price each used, market or vendor, so the Cost column adds up to the item's Cost. An account with no
 gathering or crafting rows sees a state naming what is missing.
 
+**The price basis on the page.** A row under the tabs reads "Prices" with a two-option switch, "At the time" and
+"Current" (`prices=then|now`); every link of the page carries the choice. Nothing else is added to the head.
+
+- A figure that follows prices shows a change chip beside it and the same figure at the other basis in muted text:
+  "was {figure}" at Current, "now {figure}" at At the time. The chip is ▲ with the percent in green (`#43b581`) when
+  prices rose since and ▼ in amber (`#f0a23b`) when they fell, one decimal under 10% and whole above; with no change
+  the chip is left out, and the items table shows "same". The strip's worth, cost and profit figures, the callout
+  cards, the ranked professions and characters and the item rows have it. Counts, time and skill have none.
+- The prices line under the head follows the basis. At Current: "Auction prices from AHledger, scans to {scan time}.
+  Worth is the market price, or the vendor price when that is higher." At At the time: "Auction prices from AHledger.
+  Worth is the market price on the day each item was gathered or crafted, or the vendor price when that is higher."
+  ("gathered" alone on a gathering tab, "crafted" alone on a crafting tab), and when the period has a row before the
+  first day `market_price_days` holds: "Prices on record start {date}. Earlier hauls use the first price on record."
+- The day chart draws each bar at the chosen basis and a tick at the other, with a key naming both.
+- A place row shows its rate or total with the chip and the other figure, and a track of two dots on one scale for the
+  10 places of the page: a hollow dot at the other basis, a filled accent dot at the chosen one, joined green when the
+  chosen figure is the higher and amber when it is the lower. The rank is the rank at the chosen basis. When the place
+  ranks differently at the other basis (`sort=rate|worth` only, over every place of the tab, not only the page), a
+  marker under the rank says how far it moved, titled "Ranked {n} at the time, {m} at current prices". The module head
+  has a key for the two dots.
+- The items table has a "Price change" column, sortable (`by=change`); an item with no value at either basis shows "–"
+  and sorts last.
+- The detail of an item shows "Each, at the time", "Each, current", "Worth, at the time" and "Worth, current" (and
+  for a crafted item cost and profit as pairs the same way), the chosen basis first and the other muted. "Each, at
+  the time" is the worth at the time over the quantity. Its 30 day price chart marks the days the item was gathered
+  or crafted with a dot sized by the quantity, draws a dashed line at the average price at the time and an accent dot
+  at today's value, with a key: "Days you gathered it" ("crafted"), "Your average, {price}", "Now, {price}". When
+  units fell back to the first price on record it says "{n} from before {date} use the first price on record."
+
 The All tab reads the top place of every gathering profession in one query.
 
-Reads are Actions under `App\Actions\Earnings`, aggregated in SQL over the account's character ids, priced through
-`ItemValues` and kept as `RollupRead` keeps a read.
+Reads are Actions under `App\Actions\Earnings`, aggregated in SQL over the account's character ids and kept as
+`RollupRead` keeps a read. They are priced through one `PriceBook` per request, built by `EarningsPrices`: for every
+item and UTC day the scope has a row on, today's value (`ItemValues`) and the day value (`ItemDayValues`), and the same
+for every reagent and craft day. A read joins it as one relation of item, day, chosen value and other value, on the item
+and the day the row belongs to, and returns both sums. The basis is part of every kept read's key.
 
-**The app's price endpoints.** Both are install-signed, read the same Actions as the page and are in API.md.
+**The app's price endpoints.** All are install-signed, read the same Actions as the page and are in API.md.
 `GET /installs/me/item-values?ids=` returns the value of up to 500 items, each with the vendor's asking price when
 `vendor_prices` has one, and the newest scan time. An item with an asking price and no value is returned with the
 asking price alone, so the app costs a reagent as `ReagentValues` does. `GET
-/installs/me/item-values/{item}/days` returns the last 30 days of one item's median market price.
+/installs/me/item-values/{item}/days` returns the last 30 days of one item's median market price. `GET
+/installs/me/item-values/days?ids=&from=` returns the day values of up to 200 items for every UTC day from `from` to
+yesterday, with each item's first day on record, so the app prices a haul at the time as the page does. A day that
+is over does not change, so the app keeps what it read and asks only for the days after it.
 
 ### The Fishing Log
 
@@ -1735,8 +1787,8 @@ Versioned by path: `/api/v1`. A breaking change is `/api/v2`; fields are only ev
 - **Upload**, signed by an install: `POST /installs`, `GET /installs/me`, `POST /installs/link-code`,
   `POST /upload/sync`, `POST /upload/manifest`, `POST /upload/parts`, `GET /upload/status`,
   `PUT|DELETE /upload/groups/{key}`, `DELETE /upload`, and the reads of the app: `GET /installs/me/feats`,
-  `GET /installs/me/class-page/{character?}`, `GET /installs/me/item-values` and
-  `GET /installs/me/item-values/{item}/days` (Your professions).
+  `GET /installs/me/class-page/{character?}`, `GET /installs/me/item-values`,
+  `GET /installs/me/item-values/{item}/days` and `GET /installs/me/item-values/days` (Your professions).
 - **Public**, read-only JSON, an API key on every request (Accounts, API keys): `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its
   series (`/levels`, `/xp`, `/deaths`, `/dungeons`, `/professions`, `/gold`, `/activity`), `/public/leaderboards/{board}`,
   `/public/camps`, `/public/professions/{slug}`, `/public/search?q=`, `/public/characters/{name}` and its series and sessions, `/public/feats` and `/public/feats/{key}`, `/public/creatures/{id}`, `/public/items/{id}`,
@@ -2973,8 +3025,10 @@ shows places is private (`ScopeRequest::PRIVATE_CACHE`), noindex.
 - Query parameters: `tab` (`all` for every gathering profession, or a gathering profession's slug; an unknown slug is
   `all`), `days` (`7`, `30`, `all`; default `30`), `character` (one of the account's characters; the map then draws that
   character's trails and the Whose switch shows it; one that is not the account's is a 404), `sort` (`rate`, `worth`,
-  `hours`; default `rate`), `page` (the list's page of 10, default 1) and `zone`. The validation is lenient as on the
-  earnings page.
+  `hours`; default `rate`), `prices` (`now`, `then`; default `now`, the price basis of Your professions), `page` (the
+  list's page of 10, default 1) and `zone`. The validation is lenient as on the earnings page. The list has the same
+  "Prices" switch beside its sort and the same place rows, so "Open in map" carries `prices` and a place reads the
+  same on both pages.
 - One owner ranks the places: `App\Actions\Earnings\RankedPlaces` reads `GatherPlaces` for one page and numbers the rows.
   The earnings page and the map both call it, so a place has the same rank, rate, worth, time and nodes on both. The map's
   own Action, `MapPlaces`, only resolves the account's characters and prices and asks `RankedPlaces`. A rank is
