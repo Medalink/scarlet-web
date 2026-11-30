@@ -1,7 +1,9 @@
-import { expectError, expectJson, expectStatus } from "../support.mjs";
+import { expectError, expectJson, expectStatus, rollupsRefreshed } from "../support.mjs";
 
 const READ = "GET /api/v1/installs/me/item-values";
 const COPPER_ORE = 2770;
+const LINEN_CLOTH = 2589;
+const COARSE_THREAD = 2320;
 const COPPER_ORE_VENDOR = 40;
 const UNKNOWN_ITEM = 999999999;
 const SOURCES = ["market", "vendor"];
@@ -25,6 +27,25 @@ export async function installReadsItemValues(ctx) {
   if ((answer.values ?? []).some((entry) => entry.item_id === UNKNOWN_ITEM)) problems.push("an item that does not exist was given a value");
   if (answer.scanned_at === null && one?.from === "market") problems.push("a market value without a scan time");
   if (problems.length > 0) throw new Error(`${READ}: ${problems.join("; ")}, saw ${JSON.stringify(answer).slice(0, 400)}`);
+}
+
+/**
+ * The vendor asking prices the fixture's sales rebuild kept ride beside the value as `vendor_buy` and never change it. An
+ * item with a vendor price and no value stays left out, so a server with no market rows may return neither item.
+ */
+export async function installReadsVendorAsks(ctx) {
+  await rollupsRefreshed(ctx);
+  const asks = new Map([[LINEN_CLOTH, 30], [COARSE_THREAD, 10]]);
+  const ids = [...asks.keys(), COPPER_ORE].join(",");
+  const answer = expectJson(expectStatus(await ctx.client.itemValues(ids), 200, READ), READ);
+  const problems = [];
+  for (const entry of answer.values ?? []) {
+    const wanted = asks.get(entry.item_id);
+    if (wanted !== undefined && entry.vendor_buy !== wanted) problems.push(`item ${entry.item_id} vendor_buy ${JSON.stringify(entry.vendor_buy)}, expected ${wanted}`);
+    if (wanted === undefined && "vendor_buy" in entry) problems.push(`item ${entry.item_id} has a vendor_buy of ${entry.vendor_buy} but no vendor was seen to sell it`);
+    if (!Number.isInteger(entry.copper) || entry.copper <= 0) problems.push(`item ${entry.item_id} copper ${JSON.stringify(entry.copper)}`);
+  }
+  if (problems.length > 0) throw new Error(`${READ}?ids=${ids}: ${problems.join("; ")}, saw ${JSON.stringify(answer.values).slice(0, 400)}`);
 }
 
 /** The thirty day series is a list of days, oldest first, each with a whole copper price. */

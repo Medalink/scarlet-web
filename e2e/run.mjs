@@ -80,6 +80,7 @@ const REGISTRY = [
   { lane: "api", name: "the feats requests refuse an unsigned read, another character, an unknown feat and a sixth tier", run: feats.featsRefuseWhatIsNotTheInstalls },
   { lane: "api", name: `the app reads the class page of ${WARLOCK} as data with the fixture's figures`, run: classPageApi.installReadsItsClassPage },
   { lane: "owner", name: "the app reads what items are worth with AHledger's credit and the vendor price as the floor", run: itemValuesApi.installReadsItemValues },
+  { lane: "owner", name: "the app reads the vendor asking price beside an item's value", run: itemValuesApi.installReadsVendorAsks },
   { lane: "owner", name: "the app reads the thirty day price series of an item, oldest day first", run: itemValuesApi.installReadsAnItemsPriceDays },
   { lane: "api", name: "the item price requests refuse an unsigned read, more than 500 ids and an id that is not a positive whole number", run: itemValuesApi.itemValuesRefuseWhatIsNotValid },
   { lane: "api", name: "the class page request refuses an unsigned read, another install's character and a name that is not Name-Surname", run: classPageApi.classPageRefusesWhatIsNotTheInstalls },

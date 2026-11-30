@@ -6,7 +6,7 @@
   <h3>Reagents</h3>
   <div class="scroll-x"><table class="data" style="margin-top:0.6rem">
     <thead><tr><th>Reagent</th><th class="n">Quantity</th><th class="n">Each</th><th class="n">Cost</th></tr></thead>
-    <tbody>@foreach ($i['reagents'] as $reagent)<tr><td>{{ $reagent['name'] }}</td><td class="n">{{ $reagent['quantity'] }}</td><td class="n">{{ $reagent['each'] }}</td><td class="n">{{ $reagent['cost'] }}</td></tr>@endforeach</tbody>
+    <tbody>@foreach ($i['reagents'] as $reagent)<tr><td>{{ $reagent['name'] }}@if ($reagent['vendor']) <small class="tag">vendor</small>@endif</td><td class="n">{{ $reagent['quantity'] }}</td><td class="n">{{ $reagent['each'] }}</td><td class="n">{{ $reagent['cost'] }}</td></tr>@endforeach</tbody>
   </table></div>
   @endif
   @if (! $i['crafted'] && $i['places'] !== [])

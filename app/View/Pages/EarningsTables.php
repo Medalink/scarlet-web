@@ -5,6 +5,7 @@ namespace App\View\Pages;
 use App\Support\EarningsAnswer;
 use App\Support\EarningsQuery;
 use App\Support\EarningsSort;
+use App\Support\ItemValueSource;
 use App\Support\Profession;
 use App\Support\SortDirection;
 use App\View\Format;
@@ -155,7 +156,7 @@ final class EarningsTables
             ], $detail['characters']),
             'reagents' => array_map(fn (array $row): array => [
                 'name' => (string) ($row['name'] ?? 'Item '.$row['item_id']), 'quantity' => Format::number($row['quantity']),
-                'each' => $this->money($row['each']), 'cost' => $this->money($row['cost']),
+                'vendor' => $row['from'] === ItemValueSource::Vendor->value, 'each' => $this->money($row['each']), 'cost' => $this->money($row['cost']),
             ], $detail['reagents']),
             'price' => $price === null ? null : ['spec' => $price['spec'], 'low' => Format::moneyText($price['low']), 'high' => Format::moneyText($price['high'])],
         ];

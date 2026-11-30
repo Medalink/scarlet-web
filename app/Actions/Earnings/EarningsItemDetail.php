@@ -21,11 +21,11 @@ class EarningsItemDetail
      * tab with the worth, and the reagents of every costed craft of it in the tab, scope and period, each with the
      * quantity those crafts used, its value and its cost. `$profession` is the open tab, null for All.
      *
-     * @return array{name: string|null, quality: int|null, characters: list<array{character_id: int, quantity: int, worth: int|null}>, reagents: list<array{item_id: int, name: string|null, quantity: int, each: int|null, cost: int|null}>}
+     * @return array{name: string|null, quality: int|null, characters: list<array{character_id: int, quantity: int, worth: int|null}>, reagents: list<array{item_id: int, name: string|null, quantity: int, each: int|null, from: string|null, cost: int|null}>}
      */
     public function handle(EarningsScope $scope, PriceBook $prices, int $item, ?Profession $profession): array
     {
-        /** @var array{name: string|null, quality: int|null, characters: list<array{character_id: int, quantity: int, worth: int|null}>, reagents: list<array{item_id: int, name: string|null, quantity: int, each: int|null, cost: int|null}>} */
+        /** @var array{name: string|null, quality: int|null, characters: list<array{character_id: int, quantity: int, worth: int|null}>, reagents: list<array{item_id: int, name: string|null, quantity: int, each: int|null, from: string|null, cost: int|null}>} */
         return $this->read->kept('earnings-item', [...$scope->inputs(), 'prices' => $prices->key(), 'item' => $item, 'profession' => $profession?->value], function () use ($scope, $prices, $item, $profession): array {
             $row = DB::table('items')->where('item_id', $item)->first(['quality']);
 
@@ -89,7 +89,7 @@ class EarningsItemDetail
      * so a recipe with an empty list counts as none. The quantity of a reagent is its quantity in the recipe times those
      * crafts, and the costs add up to the item's cost figure.
      *
-     * @return list<array{item_id: int, name: string|null, quantity: int, each: int|null, cost: int|null}>
+     * @return list<array{item_id: int, name: string|null, quantity: int, each: int|null, from: string|null, cost: int|null}>
      */
     private function reagents(EarningsScope $scope, PriceBook $prices, int $item, ?Profession $profession): array
     {
@@ -108,7 +108,7 @@ class EarningsItemDetail
             $each = $prices->reagents[(int) $row->item_id]['copper'] ?? null;
             $quantity = (int) $row->quantity;
 
-            return ['item_id' => (int) $row->item_id, 'name' => $row->name === null ? null : (string) $row->name, 'quantity' => $quantity, 'each' => $each, 'cost' => $each === null ? null : $each * $quantity];
+            return ['item_id' => (int) $row->item_id, 'name' => $row->name === null ? null : (string) $row->name, 'quantity' => $quantity, 'each' => $each, 'from' => $prices->reagents[(int) $row->item_id]['from'] ?? null, 'cost' => $each === null ? null : $each * $quantity];
         }, $rows->all()));
     }
 }

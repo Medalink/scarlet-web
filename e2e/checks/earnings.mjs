@@ -9,6 +9,7 @@ const STRANGER = "Tailor-Stranger";
 const IDLE_CHARACTER = "Ice-Reader";
 const SHARPENING_STONE = 2862;
 const COPPER_ORE = 2770;
+const LINEN_BANDAGE = 1251;
 const NO_PRICES = "No auction prices are on record. Worth is the vendor price.";
 
 async function signedIn(ctx) {
@@ -52,8 +53,8 @@ function expectBefore(route, page, first, second) {
 /**
  * The account's own earnings page. On a server with no market rows the worth is the vendor price and the figures are
  * worked out by hand from the fixture: Fishing 3 s 75 c, Mining 1 s 60 c, Skinning 1 s 4 c, Herbalism 75 c, two Rough
- * Sharpening Stones that cost 10 c of reagents each, and three Charred Wolf Meat of a recipe with no reagents on
- * record. The page is private like the other own pages.
+ * Sharpening Stones that cost 10 c of reagents each, one Linen Bandage whose Linen Cloth costs the 30 c a vendor asks, and
+ * three Charred Wolf Meat of a recipe with no reagents on record. The page is private like the other own pages.
  */
 export async function ownEarningsPageShowsTheAccount(ctx) {
   const jar = await signedIn(ctx);
@@ -63,7 +64,7 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
     "Your professions", "Whole account", "Professions by what they made", "Total by day", "Everything gathered or crafted",
     "3 crafts have no recipe on record and are left out of profit.", "Black Pearl", "Rough Sharpening Stone", "Linen Bandage", "1 to 13 of 13",
   ], [
-    "Worth gathered 7 s 14 c", "Crafting profit 1 s", "Earned 8 s 14 c", "Fishing 3 s 75 c", "Mining 1 s 60 c", "Blacksmithing 40 c profit", "First Aid 60 c profit",
+    "Worth gathered 7 s 14 c", "Crafting profit 70 c", "Earned 7 s 84 c", "Fishing 3 s 75 c", "Mining 1 s 60 c", "Blacksmithing 40 c profit", "First Aid 30 c profit",
   ]);
   if (!all.vendorOnly && !all.plain.includes("Auction prices from AHledger")) {
     throw new Error(`${ALL} should either say no auction prices are on record or credit AHledger, saw ${all.plain.slice(all.plain.indexOf("7 days"), all.plain.indexOf("7 days") + 300)}`);
@@ -125,6 +126,9 @@ export async function ownEarningsItemDetail(ctx) {
   const crafted = await read(ctx, jar, `${ALL}&tab=blacksmithing&item=${SHARPENING_STONE}`);
   expectShown("crafted item", crafted, ["Rough Sharpening Stone", "Reagents", "Rough Stone 1", "By character", `${ECHO} 2`], ["Rough Stone 1 10 c 10 c", "60 c worth, 20 c cost"]);
   if (!crafted.text.includes('aria-selected="true"')) throw new Error("the opened item's row should be marked selected");
+
+  const bandage = await read(ctx, jar, `${ALL}&tab=first-aid&item=${LINEN_BANDAGE}`);
+  expectShown("crafted item with a vendor reagent", bandage, ["Linen Bandage", "Reagents", "Linen Cloth"], ["Linen Cloth vendor 1 30 c 30 c", "60 c worth, 30 c cost"]);
 
   const gathered = await read(ctx, jar, `${ALL}&tab=mining&item=${COPPER_ORE}`);
   expectShown("gathered item", gathered, ["Copper Ore", "Where you get it", "Elwynn Forest", "By character"]);
