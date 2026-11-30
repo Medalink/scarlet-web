@@ -20,9 +20,6 @@ use RuntimeException;
  */
 class BuildCharacterSales
 {
-    /** Staged rows this old were left by a build that died, since a build never runs for as long. */
-    private const int STAGED_STALE_SECONDS = 3600;
-
     private const array SALE_COLUMNS = ['character_id', 'item_id', 'units', 'copper', 'via', 'obtained_at', 'sold_at'];
 
     private const array HOLDING_COLUMNS = ['character_id', 'item_id', 'units', 'obtained_at'];
@@ -40,8 +37,8 @@ class BuildCharacterSales
      * the parts are still the ones the build read, deletes the character's rows, copies the staged rows in with one
      * statement per table and writes the summary. If the parts changed, nothing is replaced and the job is queued
      * again; if the character is gone, nothing is written. The staged rows are deleted when the build ends however it
-     * ends. A build whose parts are the ones the stored summary was built from does nothing, so running it twice is
-     * safe.
+     * ends; what a build that died left is deleted by `SweepStagedSales`. A build whose parts are the ones the stored
+     * summary was built from does nothing, so running it twice is safe.
      */
     public function handle(int $characterId): void
     {
@@ -59,7 +56,6 @@ class BuildCharacterSales
             return;
         }
 
-        $this->sweep($characterId);
         $build = (string) Str::uuid();
         try {
             $staged = $this->staged($build, $characterId);
@@ -219,14 +215,6 @@ class BuildCharacterSales
     {
         foreach (SalesInputs::STAGING as $table) {
             DB::table($table)->where('character_id', $characterId)->where('build', $build)->delete();
-        }
-    }
-
-    /** Delete what a build that died left staged for this character. */
-    private function sweep(int $characterId): void
-    {
-        foreach (SalesInputs::STAGING as $table) {
-            DB::table($table)->where('character_id', $characterId)->where('staged_at', '<', now()->subSeconds(self::STAGED_STALE_SECONDS))->delete();
         }
     }
 

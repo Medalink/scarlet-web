@@ -232,8 +232,9 @@ not written twice, in PHP or anywhere else.
   hypertable, and none belongs to a session. A rebuild writes its rows first to two staging tables,
   `character_sales_staging` and `character_holdings_staging`, which have the columns of the two tables above plus the
   build that wrote them (a uuid) and when; they go with their character and with the rows above when a group or the
-  character is removed. A build deletes its own staged rows when it ends however it ends, and the next build of the
-  character deletes rows an hour old, which a build that died left. Then one short transaction takes the character's row
+  character is removed. A build deletes its own staged rows when it ends however it ends, and every tick of
+  `sales:rebuild` deletes the staged rows an hour old of every character, which a build that died left, so they go
+  even when the character is never built again. Then one short transaction takes the character's row
   lock (the one a group removal and a decode take), checks that the parts are still the ones the build read, deletes the
   character's rows, copies the staged rows in with one statement per table and writes the summary. The lock is held for
   that copy and not for the binary or the inserts of staged rows. A reader sees the old rows or the new ones, never a
