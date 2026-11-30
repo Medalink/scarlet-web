@@ -22,8 +22,8 @@ class BuildCharacterSales
     /**
      * Replace one character's sales, holdings and summary (docs/DESIGN.md, Sales and holdings) with a fresh build from
      * all of its parts of `loot`, `economy`, `imports` and `names`, and fold the vendor asking prices it saw into
-     * `vendor_prices`. A character with no part of `loot` or of `economy` gets no rows and a `blocked` summary that
-     * names the groups it lacks. The parts are read a few sessions at a time and streamed to the binary, which writes
+     * `vendor_prices`. A character with no part of `loot`, of `economy` or of `names` gets no rows and a `blocked` summary
+     * that names the groups it lacks. The parts are read a few sessions at a time and streamed to the binary, which writes
      * the rows to a work file read back a row at a time. The rows are replaced in one short transaction under the
      * character's row lock, the lock a group removal takes, and only when the parts are still the ones the build read;
      * if they changed, nothing is written and the job is queued again. A build whose parts are the ones the stored
