@@ -3,6 +3,7 @@
 namespace App\Actions\Earnings;
 
 use App\Support\EarningsScope;
+use App\Support\EarningsSql;
 use App\Support\NameKind;
 use App\Support\PriceBook;
 use App\Support\RollupRead;
@@ -45,15 +46,21 @@ class EarningsItemDetail
     /** @return list<array{character_id: int, quantity: int, worth: int|null}> */
     private function characters(EarningsScope $scope, PriceBook $prices, int $item): array
     {
-        $gathered = DB::table('gather_items')->where('counted', true)->where('item_id', $item)->whereIn('character_id', $scope->characters)
-            ->when($scope->since !== null, fn (Builder $query): Builder => $query->where('at', '>=', $scope->since))
-            ->groupBy('character_id')->selectRaw('character_id, sum(quantity) as quantity');
+        $gathered = DB::select(<<<'SQL'
+            select i.character_id, sum(i.quantity) as quantity
+            from gather_items i
+            SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
+
+            where i.counted and i.item_id = :item and i.character_id = any(:chars::bigint[])
+              and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
+            group by i.character_id
+            SQL, [...$scope->bindings(), 'item' => $item]);
         $crafted = DB::table('crafts')->where('counted', true)->where('item_id', $item)->whereIn('character_id', $scope->characters)
             ->when($scope->since !== null, fn (Builder $query): Builder => $query->where('at', '>=', $scope->since))
             ->groupBy('character_id')->selectRaw('character_id, sum(coalesce(quantity, 1)) as quantity');
         $each = $prices->copper($item);
         $totals = [];
-        foreach ([...$gathered->get(), ...$crafted->get()] as $row) {
+        foreach ([...$gathered, ...$crafted->get()] as $row) {
             $totals[(int) $row->character_id] = ($totals[(int) $row->character_id] ?? 0) + (int) $row->quantity;
         }
         arsort($totals);

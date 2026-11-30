@@ -35,10 +35,13 @@ class GatheredWorth
     private function days(EarningsScope $scope, PriceBook $prices): array
     {
         $rows = DB::select(<<<'SQL'
-            select i.kind, i.character_id, (i.at at time zone 'UTC')::date as day, sum(i.quantity * p.copper)::bigint as worth
+            select i.kind, i.character_id, (coalesce(pr.at, i.at) at time zone 'UTC')::date as day, sum(i.quantity * p.copper)::bigint as worth
             from gather_items i
             join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = i.item_id
-            where i.counted and i.character_id = any(:chars::bigint[]) and (:since::timestamptz is null or i.at >= :since::timestamptz)
+            SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
+
+            where i.counted and i.character_id = any(:chars::bigint[])
+              and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
             group by 1, 2, 3
             SQL, [...$scope->bindings(), 'ids' => $prices->bindings()['ids'], 'copper' => $prices->bindings()['copper']]);
 

@@ -46,19 +46,15 @@ class GatherPlaces
                 group by map, cx, cy
             ),
             found as (
-                select s.map, s.cx, s.cy, sum(i.quantity * p.copper) as worth
+                select pr.map, pr.cx, pr.cy, sum(i.quantity * p.copper) as worth
                 from gather_items i
                 join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = i.item_id
-                cross join lateral (
-                    select g.map, g.x / 100 as cx, g.y / 100 as cy from gathers g
-                    where g.character_id = i.character_id and g.kind = i.kind and g.counted
-                      and g.at <= i.at and g.at >= i.at - interval '10 minutes'
-                    order by g.at desc limit 1
-                ) s
+            SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
+
                 where i.counted and i.kind = :kind and i.source_id is not null and i.character_id = any(:chars::bigint[])
-                  and (:since::timestamptz is null or i.at >= :since::timestamptz)
-                  and (:item::bigint is null or i.item_id = :item::bigint) and s.map is not null
-                group by s.map, s.cx, s.cy
+                  and (:since::timestamptz is null or (i.at >= :since::timestamptz and pr.at >= :since::timestamptz))
+                  and (:item::bigint is null or i.item_id = :item::bigint) and pr.map is not null
+                group by pr.map, pr.cx, pr.cy
             ),
             ranked as (
                 select pl.*, coalesce(f.worth, 0)::bigint as worth,

@@ -28,6 +28,19 @@ final class EarningsSql
         )
         SQL;
 
+    /**
+     * The attempt that produced a `gather_items` row aliased `i`, as the join `pr`: the last counted attempt of the same character and kind within 10
+     * minutes before it. An item belongs to the period of `pr.at`, and to its own time only when `pr` is empty (docs/DESIGN.md, Your professions).
+     */
+    public const string PRODUCER = <<<'SQL'
+        left join lateral (
+            select g.at, g.map, g.x / 100 as cx, g.y / 100 as cy from gathers g
+            where g.character_id = i.character_id and g.kind = i.kind and g.counted
+              and g.at <= i.at and g.at >= i.at - interval '10 minutes'
+            order by g.at desc limit 1
+        ) pr on true
+        SQL;
+
     /** The crafts of the scope, one row each, with what they made worth and what their recipe's reagents cost; `known` is false for a craft with no recipe or none on record. */
     public const string CRAFTED = <<<'SQL'
         recipe_cost as (

@@ -44,7 +44,10 @@ class EarningsItems
                        null::bigint as cost, null::bigint as profit
                 from gather_items i
                 left join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = i.item_id
-                where i.counted and i.character_id = any(:chars::bigint[]) and (:since::timestamptz is null or i.at >= :since::timestamptz)
+            SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
+
+                where i.counted and i.character_id = any(:chars::bigint[])
+                  and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
                   and (:gkind::text is null or i.kind = :gkind::text) and :gather::boolean
                   and (:item::bigint is null or i.item_id = :item::bigint)
                 group by i.kind, i.item_id
