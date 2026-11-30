@@ -249,7 +249,13 @@ not written twice, in PHP or anywhere else.
   itself again instead. A summary built before the digest existed has none and is built again once. A rebuild
   also follows the parts a link of two characters moves to the survivor, since a link decodes the moved sessions again.
   `sales:rebuild` queues the characters that have no summary or whose `source_at`, `source_parts` or `source_digest`
-  differ from their parts of the four groups, a few at a time, on the backfill queue, whether or not that queue holds other jobs. It runs
+  differ from their parts of the four groups, a few at a time, on the backfill queue, whether or not that queue holds other jobs.
+  A tick looks at the next `scarlet.sales.scan_limit` characters by id after a cursor and aggregates only their parts, so
+  its cost does not grow with the whole table (measured at 2,000 characters and 500,000 parts: 270 ms when it
+  aggregated every character, which is why it is bounded); the cursor stops at the last character queued when the
+  queue limit was reached, and otherwise at the last character looked at, and wraps to the start after the last
+  character, so every character is reached once a pass. A character whose parts changed waits at most one pass for
+  this scan; the upload that changed them queues its own rebuild. It runs
   every ten minutes, ahead of the outdated redecode on the same tick, which waits for an empty backfill queue and so
   must not be what the scan waits for.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
