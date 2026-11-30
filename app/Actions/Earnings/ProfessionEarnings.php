@@ -279,7 +279,7 @@ class ProfessionEarnings
         if ($rows === []) {
             return null;
         }
-        $read = $this->detail->handle($scope, $prices, $item);
+        $read = $this->detail->handle($scope, $prices, $item, $profession);
         $crafted = array_values(array_filter($rows, fn (array $row): bool => GatherKind::tryFrom($row['prof']) === null));
         $costs = array_filter(array_column($crafted, 'cost'), fn (?int $cost): bool => $cost !== null);
         $profits = array_filter(array_column($crafted, 'profit'), fn (?int $profit): bool => $profit !== null);
@@ -300,7 +300,7 @@ class ProfessionEarnings
             'profit' => $profits === [] ? null : array_sum($profits),
             'places' => $this->itemPlaces($scope, $prices, $rows, $item),
             'characters' => $this->itemCharacters($read['characters'], $own),
-            'reagents' => $crafted === [] ? [] : $read['reagents'],
+            'reagents' => $read['reagents'],
             'days' => $days,
         ];
     }
