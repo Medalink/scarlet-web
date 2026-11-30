@@ -78,7 +78,7 @@ class EarningsItems
                 (case :by::text when 'quantity' then l.qty when 'each' then l.each when 'cost' then l.cost when 'profit' then l.profit when 'worth' then l.worth end) * :sign::int desc nulls last,
                 (case when :by::text = 'item' and :dir::text = 'asc' then lower(l.name) end) asc nulls last,
                 (case when :by::text = 'item' and :dir::text = 'desc' then lower(l.name) end) desc nulls last,
-                l.worth desc nulls last, l.item_id
+                l.worth desc nulls last, l.item_id, l.prof
             limit :limit offset :offset
             SQL, [
             ...$scope->bindings(), ...$prices->bindings(),

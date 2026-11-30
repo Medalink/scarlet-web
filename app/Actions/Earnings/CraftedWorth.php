@@ -16,8 +16,9 @@ class CraftedWorth
     /**
      * What the characters crafted, for each skill line, character and UTC day: crafts, items, skill gained, the worth of
      * what they made, and over the crafts whose recipe has reagents on record the worth, the reagent cost and the
-     * profit. Crafts with no recipe on record are counted in `uncosted` and left out of cost and profit. `recipes` is
-     * the number of distinct recipes of each skill line.
+     * profit. Crafts with no recipe on record are counted in `uncosted` and left out of cost and profit. A craft with no
+     * item is a craft and a skill gain and nothing else: no row of the page shows it, so it adds no item, worth, cost or profit.
+     * `recipes` is the number of distinct recipes of each skill line.
      *
      * Raw SQL: the per-craft cost joins an `unnest` of the price book to the recipes' reagents, which the builder cannot express.
      *
@@ -38,10 +39,10 @@ class CraftedWorth
         $rows = DB::select('with '.EarningsSql::CRAFTED.<<<'SQL'
 
             select profession_id, character_id, (at at time zone 'UTC')::date as day,
-                   count(*) as crafts, sum(qty)::bigint as items, count(*) filter (where skill_up) as ups,
-                   count(*) filter (where not known) as uncosted, sum(worth)::bigint as worth,
-                   coalesce(sum(cost) filter (where known), 0)::bigint as cost,
-                   coalesce(sum(worth) filter (where known), 0)::bigint - coalesce(sum(cost) filter (where known), 0)::bigint as profit
+                   count(*) as crafts, coalesce(sum(qty) filter (where item_id is not null), 0)::bigint as items, count(*) filter (where skill_up) as ups,
+                   count(*) filter (where not known and item_id is not null) as uncosted, coalesce(sum(worth) filter (where item_id is not null), 0)::bigint as worth,
+                   coalesce(sum(cost) filter (where known and item_id is not null), 0)::bigint as cost,
+                   coalesce(sum(worth) filter (where known and item_id is not null), 0)::bigint - coalesce(sum(cost) filter (where known and item_id is not null), 0)::bigint as profit
             from crafted
             where profession_id is not null
             group by 1, 2, 3
