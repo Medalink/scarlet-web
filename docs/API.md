@@ -261,7 +261,8 @@ whole number of at most 9 digits, or a `from` that is not a date.
 
 `to` is yesterday in UTC: today is left out, since its day value is today's value from `GET /installs/me/item-values`.
 `recorded_from` is the first day any enabled market has a price for, `null` with none, and the answer starts at the
-later of it and `from` (the `from` of the answer). A `from` after `to` answers with no items. `days` holds one pair of
+later of it and `from` (the `from` of the answer). A `from` after `to`, and any `from` while no market has a price,
+answer with no items: with no market record every day's value is today's vendor price, which the app already has. `days` holds one pair of
 day and copper for each day the item had a value, oldest first; a day with no value is left out. `first` is the first
 day an enabled market priced the item, `null` when none has: its values are then the vendor price, the same every
 day. Days before `first` are left out. An item with no value on any day is left out.

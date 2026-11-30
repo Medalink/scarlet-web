@@ -1,0 +1,70 @@
+/**
+ * Market prices for the checks that need them. The lane seeds none and its checks are HTTP-only, so a check that needs
+ * a price on a past day writes `markets`, `market_price_days` and `items` rows through psql and removes them in
+ * `finally`. The rows use item ids above 900000000 and market ids that start with `e2e.`, which no other check reads.
+ *
+ * psql comes from E2E_PSQL, a JSON array of the command that runs psql against the site's database (unaligned output):
+ * on Windows `["<git>/bin/bash.exe", "<repo>/bin/psql", "-d", "<database>", "-At"]`. Without it the DB_ settings that
+ * e2e/boot.mjs hands to its command are used. With neither, `Skip`.
+ */
+
+import { execFileSync } from "node:child_process";
+import { Skip } from "./support.mjs";
+
+export const MARKET_PREFIX = "e2e.";
+const MARKETS = ["a", "b"].map((name) => `${MARKET_PREFIX}${name}`);
+
+/** The UTC day `offset` days from today, `YYYY-MM-DD`. */
+export function utcDay(offset = 0) {
+  const day = new Date();
+  day.setUTCHours(0, 0, 0, 0);
+  day.setUTCDate(day.getUTCDate() + offset);
+  return day.toISOString().slice(0, 10);
+}
+
+function command() {
+  if (process.env.E2E_PSQL) return JSON.parse(process.env.E2E_PSQL);
+  if (process.env.DB_HOST && process.env.DB_DATABASE) {
+    return ["psql", "-h", process.env.DB_HOST, "-p", process.env.DB_PORT ?? "5432", "-U", process.env.DB_USERNAME ?? "postgres", "-d", process.env.DB_DATABASE, "-At"];
+  }
+  throw new Skip("no psql: set E2E_PSQL to the command that runs psql against the site's database");
+}
+
+function runner() {
+  const given = command();
+  const env = { ...process.env, PGPASSWORD: process.env.DB_PASSWORD ?? process.env.PGPASSWORD ?? "" };
+  return (statement) => execFileSync(given[0], [...given.slice(1), "-v", "ON_ERROR_STOP=1", "-c", statement], { encoding: "utf8", env, maxBuffer: 16 << 20 });
+}
+
+const number = (value) => (value === null || value === undefined ? "null" : String(Math.trunc(Number(value))));
+const quoted = (value) => `'${String(value).replace(/[^0-9A-Za-z.\-]/g, "")}'`;
+
+/**
+ * Seed, run and clean up. `prices` is a list of `{ item, day, market, median, median7d }` where `day` is an offset
+ * from today in days (negative for the past), `market` is 0 or 1 and `median7d` may be null. `items` is a list of
+ * `{ item, sell, bind, quality }` rows of the item table, for the vendor and bind rules; an item with no row is worth its
+ * market price alone.
+ */
+export async function withMarketPrices({ prices, items = [] }, body) {
+  const run = runner();
+  const itemIds = [...new Set([...prices.map((price) => price.item), ...items.map((item) => item.item)])];
+  const clean = () => {
+    run(`delete from market_price_days where market_id like '${MARKET_PREFIX}%'; delete from markets where id like '${MARKET_PREFIX}%'; delete from items where item_id > 900000000 and item_id in (${itemIds.map(number).join(",") || "0"});`);
+  };
+  clean();
+  try {
+    const markets = MARKETS.map((id) => `(${quoted(id)}, 'era', 'alliance', 'us', ${quoted(id)}, true)`).join(", ");
+    const itemRows = items.map((item) => `(${number(item.item)}, ${number(item.sell)}, ${number(item.bind)}, ${number(item.quality)})`).join(", ");
+    const priceRows = prices
+      .map((price) => `(${quoted(utcDay(price.day))}, ${quoted(MARKETS[price.market])}, ${number(price.item)}, now(), ${number(price.median)}, ${number(price.median)}, ${number(price.median)}, ${number(price.median7d)}, 1)`)
+      .join(", ");
+    run(
+      `insert into markets (id, ruleset, faction, region, label, enabled) values ${markets};` +
+        (items.length === 0 ? "" : `insert into items (item_id, sell_price, bind_type, quality) values ${itemRows};`) +
+        (prices.length === 0 ? "" : `insert into market_price_days (day, market_id, item_id, scanned_at, low, min_buyout, median, median_7d, quantity) values ${priceRows};`),
+    );
+    return await body();
+  } finally {
+    clean();
+  }
+}

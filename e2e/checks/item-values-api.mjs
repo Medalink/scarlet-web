@@ -1,3 +1,4 @@
+import { utcDay, withMarketPrices } from "../market-seed.mjs";
 import { expectError, expectJson, expectStatus, rollupsRefreshed } from "../support.mjs";
 
 const READ = "GET /api/v1/installs/me/item-values";
@@ -84,4 +85,98 @@ export async function itemValuesRefuseWhatIsNotValid(ctx) {
   for (const bad of ["0", "-5", "abc", "1.5", "9999999999"]) {
     expectError(await ctx.client.itemValueDays(bad), 422, "invalid_request", `${READ}/${bad}/days`);
   }
+}
+
+const RANGE = `${READ}/days`;
+const [X, Y, Z, W, QUEST, UNPRICED, PICKUP] = [910000001, 910000002, 910000003, 910000004, 910000005, 910000006, 910000007];
+const FIXTURE = {
+  prices: [
+    { item: X, day: -10, market: 0, median: 100, median7d: null },
+    { item: X, day: -10, market: 1, median: 301, median7d: 0 },
+    { item: X, day: -9, market: 0, median: 120, median7d: 110 },
+    { item: Y, day: -5, market: 1, median: 40, median7d: null },
+    { item: Y, day: -3, market: 1, median: 90, median7d: 80 },
+    { item: W, day: -6, market: 1, median: 500, median7d: null },
+    { item: QUEST, day: -6, market: 1, median: 500, median7d: null },
+    { item: PICKUP, day: -4, market: 1, median: 500, median7d: null },
+  ],
+  items: [
+    { item: Y, sell: 50, bind: 2, quality: 1 },
+    { item: Z, sell: 30, bind: 2, quality: 1 },
+    { item: W, sell: 20, bind: 2, quality: 0 },
+    { item: QUEST, sell: 10, bind: 4, quality: 1 },
+    { item: PICKUP, sell: 15, bind: 1, quality: 1 },
+  ],
+};
+
+function handWorkedDayValues(offsets) {
+  const days = (from, to, value) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, index) => [from + index, value(from + index)]));
+  return {
+    [X]: { first: -10, days: { ...days(-10, -10, () => 201), ...days(-9, -3, () => 206), ...days(-2, -2, () => 110) } },
+    [Y]: { first: -5, days: { ...days(-5, -4, () => 50), ...days(-3, -1, () => 80) } },
+    [Z]: { first: null, days: days(offsets.start, -1, () => 30) },
+    [W]: { first: -6, days: days(-6, -1, () => 20) },
+    [PICKUP]: { first: -4, days: days(-4, -1, () => 15) },
+  };
+}
+
+/**
+ * The day values the earnings page prices a past haul at (docs/DESIGN.md, Your professions). Two enabled markets, one price
+ * row each on a few days, give the median of each market's newest row inside the 7 days up to the day, the 7 day median
+ * over the median, rounding half up, the vendor price as a floor and as the only price of a poor or bound item, a quest
+ * item with no value, and no days before an item's first row. Days are relative to today, since the answer ends at yesterday.
+ */
+export async function installReadsItemDayValues(ctx) {
+  await withMarketPrices(FIXTURE, async () => {
+    const ids = [X, Y, Z, W, QUEST, UNPRICED, PICKUP, X].join(",");
+    for (const from of [-12, -4]) {
+      const route = `${RANGE}?ids=${ids}&from=${utcDay(from)}`;
+      const answer = expectJson(expectStatus(await ctx.client.itemValueRange(ids, utcDay(from)), 200, route), route);
+      const problems = [];
+      if (answer.to !== utcDay(-1)) problems.push(`to ${answer.to}, expected ${utcDay(-1)}`);
+      if (!/^\d{4}-\d\d-\d\d$/.test(answer.recorded_from ?? "") || answer.recorded_from > utcDay(-10)) problems.push(`recorded_from ${answer.recorded_from}, expected a day on or before ${utcDay(-10)}`);
+      const start = utcDay(from) > (answer.recorded_from ?? "") ? utcDay(from) : answer.recorded_from;
+      if (answer.from !== start) problems.push(`from ${answer.from}, expected the later of ${utcDay(from)} and recorded_from ${answer.recorded_from}`);
+      const offset = Math.round((Date.parse(`${start}T00:00:00Z`) - Date.parse(`${utcDay(0)}T00:00:00Z`)) / 86_400_000);
+      const wanted = handWorkedDayValues({ start: offset });
+      const seen = new Map((answer.items ?? []).map((entry) => [entry.item_id, entry]));
+      const expectedIds = Object.keys(wanted).map(Number);
+      for (const id of seen.keys()) if (!expectedIds.includes(id)) problems.push(`item ${id} is in the answer and has no value`);
+      if ((answer.items ?? []).length !== seen.size) problems.push("an item is in the answer twice");
+      for (const id of expectedIds) {
+        const entry = seen.get(id);
+        const expectedDays = Object.entries(wanted[id].days).filter(([day]) => Number(day) >= offset).map(([day, copper]) => [utcDay(Number(day)), copper]);
+        if (expectedDays.length === 0) {
+          if (entry) problems.push(`item ${id} should be left out, saw ${JSON.stringify(entry.days)}`);
+          continue;
+        }
+        const first = wanted[id].first === null ? null : utcDay(wanted[id].first);
+        if (!entry) problems.push(`item ${id} is not in the answer`);
+        else if (entry.first !== first) problems.push(`item ${id} first ${entry.first}, expected ${first}`);
+        else if (JSON.stringify(entry.days) !== JSON.stringify(expectedDays)) problems.push(`item ${id} days ${JSON.stringify(entry.days)}, expected ${JSON.stringify(expectedDays)}`);
+      }
+      if (problems.length > 0) throw new Error(`${route}: ${problems.join("; ")}`);
+    }
+    for (const from of [0, 5]) {
+      const route = `${RANGE}?ids=${X}&from=${utcDay(from)}`;
+      const none = expectJson(expectStatus(await ctx.client.itemValueRange(X, utcDay(from)), 200, route), route);
+      if (none.items.length !== 0 || none.to !== utcDay(-1)) throw new Error(`${route}: a from of ${utcDay(from)} should answer no items up to ${utcDay(-1)}, saw ${JSON.stringify(none).slice(0, 300)}`);
+    }
+  });
+}
+
+export async function itemDayValuesRefuseWhatIsNotValid(ctx) {
+  const from = utcDay(-3);
+  expectError(await ctx.client.itemValueRange(COPPER_ORE, from, { sign: false }), 401, "missing_signature", `an unsigned ${RANGE}`);
+  expectError(await ctx.client.itemValueRange(COPPER_ORE), 422, "invalid_request", `${RANGE} with no from`);
+  for (const bad of ["abc", "2026-13-01", "2026-02-31", "2026-1-1", "20261101", "2026-11-01T00:00:00Z"]) {
+    expectError(await ctx.client.itemValueRange(COPPER_ORE, bad), 422, "invalid_request", `${RANGE}?from=${bad}`);
+  }
+  expectError(await ctx.client.itemValueRange("", from), 422, "invalid_request", `${RANGE} with no ids`);
+  for (const bad of ["0", "-5", "abc", "1,,2", "1.5", "9999999999"]) {
+    expectError(await ctx.client.itemValueRange(bad, from), 422, "invalid_request", `${RANGE}?ids=${bad}`);
+  }
+  const edge = Array.from({ length: 200 }, (_, index) => index + 1).join(",");
+  expectError(await ctx.client.itemValueRange(`${edge},201`, from), 422, "invalid_request", `${RANGE} with 201 ids`);
+  expectStatus(await ctx.client.itemValueRange(edge, from), 200, `${RANGE} with 200 ids`);
 }

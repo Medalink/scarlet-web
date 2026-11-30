@@ -34,6 +34,7 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
         Route::get('installs/me/feats', [InstallFeatController::class, 'show']);
         Route::post('installs/me/feats/seen', [InstallFeatController::class, 'seen']);
         Route::get('installs/me/item-values', [InstallItemValueController::class, 'index']);
+        Route::get('installs/me/item-values/days', [InstallItemValueController::class, 'range']);
         Route::get('installs/me/item-values/{item}/days', [InstallItemValueController::class, 'days']);
         Route::get('installs/me/class-page/{character?}', [InstallClassPageController::class, 'show'])->where('character', ClassPageRequest::NAME_PATTERN);
 

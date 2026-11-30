@@ -2,8 +2,7 @@
 
 namespace App\Actions\Public;
 
-use App\Support\ItemBind;
-use App\Support\ItemValueSource;
+use App\Support\ItemValueRule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -11,8 +10,6 @@ class ItemValues
 {
     /** A market's newest row older than this is left out. */
     private const int FRESH_DAYS = 7;
-
-    private const int POOR = 0;
 
     /**
      * What one item is worth, in copper and where the figure comes from, for each of `$ids` that has one, and the newest
@@ -32,33 +29,13 @@ class ItemValues
         $values = [];
         foreach ($ids as $id) {
             $item = $items->get($id);
-            $value = $this->value($market[$id] ?? null, $item === null ? null : (array) $item);
+            $value = ItemValueRule::value($market[$id]['copper'] ?? null, $item === null ? null : (array) $item);
             if ($value !== null) {
                 $values[$id] = $value;
             }
         }
 
         return ['values' => $values, 'scanned_at' => $market === [] ? null : max(array_column($market, 'scanned_at'))];
-    }
-
-    /**
-     * @param  array{copper: int, scanned_at: string}|null  $market
-     * @param  array<string, mixed>|null  $item
-     * @return array{copper: int, from: string}|null
-     */
-    private function value(?array $market, ?array $item): ?array
-    {
-        $bind = $item === null || $item['bind_type'] === null ? null : ItemBind::tryFrom((int) $item['bind_type']);
-        if ($bind === ItemBind::Quest) {
-            return null;
-        }
-        $vendor = (int) ($item['sell_price'] ?? 0);
-        $vendorOnly = $bind === ItemBind::Pickup || ($item !== null && $item['quality'] !== null && (int) $item['quality'] === self::POOR);
-        if ($market !== null && ! $vendorOnly && $market['copper'] > $vendor) {
-            return ['copper' => $market['copper'], 'from' => ItemValueSource::Market->value];
-        }
-
-        return $vendor > 0 ? ['copper' => $vendor, 'from' => ItemValueSource::Vendor->value] : null;
     }
 
     /**

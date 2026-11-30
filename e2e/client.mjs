@@ -82,6 +82,11 @@ export class InstallClient {
     return this.request("GET", `/api/v1/installs/me/item-values/${item}/days`, options);
   }
 
+  itemValueRange(ids, from, options) {
+    const query = from === undefined ? `ids=${ids}` : `ids=${ids}&from=${from}`;
+    return this.request("GET", `/api/v1/installs/me/item-values/days?${query}`, options);
+  }
+
   featsSeen(character, feats) {
     return this.request("POST", "/api/v1/installs/me/feats/seen", { body: JSON.stringify({ character, feats }) });
   }

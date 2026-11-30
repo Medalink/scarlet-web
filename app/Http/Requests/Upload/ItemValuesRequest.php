@@ -16,8 +16,8 @@ class ItemValuesRequest extends UploadRequest
             'ids' => [
                 'required', 'string', 'regex:/^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8})*$/',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if (substr_count((string) $value, ',') >= self::MOST) {
-                        $fail('At most '.self::MOST.' ids.');
+                    if (substr_count((string) $value, ',') >= static::MOST) {
+                        $fail('At most '.static::MOST.' ids.');
                     }
                 },
             ],
