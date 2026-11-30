@@ -685,6 +685,11 @@ pre.json b { color: var(--fg); font-weight: 600; } pre.json i { color: var(--sof
 .places-list .facts { grid-column: 2 / -1; font-size: 0.9rem; color: var(--muted); }
 .places-list .track { grid-column: 2 / -1; height: 0.35rem; background: var(--line); border-radius: 2px; }
 .places-list .track i { display: block; height: 100%; background: var(--accent); border-radius: 2px; min-width: 3px; }
+@media (max-width: 900px) {
+.world:has(.map-places) { height: auto; }
+.world:has(.map-places) .world-map { height: 60svh; }
+.world:has(.map-places) .world-side { overflow-y: visible; }
+}
 .data th a { color: var(--muted); text-decoration: none; }
 .data th a:hover, .data th a[aria-current="true"] { color: var(--fg); }
 .data tr[aria-selected="true"] td { background: rgba(255, 45, 85, 0.08); }
