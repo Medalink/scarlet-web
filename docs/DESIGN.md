@@ -2907,7 +2907,9 @@ shows places is private (`ScopeRequest::PRIVATE_CACHE`), noindex.
   nodes. A place's name is its zone's name. In another zone than the one on show the name is a link: choosing it opens
   the map on that zone and keeps the tab, period, character, sort and page. In the zone on show it is plain text, since a
   link would move the map to where it is. The sort links and the pager keep the zone the map is on, as the Whose map
-  switch does. A map's zone list ("Busiest zones") stays below the list and keeps the places too.
+  switch does. A map's zone list ("Busiest zones") stays below the list and keeps the places too. On a phone (900px and
+  narrower) a map with places is 60% of the screen high and the page scrolls to the list; every other map keeps the fixed
+  screen height and the side panel that scrolls inside it.
 - Pins: the places of the page shown that have a position are drawn as numbered discs, in world coordinates, so a
   pin's number is its rank in the list. A place with no position has no pin and stays in the list. The map keeps drawing
   the trails under the pins.
