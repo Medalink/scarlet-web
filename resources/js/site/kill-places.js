@@ -85,14 +85,18 @@ const setup = async (map) => {
         let kills = 0;
         for (const canvas of floors) {
             const points = shown ? chosen(data.floors[Number(canvas.dataset.floor)] ?? []) : [];
-            kills += points.reduce((sum, point) => sum + point[3], 0);
+            if (!canvas.closest('.floor').hidden) {
+                kills += points.reduce((sum, point) => sum + point[3], 0);
+            }
             drawFloor(canvas, points);
         }
         const loose = shown ? chosen(data.plot) : [];
         plot.hidden = data.plot.length === 0;
         drawPlot(plot.querySelector('canvas'), loose, data.cell);
         kills += loose.reduce((sum, point) => sum + point[3], 0);
-        status.textContent = shown ? `${kills.toLocaleString('en-US')} kills drawn` : '';
+        const showing = map.querySelector('.floor:not([hidden])');
+        const unscaled = showing !== null && showing.querySelector('.floor-dots') === null && data.plot.length === 0;
+        status.textContent = shown ? (unscaled ? 'This picture has no scale, so no kill places are drawn on it.' : `${kills.toLocaleString('en-US')} kills drawn`) : '';
     };
     toggle.addEventListener('change', draw);
     pick.addEventListener('change', draw);

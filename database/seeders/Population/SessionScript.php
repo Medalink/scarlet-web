@@ -192,7 +192,8 @@ final class SessionScript
             $at = $end + $this->rng->interval(30, 80);
 
             if ($bossAt === 1 && $this->rng->chance(45)) {
-                $at = $this->death($at, false);
+                $next = $bossAt + 1;
+                $at = $this->death($at, false, [900_000 + $instance * 10 + $next, $bosses[$next] ?? $boss]);
             }
         }
         $this->instance = null;
@@ -512,9 +513,15 @@ final class SessionScript
         return [$at + $seconds + 5, $to];
     }
 
-    private function death(int $at, bool $final): int
+    /** @param  array{0: int, 1: string}|null  $killer the creature id and name of the killing blow, when the recap names one */
+    private function death(int $at, bool $final, ?array $killer = null): int
     {
         $this->book->at($at * 1000, 'D');
+
+        if ($killer !== null) {
+            $this->book->creature($killer[0], $killer[1]);
+            $this->book->at($at * 1000 + 50, 'DR', 6603, 1200, $killer[1], 0, 1, 150, 0, 900, 0.4, 1, 'c', $this->level + 1, '', '', '', 3, 'SWING_DAMAGE', '', 0, 0, 0, '', $killer[0]);
+        }
 
         if ($final) {
             return $at + 10;
