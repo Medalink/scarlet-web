@@ -59,6 +59,7 @@ final class MapPage
             'zonesList' => $list['rows'],
             'whose' => MapWhose::of($own ?? [], null, false, $opened),
             'personal' => null,
+            'places' => null,
             'world' => $list['world'],
             'zonePage' => $list['zonePage'],
             'layerWord' => self::layerWord($layer),
