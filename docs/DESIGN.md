@@ -388,7 +388,10 @@ own character ids. The comp is `docs/comps/professions.html`.
   when every count is 0. `e2e/checks/earnings.mjs` reaches both sentences.
 - On the All tab the detail of an item is merged per item: the quantities, worth, cost and profit of every row the item
   has in the tab, a gathered one and a crafted one together. The app shows the detail per row. The page keeps the
-  merge; the difference is deliberate.
+  merge; the difference is deliberate. The detail reads "Crafted" and "Profit" only when every row of the item is a
+  crafted one. An item with a gathered row reads "Quantity" and "Worth" over all its rows, and when it also has a
+  crafted row it adds "Reagent cost" and "Crafting profit" of its costed crafts. "Where you get it" is shown whenever
+  the item has a place and "Reagents" whenever it has a costed craft, so an item both gathered and crafted shows both.
 - An item whose worth is unknown shows "–" everywhere, in the row and in the detail's Worth, never "0c". A day chart
   with fewer than 7 days draws bars of the width 7 days would have, so one day is one bar of a seventh of the chart,
   not the whole width.

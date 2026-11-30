@@ -113,7 +113,7 @@ final class EarningsTables
         $biggest = max(1, ...array_map(fn (array $row): int => (int) $row['worth'], $detail['characters']) ?: [1]);
 
         return [
-            'name' => (string) ($detail['name'] ?? 'Item '.$detail['item_id']), 'close' => $this->links->item(null), 'crafted' => $crafted,
+            'name' => (string) ($detail['name'] ?? 'Item '.$detail['item_id']), 'close' => $this->links->item(null),
             'pair' => $this->pair($detail, $crafted),
             'places' => array_map(fn (array $place): array => [
                 'label' => ($place['name'] ?? 'Map '.$place['map']).' '.$place['cx'].', '.$place['cy'], 'href' => $this->links->map($place['map']),
@@ -174,9 +174,18 @@ final class EarningsTables
         }
         $each = $detail['each'] === null ? null : self::html('%s each, %s', Format::balance($detail['each']), (string) $detail['from']);
 
-        return [
+        $cells = [
             ['label' => 'Quantity', 'value' => Format::number($detail['quantity']), 'small' => null],
             ['label' => 'Worth', 'value' => $this->money($detail['worth']), 'small' => $each],
+        ];
+        if (! $detail['mixed']) {
+            return $cells;
+        }
+
+        return [
+            ...$cells,
+            ['label' => 'Reagent cost', 'value' => $this->money($detail['cost']), 'small' => null],
+            ['label' => 'Crafting profit', 'value' => $this->money($detail['profit']), 'small' => null],
         ];
     }
 

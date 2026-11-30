@@ -702,5 +702,7 @@ dl.pair.calls > div, dl.pair.calls > div + div { padding: 0.85rem 0 0.2rem; bord
 dl.pair.calls > div + div { border-top: 1px solid var(--line); }
 .places-list li { grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; }
 }
+.item-detail dl.pair.calls > div:nth-child(2n + 1) { padding-left: 0; border-left: 0; }
+.item-detail dl.pair.calls > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
 .item-detail h3 { margin-top: 1.8rem; }
 .item-detail h3 + .rank, .item-detail h3 + .scroll-x { margin-top: 0.8rem; }
