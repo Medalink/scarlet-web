@@ -152,6 +152,7 @@ const REGISTRY = [
   { lane: "owner", name: "a run under 900 seconds of play draws no rate", run: bands.bandsLeaveOutTheRateOfAShortRun },
   { lane: "owner", name: "the sessions page picker narrows to one character's runs and answers 404 for a character of another install", run: bands.bandsPickerNarrowsAndRefusesStrangers },
   { lane: "owner", name: "the account home and a character's session list keep their session cards", run: bands.bandsLeaveTheOldCardsAlone },
+  { lane: "owner", name: "a band of a run with no path points draws the sheet of its zone with no route marks, and a band with a route still draws its route", run: bands.bandsWithNoRouteDrawTheSheetOfTheirZone },
   { lane: "owner", name: "a privacy switch sends and gets back one component, the changed character's, and scans no part", serial: true, run: account.privacySwitchRerendersOnlyItsCharacter },
   { lane: "owner", name: "an old /account anchor (#keys, #uploads, #delete, #sharing) lands on the page that holds its section", run: account.oldAnchorsLandOnTheirPages },
   { lane: "owner", name: "a click in the privacy modal's side margin and a drag out of it leave it open, and a backdrop click closes it", run: account.modalClosesOnlyOnABackdropClick },

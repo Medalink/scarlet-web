@@ -142,3 +142,23 @@ export async function bandsLeaveTheOldCardsAlone(ctx) {
     if (!page.text.includes('class="sc-panel block px-5 py-4')) throw new Error(`${route} should still draw its session cards`);
   }
 }
+
+function mapOf(html, href) {
+  const band = html.split('<a class="ss').find((chunk) => chunk.includes(`href="${href}"`));
+  if (band === undefined) throw new Error(`${ROUTE} should hold a band linking ${href}`);
+  const draw = band.match(/data-route="([^"]*)"/);
+  return draw === null ? null : JSON.parse(draw[1].replaceAll("&quot;", '"'));
+}
+
+/** A band of a run with no path points draws the sheet of its zone with no route and no marks; a band with a route draws its route. */
+export async function bandsWithNoRouteDrawTheSheetOfTheirZone(ctx) {
+  const jar = await owner(ctx);
+  const html = (await walk(ctx, jar)).map((page) => page.html).join(" ");
+  const href = (start) => hrefFor(WALKER, start);
+
+  const bare = mapOf(html, href(BAND_RUNS.short));
+  if (bare === null || bare.cover !== true || bare.points.length !== 0 || bare.marks.length !== 0 || !Number.isInteger(bare.art?.map)) throw new Error(`a run with no path points should draw the sheet of its zone covering the band, with no points and no marks, saw ${JSON.stringify(bare)}`);
+
+  const walked = mapOf(html, href(BAND_RUNS.solo));
+  if (walked === null || walked.cover === true || walked.points.length < 4 || walked.art?.map !== bare.art.map) throw new Error(`a run with a route should still draw its route on the sheet of Elwynn Forest, saw ${JSON.stringify(walked)}`);
+}

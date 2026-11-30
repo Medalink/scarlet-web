@@ -7,8 +7,12 @@ export const GOLD = "Band-Gold";
 
 const BASE = 1793000000;
 
-const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [] }) => [
+const ELWYNN = 1429;
+const WALK = [[4200, 6500], [4600, 6300], [5000, 6000], [5400, 5800], [5800, 5400]];
+
+const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [], walk = false }) => [
   ...sessionStart("PRIEST", "Human", level),
+  ...(walk ? WALK.map(([x, y], n) => [(10 + n * 5) * 1000, "P", ELWYNN, x, y, 0]) : []),
   ...Array.from({ length: kills }, (_, n) => [20_000 + n * 10_000, "K", 990000 + n, 1]),
   ...(xp > 0 ? [[30_000, "X", xp, xp, 34_000, "k", ""]] : []),
   ...ups.map(([at, reached]) => [at * 1000, "L", reached]),
@@ -19,7 +23,7 @@ const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [] }) => [
 /**
  * Each piece is `{ character, start, seconds, ... }`. The first run is the Walker for an hour with the Mate inside its span for
  * twenty minutes; the second a tie of twenty minutes each, the Walker starting first; the third the Gold character at level 60
- * for half an hour (earned 10g, spent 2g 50s); the fourth the Walker for ten minutes; the fifth the Walker for forty minutes.
+ * for half an hour (earned 10g, spent 2g 50s); the fourth the Walker for ten minutes; the fifth the Walker for forty minutes, the only one with a walked route in Elwynn Forest.
  * Every run starts more than five minutes after the end of the one before it.
  */
 export const BAND_PIECES = [
@@ -29,7 +33,7 @@ export const BAND_PIECES = [
   { character: MATE, start: BASE + 20_100, seconds: 1200, lines: piece({ level: 25, seconds: 1200, kills: 4, xp: 300 }) },
   { character: GOLD, start: BASE + 40_000, seconds: 1800, lines: piece({ level: 60, seconds: 1800, kills: 5, money: [[300, 60_000, 560_000], [900, 40_000, 600_000], [1500, -25_000, 575_000]] }) },
   { character: WALKER, start: BASE + 60_000, seconds: 600, lines: piece({ level: 31, seconds: 600, kills: 1 }) },
-  { character: WALKER, start: BASE + 80_000, seconds: 2400, lines: piece({ level: 31, seconds: 2400, kills: 12, xp: 3000 }) },
+  { character: WALKER, start: BASE + 80_000, seconds: 2400, lines: piece({ level: 31, seconds: 2400, kills: 12, xp: 3000, walk: true }) },
 ];
 
 export const BAND_SESSIONS = BAND_PIECES.map(({ character, start, lines }) => ({ character, session: start, lines }));

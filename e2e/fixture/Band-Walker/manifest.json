@@ -65,6 +65,13 @@
       "session": 1793080000
     },
     {
+      "group": "movement",
+      "id": "ffe5dcb6c4f6c412d87b2bc17a12e402462590b855306694cf6d9d032acba0cc",
+      "lines": 5,
+      "raw_bytes": 168,
+      "session": 1793080000
+    },
+    {
       "group": "combat",
       "id": "1dccef6a354d1ea6c136ec56398a0fe01c3af22ee19cfaea3870987dcb8971a8",
       "lines": 12,
@@ -79,5 +86,5 @@
       "session": 1793080000
     }
   ],
-  "set_digest": "0a7a8e183d680835f3310a652852d071f373b021f5ece6222d0baa633a0cb41f"
+  "set_digest": "f59f52aef99ecc272b4a21a452403473b5562099a0dc80b6e266376010c714d3"
 }
