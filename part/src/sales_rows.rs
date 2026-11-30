@@ -46,7 +46,8 @@ impl SalesRows {
     }
 
     /// Keeps the lines of one part that the rule reads. A part of another group is ignored; a part with no valid header or
-    /// of another character than the first is an error. A line whose time is not near its part's start is skipped.
+    /// of another character than the first is an error. A line whose time is not near its part's start is skipped, and
+    /// its time still counts for the lines after it, since the writer stores each time against the line before.
     pub fn add(&mut self, text: &str) -> Result<(), String> {
         let (character, session, group) =
             parse_header(text).ok_or_else(|| "a part has no valid header".to_string())?;
@@ -72,10 +73,10 @@ impl SalesRows {
             let Some(dt) = f.next().and_then(|d| d.parse::<i64>().ok()) else {
                 continue;
             };
-            let Some(next) = t.checked_add(dt).filter(|t| at_near(origin, *t)) else {
+            t = t.saturating_add(dt);
+            if !at_near(origin, t) {
                 continue;
-            };
-            t = next;
+            }
             let code = f.next().unwrap_or("");
             if (group, code) == VENDOR_LIST {
                 self.add_vendor_list(t, f.collect::<Vec<_>>().as_slice());

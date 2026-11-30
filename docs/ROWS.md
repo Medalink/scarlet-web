@@ -1073,7 +1073,8 @@ scarlet-part sales --stdin [--out <file>]
 Reads the stored parts of **one character** (the `--stdin` framing of `decode`), of the groups `loot`, `economy`,
 `imports` and `names`, in any order, and writes the rows below, newline-delimited with `"t"` first. Parts of other groups
 and lines the rule does not read are ignored; a part of another character is an error. Times are epoch milliseconds
-(`session * 1000` plus the line's running time, as `decode` reads them). The rule is `scarlet_part::sales` (DESIGN.md,
+(`session * 1000` plus the sum of the line's time and every time before it in the part). A line whose time is not within
+400 days of the part's start is dropped, and its time still counts in that sum. The rule is `scarlet_part::sales` (DESIGN.md,
 "Sales and holdings"); the output is a pure function of the parts given and does not depend on their order.
 
 ### `sale` (`I`, `AU`, `AV`, `IN`, `YS`, `YU`)

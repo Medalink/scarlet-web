@@ -206,8 +206,9 @@ not written twice, in PHP or anywhere else.
 - **The whole history, in time order.** The result depends on everything the character has ever done, since a sale
   takes the oldest unit first and an invoice can arrive weeks after its notice. A rebuild therefore reads all of the
   character's parts of the four groups below, never one session. The binary turns each part's times into absolute
-  milliseconds the way `decode` does, collects every line, and sorts them by time, then by group, then by position in
-  its part, before the rule runs, so the result does not depend on the order the parts were read in. Two lines of
+  milliseconds by adding every line's time to the one before it, as the writer stored it, and drops a line whose time is
+  not within 400 days of its part's start without losing its place in that sum, so the lines after it keep their times.
+  It collects every line and sorts them by time, then by group, then by position in its part, before the rule runs, so the result does not depend on the order the parts were read in. Two lines of
   different groups at the same millisecond keep a fixed order, not the order the recorder wrote them in; the rule ranks
   returns and purchases before items and items before sales at one time, so this changes nothing but ties of equal rank.
 - **Groups it needs.** `loot` (`I`), `economy` (`AU`, `AV`) and `names` (`IN`) are required: a character that lacks
