@@ -235,7 +235,9 @@ not written twice, in PHP or anywhere else.
   of the four groups, and it writes nothing when those changed while it ran: it queues itself again instead. A rebuild
   also follows the parts a link of two characters moves to the survivor, since a link decodes the moved sessions again.
   `sales:rebuild` queues the characters that have no summary or whose `source_at` or `source_parts` differ from their
-  parts of the four groups, a few at a time, on the backfill queue. It runs every ten minutes.
+  parts of the four groups, a few at a time, on the backfill queue, whether or not that queue holds other jobs. It runs
+  every ten minutes, ahead of the outdated redecode on the same tick, which waits for an empty backfill queue and so
+  must not be what the scan waits for.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
   than a chunk of them. The binary holds the character's lines of the four groups.
 - **Vendor asking prices.** `VS` lines (`itemID:price:stack:limit:cost`) give what a vendor asked. The binary writes

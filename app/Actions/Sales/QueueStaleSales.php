@@ -6,7 +6,6 @@ use App\Jobs\RebuildCharacterSales;
 use App\Support\SalesInputs;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 
 class QueueStaleSales
 {
@@ -17,9 +16,10 @@ class QueueStaleSales
      * ones they have now (docs/DESIGN.md, Sales and holdings): a character with parts of `loot`, `economy`, `imports`
      * or `names` and no summary, or a summary whose `source_at` is not the time of its newest such part or whose
      * `source_parts` is not their number. At most
-     * `scarlet.sales.backfill_limit` characters are queued, on the backfill queue, and nothing while that queue still
-     * holds jobs. A cursor in the durable cache walks the characters in id order, so a character that keeps failing is
-     * tried once a pass and cannot hold the others back; a pass that finds nothing starts the next one from the start.
+     * `scarlet.sales.backfill_limit` characters are queued, on the backfill queue, whatever else that queue holds: a job
+     * is unique per character, so a character already waiting is not queued twice. A cursor in the durable cache walks
+     * the characters in id order, so a character that keeps failing is tried once a pass and cannot hold the others
+     * back; a pass that finds nothing starts the next one from the start.
      * The query names its `having` in raw SQL because it compares the stored summary with an aggregate of the parts,
      * which the query builder cannot express; it binds no values.
      *
@@ -27,9 +27,6 @@ class QueueStaleSales
      */
     public function handle(): int
     {
-        if (Queue::size((string) config('scarlet.queues.backfill')) > 0) {
-            return 0;
-        }
         $after = Cache::store('durable')->get(self::CURSOR);
 
         $characters = DB::table('parts')
