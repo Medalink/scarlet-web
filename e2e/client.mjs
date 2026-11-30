@@ -74,6 +74,14 @@ export class InstallClient {
     return this.request("GET", "/api/v1/installs/me/class-page" + name, options);
   }
 
+  itemValues(ids, options) {
+    return this.request("GET", `/api/v1/installs/me/item-values?ids=${ids}`, options);
+  }
+
+  itemValueDays(item, options) {
+    return this.request("GET", `/api/v1/installs/me/item-values/${item}/days`, options);
+  }
+
   featsSeen(character, feats) {
     return this.request("POST", "/api/v1/installs/me/feats/seen", { body: JSON.stringify({ character, feats }) });
   }
@@ -106,11 +114,12 @@ export class InstallClient {
     if (body !== null) headers["Content-Type"] = type;
     if (sign) {
       if (this.#installId === null) throw new Error(`register before signing ${method} ${path}`);
-      const second = corrupt ? Math.floor(Date.now() / 1000) : await this.#secondFor(method, path, body ?? "");
+      const signedPath = path.split("?")[0];
+      const second = corrupt ? Math.floor(Date.now() / 1000) : await this.#secondFor(method, signedPath, body ?? "");
       headers["Scarlet-Install"] = this.#installId;
       headers["Scarlet-Time"] = String(second);
       headers["Scarlet-Site"] = this.#site;
-      headers["Scarlet-Signature"] = this.#sign(method, path, second, body ?? "", corrupt).toString("base64");
+      headers["Scarlet-Signature"] = this.#sign(method, signedPath, second, body ?? "", corrupt).toString("base64");
     }
     const response = await this.#fetch(this.#base + path, { method, headers, body: body ?? undefined });
     const text = await response.text();

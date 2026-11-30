@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Upload\InstallClassPageController;
 use App\Http\Controllers\Api\V1\Upload\InstallController;
 use App\Http\Controllers\Api\V1\Upload\InstallFeatController;
+use App\Http\Controllers\Api\V1\Upload\InstallItemValueController;
 use App\Http\Controllers\Api\V1\Upload\UploadController;
 use App\Http\Middleware\PublicApi;
 use App\Http\Middleware\RateLimitRequests;
@@ -32,6 +33,8 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
         Route::post('installs/link-code', [InstallController::class, 'linkCode']);
         Route::get('installs/me/feats', [InstallFeatController::class, 'show']);
         Route::post('installs/me/feats/seen', [InstallFeatController::class, 'seen']);
+        Route::get('installs/me/item-values', [InstallItemValueController::class, 'index']);
+        Route::get('installs/me/item-values/{item}/days', [InstallItemValueController::class, 'days']);
         Route::get('installs/me/class-page/{character?}', [InstallClassPageController::class, 'show'])->where('character', ClassPageRequest::NAME_PATTERN);
 
         Route::prefix('upload')->group(function (): void {

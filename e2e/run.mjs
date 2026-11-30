@@ -32,6 +32,7 @@ import * as account from "./checks/account.mjs";
 import * as map from "./checks/map.mjs";
 import * as own from "./checks/own.mjs";
 import * as earnings from "./checks/earnings.mjs";
+import * as itemValuesApi from "./checks/item-values-api.mjs";
 import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
@@ -78,6 +79,9 @@ const REGISTRY = [
   { lane: "api", name: "the app reads a character's new feats, and one it showed is not new again", run: feats.shownFeatIsNotNewAgain },
   { lane: "api", name: "the feats requests refuse an unsigned read, another character, an unknown feat and a sixth tier", run: feats.featsRefuseWhatIsNotTheInstalls },
   { lane: "api", name: `the app reads the class page of ${WARLOCK} as data with the fixture's figures`, run: classPageApi.installReadsItsClassPage },
+  { lane: "owner", name: "the app reads what items are worth with AHledger's credit and the vendor price as the floor", run: itemValuesApi.installReadsItemValues },
+  { lane: "owner", name: "the app reads the thirty day price series of an item, oldest day first", run: itemValuesApi.installReadsAnItemsPriceDays },
+  { lane: "api", name: "the item price requests refuse an unsigned read, more than 500 ids and an id that is not a positive whole number", run: itemValuesApi.itemValuesRefuseWhatIsNotValid },
   { lane: "api", name: "the class page request refuses an unsigned read, another install's character and a name that is not Name-Surname", run: classPageApi.classPageRefusesWhatIsNotTheInstalls },
   { lane: "api", name: "the rogue fixture's class, tree and role feats are counted, and no other class's or role's", run: feats.specFeatsAreCounted },
   { lane: "api", name: "the feat-score board lists the fixtures by tiers held, highest first", run: feats.featScoreBoardListsTheFixtures },

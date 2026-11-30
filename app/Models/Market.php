@@ -25,6 +25,8 @@ class Market extends Model
 {
     public const string GAME = 'forever';
 
+    public const string CREDIT = 'AHledger';
+
     public const string SITE = 'https://ahledger.com';
 
     public const string STATUS_STORED = 'stored';

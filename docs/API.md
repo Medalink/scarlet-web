@@ -36,7 +36,10 @@ line. From then on the server refuses that install's signatures without one (`si
 signature cannot stand in for the five-line one.
 
 - `METHOD` is upper case. `path` is the request path as sent, from the leading `/`, with no host and no query string
-  (`/api/v1/upload/sync`). The routes take no query string.
+  (`/api/v1/upload/sync`). Only `GET /installs/me/item-values` takes a query string, `ids`, and the signature does not
+  cover it: sign `/api/v1/installs/me/item-values` and send `?ids=` after it. The signature is the same for every
+  `ids` of one second, so a second read in the same second is refused as `replayed_request` (below): give each read its
+  own second.
 - The body hash is over the bytes on the wire: the compressed frame for `/manifest` and `/parts`. A request without a
   body hashes the empty string (`e3b0c442…b855`).
 - The server refuses a time more than 300 seconds from its own clock (`clock_skew`, which carries `server_time`) and
@@ -214,7 +217,7 @@ outside 1 to 5.
 
 What items are worth at today's prices, by the rule the website uses for every worth figure (docs/DESIGN.md, Imported
 market prices). `ids` is a comma list of item ids, 500 at most: `422 invalid_request` for none, more, or a value that
-is not a positive whole number.
+is not a positive whole number of at most 9 digits.
 
 ```json
 {"scanned_at": "2026-11-29T14:06:00Z",
@@ -236,7 +239,7 @@ that day:
 {"item_id": 2770, "days": [{"day": "2026-11-28", "copper": 52}, {"day": "2026-11-29", "copper": 55}]}
 ```
 
-Days no market priced are left out, oldest first. `422 invalid_request` when `item` is not a positive whole number.
+Days no market priced are left out, oldest first. `422 invalid_request` when `item` is not a positive whole number of at most 9 digits.
 
 ### `GET /installs/me/class-page/{character?}`
 
