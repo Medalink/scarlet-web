@@ -55,7 +55,7 @@ class IngestSession implements BoundedJob, ShouldBeUniqueUntilProcessing, Should
         try {
             Cache::lock($this->decodeLockKey(), $this->timeout + 30)->block(120, function () use ($decode): void {
                 $this->spendAttempt();
-                $decode->handle($this->characterId, $this->sessionStart);
+                $decode->handle($this->characterId, $this->sessionStart, $this->backfill);
             });
         } catch (Throwable $e) {
             if (Conflict::lost($e)) {

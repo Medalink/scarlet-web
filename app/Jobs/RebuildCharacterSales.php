@@ -40,7 +40,7 @@ class RebuildCharacterSales implements BoundedJob, ShouldBeUniqueUntilProcessing
 
     public function uniqueId(): string
     {
-        return 'sales:'.$this->characterId;
+        return 'sales:'.($this->backfill ? 'backfill:' : '').$this->characterId;
     }
 
     public function handle(BuildCharacterSales $build): void

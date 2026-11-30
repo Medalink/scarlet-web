@@ -14,7 +14,8 @@ use Illuminate\Queue\InteractsWithQueue;
 
 /**
  * Count and store the feats of one character. Identified by the character, so the decodes of one
- * upload queue it once; it counts from the base tables, so it reads the decode of its own session.
+ * upload queue it once; it counts from the base tables, so it reads the decode of its own session. A backfill recount
+ * waits on the single-process backfill queue behind the batch, so all decodes of a character in a batch share one recount.
  */
 class RefreshCharacterFeats implements BoundedJob, ShouldBeUniqueUntilProcessing, ShouldQueue
 {
@@ -28,17 +29,17 @@ class RefreshCharacterFeats implements BoundedJob, ShouldBeUniqueUntilProcessing
 
     public int $uniqueFor = 3600;
 
-    public function __construct(public readonly int $characterId)
+    public function __construct(public readonly int $characterId, public readonly bool $backfill = false)
     {
         $this->timeout = (int) config('scarlet.feats.timeout');
         $this->tries = (int) config('scarlet.feats.tries');
         $this->memoryMb = (int) config('scarlet.feats.memory_mb');
-        $this->onQueue((string) config('scarlet.queues.ingest'));
+        $this->onQueue((string) config($this->backfill ? 'scarlet.queues.backfill' : 'scarlet.queues.ingest'));
     }
 
     public function uniqueId(): string
     {
-        return 'feats:'.$this->characterId;
+        return 'feats:'.($this->backfill ? 'backfill:' : '').$this->characterId;
     }
 
     public function handle(StoreCharacterFeats $store, RecordFeatTiers $tiers, QueueClassStandings $standings): void

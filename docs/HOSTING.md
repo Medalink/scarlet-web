@@ -126,7 +126,10 @@ wrote whenever the backfill queue is empty, so a decoder that changed its rows r
 `supervisor-backfill` works that queue with one process on the scheduler host, however many ingest hosts there are, and
 the ingest workers never take it, so live uploads do not wait behind re-decodes. Each re-decode also rebuilds its
 character's levels, summaries and money flags and queues a rollup refresh; with the old two shared workers, 257
-re-decodes on 2026-11-23 held the one-vCPU database at 77% for ten minutes and set off the CPU alert. A job in the
+re-decodes on 2026-11-23 held the one-vCPU database at 77% for ten minutes and set off the CPU alert. A backfill decode
+queues its character's feat recount, sales rebuild and claims reconcile on the backfill queue as well, behind the rest
+of the batch, so the decodes of one character in a batch share one run of each; on the `ingest` queue they ran once per
+decode (68 feat recounts for 72 decodes of 17 characters on 2026-11-30, a quarter of the database's job time). A job in the
 backfill queue has its own identity, so a live upload of the same session is queued as well and a lock on the session (`IngestSession::handle`, kept in the queue's Redis) makes two decodes of one
 session wait for each other on any host.
 

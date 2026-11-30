@@ -42,18 +42,19 @@ class DecodeSession
      * character and of the characters linked to it are reconciled afterwards (docs/DESIGN.md, Reconcile), and a character
      * whose `counts` day holds no claim is reconciled once to stamp the day. The character's sales and holdings are
      * queued to be built again too, which covers the imported records a decode stores (docs/DESIGN.md, Sales and
-     * holdings); the rebuild does nothing when the parts are the ones its rows came from.
+     * holdings); the rebuild does nothing when the parts are the ones its rows came from. A backfill decode queues the
+     * feats, sales and reconcile jobs on the backfill queue, so a batch shares one run of each per character.
      */
-    public function handle(int $characterId, int $sessionStart): void
+    public function handle(int $characterId, int $sessionStart, bool $backfill = false): void
     {
         $window = $this->decode($characterId, $sessionStart);
         if ($window !== null) {
-            RefreshCharacterFeats::dispatch($characterId);
+            RefreshCharacterFeats::dispatch($characterId, $backfill);
             RefreshRollups::dispatch($window['from'], $window['until']);
         }
-        RebuildCharacterSales::dispatch($characterId);
+        RebuildCharacterSales::dispatch($characterId, $backfill);
         if ($this->siblings->handle($characterId) !== [] || AddonDay::query()->where('character_id', $characterId)->whereNull('reconcile_version')->exists()) {
-            ReconcileCharacterClaims::dispatch($characterId);
+            ReconcileCharacterClaims::dispatch($characterId, $backfill);
         }
     }
 
