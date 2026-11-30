@@ -18,6 +18,9 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    resolve: {
+        preserveSymlinks: true,
+    },
     server: {
         host: '0.0.0.0',
         watch: {

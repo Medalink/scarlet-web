@@ -33,7 +33,7 @@
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@82..100,400..700&family=Sofia+Sans:wght@400..800&family=Sofia+Sans+Extra+Condensed:wght@500..900&display=swap">
+@foreach (['martian-mono/files/martian-mono-latin-wdth-normal', 'sofia-sans/files/sofia-sans-latin-wght-normal', 'sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal'] as $font)
+<link rel="preload" href="{{ Vite::asset('node_modules/@fontsource-variable/'.$font.'.woff2') }}" as="font" type="font/woff2" crossorigin>
+@endforeach
 @vite($entries)
