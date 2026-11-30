@@ -1,5 +1,5 @@
 #cloud-config
-# First boot of the scarlet-db droplet (DigitalOcean nyc3, s-1vcpu-2gb, Ubuntu 24.04, data on a block volume).
+# First boot of the scarlet-db droplet (DigitalOcean nyc3, s-2vcpu-4gb, Ubuntu 24.04, data on a block volume).
 # deploy/provision.mjs fills the double-underscore placeholders below at create time: the public half of the
 # server-only ops key, a Tailscale auth key and the tailnet host name. A filled copy never goes in git.
 

@@ -57,7 +57,7 @@ const roles = {
     tags: prod ? [TAG, APP_TAG] : [base, `${prefix}app`], firewall: prod ? 'scarlet-web' : `${prefix}app`, firewallTag: prod ? TAG : `${prefix}app`,
   },
   db: {
-    name: prod ? 'scarlet-db' : `${prefix}db`, size: 's-1vcpu-2gb', template: 'cloud-init-db.yaml', backups: false,
+    name: prod ? 'scarlet-db' : `${prefix}db`, size: 's-2vcpu-4gb', template: 'cloud-init-db.yaml', backups: false,
     tags: prod ? ['scarlet-db'] : [base, `${prefix}db`], firewall: prod ? 'scarlet-web-db' : `${prefix}db`, firewallTag: prod ? 'scarlet-db' : `${prefix}db`,
     volume: { name: prod ? 'scarlet-db-data' : `${prefix}db-data`, gigabytes: 50, tags: prod ? [TAG] : [base] },
     appTag: prod ? APP_TAG : `${prefix}app`,

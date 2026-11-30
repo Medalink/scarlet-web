@@ -23,9 +23,9 @@ services:
       - -c
       - listen_addresses=${DB_LISTEN}
       - -c
-      - shared_buffers=512MB
+      - shared_buffers=1GB
       - -c
-      - effective_cache_size=1GB
+      - effective_cache_size=3GB
       - -c
       - work_mem=16MB
       - -c

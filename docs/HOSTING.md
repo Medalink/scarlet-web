@@ -11,7 +11,7 @@ PostgreSQL on a block volume. The code that builds, ships and runs it is in `bin
 | App droplet | `scarlet-web`, region nyc3, `s-2vcpu-4gb` (2 vCPU, 4 GB RAM, 80 GB disk), Ubuntu 24.04, 2 GB swap, DigitalOcean backups and monitoring on |
 | Cloudflare | Zone `scarletweb.io` on the Free plan. Proxied `A` and `AAAA` records for the apex and `www`. SSL mode Full (strict), Authenticated Origin Pulls on, Always Use HTTPS on, minimum TLS 1.2, HSTS off |
 | Containers | `web` (nginx), `app-blue` or `app-green` (php-fpm, one serves), `horizon-a`, `-b` or `-c` (the newest one works the queues), `schedule`, `registry` (image layers, loopback only), `redis` (queue and Horizon), `redis-cache` (cache and sessions). `deploy/compose.yaml`. Its `postgres` service is the database until `bin/deploy db-move` runs, then a replica for 48 hours |
-| Database droplet | `scarlet-db`, nyc3, `s-1vcpu-2gb` (1 vCPU, 2 GB RAM, 50 GB disk), Ubuntu 24.04, 2 GB swap, monitoring on, DigitalOcean backups off (they do not cover volumes). One container, `postgres` (TimescaleDB 2.32 with the Toolkit, PostgreSQL 18, `shared_buffers` 512 MB), `deploy/compose.db.yaml`. Data on the 50 GB volume `scarlet-db-data`, mounted at `/mnt/scarlet-db-data` |
+| Database droplet | `scarlet-db`, nyc3, `s-2vcpu-4gb` (2 vCPU, 4 GB RAM; disk kept at 50 GB, since it was resized from `s-1vcpu-2gb` on 2026-11-30 with CPU and RAM only), Ubuntu 24.04, 2 GB swap, monitoring on, DigitalOcean backups off (they do not cover volumes). One container, `postgres` (TimescaleDB 2.32 with the Toolkit, PostgreSQL 18, `shared_buffers` 1 GB), `deploy/compose.db.yaml`. Data on the 50 GB volume `scarlet-db-data`, mounted at `/mnt/scarlet-db-data` |
 | Access | Tailscale only. `ssh ops@scarlet-web` and `ssh ops@scarlet-db` with the servers' own key. The DigitalOcean web console is the fallback |
 | Files on the app droplet | `/srv/scarlet-web`: `.env` (mode 600), `tls/`, `maps/`, `backups/`, `deploy/`; `/etc/scarlet-web/r2.env` (R2 credentials, root only) |
 | Files on the database droplet | `/srv/scarlet-db`: `.env` (mode 600), `deploy/`, `etc/` (`pg_hba.conf`, `pgbackrest.conf`, TLS key pair), `backups/`; `/etc/scarlet-web/r2.env` (R2 credentials, root only) |
@@ -798,11 +798,11 @@ Needs the secrets folder (`SCARLET_SECRETS`, default `E:/Dev/secrets/scarlet-web
 | Part | Per month |
 | --- | --- |
 | App droplet `s-2vcpu-4gb` | $24, plus 20% for DigitalOcean backups ($4.80) |
-| Database droplet `s-1vcpu-2gb` | $12 |
+| Database droplet `s-2vcpu-4gb` | $24 |
 | Volume `scarlet-db-data`, 50 GB | $5 |
 | Cloudflare Free plan, R2 | nothing at this size |
 
-The database host adds $17 a month. Prices are from DigitalOcean's size list, read on 2026-11-21.
+The database host adds $29 a month. Prices are from DigitalOcean's size list, read on 2026-11-30.
 
 ## Load environment
 
