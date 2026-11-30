@@ -1,4 +1,4 @@
-import { ECHO, STRANGER, answerOf, expectStatus, failOn, pool, rollupsRefreshed } from "../support.mjs";
+import { ECHO, QUIET, STRANGER, answerOf, expectStatus, failOn, pool, rollupsRefreshed } from "../support.mjs";
 import { ERROR_PAGE, heading } from "./pages.mjs";
 
 const CONCURRENCY = 6;
@@ -65,11 +65,11 @@ const READS = [
   {
     slug: "skinning",
     keys: GATHER_KEYS,
-    totals: { attempts: 2, looted: 2, characters: 1 },
+    totals: { attempts: 3, looted: 3, characters: 2 },
     lists: [
-      ["items", ["item_id", "quantity", "gathers"], ["2934:2:2", "2318:1:1"]],
-      ["creatures", ["npc_id", "gathers"], ["113:2"]],
-      ON_THE_BOARD(2),
+      ["items", ["item_id", "quantity", "gathers"], ["2934:2:2", "2318:1:1", "2589:20:1"]],
+      ["creatures", ["npc_id", "gathers"], ["113:3"]],
+      ["board", ["name", "value"], [`${ECHO}:2`, `${QUIET}:1`]],
     ],
   },
   {
@@ -122,7 +122,7 @@ export const PAGES = [
   { slug: "fishing", title: "Fishing", shows: ["6 casts", "Casts that catch 67%", "Raw Brilliant Smallfish", "Raw Slitherskin Mackerel", "Big-mouth Clam", "Black Pearl", "Shiny Bauble", "Fishing Pole", SHOWN] },
   { slug: "herbalism", title: "Herbalism", shows: ["Picks that give an herb 100%", "Peacebloom", "Silverleaf", SHOWN] },
   { slug: "mining", title: "Mining", shows: ["3 strikes", "Copper Ore", "First strike on a vein 67%", "Later strike on the same vein 33%", SHOWN] },
-  { slug: "skinning", title: "Skinning", shows: ["2 skins", "Ruined Leather Scraps", "Light Leather", "Stonetusk Boar", SHOWN] },
+  { slug: "skinning", title: "Skinning", shows: ["3 skins", "Ruined Leather Scraps", "Light Leather", "Stonetusk Boar", SHOWN] },
   { slug: "alchemy", title: "Alchemy", shows: [] },
   { slug: "blacksmithing", title: "Blacksmithing", shows: ["2 crafts", "Rough Sharpening Stone", "What the crafts used Rough Stone 2 used", SHOWN] },
   { slug: "enchanting", title: "Enchanting", shows: [] },

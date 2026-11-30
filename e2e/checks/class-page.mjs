@@ -1,4 +1,4 @@
-import { CLASS_CHARACTERS, Jar, LEDGER, QUIET, Skip, WARLOCK, expectJson, expectStatus, sleep } from "../support.mjs";
+import { CLASS_CHARACTERS, Jar, LEDGER, Skip, WARLOCK, expectJson, expectStatus, sleep } from "../support.mjs";
 import * as druid from "../druid-expected.mjs";
 import * as hunter from "../hunter-expected.mjs";
 import * as mage from "../mage-expected.mjs";
@@ -121,8 +121,10 @@ export async function characterPageLinksItsClassPage(ctx) {
   if (hasSection !== linked) throw new Error(`${ledger} ${linked ? "links" : "does not link"} its class section in the section nav and ${hasSection ? "draws" : "does not draw"} one: a link must lead to a section and a section with no link must not exist`);
 }
 
+const NO_CASTS = "Ice-Reader";
+
 export async function characterWithNoClassRowsHasNoBand(ctx) {
-  const route = `/c/${QUIET}`;
+  const route = `/c/${NO_CASTS}`;
   const page = expectStatus(await ctx.http.page(route), 200, route);
   const problems = [];
   if (page.text.includes('<section id="class"')) problems.push(`${route} draws a class section`);

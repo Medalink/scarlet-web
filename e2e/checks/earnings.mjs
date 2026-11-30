@@ -82,7 +82,7 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
   }
 
   const mining = await read(ctx, jar, `${ALL}&tab=mining`);
-  expectShown("mining tab", mining, ["Places by gold per hour", "Elwynn Forest", "3 nodes", "Where the place is", "Copper Ore", "Open in map", "1 to 1 of 1"], ["Worth gathered 1 s 60 c", "no rate"]);
+  expectShown("mining tab", mining, ["Places by gold per hour", "3 nodes", "Where the place is", "Copper Ore", "Open in map", "1 to 1 of 1"], ["Worth gathered 1 s 60 c", "no rate"]);
   if (!/href="\/map\?[^"]*scope=mine/.test(mining.text)) throw new Error("the mining tab should link each place to the account's own map");
   expectAbsent("mining tab", mining, ["Reagent cost"]);
 
@@ -95,6 +95,8 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
 
   const cooking = await read(ctx, jar, `${ALL}&tab=cooking`);
   expectShown("cooking tab", cooking, ["Reagent cost –", "Profit –", "Skill gained 1", "3 crafts have no recipe on record and are left out of profit.", "Charred Wolf Meat"], ["Worth crafted 24 c"]);
+
+  expectShown("mining tab place", mining, ["Elwynn Forest"]);
 }
 
 /** Search, sort and paging read the address: a match narrows the table, the sort orders it and bad values fall back. */
@@ -125,16 +127,16 @@ export async function ownEarningsItemDetail(ctx) {
   const jar = await signedIn(ctx);
 
   const crafted = await read(ctx, jar, `${ALL}&tab=blacksmithing&item=${SHARPENING_STONE}`);
-  expectShown("crafted item", crafted, ["Rough Sharpening Stone", "Reagents", "Rough Stone 1", "By character", `${ECHO} 2`], ["Rough Stone 1 10 c 10 c", "60 c worth, 20 c cost"]);
+  expectShown("crafted item", crafted, ["Rough Sharpening Stone", "Reagents", "Rough Stone vendor 2", "By character", `${ECHO} 2`], ["Rough Stone vendor 2 10 c 20 c", "60 c worth, 20 c cost"]);
   if (!crafted.text.includes('aria-selected="true"')) throw new Error("the opened item's row should be marked selected");
 
   const bandage = await read(ctx, jar, `${ALL}&tab=first-aid&item=${LINEN_BANDAGE}`);
   expectShown("crafted item with a vendor reagent", bandage, ["Linen Bandage", "Reagents", "Linen Cloth"], ["Linen Cloth vendor 1 30 c 30 c", "60 c worth, 30 c cost"]);
 
   const gathered = await read(ctx, jar, `${ALL}&tab=mining&item=${COPPER_ORE}`);
-  expectShown("gathered item", gathered, ["Copper Ore", "Where you get it", "Elwynn Forest", "By character"]);
+  expectShown("gathered item", gathered, ["Copper Ore", "Where you get it", "By character"]);
   expectAbsent("gathered item", gathered, ["Reagents"]);
-  expectShown("a gathered item whose characters share too little", gathered, ["Sold and held needs", "shared. Turn them on in What you share."]);
+  expectShown("a gathered item whose characters share too little", gathered, ["Sold and held needs", "shared. Turn them on in What you share"]);
   expectAbsent("a gathered item whose characters share too little", gathered, ["Sold at auction", "Sold to vendors"]);
   if (!/<a href="\/account">What you share<\/a>/.test(gathered.text)) throw new Error("the sentence about what to share should link /account");
 
@@ -143,6 +145,7 @@ export async function ownEarningsItemDetail(ctx) {
   expectAbsent("sold and held", cloth, ["Sold and held needs"]);
   const skinning = await read(ctx, jar, `${ALL}&tab=skinning&item=${LINEN_CLOTH}`);
   expectShown("sold and held of one tab", skinning, ["Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 ·"]);
+  expectShown("where a gathered item is got", gathered, ["Elwynn Forest"]);
 }
 
 /** One character narrows every figure, a character of another install is a 404 and an empty period says so. */
