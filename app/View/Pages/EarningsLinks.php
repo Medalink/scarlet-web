@@ -16,7 +16,7 @@ final class EarningsLinks
     /** @var array<string, string> */
     private array $state;
 
-    public function __construct(EarningsQuery $query)
+    public function __construct(private readonly EarningsQuery $query)
     {
         $this->state = array_filter([
             'tab' => $query->tab,
@@ -70,6 +70,12 @@ final class EarningsLinks
     public function item(?int $item): string
     {
         return $this->to(['item' => $item === null ? null : (string) $item]);
+    }
+
+    /** The map of a place's zone with the tab, period, character, sort and page of this page. */
+    public function map(int $zone): string
+    {
+        return MapPlacesLinks::open($this->query->tab, $this->query->character, $this->query->period, $this->query->placeSort, $this->query->page, $zone);
     }
 
     public function search(): string

@@ -75,16 +75,17 @@ final class MapSpec
      * @param  array{0: float, 1: float, 2: float, 3: float}|int|null  $fit  a zone id, or the world rectangle to open on
      * @param  list<array<string, mixed>>  $zones  the answer of App\Actions\Public\MapZones
      * @param  array<string, mixed>  $extra
+     * @param  list<array{kind: string, label: string, u: float, v: float}>  $marks  numbered pins drawn over the trails
      * @return array<string, mixed>
      */
-    public static function trails(string $url, array $zones, int|array|null $fit, array $extra = []): array
+    public static function trails(string $url, array $zones, int|array|null $fit, array $extra = [], array $marks = []): array
     {
         return [
             ...$extra,
             'fit' => $fit,
             'zones' => self::zones($zones),
             'trails' => $url,
-            'layers' => ['heat' => null, 'dots' => [], 'marks' => []],
+            'layers' => ['heat' => null, 'dots' => [], 'marks' => $marks],
         ];
     }
 

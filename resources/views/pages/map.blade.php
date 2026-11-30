@@ -26,6 +26,22 @@
     <x-readout id="map-out" :line="$d['line']" />
     <p class="world-zone"><a id="{{ \App\View\Pages\MapPage::ZONE_PAGE }}" href="{{ $d['zonePage']['href'] ?? '' }}" @if (! $d['zonePage']) hidden @endif>{{ $d['zonePage']['label'] ?? '' }}</a></p>
     @if ($d['empty'])<x-note>{{ $d['empty'] }}</x-note>@endif
+    @if ($d['places'])
+    @php($p = $d['places'])
+    <section class="map-places" aria-labelledby="map-places-h">
+      <h2 id="map-places-h">{{ $p['heading'] }}</h2>
+      <p class="sub">{{ $p['open'] }}. <a href="{{ $p['earnings'] }}">Your professions</a></p>
+      <div data-map-carry><x-seg label="Rank places by" :items="$p['sorts']" /></div>
+      @if ($p['none'])
+      <x-note>{{ $p['none'] }}</x-note>
+      @else
+      <ol class="places-list">@foreach ($p['rows'] as $row)
+        <li><span class="no">{{ $row['rank'] }}</span><span class="where">@if ($row['href'])<a href="{{ $row['href'] }}">{{ $row['name'] }}</a>@else{{ $row['name'] }}@endif <small>{{ $row['coords'] }}</small></span><span class="rate">@if ($row['rate']){{ $row['rate'] }}<small>an hour</small>@else<small>no rate</small>@endif</span><span class="facts">{{ $row['hours'] }}, {{ $row['worth'] }}, {{ $row['nodes'] }}</span><span class="track"><i style="width:{{ round($row['share'], 1) }}%"></i></span></li>@endforeach
+      </ol>
+      <div class="pager" data-map-carry><span>{{ $p['pager']['line'] }}</span>@if ($p['pager']['previous'])<a href="{{ $p['pager']['previous'] }}">Previous</a>@endif @if ($p['pager']['next'])<a href="{{ $p['pager']['next'] }}">Next</a>@endif</div>
+      @endif
+    </section>
+    @endif
     <h2>Busiest zones</h2>
     @if ($d['zonesList'])
     <ol class="rank plain world-zones">

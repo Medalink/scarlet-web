@@ -23,7 +23,7 @@ function carry(name, value) {
         return url.pathname + url.search + url.hash;
     };
     window.history.replaceState(null, '', set(window.location.href));
-    document.querySelectorAll('.world-ctl a[href]').forEach((link) => link.setAttribute('href', set(link.getAttribute('href'))));
+    document.querySelectorAll('.world-ctl a[href], [data-map-carry] a[href]').forEach((link) => link.setAttribute('href', set(link.getAttribute('href'))));
     document.querySelectorAll('.world-ctl select[data-nav] option[value]').forEach((option) => (option.value = set(option.value)));
 }
 
@@ -52,7 +52,7 @@ function drawTrails(entry) {
     for (let n = 0; choice.flights && n < data.flights.length; n += ROUTE) {
         paths.push({ points: [[data.flights[n], data.flights[n + 1]], [data.flights[n + 2], data.flights[n + 3]]], mode: 'flight' });
     }
-    entry.map.setLayers({ heat: cells.length > 0 ? { grid: data.grid, cells } : null, paths });
+    entry.map.setLayers({ heat: cells.length > 0 ? { grid: data.grid, cells } : null, paths, marks: entry.config.layers.marks });
 }
 
 function loadTrails(entry) {

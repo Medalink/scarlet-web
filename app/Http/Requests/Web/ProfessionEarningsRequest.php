@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Support\EarningsPeriod;
+use App\Http\Requests\Web\Concerns\ReadsEarningsChoices;
 use App\Support\EarningsQuery;
 use App\Support\EarningsSort;
 use App\Support\Profession;
@@ -14,11 +14,9 @@ use App\Support\SortDirection;
  */
 class ProfessionEarningsRequest extends ScopeRequest
 {
-    private const int MAX_NAME = 64;
+    use ReadsEarningsChoices;
 
     private const int MAX_SEARCH = 60;
-
-    private const int MAX_PAGE = 100000;
 
     private const int LARGEST_ITEM = 2147483647;
 
@@ -43,12 +41,11 @@ class ProfessionEarningsRequest extends ScopeRequest
     public function earnings(): EarningsQuery
     {
         $tab = $this->text('tab');
-        $name = trim($this->text('character'));
 
         return new EarningsQuery(
             tab: $tab !== EarningsQuery::ALL && Profession::fromSlug($tab) !== null ? $tab : EarningsQuery::ALL,
-            character: $name === '' || mb_strlen($name) > self::MAX_NAME ? null : $name,
-            period: EarningsPeriod::tryFrom($this->text('days')) ?? EarningsPeriod::Month,
+            character: $this->characterName(),
+            period: $this->period(),
             placeSort: $this->placeSort(),
             page: $this->number('page'),
             search: mb_substr(trim($this->text('q')), 0, self::MAX_SEARCH),
@@ -59,31 +56,10 @@ class ProfessionEarningsRequest extends ScopeRequest
         );
     }
 
-    private function placeSort(): EarningsSort
-    {
-        $sort = EarningsSort::tryFrom($this->text('sort'));
-
-        return $sort !== null && in_array($sort, EarningsSort::places(), true) ? $sort : EarningsSort::Rate;
-    }
-
     private function item(): ?int
     {
         $item = $this->text('item');
 
         return ctype_digit($item) && (int) $item > 0 && (int) $item <= self::LARGEST_ITEM ? (int) $item : null;
-    }
-
-    private function number(string $key): int
-    {
-        $value = $this->text($key);
-
-        return ctype_digit($value) ? min(self::MAX_PAGE, max(1, (int) $value)) : 1;
-    }
-
-    private function text(string $key): string
-    {
-        $value = $this->query($key);
-
-        return is_string($value) ? $value : '';
     }
 }

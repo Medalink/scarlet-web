@@ -35,36 +35,15 @@ final class EarningsTables
         if ($places === null || $places['rows'] === []) {
             return null;
         }
-        $top = max(1.0, ...array_map(fn (array $row): float => $this->placeShare($row), $places['rows']));
-        $rows = array_map(fn (array $row): array => [
-            'rank' => $row['rank'], 'name' => $row['name'] ?? 'Map '.$row['map'], 'coords' => $row['cx'].', '.$row['cy'],
-            'rate' => $row['rate'] === null ? null : Format::balance((int) round($row['rate'])), 'worth' => Format::balance($row['worth']),
-            'hours' => Format::duration($row['seconds']), 'nodes' => Format::count($row['nodes'], 'node'),
-            'share' => $this->placeShare($row) / $top * 100, 'href' => '/map?'.http_build_query(['scope' => 'mine', 'zone' => $row['map']]),
-        ], $places['rows']);
-        $marks = [];
-        foreach ($places['rows'] as $row) {
-            if ($row['u'] !== null && $row['v'] !== null) {
-                $marks[] = ['kind' => 'place', 'label' => (string) $row['rank'], 'u' => $row['u'], 'v' => $row['v']];
-            }
-        }
+        $rows = array_map(fn (array $row, array $place): array => [...$row, 'href' => $this->links->map($place['map'])], PlaceList::rows($places['rows'], $this->query->placeSort), $places['rows']);
+        $marks = PlaceList::marks($places['rows']);
 
         return [
             'rows' => $rows, 'heading' => $this->query->placeSort->placeHeading(), 'map' => MapSpec::marked($marks),
             'sorts' => array_map(fn (EarningsSort $sort): array => ['label' => $sort->placeLabel(), 'href' => $this->links->placeSort($sort), 'on' => $sort === $this->query->placeSort], EarningsSort::places()),
-            'pager' => $this->pager($places['page'], EarningsQuery::PLACES_PER_PAGE, $places['total'], count($rows), fn (int $page): string => $this->links->placePage($page)),
+            'pager' => Pager::of($places['page'], EarningsQuery::PLACES_PER_PAGE, $places['total'], count($rows), fn (int $page): string => $this->links->placePage($page)),
             'label' => count($rows) === 1 ? 'The place on the world map' : 'The '.count($rows).' places on the world map, numbered as in the list',
         ];
-    }
-
-    /** @param  array<string, mixed>  $row */
-    private function placeShare(array $row): float
-    {
-        return match ($this->query->placeSort) {
-            EarningsSort::Worth => (float) $row['worth'],
-            EarningsSort::Hours => (float) $row['seconds'],
-            default => (float) ($row['rate'] ?? 0),
-        };
     }
 
     /** @return array<string, mixed> */
@@ -88,7 +67,7 @@ final class EarningsTables
             'rows' => $rows, 'search' => $this->query->search, 'kept' => $this->links->kept(), 'crafting' => $this->crafting,
             'all' => $this->query->profession() === null,
             'columns' => array_map(fn (EarningsSort $column): array => $this->column($column, $sort), EarningsSort::items($this->crafting)),
-            'pager' => $this->pager($items['page'], EarningsQuery::ITEMS_PER_PAGE, $items['total'], count($rows), fn (int $page): string => $this->links->itemPage($page)),
+            'pager' => Pager::of($items['page'], EarningsQuery::ITEMS_PER_PAGE, $items['total'], count($rows), fn (int $page): string => $this->links->itemPage($page)),
             'searchNone' => $items['total'] === 0 && $this->query->search !== '',
         ];
     }
@@ -137,7 +116,7 @@ final class EarningsTables
             'name' => (string) ($detail['name'] ?? 'Item '.$detail['item_id']), 'close' => $this->links->item(null), 'crafted' => $crafted,
             'pair' => $this->pair($detail, $crafted),
             'places' => array_map(fn (array $place): array => [
-                'label' => ($place['name'] ?? 'Map '.$place['map']).' '.$place['cx'].', '.$place['cy'], 'href' => '/map?'.http_build_query(['scope' => 'mine', 'zone' => $place['map']]),
+                'label' => ($place['name'] ?? 'Map '.$place['map']).' '.$place['cx'].', '.$place['cy'], 'href' => $this->links->map($place['map']),
                 'value' => $place['rate'] === null ? ($place['worth'] > 0 ? Format::balance($place['worth']) : self::NONE) : self::html('%s an hour', Format::balance((int) round($place['rate']))),
                 'share' => (float) ($place['rate'] ?? $place['worth']) / $top * 100,
             ], $detail['places']),
@@ -204,23 +183,6 @@ final class EarningsTables
     private function money(?int $copper): Htmlable|string
     {
         return $copper === null ? self::NONE : Format::balance($copper);
-    }
-
-    /**
-     * The "1 to 10 of 23" line and the addresses of the pages beside it.
-     *
-     * @param  callable(int): string  $href
-     * @return array{line: string, previous: string|null, next: string|null}
-     */
-    private function pager(int $page, int $per, int $total, int $shown, callable $href): array
-    {
-        $first = ($page - 1) * $per;
-
-        return [
-            'line' => $shown === 0 ? 'None' : ($first + 1).' to '.($first + $shown).' of '.Format::number($total),
-            'previous' => $page > 1 ? $href($page - 1) : null,
-            'next' => $first + $shown < $total ? $href($page + 1) : null,
-        ];
     }
 
     private static function html(string $format, HtmlString|string ...$parts): HtmlString
