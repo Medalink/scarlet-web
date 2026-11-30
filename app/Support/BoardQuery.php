@@ -33,20 +33,49 @@ class BoardQuery
 
     private const string BY_FEAT_SCORE = 'c.feat_score desc, c.id';
 
-    /** The query of one board, public characters only (a player's own page: the player's characters), best first. A row carries `name`, `race`, `class`, `account_id`, `whole_life`, `first_seen_at`, `deaths`, `ruleset_id`, `value` and `at`. */
-    public function ranked(Board $board, PageScope $scope): Builder
+    private const string TOTALS = 'session_totals';
+
+    /** The query of one board, public characters only (a player's own page: the player's characters), best first. A row carries `name`, `race`, `class`, `account_id`, `whole_life`, `first_seen_at`, `deaths`, `ruleset_id`, `value` and `at`. `$totals` names a common table expression of the session totals to read instead of adding them up again. */
+    public function ranked(Board $board, PageScope $scope, ?string $totals = null): Builder
     {
-        $query = $board->level() === null ? $this->totals($board, $scope) : $this->fastest($board, $scope);
+        $query = $board->level() === null ? $this->totals($board, $scope, $totals) : $this->fastest($board, $scope, $totals);
 
         return $query->orderByRaw($this->order($board));
     }
 
     /** The query of one board with each row's `place` in the board's order, `total` rows on the board and the character's id as `character_id`. */
-    public function placed(Board $board, PageScope $scope): Builder
+    public function placed(Board $board, PageScope $scope, ?string $totals = null): Builder
     {
-        return $this->ranked($board, $scope)->reorder()
+        return $this->ranked($board, $scope, $totals)->reorder()
             ->addSelect('c.id as character_id')
             ->selectRaw($this->place($board));
+    }
+
+    /**
+     * Where each of the characters stands on every board it is on, from one statement that adds up the sessions once for all
+     * the boards. A row carries `board`, `character_id`, `place`, `total` and `value`.
+     *
+     * @param  non-empty-list<int>  $characterIds
+     * @return array<int, object{board: string, character_id: int|string, place: int|string, total: int|string, value: string}>
+     */
+    public function standings(PageScope $scope, array $characterIds): array
+    {
+        $branches = array_map(
+            fn (Board $board): Builder => DB::query()->fromSub($this->placed($board, $scope, self::TOTALS), 'b')
+                ->whereIn('b.character_id', $characterIds)
+                ->selectRaw('cast(? as text) as board', [$board->value])
+                ->addSelect('b.character_id', 'b.place', 'b.total')
+                ->selectRaw('cast(b.value as text) as value'),
+            Board::cases(),
+        );
+        $union = $branches[0];
+        foreach (array_slice($branches, 1) as $branch) {
+            $union->unionAll($branch);
+        }
+        $totals = $this->sessionTotals($scope);
+        $statement = 'with '.self::TOTALS.' as materialized ('.$totals->toSql().') '.$union->toSql();
+
+        return DB::select($statement, [...$totals->getBindings(), ...$union->getBindings()]);
     }
 
     /** A board value as the page and the API print it: a whole number stays whole, a decimal keeps three places. */
@@ -109,14 +138,13 @@ class BoardQuery
      * Time to reach a level, as the client's played total when Scarlet saw the level-up into it, for public characters.
      * A character first seen at or above the level has no row for it, so it is not listed.
      */
-    private function fastest(Board $board, PageScope $scope): Builder
+    private function fastest(Board $board, PageScope $scope, ?string $totals): Builder
     {
         $level = (int) $board->level();
-        $totals = $this->sessionTotals($scope);
 
         return DB::table('character_levels as cl')
             ->join('characters as c', 'c.id', '=', 'cl.character_id')
-            ->joinSub($totals, 's', 's.character_id', '=', 'c.id')
+            ->tap(fn (Builder $q): Builder => $this->joinTotals($q, $scope, $totals))
             ->tap(fn (Builder $q): Builder => $this->listed($q, $scope))
             ->where('cl.counted', true)
             ->where('cl.level', $level)
@@ -127,10 +155,10 @@ class BoardQuery
     }
 
     /** The boards that add up sessions. */
-    private function totals(Board $board, PageScope $scope): Builder
+    private function totals(Board $board, PageScope $scope, ?string $totals): Builder
     {
         $query = DB::table('characters as c')
-            ->joinSub($this->sessionTotals($scope), 's', 's.character_id', '=', 'c.id')
+            ->tap(fn (Builder $q): Builder => $this->joinTotals($q, $scope, $totals))
             ->tap(fn (Builder $q): Builder => $this->listed($q, $scope))
             ->select('c.name', 'c.race', 'c.class', 'c.account_id', 'c.whole_life', 'c.first_seen_at', 's.deaths', 's.ruleset_id', 's.last_at as at');
 
@@ -148,6 +176,14 @@ class BoardQuery
             Board::MostLeatherworkingCrafts, Board::MostTailoringCrafts, Board::MostCookingCrafts, Board::MostFirstAidCrafts => $query->joinSub($this->crafted($board, $scope), 'g', 'g.character_id', '=', 'c.id')->where('g.crafts', '>', 0)->addSelect('g.crafts as value'),
             default => $query->where('s.distance', '>', 0)->addSelect('s.distance as value'),
         };
+    }
+
+    /** Joins the session totals as `s`: the common table expression `$totals` names, or the totals added up here. */
+    private function joinTotals(Builder $query, PageScope $scope, ?string $totals): Builder
+    {
+        return $totals === null
+            ? $query->joinSub($this->sessionTotals($scope), 's', 's.character_id', '=', 'c.id')
+            : $query->join($totals.' as s', 's.character_id', '=', 'c.id');
     }
 
     /** Who is on a board: the public characters no session of which is flagged, or for a player's own page the player's characters, private and flagged ones included. */

@@ -18,7 +18,7 @@ use App\Actions\Public\Character\Records;
 use App\Actions\Public\Character\SessionTotals;
 use App\Actions\Public\Character\SkillHistory;
 use App\Actions\Public\Character\SkillRanks;
-use App\Actions\Public\Character\Standings;
+use App\Actions\Public\Character\StandingsOfMany;
 use App\Actions\Public\Character\Talents;
 use App\Actions\Public\Character\ZoneHours;
 use App\Actions\Rollups\AddonCharacterTerms;
@@ -66,7 +66,7 @@ class CharacterOverview
         private readonly CreaturesMet $creaturesMet,
         private readonly SkillHistory $skillHistory,
         private readonly ShowCharacterFeats $feats,
-        private readonly Standings $standings,
+        private readonly StandingsOfMany $standings,
         private readonly LifetimeBaselines $lifetime,
         private readonly AddonCharacterTerms $addonCounts,
     ) {}
@@ -121,7 +121,7 @@ class CharacterOverview
             'talents' => $this->talents->handle($id),
             'records' => $records,
             'feats' => $last === null ? [] : $this->feats->handle($character, $economy, $owner),
-            'standings' => $this->standings->handle($character),
+            'standings' => $this->standings->handle([$character])[$id],
             'killed' => $this->mostKilled->handle($id),
             'crafted' => $this->mostCrafted->handle($id),
             'dungeonRuns' => $this->dungeonRuns->handle($id),

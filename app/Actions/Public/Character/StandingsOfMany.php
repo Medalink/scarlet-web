@@ -7,14 +7,15 @@ use App\Support\Board;
 use App\Support\BoardQuery;
 use App\Support\PageScope;
 use App\Support\Server;
-use Illuminate\Support\Facades\DB;
 
-/** `Standings` for several characters with one query for each board, for the pages that list the places of a whole account. */
+/** Where one or several characters stand on each board, among public characters of every ruleset and server, from one statement for all the boards. */
 class StandingsOfMany
 {
     public function __construct(private readonly BoardQuery $boards) {}
 
     /**
+     * A character that is not public is on no board.
+     *
      * @param  list<Character>  $characters
      * @return array<int, list<array{board: string, title: string, place: int, total: int, value: int|float}>> by character id, each best place first and in the order of the boards for equal places
      */
@@ -31,16 +32,19 @@ class StandingsOfMany
         if ($public === []) {
             return $found;
         }
-        $scope = new PageScope(null, Server::All, null);
-        foreach (Board::cases() as $board) {
-            $rows = DB::query()->fromSub($this->boards->placed($board, $scope), 'b')->whereIn('b.character_id', $public)->get(['b.character_id', 'b.place', 'b.total', 'b.value']);
-            foreach ($rows as $row) {
-                $found[(int) $row->character_id][] = ['board' => $board->value, 'title' => $board->title(), 'place' => (int) $row->place, 'total' => (int) $row->total, 'value' => $this->boards->value($row->value)];
-            }
+        $placed = [];
+        foreach ($this->boards->standings(new PageScope(null, Server::All, null), $public) as $row) {
+            $placed[(int) $row->character_id][$row->board] = $row;
         }
-        foreach ($found as $id => $rows) {
-            usort($rows, fn (array $a, array $b): int => $a['place'] <=> $b['place']);
-            $found[$id] = $rows;
+        foreach ($placed as $id => $rows) {
+            foreach (Board::cases() as $board) {
+                $row = $rows[$board->value] ?? null;
+                if ($row === null) {
+                    continue;
+                }
+                $found[$id][] = ['board' => $board->value, 'title' => $board->title(), 'place' => (int) $row->place, 'total' => (int) $row->total, 'value' => $this->boards->value($row->value)];
+            }
+            usort($found[$id], fn (array $a, array $b): int => $a['place'] <=> $b['place']);
         }
 
         return $found;
