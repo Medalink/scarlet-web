@@ -182,11 +182,29 @@ impl Step<'_> {
     }
 }
 
-fn field(f: &[String], i: usize) -> &str {
-    f.get(i).map_or("", |s| s.trim())
+/// The fields of one line after its code, which the rule reads by position.
+pub trait Fields {
+    /// The field at `i` as written, or `None` past the last one.
+    fn at(&self, i: usize) -> Option<&str>;
 }
 
-fn number(f: &[String], i: usize) -> Option<i64> {
+impl Fields for [String] {
+    fn at(&self, i: usize) -> Option<&str> {
+        self.get(i).map(String::as_str)
+    }
+}
+
+impl Fields for str {
+    fn at(&self, i: usize) -> Option<&str> {
+        self.split('\t').nth(i)
+    }
+}
+
+fn field<F: Fields + ?Sized>(f: &F, i: usize) -> &str {
+    f.at(i).map_or("", str::trim)
+}
+
+fn number<F: Fields + ?Sized>(f: &F, i: usize) -> Option<i64> {
     field(f, i).parse().ok()
 }
 
@@ -383,13 +401,16 @@ impl Walk {
 }
 
 impl Sales {
-    /// The model of one character from its lines in any order: its own events and the imported history.
-    pub fn build<'a>(events: impl IntoIterator<Item = (i64, &'a str, &'a [String])>) -> Sales {
-        let events: Vec<(i64, &str, &[String])> = events.into_iter().collect();
+    /// The model of one character from its lines in any order: its own events and the imported history. A line is its
+    /// time, its code and its fields, as a `&[String]` or as one tab-joined `&str`.
+    pub fn build<'a, F: Fields + ?Sized + 'a>(
+        events: impl IntoIterator<Item = (i64, &'a str, &'a F)>,
+    ) -> Sales {
+        let events: Vec<(i64, &str, &F)> = events.into_iter().collect();
         let mut names: HashMap<i64, &str> = HashMap::new();
         let mut by_name: HashMap<&str, Vec<i64>> = HashMap::new();
-        for (_, code, f) in &events {
-            if *code == "IN"
+        for &(_, code, f) in &events {
+            if code == "IN"
                 && let Some(id) = number(f, 0)
                 && names.insert(id, field(f, 1)).is_none()
             {
@@ -404,9 +425,8 @@ impl Sales {
         let mut steps: Vec<(i64, Step)> = Vec::new();
         let mut sold_notices: Vec<(i64, i64, i64)> = Vec::new();
         let mut returned_imports: Vec<(i64, i64, i64)> = Vec::new();
-        for (ms, code, f) in &events {
-            let ms = *ms;
-            match *code {
+        for &(ms, code, f) in &events {
+            match code {
                 "AV" if field(f, 0) == "seller" => {
                     let name = field(f, 1);
                     invoices.push(Pending {

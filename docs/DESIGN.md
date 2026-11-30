@@ -250,7 +250,10 @@ not written twice, in PHP or anywhere else.
   every ten minutes, ahead of the outdated redecode on the same tick, which waits for an empty backfill queue and so
   must not be what the scan waits for.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
-  than a chunk of them. The binary holds the character's lines of the four groups. The rows it writes go to a work
+  than a chunk of them. The binary holds the character's lines of the four groups, each as a 32-byte entry and its
+  fields in one shared buffer with no allocation of its own, about 170 bytes a line, and writes its rows to the work
+  file as it makes them, after the rule's totals are checked. A character of 1.5 million lines peaked at 252 MB, where
+  one allocation per field took 744 MB. The rows it writes go to a work
   file and are read back a row at a time into the staging tables in chunks, so the job holds no more than a chunk of
   rows either.
 - **Vendor asking prices.** `VS` lines (`itemID:price:stack:limit:cost`) give what a vendor asked. The binary writes

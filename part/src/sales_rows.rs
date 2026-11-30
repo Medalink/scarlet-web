@@ -7,7 +7,7 @@ use crate::rows::Rows;
 use crate::sales::{Sales, Via};
 use crate::wire::{self, MAX_DECOMPRESSED};
 use std::collections::BTreeMap;
-use std::io::Read;
+use std::io::{Read, Write};
 
 /// The groups a rebuild reads, in the order that breaks a tie between two lines at one millisecond.
 pub const GROUPS: [&str; 4] = ["loot", "economy", "imports", "names"];
@@ -25,18 +25,23 @@ const VENDOR_LIST: (&str, &str) = ("economy", "VS");
 
 struct Line {
     ms: i64,
-    group: usize,
     session: i64,
-    index: usize,
-    code: &'static str,
-    fields: Vec<String>,
+    start: u32,
+    len: u32,
+    index: u32,
+    group: u8,
+    code: u8,
 }
 
-/// The lines of one character's parts, collected one part at a time.
+const FLUSH_BYTES: usize = 64 << 10;
+
+/// The lines of one character's parts, collected one part at a time. Each kept line costs its entry in `lines` and its
+/// fields in `text`, which is one buffer for all of them, so a line allocates nothing of its own.
 #[derive(Default)]
 pub struct SalesRows {
     character: Option<String>,
     lines: Vec<Line>,
+    text: String,
     prices: BTreeMap<i64, (i64, i64)>,
 }
 
@@ -54,6 +59,7 @@ impl SalesRows {
         let Some(rank) = GROUPS.iter().position(|g| *g == group) else {
             return Ok(());
         };
+        let rank = rank as u8;
         match &self.character {
             Some(first) if first != character => {
                 return Err("parts of more than one character".to_string());
@@ -82,20 +88,26 @@ impl SalesRows {
                 self.add_vendor_list(t, f.collect::<Vec<_>>().as_slice());
                 continue;
             }
-            let Some(code) = READ
-                .iter()
-                .find(|(g, c)| *g == group && *c == code)
-                .map(|(_, c)| *c)
-            else {
+            let Some(code) = READ.iter().position(|(g, c)| *g == group && *c == code) else {
                 continue;
             };
+            let too_long = || "the lines of a character are too long".to_string();
+            let start = u32::try_from(self.text.len()).map_err(|_| too_long())?;
+            for (n, field) in f.enumerate() {
+                if n > 0 {
+                    self.text.push('\t');
+                }
+                self.text.push_str(field);
+            }
+            let end = u32::try_from(self.text.len()).map_err(|_| too_long())?;
             self.lines.push(Line {
                 ms: t,
-                group: rank,
                 session,
-                index,
-                code,
-                fields: f.map(str::to_string).collect(),
+                start,
+                len: end - start,
+                index: u32::try_from(index).map_err(|_| too_long())?,
+                group: rank,
+                code: code as u8,
             });
         }
         Ok(())
@@ -121,19 +133,39 @@ impl SalesRows {
         }
     }
 
-    /// Runs the rule over every line kept and writes the rows: `sale`, `holding` and `vendor_price`, then the one
+    /// Runs the rule over every line kept and writes the rows to `out`: `sale`, `holding` and `vendor_price`, then the one
     /// `sales_summary`. Fails when the rule's own totals do not add up.
-    pub fn write(mut self, out: &mut String) -> Result<usize, String> {
+    pub fn write(self, out: &mut String) -> Result<usize, String> {
+        self.emit(|rows| {
+            out.push_str(rows);
+            Ok(())
+        })
+    }
+
+    /// The same rows as `write`, handed to `out` as they are made, a few kilobytes at a time. The rule's totals are
+    /// checked before the first byte is written.
+    pub fn write_to(self, out: &mut impl Write) -> Result<usize, String> {
+        self.emit(|rows| out.write_all(rows.as_bytes()).map_err(|e| e.to_string()))
+    }
+
+    fn emit(mut self, mut sink: impl FnMut(&str) -> Result<(), String>) -> Result<usize, String> {
         self.lines
             .sort_by_key(|l| (l.ms, l.group, l.session, l.index));
-        let sales = Sales::build(
-            self.lines
-                .iter()
-                .map(|l| (l.ms, l.code, l.fields.as_slice())),
-        );
+        let sales = Sales::build(self.lines.iter().map(|l| {
+            let at = l.start as usize;
+            (
+                l.ms,
+                READ[l.code as usize].1,
+                &self.text[at..at + l.len as usize],
+            )
+        }));
+        self.lines = Vec::new();
+        self.text = String::new();
         sales.check()?;
-        let mut rows = Rows::new(out);
+        let mut buf = String::new();
+        let mut count = 0;
         for c in sales.credits() {
+            let mut rows = Rows::new(&mut buf);
             rows.begin("sale");
             rows.int("item_id", c.item)
                 .int("units", c.units)
@@ -148,21 +180,30 @@ impl SalesRows {
                 .int("obtained_at", c.origin_ms)
                 .int("sold_at", c.sale_ms);
             rows.end();
+            count += rows.count;
+            drain(&mut buf, &mut sink, FLUSH_BYTES)?;
         }
         for h in sales.held_lots() {
+            let mut rows = Rows::new(&mut buf);
             rows.begin("holding");
             rows.int("item_id", h.item)
                 .int("units", h.units)
                 .int("obtained_at", h.ms);
             rows.end();
+            count += rows.count;
+            drain(&mut buf, &mut sink, FLUSH_BYTES)?;
         }
         for (item, (copper, at)) in &self.prices {
+            let mut rows = Rows::new(&mut buf);
             rows.begin("vendor_price");
             rows.int("item_id", *item)
                 .int("copper", *copper)
                 .int("at", *at);
             rows.end();
+            count += rows.count;
+            drain(&mut buf, &mut sink, FLUSH_BYTES)?;
         }
+        let mut rows = Rows::new(&mut buf);
         rows.begin("sales_summary");
         rows.int("total", sales.total)
             .int("attributed", sales.attributed)
@@ -171,8 +212,22 @@ impl SalesRows {
             .int("vendor_sales", sales.vendor_sales as i64)
             .int("unpaid_notices", sales.unpaid_notices as i64);
         rows.end();
-        Ok(rows.count)
+        count += rows.count;
+        drain(&mut buf, &mut sink, 1)?;
+        Ok(count)
     }
+}
+
+fn drain(
+    buf: &mut String,
+    sink: &mut impl FnMut(&str) -> Result<(), String>,
+    min: usize,
+) -> Result<(), String> {
+    if !buf.is_empty() && buf.len() >= min {
+        sink(buf)?;
+        buf.clear();
+    }
+    Ok(())
 }
 
 /// Reads the stored parts of `input` (each a 4-byte little-endian length and the zstd body) one after another into `rows`,

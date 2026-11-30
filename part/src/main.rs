@@ -450,9 +450,17 @@ fn sales(args: Vec<OsString>) -> Result<(), String> {
     }
     let mut rows = SalesRows::new();
     read_parts(&mut std::io::stdin().lock(), &mut rows)?;
-    let mut out = String::new();
-    rows.write(&mut out)?;
-    write_rows(f.get("out"), &out)
+    match f.get("out") {
+        Some(path) => {
+            let mut file = fs::File::create(path).map_err(|e| format!("{path}: {e}"))?;
+            rows.write_to(&mut file)?;
+            Ok(())
+        }
+        None => {
+            rows.write_to(&mut std::io::stdout().lock())?;
+            Ok(())
+        }
+    }
 }
 
 fn decode(args: Vec<OsString>) -> Result<(), String> {
