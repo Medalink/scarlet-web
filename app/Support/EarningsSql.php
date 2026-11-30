@@ -41,10 +41,16 @@ final class EarningsSql
         ) pr on true
         SQL;
 
-    /** The crafts of the scope, one row each, with what they made worth and what their recipe's reagents cost; `known` is false for a craft with no recipe or none on record. */
+    /**
+     * The crafts of the scope, one row each, with what they made worth and what their recipe's reagents cost. A recipe's
+     * cost is null when any reagent has no value, and a craft's worth is null when its item has none; `known` is false for a
+     * craft with no recipe or none on record, and `costed` is true when both numbers exist, so the craft has a profit
+     * (docs/DESIGN.md, Your professions).
+     */
     public const string CRAFTED = <<<'SQL'
         recipe_cost as (
-            select r.recipe_spell_id as recipe_id, sum(r.quantity * coalesce(rp.copper, 0))::bigint as cost
+            select r.recipe_spell_id as recipe_id,
+                   case when count(*) filter (where rp.copper is null) = 0 then sum(r.quantity * rp.copper)::bigint end as cost
             from recipe_reagents r
             left join unnest(:rids::bigint[], :rcopper::bigint[]) as rp(item_id, copper) on rp.item_id = r.item_id
             where r.recipe_spell_id in (
@@ -57,8 +63,8 @@ final class EarningsSql
         crafted as (
             select c.at, c.character_id, c.profession_id, c.item_id, c.recipe_id, coalesce(c.skill_up, false) as skill_up,
                    coalesce(c.quantity, 1) as qty,
-                   coalesce(c.quantity, 1) * coalesce(p.copper, 0) as worth,
-                   rc.cost, rc.recipe_id is not null as known
+                   coalesce(c.quantity, 1) * p.copper as worth,
+                   rc.cost, rc.recipe_id is not null as known, rc.cost is not null and p.copper is not null as costed
             from crafts c
             left join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = c.item_id
             left join recipe_cost rc on rc.recipe_id = c.recipe_id

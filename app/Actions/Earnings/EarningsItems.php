@@ -19,8 +19,8 @@ class EarningsItems
 
     /**
      * The items gathered or crafted, one row for each item and profession: its quantity, its value, the worth of the
-     * quantity and, for a crafted item, the reagent cost and the profit of the crafts whose recipe has reagents on record
-     * (`cost` and `profit` are null when none has). `$profession` narrows to one profession, null lists them all.
+     * quantity and, for a crafted item, the reagent cost and the profit of the costed crafts, those with a recipe whose
+     * reagents all have a value and an item that has one (`cost` and `profit` are null when none is costed). `$profession` narrows to one profession, null lists them all.
      * A search matches the item's name anywhere in it. An item with no value is listed and sorts last by value.
      *
      * Raw SQL: a union of the gathered and the crafted rows over the price book's `unnest`, sorted by a bound key and sign, has no builder form.
@@ -54,8 +54,8 @@ class EarningsItems
             ),
             made as (
                 select c.profession_id::text as prof, c.item_id, sum(c.qty)::bigint as qty, sum(c.worth)::bigint as worth,
-                       sum(c.cost) filter (where c.known)::bigint as cost,
-                       (sum(c.worth) filter (where c.known) - sum(c.cost) filter (where c.known))::bigint as profit
+                       sum(c.cost) filter (where c.costed)::bigint as cost,
+                       sum(c.worth - c.cost) filter (where c.costed)::bigint as profit
                 from crafted c
                 where c.item_id is not null and c.profession_id is not null
                   and (:line::int is null or c.profession_id = :line::int) and :craft::boolean

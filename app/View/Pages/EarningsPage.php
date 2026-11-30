@@ -38,7 +38,7 @@ final class EarningsPage
             'allTime' => $links->period(EarningsPeriod::All->value),
             'tabs' => self::tabs($answer, $query, $links),
             'figures' => self::figures($answer, $profession),
-            'uncosted' => self::uncosted($answer->uncosted),
+            'uncosted' => self::uncosted($answer->noRecipe, $answer->unpriced),
             'calls' => self::calls($answer, $crafting),
             'ranks' => self::ranks($answer, $links),
             'days' => EarningsCharts::days($answer->days, $answer->weekly),
@@ -145,13 +145,29 @@ final class EarningsPage
         ];
     }
 
-    private static function uncosted(int $crafts): ?string
+    /**
+     * The sentences that count the crafts left out of cost and profit: the ones with no recipe on record and the ones with an
+     * item or a reagent of no value.
+     *
+     * @return list<string>
+     */
+    private static function uncosted(int $noRecipe, int $unpriced): array
+    {
+        return array_values(array_filter([
+            self::leftOut($noRecipe, 'no recipe on record'),
+            self::leftOut($unpriced, 'an item with no price'),
+        ]));
+    }
+
+    private static function leftOut(int $crafts, string $reason): ?string
     {
         if ($crafts === 0) {
             return null;
         }
 
-        return $crafts === 1 ? '1 craft has no recipe on record and is left out of profit.' : Format::number($crafts).' crafts have no recipe on record and are left out of profit.';
+        return $crafts === 1
+            ? "1 craft has {$reason} and is left out of profit."
+            : Format::number($crafts)." crafts have {$reason} and are left out of profit.";
     }
 
     /**

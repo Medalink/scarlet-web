@@ -8,7 +8,6 @@ use App\Support\NameKind;
 use App\Support\PriceBook;
 use App\Support\Profession;
 use App\Support\RollupRead;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -85,9 +84,12 @@ class EarningsItemDetail
     }
 
     /**
-     * The reagents of the costed crafts of the item in the tab: a craft is costed when its recipe has reagents on record,
-     * so a recipe with an empty list counts as none. The quantity of a reagent is its quantity in the recipe times those
-     * crafts, and the costs add up to the item's cost figure.
+     * The reagents of the costed crafts of the item in the tab: a craft is costed when every reagent of its recipe and its
+     * item have a value (docs/DESIGN.md, Your professions), so the crafts left out of the item's cost figure are left out
+     * here too. The quantity of a reagent is its quantity in the recipe times those crafts, and the costs add up to the
+     * item's cost figure.
+     *
+     * Raw SQL: the costed test is the crafted table expression the other reads of the page share.
      *
      * @return list<array{item_id: int, name: string|null, quantity: int, each: int|null, from: string|null, cost: int|null}>
      */
@@ -96,19 +98,22 @@ class EarningsItemDetail
         if ($profession?->gatherKind() !== null) {
             return [];
         }
-        $rows = DB::table('crafts as c')->join('recipe_reagents as r', 'r.recipe_spell_id', '=', 'c.recipe_id')
-            ->where('c.counted', true)->where('c.item_id', $item)->whereIn('c.character_id', $scope->characters)
-            ->when($profession !== null, fn (Builder $query): Builder => $query->where('c.profession_id', $profession?->skillLine()))
-            ->when($scope->since !== null, fn (Builder $query): Builder => $query->where('c.at', '>=', $scope->since))
-            ->groupBy('r.item_id')->orderBy('r.item_id')
-            ->selectRaw('r.item_id, sum(r.quantity) as quantity, (select n.name from names n where n.kind = ? and n.id = r.item_id order by n.votes desc, n.name limit 1) as name', [NameKind::Item->value])
-            ->get();
+        $rows = DB::select('with '.EarningsSql::CRAFTED.<<<'SQL'
+
+            select r.item_id, sum(r.quantity)::bigint as quantity,
+                   (select n.name from names n where n.kind = :names and n.id = r.item_id order by n.votes desc, n.name limit 1) as name
+            from crafted c
+            join recipe_reagents r on r.recipe_spell_id = c.recipe_id
+            where c.costed and c.item_id = :item and (:line::int is null or c.profession_id = :line::int)
+            group by r.item_id
+            order by r.item_id
+            SQL, [...$scope->bindings(), ...$prices->bindings(), 'names' => NameKind::Item->value, 'item' => $item, 'line' => $profession?->skillLine()]);
 
         return array_values(array_map(function (stdClass $row) use ($prices): array {
             $each = $prices->reagents[(int) $row->item_id]['copper'] ?? null;
             $quantity = (int) $row->quantity;
 
             return ['item_id' => (int) $row->item_id, 'name' => $row->name === null ? null : (string) $row->name, 'quantity' => $quantity, 'each' => $each, 'from' => $prices->reagents[(int) $row->item_id]['from'] ?? null, 'cost' => $each === null ? null : $each * $quantity];
-        }, $rows->all()));
+        }, $rows));
     }
 }

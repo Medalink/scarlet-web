@@ -60,7 +60,8 @@ class ProfessionEarnings
             empty: $professions === [],
             professions: $professions,
             figures: $this->figures($tab, $gathered, $crafted, $professions, $profession, $places['total'] ?? 0),
-            uncosted: $tab->uncosted(),
+            noRecipe: $tab->noRecipe(),
+            unpriced: $tab->unpriced(),
             characters: $characters,
             days: $days['list'],
             weekly: $days['weekly'],
@@ -90,7 +91,7 @@ class ProfessionEarnings
 
     /**
      * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
-     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, uncosted: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
+     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
      * @return list<array{slug: string, label: string, made: int, crafting: bool, seconds: float, rate: float|null}>
      */
     private function professions(array $gathered, array $crafted): array
@@ -129,7 +130,7 @@ class ProfessionEarnings
 
     /**
      * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
-     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, uncosted: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
+     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
      * @param  list<array{slug: string, label: string, made: int, crafting: bool, seconds: float, rate: float|null}>  $professions
      * @return array<string, int|float|null>
      */

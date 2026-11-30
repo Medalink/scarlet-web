@@ -21,7 +21,7 @@
   </x-sheet>
   @else
   <x-figures :items="$d['figures']" />
-  @if ($d['uncosted'])<x-note>{{ $d['uncosted'] }}</x-note>@endif
+  @foreach ($d['uncosted'] as $sentence)<x-note>{{ $sentence }}</x-note>@endforeach
   @if ($d['calls'])
   <dl class="pair calls" style="--cols:{{ count($d['calls']) }}" aria-label="Highlights">@foreach ($d['calls'] as $call)<div><dt>{{ $call['label'] }}</dt><dd>{{ $call['value'] }}<small>{{ $call['small'] }}</small></dd></div>@endforeach</dl>
   @endif

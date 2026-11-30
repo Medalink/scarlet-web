@@ -11,12 +11,12 @@ final class TabReads
     /** @var list<array{kind: string, character_id: int, day: string, worth: int}> */
     private array $gathered;
 
-    /** @var list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, uncosted: int, worth: int, cost: int, profit: int}> */
+    /** @var list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}> */
     private array $crafted;
 
     /**
      * @param  list<array{kind: string, character_id: int, day: string, worth: int}>  $gathered
-     * @param  list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, uncosted: int, worth: int, cost: int, profit: int}>  $crafted
+     * @param  list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}>  $crafted
      */
     public function __construct(array $gathered, array $crafted, private readonly ?Profession $profession)
     {
@@ -57,15 +57,21 @@ final class TabReads
     }
 
     /** The crafts with no recipe on record, which cost and profit leave out. */
-    public function uncosted(): int
+    public function noRecipe(): int
     {
-        return array_sum(array_column($this->crafted, 'uncosted'));
+        return array_sum(array_column($this->crafted, 'no_recipe'));
     }
 
-    /** The crafts that have a recipe on record, whose cost and profit the tab counts. */
+    /** The crafts of a recipe with a reagent of no value, or of an item with no value, which cost and profit leave out. */
+    public function unpriced(): int
+    {
+        return array_sum(array_column($this->crafted, 'unpriced'));
+    }
+
+    /** The crafts with a cost and a worth, whose cost and profit the tab counts. */
     public function costed(): int
     {
-        return array_sum(array_column($this->crafted, 'crafts')) - $this->uncosted();
+        return array_sum(array_column($this->crafted, 'costed'));
     }
 
     public function characterCount(): int
