@@ -10,6 +10,13 @@ return [
             'version' => '1.1.4',
             'commit' => '0d4b637',
         ],
+        [
+            'kind' => 'e',
+            'place' => 'Capture.lua:845',
+            'message' => "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Scarlet' Lua Taint: Scarlet",
+            'version' => '1.1.5',
+            'commit' => 'b69ed0f',
+        ],
     ],
 
 ];
