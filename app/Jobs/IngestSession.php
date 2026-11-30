@@ -22,6 +22,9 @@ class IngestSession implements BoundedJob, ShouldBeUniqueUntilProcessing, Should
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
+    /** How long a run that found the decode lock busy stays off the queue before it tries again. */
+    private const int BUSY_RETRY_SECONDS = 10;
+
     public int $timeout;
 
     public int $tries;
@@ -49,14 +52,22 @@ class IngestSession implements BoundedJob, ShouldBeUniqueUntilProcessing, Should
         return ($this->backfill ? 'backfill:' : '').$this->characterId.':'.$this->sessionStart;
     }
 
-    /** One decode of a session at a time, on any host: a live upload and a backfill of the same session wait for each other. */
+    /** One decode of a session at a time, on any host: a live upload and a backfill of the same session wait for each other.
+     * A run that finds the lock busy goes back on the queue instead of waiting inside its own timeout budget, so the
+     * decode always has the full `scarlet.ingest.timeout` when it runs (issue #45). It runs out of tries only when
+     * the lock stays busy for every one of the `scarlet.ingest.tries` tries. */
     public function handle(DecodeSession $decode): void
     {
+        $lock = Cache::lock($this->decodeLockKey(), $this->timeout + 30);
+        if (! $lock->get()) {
+            $this->release(self::BUSY_RETRY_SECONDS);
+
+            return;
+        }
+
         try {
-            Cache::lock($this->decodeLockKey(), $this->timeout + 30)->block(120, function () use ($decode): void {
-                $this->spendAttempt();
-                $decode->handle($this->characterId, $this->sessionStart, $this->backfill);
-            });
+            $this->spendAttempt();
+            $decode->handle($this->characterId, $this->sessionStart, $this->backfill);
         } catch (Throwable $e) {
             if (Conflict::lost($e)) {
                 $this->refundAttempt();
@@ -64,6 +75,8 @@ class IngestSession implements BoundedJob, ShouldBeUniqueUntilProcessing, Should
             $this->keepError($e);
 
             throw $e;
+        } finally {
+            $lock->release();
         }
     }
 
