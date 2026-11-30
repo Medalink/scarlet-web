@@ -140,6 +140,14 @@ return [
         'read_fresh_seconds' => 60,
         'read_stale_seconds' => 300,
     ],
+    'sales' => [
+        'timeout' => 270,
+        'tries' => 3,
+        'memory_mb' => 768,
+        'sessions_per_read' => 8,
+        'insert_rows' => 1000,
+        'backfill_limit' => 50,
+    ],
     'feats' => [
         'timeout' => 120,
         'tries' => 2,

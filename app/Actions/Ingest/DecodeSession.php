@@ -2,6 +2,7 @@
 
 namespace App\Actions\Ingest;
 
+use App\Jobs\RebuildCharacterSales;
 use App\Jobs\ReconcileCharacterClaims;
 use App\Jobs\RefreshCharacterFeats;
 use App\Jobs\RefreshRollups;
@@ -39,7 +40,9 @@ class DecodeSession
      * key's fishing lines, so a removed part takes its lines with it. A key that held `counts` parts decodes them again
      * even when none is left, which drops the claims only they carried. Whatever the decode did, the claims of the
      * character and of the characters linked to it are reconciled afterwards (docs/DESIGN.md, Reconcile), and a character
-     * whose `counts` day holds no claim is reconciled once to stamp the day.
+     * whose `counts` day holds no claim is reconciled once to stamp the day. The character's sales and holdings are
+     * queued to be built again too, which covers the imported records a decode stores (docs/DESIGN.md, Sales and
+     * holdings); the rebuild does nothing when the parts are the ones its rows came from.
      */
     public function handle(int $characterId, int $sessionStart): void
     {
@@ -48,6 +51,7 @@ class DecodeSession
             RefreshCharacterFeats::dispatch($characterId);
             RefreshRollups::dispatch($window['from'], $window['until']);
         }
+        RebuildCharacterSales::dispatch($characterId);
         if ($this->siblings->handle($characterId) !== [] || AddonDay::query()->where('character_id', $characterId)->whereNull('reconcile_version')->exists()) {
             ReconcileCharacterClaims::dispatch($characterId);
         }

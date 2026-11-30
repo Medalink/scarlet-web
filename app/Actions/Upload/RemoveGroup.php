@@ -7,6 +7,7 @@ use App\Actions\Feats\QueueClassStandings;
 use App\Actions\Ingest\AddonClaimSiblings;
 use App\Actions\Ingest\DeleteFactRows;
 use App\Actions\Ingest\InvalidateReconciles;
+use App\Jobs\RebuildCharacterSales;
 use App\Jobs\ReconcileCharacterClaims;
 use App\Jobs\RefreshRollups;
 use App\Models\Character;
@@ -16,6 +17,7 @@ use App\Support\DecompressionLimit;
 use App\Support\FactTable;
 use App\Support\GroupRefusals;
 use App\Support\RefreshWindow;
+use App\Support\SalesInputs;
 use App\Support\SessionRows;
 use App\Support\SharingGroups;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +41,9 @@ class RemoveGroup
      * the characters played, and the group is refused until the app puts it back (PUT /upload/groups/{key}). The addon
      * claims of the characters and of the characters linked to them are marked as not reconciled in the same transaction
      * and reconciled again, since the rows they were checked against may be gone. The characters' stored class
-     * standings and bands go in the same transaction and are stored again from the rows that are left.
+     * standings and bands go in the same transaction and are stored again from the rows that are left. When the group
+     * is one the sales rule reads (`SalesInputs::GROUPS`), the characters' sales, holdings and summary go in the same
+     * transaction (`DeleteFactRows`) and are built again from the parts that are left, once the removal has committed.
      *
      * @return array{group: string, refused: bool, parts_removed: int, rows_removed: int}
      */
@@ -69,6 +73,9 @@ class RemoveGroup
             RefreshRollups::dispatch($window['from'], $window['until']);
         }
         foreach ($characterIds as $characterId) {
+            if (in_array($group, SalesInputs::GROUPS, true)) {
+                RebuildCharacterSales::dispatch($characterId);
+            }
             $this->queueStandings->handle($characterId);
             if ($this->siblings->handle($characterId) !== []) {
                 ReconcileCharacterClaims::dispatch($characterId);

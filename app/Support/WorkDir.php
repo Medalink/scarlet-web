@@ -18,7 +18,10 @@ final class WorkDir
 
     private const int SWEEP_EVERY_SECONDS = 600;
 
-    private const array PREFIXES = ['scarlet-decode-', 'scarlet-imports-'];
+    /** The prefix of a sales rebuild's work file. */
+    public const string SALES_PREFIX = 'scarlet-sales-';
+
+    private const array PREFIXES = ['scarlet-decode-', 'scarlet-imports-', self::SALES_PREFIX];
 
     /** A new work file, `<prefix><unique>.ndjson`; `$prefix` is one of the swept prefixes. */
     public static function file(string $prefix): string

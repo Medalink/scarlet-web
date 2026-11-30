@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Support\Exceptions\ApiException;
+use Generator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
@@ -116,6 +117,32 @@ class PartTool
         $rows = new RowFile($file);
         if (! $run->successful()) {
             throw new RuntimeException('scarlet-part decode --imports failed: '.$this->message($run->errorOutput()));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The sale, holding, vendor price and summary rows of `scarlet-part sales` (docs/ROWS.md, Sales rows) for the parts
+     * of one character, written by the child to a work file and read back a row at a time. The parts are fed to the
+     * child as the iterable yields them, so the worker holds the parts of one step of the iterable and no more. The
+     * file goes when the answer is dropped.
+     *
+     * @param  iterable<string>  $bodies  the `body` column of each part
+     */
+    public function salesRows(iterable $bodies): RowFile
+    {
+        $file = WorkDir::file(WorkDir::SALES_PREFIX);
+        $rows = new RowFile($file);
+        $frames = (static function () use ($bodies): Generator {
+            foreach ($bodies as $body) {
+                yield pack('V', strlen($body)).$body;
+            }
+        })();
+
+        $run = Process::timeout((int) config('scarlet.sales.timeout') - 30)->input($frames)->run([$this->binary(), 'sales', '--stdin', '--out', $file]);
+        if (! $run->successful()) {
+            throw new RuntimeException('scarlet-part sales failed: '.$this->message($run->errorOutput()));
         }
 
         return $rows;

@@ -4,6 +4,7 @@ namespace App\Actions\Ingest;
 
 use App\Support\FactTable;
 use App\Support\FishingCode;
+use App\Support\SalesInputs;
 use App\Support\SharingGroup;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +19,9 @@ class DeleteFactRows
 
     /**
      * Delete decoded rows of some characters: those of one sharing group, or of every table; of one
-     * session, or of every session. The rollups learn of it from TimescaleDB's invalidation log.
+     * session, or of every session. The rollups learn of it from TimescaleDB's invalidation log. The sales rows of a
+     * character (`SalesInputs::TABLES`) go with every table and with each of the four groups the rule reads, never with
+     * one session: they are built from the character's whole history.
      *
      * @param  list<int>  $characterIds
      * @param  string|null  $group  null for every table
@@ -47,6 +50,11 @@ class DeleteFactRows
 
         if ($sessionStart === null && ($group === null || $group === SharingGroup::IMPORTS)) {
             $deleted += DB::table('imported_records')->whereIn('character_id', $characterIds)->delete();
+        }
+        if ($sessionStart === null && ($group === null || in_array($group, SalesInputs::GROUPS, true))) {
+            foreach (SalesInputs::TABLES as $table) {
+                $deleted += DB::table($table)->whereIn('character_id', $characterIds)->delete();
+            }
         }
         if ($sessionStart === null && ($group === null || $group === SharingGroup::FISHING || $group === SharingGroup::ADDONS)) {
             $query = DB::table('fishing_lines')->whereIn('character_id', $characterIds);

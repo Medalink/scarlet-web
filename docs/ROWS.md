@@ -1135,7 +1135,7 @@ deleted with it; its `spell_id` is null without a `combat` part and a removed `c
 reads as one never sent.
 The sales rows are not session rows. They are stored per character as `character_sales` (`sale`: `item_id`, `units`,
 `copper`, `via`, `obtained_at`, `sold_at`), `character_holdings` (`holding`: `item_id`, `units`, `obtained_at`) and
-`character_sale_summaries` (`sales_summary` and `status`, `missing_groups`, `built_at`, `source_at`), and `vendor_price`
+`character_sale_summaries` (`sales_summary` and `status`, `missing_groups`, `built_at`, `source_at`, `source_parts`), and `vendor_price`
 is folded into `vendor_prices(item_id, copper, seen_at)`. A character with no `loot` or no `economy` part has no sale or
 holding rows and `status` `blocked`; one with no `names` or no `imports` part has rows built from what it has, and
 `missing_groups` lists the four groups it has no part of.

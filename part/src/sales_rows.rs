@@ -12,7 +12,6 @@ use std::io::Read;
 /// The groups a rebuild reads, in the order that breaks a tie between two lines at one millisecond.
 pub const GROUPS: [&str; 4] = ["loot", "economy", "imports", "names"];
 
-/// The codes the rule reads, each with the group its part holds it in.
 const READ: [(&str, &str); 6] = [
     ("loot", "I"),
     ("economy", "AU"),

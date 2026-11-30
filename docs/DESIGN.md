@@ -223,15 +223,19 @@ not written twice, in PHP or anywhere else.
   (`auction` or `vendor`), when the units were obtained and when they sold. `character_holdings` has one row per
   unsold lot: item, units and when obtained. `character_sale_summaries` has one row per character: the totals
   (`total`, `attributed`, `unattributed`, `auction_sales`, `vendor_sales`, `unpaid_notices`), `status` (`built` or
-  `blocked`), the missing groups, when the rows were built and the time of the newest part they were built from. The
+  `blocked`), the missing groups, when the rows were built, and the time of the newest part and the number of parts
+  they were built from (`source_at`, `source_parts`). The
   rule carries no looted or crafted flag on a credit, so the rows do not say which it was. None of these tables is a
   hypertable, and none belongs to a session: a rebuild replaces all rows of the character in one short transaction.
 - **When they are rebuilt.** `RebuildCharacterSales` is a bounded job, unique per character while queued and safe to run
   twice. It is queued after a session of the character is decoded, after `StoreImportedRecords` stores records, and when
   a sharing group of the four is turned off or deleted. In that last case the rows are deleted at once, before the job
-  is queued, since a rebuild may wait behind others and the removed group's data must not stay. `sales:rebuild` queues
-  the characters that have no summary or whose summary is older than their newest part of the four groups, a few at a
-  time, on the backfill queue. It runs every ten minutes.
+  is queued, since a rebuild may wait behind others and the removed group's data must not stay. A rebuild does nothing
+  when the summary's `source_at` and `source_parts` are the newest part's time and the number of the character's parts
+  of the four groups, and it writes nothing when those changed while it ran: it queues itself again instead. A rebuild
+  also follows the parts a link of two characters moves to the survivor, since a link decodes the moved sessions again.
+  `sales:rebuild` queues the characters that have no summary or whose `source_at` or `source_parts` differ from their
+  parts of the four groups, a few at a time, on the backfill queue. It runs every ten minutes.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more
   than a chunk of them. The binary holds the character's lines of the four groups.
 - **Vendor asking prices.** `VS` lines (`itemID:price:stack:limit:cost`) give what a vendor asked. The binary writes
