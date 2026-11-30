@@ -47,10 +47,10 @@ pub fn decode_errors(parts: &[&str], out: &mut String) -> Result<usize, String> 
             let Some(dt) = f.next().and_then(|d| d.parse::<i64>().ok()) else {
                 continue;
             };
-            let Some(next) = t.checked_add(dt).filter(|t| at_near(session * 1000, *t)) else {
+            t = t.saturating_add(dt);
+            if !at_near(session * 1000, t) {
                 continue;
-            };
-            t = next;
+            }
             if f.next() != Some(CODE) {
                 continue;
             }

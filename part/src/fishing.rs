@@ -425,10 +425,10 @@ pub fn decode_fishing(parts: &[&str], out: &mut String) -> Result<usize, String>
                 .next()
                 .and_then(|d| d.parse().ok())
                 .ok_or("bad line in a fishing or addons part")?;
-            let Some(next) = t.checked_add(dt).filter(|t| at_in_range(*t)) else {
+            t = t.saturating_add(dt);
+            if !at_in_range(t) {
                 continue;
-            };
-            t = next;
+            }
             let code = if addons {
                 match (f.next(), f.next()) {
                     (Some("fl"), Some("C")) => CATCH_CODE,

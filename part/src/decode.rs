@@ -28,7 +28,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 23;
+pub const DECODER_VERSION: u32 = 24;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -1541,11 +1541,11 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
                 backsteps += 1;
             }
             after_line = code != "pn";
-            let Some(next) = t.checked_add(dt).filter(|t| at_near(session * 1000, *t)) else {
+            t = t.saturating_add(dt);
+            if !at_near(session * 1000, t) {
                 skipped += 1;
                 continue;
-            };
-            t = next;
+            }
             lines.push(DLine {
                 t,
                 rank: tie_rank(code, gi),
