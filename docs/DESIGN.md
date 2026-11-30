@@ -2880,6 +2880,38 @@ Survey look from the game's pyramid.
 
 **Personal maps.** `/map?character=Name-Surname` and `/account/map` draw one character's trails, or every character of the signed-in account together, on the same viewer, from `/c/{name}/trails` and `/account/map/trails` (`MapTrails`), which the page reads after the first paint: every cell of the finest path grid (1536 columns, no threshold) with its points counted three ways, on foot (`path_points.mode` running, walking or swimming), mounted (mounted or flying) and of no known mode (a session decoded before version 16, or a stretch under a yard), and each flight route (`flights`) once with the times it was flown, as a straight line from where the flight began to where it landed, since a flight records no points on the way. Ends within 0.005 of the world of each other are one flight master, drawn at their mean, so a route flown many times, either way, is one line. A flight that took off in the first 10 s of its session is left out: the player logged in or reloaded in the air, and where the flight began is unknown. A **Travel** switch (All travel, On foot, Mounted) keeps the cells of its modes; All travel counts the unknown ones too. A **Flight paths** switch, on by default, draws the routes as blue lines with a dark casing and a dot at each flight master, over the scarlet paths. Both switches are the page's own and change no request: the address keeps them as `travel=foot|mounted` and `flights=off`. Visibility is the character page's: a character private to the viewer, or unknown, is a 404 on the page and on its trails. `character` is one of the query parameters the page cache keeps, so a visitor's cached answer for one character is never another's or the world's. A signed-in viewer gets a **Whose map** switch on `/map` and on the personal maps: Everyone, All my characters (with more than one), and each of their characters, plus the character on show when it is someone else's; more than four choices become a drop-down. The busiest-zones list and the readout count the subject's own play (`MapZones` over a `CharacterScope`). The character page's map legend links its world map. Everyone's map has no travel or flight switch: the public heat has no mode, and a public flight layer would need its own minimum-characters rule.
 
+**Best places.** `/map?scope=mine&tab=<all|profession slug>` is the signed-in account's personal map with its gathering
+places ranked beside it: the places of Your professions, the same ranking and the same figures. It is opt-in by `tab`:
+`/map?scope=mine` without it, the world map, one character's map and every other page that draws a map are unchanged.
+A visitor, or a signed-in viewer who asks for `tab` without `scope=mine`, gets the page they got before. A response that
+shows places is private (`ScopeRequest::PRIVATE_CACHE`), noindex.
+
+- Query parameters: `tab` (`all` for every gathering profession, or a gathering profession's slug; an unknown slug is
+  `all`), `days` (`7`, `30`, `all`; default `30`), `character` (one of the account's characters; the map then draws that
+  character's trails and the Whose switch shows it; one that is not the account's is a 404), `sort` (`rate`, `worth`,
+  `hours`; default `rate`), `page` (the list's page of 10, default 1) and `zone`. The validation is lenient as on the
+  earnings page.
+- One owner ranks the places: `App\Actions\Earnings\RankedPlaces` reads `GatherPlaces` for one page and numbers the rows.
+  The earnings page and the map both call it, so a place has the same rank, rate, worth, time and nodes on both. The map's
+  own Action, `MapPlaces`, only resolves the account's characters and prices and asks `RankedPlaces`. A rank is
+  `(page - 1) * 10 + position`; a page past the end shows page 1.
+- The list is a numbered ranked list of 10 beside the map, under the Whose map switch. It has the earnings page's three
+  sorts as a switch, "Gold per hour", "Total gold" and "Time spent" (a place under 5 minutes has no rate and sorts last by
+  rate), a "1 to 10 of 23" line with Previous and Next, and for each place its rank, name and cell, rate, time, worth and
+  nodes. A place in another zone than the one on show also shows its zone name, which is its link: choosing it opens the
+  map on that zone and keeps the tab, period, character, sort and page. A place in the zone on show is a link that moves
+  the map there, like the zone list. A map's zone list ("Busiest zones") stays below it.
+- Pins: the places of the page shown that have a position are drawn as numbered discs, in world coordinates, so a
+  pin's number is its rank in the list. A place with no position has no pin and stays in the list. The map keeps drawing
+  the trails under the pins.
+- With no `zone` the map opens on the zone of the best place of the sort (rank 1, whatever the page). With no place the
+  map opens as it would without `tab`, and the list shows "No gathering is recorded for your characters in this period."
+- The page says what was open: a line "Mining, last 30 days, all characters, by gold per hour" with a link back to the
+  earnings page on the same tab, period, character and sort. "Open in map" on the earnings page, on a place of a tab and
+  of an item's detail, carries `tab`, `days`, `character`, `sort` and the place's `zone`.
+- The query is `GatherPlaces` for one page of 10, ranked in SQL, selecting only the columns the list and the pins use.
+  It is kept as every earnings read is, per scope, prices, kind, sort and page.
+
 **Creatures.** A creature page marks where it was met with dots. Neither a sighting nor a kill records the creature's
 position, so a dot is the nearest position the same character's path recorded within ten seconds of the sighting, else
 the middle of the sighting's cell. A dot carries no time and no character. A creature met more than 600 times is drawn
