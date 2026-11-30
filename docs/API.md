@@ -210,6 +210,34 @@ character holds is lowered to it, a tier below the one recorded changes nothing,
 not_found` when the character is not this install's. `422 invalid_request` for a tier
 outside 1 to 5.
 
+### `GET /installs/me/item-values?ids=`
+
+What items are worth at today's prices, by the rule the website uses for every worth figure (docs/DESIGN.md, Imported
+market prices). `ids` is a comma list of item ids, 500 at most: `422 invalid_request` for none, more, or a value that
+is not a positive whole number.
+
+```json
+{"scanned_at": "2026-11-29T14:06:00Z",
+ "credit": {"name": "AHledger", "url": "https://ahledger.com"},
+ "values": [{"item_id": 2770, "copper": 55, "from": "market"}, {"item_id": 2934, "copper": 12, "from": "vendor"}]}
+```
+
+`copper` is the value of one item and `from` says where it comes from, `market` (the median over the enabled markets of
+each one's newest 7 day median, the last 7 days) or `vendor`. An item with no value is left out. `scanned_at` is the
+newest scan among the markets that priced the items asked for, `null` when none did. The credit must be shown where
+the figures are.
+
+### `GET /installs/me/item-values/{item}/days`
+
+The market price of one item for each of the last 30 days, the median over the enabled markets of each one's median of
+that day:
+
+```json
+{"item_id": 2770, "days": [{"day": "2026-11-28", "copper": 52}, {"day": "2026-11-29", "copper": 55}]}
+```
+
+Days no market priced are left out, oldest first. `422 invalid_request` when `item` is not a positive whole number.
+
 ### `GET /installs/me/class-page/{character?}`
 
 The class page of every character this install owns (uploaded by it, or on the account it is linked to), public or

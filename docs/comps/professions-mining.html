@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your professions: mining</title>
+<meta name="theme-color" content="#141416">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,100..800&family=Sofia+Sans:ital,wght@0,400..800;1,400..800&family=Sofia+Sans+Extra+Condensed:wght@500..900&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top solid">
+  <div class="top-in wrap">
+    <a class="brand" href="stats.html" aria-label="Scarlet, home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c5 0 3.4-7 8-7s3.4-6.4 8-6.4" fill="none" stroke="#ff2d55" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="5.4" r="2.8" fill="#ff2d55"/></svg>Scarlet</a>
+    <nav class="nav" aria-label="Site"><a href="stats.html">Stats</a><a href="world.html">Map</a><a href="dungeons.html">Dungeons</a><a href="loot.html">Loot</a><a href="camps.html">Camps</a><a href="fishing.html" aria-current="page">Professions</a><a href="rulesets.html">Rulesets</a><a href="leaderboards.html">Leaderboards</a><a href="search.html">Search</a><a href="developers.html">API</a></nav>
+    <form class="top-find" role="search" action="search.html"><label class="vh" for="q">Search</label><input id="q" name="q" type="search" placeholder="Character, creature, item, zone, quest"></form>
+    <a class="acct" href="login.html">Sign in</a>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Your professions</h1><p class="sub">3 characters, 6 professions, market prices from 6 minutes ago.</p></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Scope"><a href="#">Everyone</a><a href="#">You vs everyone</a><a href="#" aria-current="true">Only you</a></div>
+      <select class="pick" aria-label="Character"><option>Whole account</option><option>Name-Surname</option></select>
+      <div class="seg" role="group" aria-label="Period"><a href="#">7 days</a><a href="#" aria-current="true">30 days</a><a href="#">All time</a></div>
+    </div>
+  </section>
+  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC. Worth is the 7-day median market price, or the vendor price when that is higher.</p>
+  <nav class="trades" aria-label="Professions"><a href="professions.html">All professions</a><a href="professions-mining.html" aria-current="page">Mining <small class="mut"><span class="money">14<i class="g">g</i>62<i class="s">s</i></span></small></a><a href="professions.html#herbalism">Herbalism <small class="mut"><span class="money">11<i class="g">g</i>8<i class="s">s</i></span></small></a><a href="professions-cooking.html">Cooking <small class="mut"><span class="money">6<i class="g">g</i>41<i class="s">s</i></span></small></a><a href="professions.html#skinning">Skinning <small class="mut"><span class="money">4<i class="g">g</i>90<i class="s">s</i></span></small></a></nav>
+  <dl class="week n6" aria-label="Totals"><div><dt>Worth gathered</dt><dd><span class="money">14<i class="g">g</i>62<i class="s">s</i></span></dd></div><div><dt>Gold per hour</dt><dd><span class="money">1<i class="g">g</i>51<i class="s">s</i></span></dd></div><div><dt>Hours</dt><dd>9h 40m</dd></div><div><dt>Nodes</dt><dd>1,284</dd></div><div><dt>Places</dt><dd>23</dd></div><div><dt>Characters</dt><dd>2</dd></div></dl>
+  <dl class="pair" style="grid-template-columns:repeat(3,minmax(0,1fr))" aria-label="Highlights"><div><dt>Best place</dt><dd>Saltmarsh Reach 45, 20<small><span class="money">2<i class="g">g</i>14<i class="s">s</i></span> an hour, 6.2 h</small></dd></div><div><dt>Best item</dt><dd>Deep Silver Ore<small><span class="money">9<i class="g">g</i>40<i class="s">s</i></span> from 212, <span class="money">44<i class="s">s</i></span> each</small></dd></div><div><dt>Best character</dt><dd>Name-Surname<small><span class="money">12<i class="g">g</i>90<i class="s">s</i></span>, 88% of the total</small></dd></div></dl>
+  <div class="sheet">
+    <section class="mod w5 first" aria-labelledby="h-places">
+      <h2 id="h-places">Places by gold per hour</h2>
+      <ol class="places-list"><li id="place-1"><span class="no">1</span><span class="where">Saltmarsh Reach <small class="mut">45, 20</small></span><span class="rate"><span class="money">2<i class="g">g</i>14<i class="s">s</i></span><small>an hour</small></span><span class="facts">6.2 h, <span class="money">14<i class="g">g</i>62<i class="s">s</i></span>, 412 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:100%"></i></span></li><li id="place-2"><span class="no">2</span><span class="where">Hollowmere <small class="mut">52, 36</small></span><span class="rate"><span class="money">1<i class="g">g</i>71<i class="s">s</i></span><small>an hour</small></span><span class="facts">4.1 h, <span class="money">7<i class="g">g</i>25<i class="s">s</i></span>, 260 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:82%"></i></span></li><li id="place-3"><span class="no">3</span><span class="where">Saltmarsh Reach <small class="mut">62, 40</small></span><span class="rate"><span class="money">1<i class="g">g</i>38<i class="s">s</i></span><small>an hour</small></span><span class="facts">5.0 h, <span class="money">6<i class="g">g</i>90<i class="s">s</i></span>, 350 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:66%"></i></span></li><li id="place-4"><span class="no">4</span><span class="where">Thornwall <small class="mut">45, 30</small></span><span class="rate"><span class="money">1<i class="g">g</i>12<i class="s">s</i></span><small>an hour</small></span><span class="facts">3.3 h, <span class="money">3<i class="g">g</i>70<i class="s">s</i></span>, 210 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:52%"></i></span></li><li id="place-5"><span class="no">5</span><span class="where">Saltmarsh Reach <small class="mut">30, 28</small></span><span class="rate"><span class="money">96<i class="s">s</i></span><small>an hour</small></span><span class="facts">2.4 h, <span class="money">2<i class="g">g</i>30<i class="s">s</i></span>, 150 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:44%"></i></span></li><li id="place-6"><span class="no">6</span><span class="where">Thornwall <small class="mut">62, 72</small></span><span class="rate"><span class="money">81<i class="s">s</i></span><small>an hour</small></span><span class="facts">2.8 h, <span class="money">2<i class="g">g</i>27<i class="s">s</i></span>, 160 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:38%"></i></span></li><li id="place-7"><span class="no">7</span><span class="where">Saltmarsh Reach <small class="mut">78, 62</small></span><span class="rate"><span class="money">64<i class="s">s</i></span><small>an hour</small></span><span class="facts">1.6 h, <span class="money">1<i class="g">g</i>2<i class="s">s</i></span>, 80 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:30%"></i></span></li><li id="place-8"><span class="no">8</span><span class="where">Hollowmere <small class="mut">38, 58</small></span><span class="rate"><span class="money">52<i class="s">s</i></span><small>an hour</small></span><span class="facts">1.2 h, <span class="money">62<i class="s">s</i></span>, 44 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:24%"></i></span></li><li id="place-9"><span class="no">9</span><span class="where">Thornwall <small class="mut">70, 20</small></span><span class="rate"><span class="money">41<i class="s">s</i></span><small>an hour</small></span><span class="facts">0.9 h, <span class="money">37<i class="s">s</i></span>, 31 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:19%"></i></span></li><li id="place-10"><span class="no">10</span><span class="where">Hollowmere <small class="mut">20, 44</small></span><span class="rate"><span class="money">33<i class="s">s</i></span><small>an hour</small></span><span class="facts">0.7 h, <span class="money">23<i class="s">s</i></span>, 26 nodes · <a href="world.html">Open in map</a></span><span class="track"><i style="width:15%"></i></span></li></ol>
+      <div class="pager"><span>1 to 10 of 23</span><a href="#">Previous</a><a href="#">Next</a></div>
+    </section>
+    <section class="mod w7 last" aria-labelledby="h-map">
+      <h2 id="h-map">Where the ten places are</h2>
+      <div class="mapbox" style="aspect-ratio:3/2"><canvas id="where" role="img" aria-label="Heat of gathers on the world map with the ten places numbered"></canvas><a class="pin" style="left:45%;top:20%" href="#place-1" aria-label="Place 1">1</a><a class="pin" style="left:52%;top:36%" href="#place-2" aria-label="Place 2">2</a><a class="pin" style="left:62%;top:40%" href="#place-3" aria-label="Place 3">3</a><a class="pin" style="left:45%;top:30%" href="#place-4" aria-label="Place 4">4</a><a class="pin" style="left:30%;top:28%" href="#place-5" aria-label="Place 5">5</a><a class="pin" style="left:62%;top:72%" href="#place-6" aria-label="Place 6">6</a><a class="pin" style="left:78%;top:62%" href="#place-7" aria-label="Place 7">7</a><a class="pin" style="left:38%;top:58%" href="#place-8" aria-label="Place 8">8</a><a class="pin" style="left:70%;top:20%" href="#place-9" aria-label="Place 9">9</a><a class="pin" style="left:20%;top:44%" href="#place-10" aria-label="Place 10">10</a></div>
+      <p class="note">Numbers match the list. Position is the mean of the place's attempts.</p>
+    </section>
+
+    <section class="mod w12 first last" aria-labelledby="h-days">
+      <h2 id="h-days">Worth by day</h2>
+      <div class="plot short"><svg id="days" role="img" aria-label="Worth gathered on each of the last 30 days"></svg></div>
+    </section>
+
+    <section class="mod w7 first" aria-labelledby="h-items">
+      <h2 id="h-items">Everything gathered</h2>
+      <form class="refine" role="search"><label class="vh" for="q">Search items</label><input id="q" name="q" type="search" placeholder="Search items"><button type="submit">Search</button></form>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th class="rk">#</th><th>Item</th><th class="n"><a href="#">Quantity</a></th><th class="n"><a href="#">Each</a></th><th class="n"><a href="#" aria-current="true">Worth ↓</a></th></tr></thead>
+        <tbody><tr aria-selected="true"><td class="rk">1</td><td><a href="#">Deep Silver Ore</a></td><td class="n">212</td><td class="n"><span class="money">44<i class="s">s</i></span></td><td class="n"><span class="money">9<i class="g">g</i>40<i class="s">s</i></span></td></tr><tr><td class="rk">2</td><td><a href="#">Bog Iron Ore</a></td><td class="n">340</td><td class="n"><span class="money">9<i class="s">s</i></span></td><td class="n"><span class="money">3<i class="g">g</i>6<i class="s">s</i></span></td></tr><tr><td class="rk">3</td><td><a href="#">Saltglass Shard</a></td><td class="n">61</td><td class="n"><span class="money">26<i class="s">s</i></span></td><td class="n"><span class="money">1<i class="g">g</i>59<i class="s">s</i></span></td></tr><tr><td class="rk">4</td><td><a href="#">Greystone</a> <small class="mut">vendor</small></td><td class="n">420</td><td class="n"><span class="money">60<i class="c">c</i></span></td><td class="n"><span class="money">2<i class="g">g</i>52<i class="s">s</i></span></td></tr></tbody></table></div>
+      <div class="pager"><span>1 to 4 of 6</span><a href="#">Previous</a><a href="#">Next</a></div>
+    </section>
+    <section class="mod last" aria-labelledby="h-item">
+      <h2 id="h-item">Deep Silver Ore</h2>
+      <dl class="pair" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Quantity</dt><dd>212</dd></div><div><dt>Worth</dt><dd><span class="money">9<i class="g">g</i>40<i class="s">s</i></span><small><span class="money">44<i class="s">s</i></span> each, market</small></dd></div></dl>
+      <h3>Where you get it</h3>
+      <ol class="rank"><li><a class="who" href="#">Saltmarsh Reach 45, 20</a><span class="val">88 an hour</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Thornwall 33, 46</a><span class="val">61 an hour</span><span class="track"><i style="width:69%"></i></span></li><li><a class="who" href="#">Hollowmere 60, 15</a><span class="val">43 an hour</span><span class="track"><i style="width:49%"></i></span></li></ol>
+      <h3>By character</h3>
+      <ol class="rank"><li><a class="who" href="#">Name-Surname</a><span class="val">412 · 5g 06s</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Name-Surname</a><span class="val">96 · 1g 18s</span><span class="track"><i style="width:23%"></i></span></li></ol>
+      <h3>Market price, last 30 days</h3>
+      <div class="plot short"><svg id="price" role="img" aria-label="Median market price of the item on each of the last 30 days"></svg></div>
+      <p class="note">Low 1g 02s, high 1g 31s. Prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC.</p>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap"><span>Scarlet</span><span>Numbers come from players who chose to upload. <a href="developers.html">API</a></span></div>
+</footer>
+<script src="assets/map.js"></script>
+<script src="assets/comp.js"></script>
+<script>
+(() => {
+  const rand = Comp.rng(52);
+  const day = [];
+  for (let i = 0; i < 30; i++) day.push([i, Math.max(0, (rand() < 0.2 ? 0 : rand() * rand()) * 28 + 1)]);
+  const best = day.reduce((a, d) => (d[1] > a[1] ? d : a), day[0]);
+  const bars = document.getElementById("days");
+  if (bars) Comp.bars("days", { w: 400, h: 220, x0: -0.5, x1: 29.5, y1: 30, yt: [0, 10, 20, 30], yf: (v) => v + "g", xt: [0, 10, 20, 29], data: day.map((d) => [d[0], d[1]]) });
+  const price = document.getElementById("price");
+  if (price) {
+    const pts = [];
+    let v = 112;
+    for (let i = 0; i < 30; i++) { v = Math.max(80, Math.min(140, v + (rand() - 0.5) * 12)); pts.push([i, v]); }
+    Comp.lines("price", { w: 400, h: 200, x0: 0, x1: 29, y1: 150, yt: [0, 50, 100, 150], yf: (v) => v + "s", xt: [0, 10, 20, 29], series: [{ cls: "a", pts }] });
+  }
+  const where = document.getElementById("where");
+  if (where) Comp.heatmap("where", { seed: 21, hot: [[2100, 6900, 520, 300], [2500, 5200, 380, 190], [5200, 7600, 600, 260], [7900, 6800, 420, 210]] });
+  
+})();
+</script>
+</body>
+</html>

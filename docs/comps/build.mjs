@@ -1654,6 +1654,199 @@ page("cooking.html", "Scarlet cooking: crafts, recipes and skill", "fishing", `
 })();
 `);
 
+// ---------------------------------------------------------------------------- your professions
+const gold = (g, s = 0, c = 0) => `<span class="money">${g ? `${g.toLocaleString("en-US")}<i class="g">g</i>` : ""}${s ? `${s}<i class="s">s</i>` : ""}${c || (!g && !s) ? `${c}<i class="c">c</i>` : ""}</span>`;
+const mineTabs = (cur, rows) => `<nav class="trades" aria-label="Professions"><a href="professions.html"${cur === "All" ? ' aria-current="page"' : ""}>All professions</a>${rows.map(([n, file, made]) => `<a href="${file}"${n === cur ? ' aria-current="page"' : ""}>${n} <small class="mut">${made}</small></a>`).join("")}</nav>`;
+const MINE_TABS = [["Mining", "professions-mining.html", gold(14, 62)], ["Herbalism", "professions.html#herbalism", gold(11, 8)], ["Cooking", "professions-cooking.html", gold(6, 41)], ["Skinning", "professions.html#skinning", gold(4, 90)]];
+const mineHead = (sub) => `<section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Your professions</h1><p class="sub">${sub}</p></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Scope"><a href="#">Everyone</a><a href="#">You vs everyone</a><a href="#" aria-current="true">Only you</a></div>
+      <select class="pick" aria-label="Character"><option>Whole account</option><option>Name-Surname</option></select>
+      <div class="seg" role="group" aria-label="Period"><a href="#">7 days</a><a href="#" aria-current="true">30 days</a><a href="#">All time</a></div>
+    </div>
+  </section>
+  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC. Worth is the 7-day median market price, or the vendor price when that is higher.</p>`;
+const mineFigs = (rows) => `<dl class="week n6" aria-label="Totals">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+const mineCalls = (rows) => `<dl class="pair" style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))" aria-label="Highlights">${rows.map(([l, v, f]) => `<div><dt>${l}</dt><dd>${v}<small>${f}</small></dd></div>`).join("")}</dl>`;
+const mineRank = (rows) => `<ol class="rank">${rows.map(([who, val, w]) => `<li><a class="who" href="#">${who}</a><span class="val">${val}</span><span class="track"><i style="width:${w}%"></i></span></li>`).join("")}</ol>`;
+const pager = (text) => `<div class="pager"><span>${text}</span><a href="#">Previous</a><a href="#">Next</a></div>`;
+const sortTh = (label, on, n = true) => `<th${n ? ' class="n"' : ""}><a href="#"${on ? ' aria-current="true"' : ""}>${label}${on ? " ↓" : ""}</a></th>`;
+const mineItems = (heading, cols, rows, selected, total) => `<section class="mod w7 first" aria-labelledby="h-items">
+      <h2 id="h-items">${heading}</h2>
+      <form class="refine" role="search"><label class="vh" for="q">Search items</label><input id="q" name="q" type="search" placeholder="Search items"><button type="submit">Search</button></form>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th class="rk">#</th>${cols}</tr></thead>
+        <tbody>${rows.map((r, i) => `<tr${i === selected ? ' aria-selected="true"' : ""}><td class="rk">${i + 1}</td>${r}</tr>`).join("")}</tbody></table></div>
+      ${pager(total)}
+    </section>`;
+const sparkId = (id, label) => `<div class="plot short"><svg id="${id}" role="img" aria-label="${label}"></svg></div>`;
+
+const MINE_PRICES = `<h3>Market price, last 30 days</h3>
+      ${sparkId("price", "Median market price of the item on each of the last 30 days")}
+      <p class="note">Low 1g 02s, high 1g 31s. Prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC.</p>`;
+const mineByChar = `<ol class="rank"><li><a class="who" href="#">Name-Surname</a><span class="val">412 · 5g 06s</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Name-Surname</a><span class="val">96 · 1g 18s</span><span class="track"><i style="width:23%"></i></span></li></ol>`;
+const mineScript = (extra = "") => `
+(() => {
+  const rand = Comp.rng(52);
+  const day = [];
+  for (let i = 0; i < 30; i++) day.push([i, Math.max(0, (rand() < 0.2 ? 0 : rand() * rand()) * 28 + 1)]);
+  const best = day.reduce((a, d) => (d[1] > a[1] ? d : a), day[0]);
+  const bars = document.getElementById("days");
+  if (bars) Comp.bars("days", { w: 400, h: 220, x0: -0.5, x1: 29.5, y1: 30, yt: [0, 10, 20, 30], yf: (v) => v + "g", xt: [0, 10, 20, 29], data: day.map((d) => [d[0], d[1]]) });
+  const price = document.getElementById("price");
+  if (price) {
+    const pts = [];
+    let v = 112;
+    for (let i = 0; i < 30; i++) { v = Math.max(80, Math.min(140, v + (rand() - 0.5) * 12)); pts.push([i, v]); }
+    Comp.lines("price", { w: 400, h: 200, x0: 0, x1: 29, y1: 150, yt: [0, 50, 100, 150], yf: (v) => v + "s", xt: [0, 10, 20, 29], series: [{ cls: "a", pts }] });
+  }
+  const where = document.getElementById("where");
+  if (where) Comp.heatmap("where", { seed: 21, hot: [[2100, 6900, 520, 300], [2500, 5200, 380, 190], [5200, 7600, 600, 260], [7900, 6800, 420, 210]] });
+  ${extra}
+})();
+`;
+
+const MINE_PIN = (n, x, y) => `<a class="pin" style="left:${x}%;top:${y}%" href="#place-${n}" aria-label="Place ${n}">${n}</a>`;
+const MINE_PLACES = [
+  ["Saltmarsh Reach", "45, 20", gold(2, 14), "6.2 h", gold(14, 62), "412 nodes", 45, 20, 100],
+  ["Hollowmere", "52, 36", gold(1, 71), "4.1 h", gold(7, 25), "260 nodes", 52, 36, 82],
+  ["Saltmarsh Reach", "62, 40", gold(1, 38), "5.0 h", gold(6, 90), "350 nodes", 62, 40, 66],
+  ["Thornwall", "45, 30", gold(1, 12), "3.3 h", gold(3, 70), "210 nodes", 45, 30, 52],
+  ["Saltmarsh Reach", "30, 28", gold(0, 96), "2.4 h", gold(2, 30), "150 nodes", 30, 28, 44],
+  ["Thornwall", "62, 72", gold(0, 81), "2.8 h", gold(2, 27), "160 nodes", 62, 72, 38],
+  ["Saltmarsh Reach", "78, 62", gold(0, 64), "1.6 h", gold(1, 2), "80 nodes", 78, 62, 30],
+  ["Hollowmere", "38, 58", gold(0, 52), "1.2 h", gold(0, 62), "44 nodes", 38, 58, 24],
+  ["Thornwall", "70, 20", gold(0, 41), "0.9 h", gold(0, 37), "31 nodes", 70, 20, 19],
+  ["Hollowmere", "20, 44", gold(0, 33), "0.7 h", gold(0, 23), "26 nodes", 20, 44, 15],
+];
+
+page("professions.html", "Your professions: what each one earned", "fishing", `
+<div class="wrap">
+  ${mineHead("3 characters, 6 professions, market prices from 6 minutes ago.")}
+  ${mineTabs("All", MINE_TABS)}
+  ${mineFigs([["Earned", gold(37, 1)], ["Worth gathered", gold(30, 60)], ["Crafting profit", gold(6, 41)], ["Gold per hour", gold(1, 18)], ["Hours gathering", "26h 12m"], ["Professions", "6"]])}
+  ${mineCalls([["Best place", "Saltmarsh Reach 45, 20", `${gold(2, 14)} an hour, 6.2 h`], ["Best item", "Deep Silver Ore", `${gold(9, 40)} from 212, ${gold(0, 44)} each`], ["Best profession", "Mining", `${gold(14, 62)} gathered, ${gold(1, 51)} an hour`], ["Best character", "Name-Surname", `${gold(31, 4)}, 84% of the total`]])}
+  <div class="sheet">
+    <section class="mod w7 first" aria-labelledby="h-prof">
+      <h2 id="h-prof">Professions by what they made</h2>
+      ${mineRank([["Mining", `${gold(14, 62)} · ${gold(1, 51)} an hour`, 100], ["Herbalism", `${gold(11, 8)} · ${gold(1, 8)} an hour`, 75], ["Cooking", `${gold(6, 41)} profit`, 43], ["Skinning", `${gold(4, 90)} · ${gold(0, 76)} an hour`, 33], ["Fishing", `${gold(1, 12)} · ${gold(0, 30)} an hour`, 8], ["Alchemy", `${gold(0, 11)} profit`, 1]])}
+    </section>
+    <section class="mod w5 last" aria-labelledby="h-chars">
+      <h2 id="h-chars">Characters by worth</h2>
+      ${mineRank([["Name-Surname", gold(31, 4), 100], ["Name-Surname", gold(5, 98), 19]])}
+    </section>
+
+    <section class="mod w12 first last" aria-labelledby="h-days">
+      <h2 id="h-days">Worth by day</h2>
+      ${sparkId("days", "Worth gathered and crafted on each of the last 30 days")}
+      <p class="readout"><b>Best day</b>: 21 Nov, ${gold(3, 12)}</p>
+    </section>
+
+    ${mineItems("Everything gathered or crafted", `<th>Item</th><th>Profession</th>${sortTh("Quantity", false)}${sortTh("Each", false)}${sortTh("Worth", true)}`, [
+      `<td><a href="#">Deep Silver Ore</a></td><td>Mining</td><td class="n">212</td><td class="n">${gold(0, 44)}</td><td class="n">${gold(9, 40)}</td>`,
+      `<td><a href="#">Saltpetal</a></td><td>Herbalism</td><td class="n">198</td><td class="n">${gold(0, 35)}</td><td class="n">${gold(6, 93)}</td>`,
+      `<td><a href="#">Stalker Hide Boots</a></td><td>Cooking</td><td class="n">14</td><td class="n">${gold(2, 10)}</td><td class="n">${gold(29, 40)}</td>`,
+      `<td><a href="#">Thick Stalker Hide</a></td><td>Skinning</td><td class="n">61</td><td class="n">${gold(0, 24)}</td><td class="n">${gold(1, 46)}</td>`,
+      `<td><a href="#">Bog Iron Ore</a></td><td>Mining</td><td class="n">340</td><td class="n">${gold(0, 9)}</td><td class="n">${gold(3, 6)}</td>`,
+    ], -1, "1 to 5 of 38")}
+  </div>
+</div>`, mineScript());
+
+page("professions-empty.html", "Your professions: nothing on record", "fishing", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Your professions</h1><p class="sub">No gathers or crafts on record for 2 characters in the last 30 days.</p></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Scope"><a href="#">Everyone</a><a href="#">You vs everyone</a><a href="#" aria-current="true">Only you</a></div>
+      <div class="seg" role="group" aria-label="Period"><a href="#">7 days</a><a href="#" aria-current="true">30 days</a><a href="#">All time</a></div>
+    </div>
+  </section>
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-empty">
+      <h2 id="h-empty">No gathers or crafts</h2>
+      <p class="note">Your uploads hold no herb, ore, skin, fishing or crafting lines for these characters in this period. <a href="#">Show all time</a></p>
+    </section>
+  </div>
+</div>`);
+
+
+page("professions-mining.html", "Your professions: mining", "fishing", `
+<div class="wrap">
+  ${mineHead("3 characters, 6 professions, market prices from 6 minutes ago.")}
+  ${mineTabs("Mining", MINE_TABS)}
+  ${mineFigs([["Worth gathered", gold(14, 62)], ["Gold per hour", gold(1, 51)], ["Hours", "9h 40m"], ["Nodes", "1,284"], ["Places", "23"], ["Characters", "2"]])}
+  ${mineCalls([["Best place", "Saltmarsh Reach 45, 20", `${gold(2, 14)} an hour, 6.2 h`], ["Best item", "Deep Silver Ore", `${gold(9, 40)} from 212, ${gold(0, 44)} each`], ["Best character", "Name-Surname", `${gold(12, 90)}, 88% of the total`]])}
+  <div class="sheet">
+    <section class="mod w5 first" aria-labelledby="h-places">
+      <h2 id="h-places">Places by gold per hour</h2>
+      <ol class="places-list">${MINE_PLACES.map((p, i) => `<li id="place-${i + 1}"><span class="no">${i + 1}</span><span class="where">${p[0]} <small class="mut">${p[1]}</small></span><span class="rate">${p[2]}<small>an hour</small></span><span class="facts">${p[3]}, ${p[4]}, ${p[5]} · <a href="world.html">Open in map</a></span><span class="track"><i style="width:${p[8]}%"></i></span></li>`).join("")}</ol>
+      ${pager("1 to 10 of 23")}
+    </section>
+    <section class="mod w7 last" aria-labelledby="h-map">
+      <h2 id="h-map">Where the ten places are</h2>
+      <div class="mapbox" style="aspect-ratio:3/2"><canvas id="where" role="img" aria-label="Heat of gathers on the world map with the ten places numbered"></canvas>${MINE_PLACES.map((p, i) => MINE_PIN(i + 1, p[6], p[7])).join("")}</div>
+      <p class="note">Numbers match the list. Position is the mean of the place's attempts.</p>
+    </section>
+
+    <section class="mod w12 first last" aria-labelledby="h-days">
+      <h2 id="h-days">Worth by day</h2>
+      ${sparkId("days", "Worth gathered on each of the last 30 days")}
+    </section>
+
+    ${mineItems("Everything gathered", `<th>Item</th>${sortTh("Quantity", false)}${sortTh("Each", false)}${sortTh("Worth", true)}`, [
+      `<td><a href="#">Deep Silver Ore</a></td><td class="n">212</td><td class="n">${gold(0, 44)}</td><td class="n">${gold(9, 40)}</td>`,
+      `<td><a href="#">Bog Iron Ore</a></td><td class="n">340</td><td class="n">${gold(0, 9)}</td><td class="n">${gold(3, 6)}</td>`,
+      `<td><a href="#">Saltglass Shard</a></td><td class="n">61</td><td class="n">${gold(0, 26)}</td><td class="n">${gold(1, 59)}</td>`,
+      `<td><a href="#">Greystone</a> <small class="mut">vendor</small></td><td class="n">420</td><td class="n">${gold(0, 0, 60)}</td><td class="n">${gold(2, 52)}</td>`,
+    ], 0, "1 to 4 of 6")}
+    <section class="mod last" aria-labelledby="h-item">
+      <h2 id="h-item">Deep Silver Ore</h2>
+      <dl class="pair" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Quantity</dt><dd>212</dd></div><div><dt>Worth</dt><dd>${gold(9, 40)}<small>${gold(0, 44)} each, market</small></dd></div></dl>
+      <h3>Where you get it</h3>
+      ${mineRank([["Saltmarsh Reach 45, 20", "88 an hour", 100], ["Thornwall 33, 46", "61 an hour", 69], ["Hollowmere 60, 15", "43 an hour", 49]])}
+      <h3>By character</h3>
+      ${mineByChar}
+      ${MINE_PRICES}
+    </section>
+  </div>
+</div>`, mineScript());
+
+page("professions-cooking.html", "Your professions: cooking", "fishing", `
+<div class="wrap">
+  ${mineHead("3 characters, 6 professions, market prices from 6 minutes ago.")}
+  ${mineTabs("Cooking", MINE_TABS)}
+  ${mineFigs([["Worth crafted", gold(11, 20)], ["Reagent cost", gold(4, 79)], ["Profit", gold(6, 41)], ["Items crafted", "142"], ["Recipes", "9"], ["Skill gained", "37"]])}
+  <p class="note">2 crafts have no recipe on record and are left out of profit.</p>
+  ${mineCalls([["Best item", "Grilled Snapper", `${gold(3, 86)} profit from 64, ${gold(0, 6)} each`], ["Best character", "Name-Surname", `${gold(5, 12)}, 80% of the profit`]])}
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-days">
+      <h2 id="h-days">Worth by day</h2>
+      ${sparkId("days", "Worth crafted on each of the last 30 days")}
+    </section>
+
+    ${mineItems("Everything crafted", `<th>Item</th>${sortTh("Quantity", false)}${sortTh("Each", false)}${sortTh("Worth", false)}${sortTh("Cost", false)}${sortTh("Profit", true)}`, [
+      `<td><a href="#">Grilled Snapper</a></td><td class="n">64</td><td class="n">${gold(0, 18)}</td><td class="n">${gold(3, 86)}</td><td class="n">${gold(1, 2)}</td><td class="n">${gold(2, 84)}</td>`,
+      `<td><a href="#">Smoked Eel</a></td><td class="n">41</td><td class="n">${gold(0, 31)}</td><td class="n">${gold(3, 21)}</td><td class="n">${gold(1, 40)}</td><td class="n">${gold(1, 81)}</td>`,
+      `<td><a href="#">Marsh Stew</a></td><td class="n">37</td><td class="n">${gold(0, 25)}</td><td class="n">${gold(2, 25)}</td><td class="n">${gold(1, 12)}</td><td class="n">${gold(1, 13)}</td>`,
+    ], 0, "1 to 3 of 3")}
+    <section class="mod last" aria-labelledby="h-item">
+      <h2 id="h-item">Grilled Snapper</h2>
+      <dl class="pair" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Crafted</dt><dd>64</dd></div><div><dt>Profit</dt><dd>${gold(2, 84)}<small>${gold(3, 86)} worth, ${gold(1, 2)} cost</small></dd></div></dl>
+      <h3>Reagents</h3>
+      <div class="scroll-x"><table class="data">
+        <thead><tr><th>Reagent</th><th class="n">Quantity</th><th class="n">Each</th><th class="n">Cost</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#">Brackwater Snapper</a></td><td class="n">1</td><td class="n">${gold(0, 12)}</td><td class="n">${gold(0, 12)}</td></tr>
+          <tr><td><a href="#">Marsh Salt</a></td><td class="n">1</td><td class="n">${gold(0, 4)}</td><td class="n">${gold(0, 4)}</td></tr>
+        </tbody></table></div>
+      <h3>By character</h3>
+      ${mineByChar}
+      ${MINE_PRICES}
+    </section>
+  </div>
+</div>`, mineScript());
+
 const ADMIN_PAGES = [["admin", "Overview"], ["admin-api", "API"], ["admin-database", "Database"], ["admin-ingest", "Ingest"]];
 const adminHead = (cur, title, sub) => `<section class="pg-head" aria-labelledby="h1">
     <div><h1 id="h1">${title}</h1><p class="sub">${sub}</p></div>

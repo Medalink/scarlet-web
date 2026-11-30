@@ -312,3 +312,19 @@ pre.json b { color: var(--fg); font-weight: 600; } pre.json i { color: var(--sof
 dl.pair.parts > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 dl.pair.parts dt i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; }
 .data td .stack { display: inline-flex; height: 0.5rem; margin: 0 0.6rem 0 0; vertical-align: 0.12em; }
+.pin { position: absolute; transform: translate(-50%, -50%); width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--ink); border: 1.5px solid var(--soft); color: var(--fg); font: 500 0.72rem/1 var(--mono); display: grid; place-items: center; text-decoration: none; }
+.places-list li { display: grid; grid-template-columns: 2rem 1fr auto; gap: 0.2rem 0.8rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.places-list .no { font: 500 0.82rem/1 var(--mono); color: var(--muted); }
+.places-list .where { color: var(--fg); font-weight: 600; }
+.places-list .rate { font: 800 1.5rem/1 var(--display); color: var(--fg); text-align: right; }
+.places-list .rate small { font: 400 0.82rem/1 var(--body); color: var(--muted); margin-left: 0.3rem; }
+.places-list .facts { grid-column: 2 / -1; font-size: 0.9rem; color: var(--muted); }
+.places-list .track { grid-column: 2 / -1; height: 0.35rem; background: var(--line); border-radius: 2px; }
+.places-list .track i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.data th a { color: var(--muted); text-decoration: none; }
+.data th a[aria-current="true"] { color: var(--fg); }
+.data tr[aria-selected="true"] td { background: rgba(255, 45, 85, 0.08); }
+.data tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 var(--accent); }
+.mut { color: var(--muted); font-size: 0.85em; }
+.plot.short { max-width: 40rem; }
+.mod > h3 { font: 600 0.95rem/1.2 var(--body); color: var(--muted); margin-top: 1.5rem; }

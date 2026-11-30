@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your professions: what each one earned</title>
+<meta name="theme-color" content="#141416">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,100..800&family=Sofia+Sans:ital,wght@0,400..800;1,400..800&family=Sofia+Sans+Extra+Condensed:wght@500..900&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top solid">
+  <div class="top-in wrap">
+    <a class="brand" href="stats.html" aria-label="Scarlet, home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c5 0 3.4-7 8-7s3.4-6.4 8-6.4" fill="none" stroke="#ff2d55" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="5.4" r="2.8" fill="#ff2d55"/></svg>Scarlet</a>
+    <nav class="nav" aria-label="Site"><a href="stats.html">Stats</a><a href="world.html">Map</a><a href="dungeons.html">Dungeons</a><a href="loot.html">Loot</a><a href="camps.html">Camps</a><a href="fishing.html" aria-current="page">Professions</a><a href="rulesets.html">Rulesets</a><a href="leaderboards.html">Leaderboards</a><a href="search.html">Search</a><a href="developers.html">API</a></nav>
+    <form class="top-find" role="search" action="search.html"><label class="vh" for="q">Search</label><input id="q" name="q" type="search" placeholder="Character, creature, item, zone, quest"></form>
+    <a class="acct" href="login.html">Sign in</a>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Your professions</h1><p class="sub">3 characters, 6 professions, market prices from 6 minutes ago.</p></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Scope"><a href="#">Everyone</a><a href="#">You vs everyone</a><a href="#" aria-current="true">Only you</a></div>
+      <select class="pick" aria-label="Character"><option>Whole account</option><option>Name-Surname</option></select>
+      <div class="seg" role="group" aria-label="Period"><a href="#">7 days</a><a href="#" aria-current="true">30 days</a><a href="#">All time</a></div>
+    </div>
+  </section>
+  <p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, Saltmarsh Alliance, scans to 29 Nov 2026 at 19:40 UTC. Worth is the 7-day median market price, or the vendor price when that is higher.</p>
+  <nav class="trades" aria-label="Professions"><a href="professions.html" aria-current="page">All professions</a><a href="professions-mining.html">Mining <small class="mut"><span class="money">14<i class="g">g</i>62<i class="s">s</i></span></small></a><a href="professions.html#herbalism">Herbalism <small class="mut"><span class="money">11<i class="g">g</i>8<i class="s">s</i></span></small></a><a href="professions-cooking.html">Cooking <small class="mut"><span class="money">6<i class="g">g</i>41<i class="s">s</i></span></small></a><a href="professions.html#skinning">Skinning <small class="mut"><span class="money">4<i class="g">g</i>90<i class="s">s</i></span></small></a></nav>
+  <dl class="week n6" aria-label="Totals"><div><dt>Earned</dt><dd><span class="money">37<i class="g">g</i>1<i class="s">s</i></span></dd></div><div><dt>Worth gathered</dt><dd><span class="money">30<i class="g">g</i>60<i class="s">s</i></span></dd></div><div><dt>Crafting profit</dt><dd><span class="money">6<i class="g">g</i>41<i class="s">s</i></span></dd></div><div><dt>Gold per hour</dt><dd><span class="money">1<i class="g">g</i>18<i class="s">s</i></span></dd></div><div><dt>Hours gathering</dt><dd>26h 12m</dd></div><div><dt>Professions</dt><dd>6</dd></div></dl>
+  <dl class="pair" style="grid-template-columns:repeat(4,minmax(0,1fr))" aria-label="Highlights"><div><dt>Best place</dt><dd>Saltmarsh Reach 45, 20<small><span class="money">2<i class="g">g</i>14<i class="s">s</i></span> an hour, 6.2 h</small></dd></div><div><dt>Best item</dt><dd>Deep Silver Ore<small><span class="money">9<i class="g">g</i>40<i class="s">s</i></span> from 212, <span class="money">44<i class="s">s</i></span> each</small></dd></div><div><dt>Best profession</dt><dd>Mining<small><span class="money">14<i class="g">g</i>62<i class="s">s</i></span> gathered, <span class="money">1<i class="g">g</i>51<i class="s">s</i></span> an hour</small></dd></div><div><dt>Best character</dt><dd>Name-Surname<small><span class="money">31<i class="g">g</i>4<i class="s">s</i></span>, 84% of the total</small></dd></div></dl>
+  <div class="sheet">
+    <section class="mod w7 first" aria-labelledby="h-prof">
+      <h2 id="h-prof">Professions by what they made</h2>
+      <ol class="rank"><li><a class="who" href="#">Mining</a><span class="val"><span class="money">14<i class="g">g</i>62<i class="s">s</i></span> · <span class="money">1<i class="g">g</i>51<i class="s">s</i></span> an hour</span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Herbalism</a><span class="val"><span class="money">11<i class="g">g</i>8<i class="s">s</i></span> · <span class="money">1<i class="g">g</i>8<i class="s">s</i></span> an hour</span><span class="track"><i style="width:75%"></i></span></li><li><a class="who" href="#">Cooking</a><span class="val"><span class="money">6<i class="g">g</i>41<i class="s">s</i></span> profit</span><span class="track"><i style="width:43%"></i></span></li><li><a class="who" href="#">Skinning</a><span class="val"><span class="money">4<i class="g">g</i>90<i class="s">s</i></span> · <span class="money">76<i class="s">s</i></span> an hour</span><span class="track"><i style="width:33%"></i></span></li><li><a class="who" href="#">Fishing</a><span class="val"><span class="money">1<i class="g">g</i>12<i class="s">s</i></span> · <span class="money">30<i class="s">s</i></span> an hour</span><span class="track"><i style="width:8%"></i></span></li><li><a class="who" href="#">Alchemy</a><span class="val"><span class="money">11<i class="s">s</i></span> profit</span><span class="track"><i style="width:1%"></i></span></li></ol>
+    </section>
+    <section class="mod w5 last" aria-labelledby="h-chars">
+      <h2 id="h-chars">Characters by worth</h2>
+      <ol class="rank"><li><a class="who" href="#">Name-Surname</a><span class="val"><span class="money">31<i class="g">g</i>4<i class="s">s</i></span></span><span class="track"><i style="width:100%"></i></span></li><li><a class="who" href="#">Name-Surname</a><span class="val"><span class="money">5<i class="g">g</i>98<i class="s">s</i></span></span><span class="track"><i style="width:19%"></i></span></li></ol>
+    </section>
+
+    <section class="mod w12 first last" aria-labelledby="h-days">
+      <h2 id="h-days">Worth by day</h2>
+      <div class="plot short"><svg id="days" role="img" aria-label="Worth gathered and crafted on each of the last 30 days"></svg></div>
+      <p class="readout"><b>Best day</b>: 21 Nov, <span class="money">3<i class="g">g</i>12<i class="s">s</i></span></p>
+    </section>
+
+    <section class="mod w7 first" aria-labelledby="h-items">
+      <h2 id="h-items">Everything gathered or crafted</h2>
+      <form class="refine" role="search"><label class="vh" for="q">Search items</label><input id="q" name="q" type="search" placeholder="Search items"><button type="submit">Search</button></form>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th class="rk">#</th><th>Item</th><th>Profession</th><th class="n"><a href="#">Quantity</a></th><th class="n"><a href="#">Each</a></th><th class="n"><a href="#" aria-current="true">Worth ↓</a></th></tr></thead>
+        <tbody><tr><td class="rk">1</td><td><a href="#">Deep Silver Ore</a></td><td>Mining</td><td class="n">212</td><td class="n"><span class="money">44<i class="s">s</i></span></td><td class="n"><span class="money">9<i class="g">g</i>40<i class="s">s</i></span></td></tr><tr><td class="rk">2</td><td><a href="#">Saltpetal</a></td><td>Herbalism</td><td class="n">198</td><td class="n"><span class="money">35<i class="s">s</i></span></td><td class="n"><span class="money">6<i class="g">g</i>93<i class="s">s</i></span></td></tr><tr><td class="rk">3</td><td><a href="#">Stalker Hide Boots</a></td><td>Cooking</td><td class="n">14</td><td class="n"><span class="money">2<i class="g">g</i>10<i class="s">s</i></span></td><td class="n"><span class="money">29<i class="g">g</i>40<i class="s">s</i></span></td></tr><tr><td class="rk">4</td><td><a href="#">Thick Stalker Hide</a></td><td>Skinning</td><td class="n">61</td><td class="n"><span class="money">24<i class="s">s</i></span></td><td class="n"><span class="money">1<i class="g">g</i>46<i class="s">s</i></span></td></tr><tr><td class="rk">5</td><td><a href="#">Bog Iron Ore</a></td><td>Mining</td><td class="n">340</td><td class="n"><span class="money">9<i class="s">s</i></span></td><td class="n"><span class="money">3<i class="g">g</i>6<i class="s">s</i></span></td></tr></tbody></table></div>
+      <div class="pager"><span>1 to 5 of 38</span><a href="#">Previous</a><a href="#">Next</a></div>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap"><span>Scarlet</span><span>Numbers come from players who chose to upload. <a href="developers.html">API</a></span></div>
+</footer>
+<script src="assets/map.js"></script>
+<script src="assets/comp.js"></script>
+<script>
+(() => {
+  const rand = Comp.rng(52);
+  const day = [];
+  for (let i = 0; i < 30; i++) day.push([i, Math.max(0, (rand() < 0.2 ? 0 : rand() * rand()) * 28 + 1)]);
+  const best = day.reduce((a, d) => (d[1] > a[1] ? d : a), day[0]);
+  const bars = document.getElementById("days");
+  if (bars) Comp.bars("days", { w: 400, h: 220, x0: -0.5, x1: 29.5, y1: 30, yt: [0, 10, 20, 30], yf: (v) => v + "g", xt: [0, 10, 20, 29], data: day.map((d) => [d[0], d[1]]) });
+  const price = document.getElementById("price");
+  if (price) {
+    const pts = [];
+    let v = 112;
+    for (let i = 0; i < 30; i++) { v = Math.max(80, Math.min(140, v + (rand() - 0.5) * 12)); pts.push([i, v]); }
+    Comp.lines("price", { w: 400, h: 200, x0: 0, x1: 29, y1: 150, yt: [0, 50, 100, 150], yf: (v) => v + "s", xt: [0, 10, 20, 29], series: [{ cls: "a", pts }] });
+  }
+  const where = document.getElementById("where");
+  if (where) Comp.heatmap("where", { seed: 21, hot: [[2100, 6900, 520, 300], [2500, 5200, 380, 190], [5200, 7600, 600, 260], [7900, 6800, 420, 210]] });
+  
+})();
+</script>
+</body>
+</html>

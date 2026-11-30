@@ -227,6 +227,76 @@ market and scan time beside each price.
   columns fit; the map sits under it, beside the deaths chart on a creature page. The creature API returns `drop_value` and
   `skinning.value`, the object API `drop_table.value`.
 
+### Your professions
+
+`/professions?scope=mine`, signed in only, is the player's earnings page: what the account's characters gathered and
+crafted, what it is worth at today's prices and where gathering pays most. Every other form of `/professions` is the
+public page and is unchanged. The page is private (`ScopeRequest::PRIVATE_CACHE`, `noindex`) and reads only the account's
+own character ids. The comp is `docs/comps/professions.html`.
+
+**Definitions.** The page is built to these, and `e2e/checks/earnings.mjs` checks them on the fixture.
+
+- A farming run is the attempts of one profession by one character in one session, each starting within 10 minutes of
+  the one before. It is computed from `gathers.at` with `lag`, since `gap` stops at 120 s and would cut a herb or ore
+  route at every long walk. Only `counted` rows are read, as the trips read them.
+- The time of an attempt is its `seconds` plus the time between the end of the previous attempt of its run and its own
+  start, never under zero. A run's time is then its first start to its last end, and nothing is counted twice. The
+  first attempt of a run counts its own `seconds` only. (`gathers.at` is the start of the cast, so the previous start
+  to this start would count the previous cast again.)
+- A place is `gathers.map` and the heat cell of the attempt (`x / 100`, `y / 100`, as the heat aggregates group). It is
+  shown as the zone name and the coordinates of the cell's centre, and pinned on the map at the mean position of its
+  attempts. A place's time is the sum of the time of its attempts.
+- An item belongs to the place of the attempt that opened its loot window: the last `counted` row of `gathers` of the
+  same character and kind at or before the item's `at`, within 10 minutes, found by a lateral join on the
+  `(character_id, at)` index. An item with no such attempt, or with no `source_id` (the contents of a container opened
+  later), counts in the totals and in no place.
+- Worth is the quantity times the item's value from the value rule of Imported market prices, at today's prices, never
+  at the price of the day it was gathered. The rule is one Action, `ItemValues`, read by the loot tables, this page and
+  the app's price endpoint.
+- The gold per hour of a place is the worth of its items divided by its hours. A place with under 5 minutes of time has
+  no rate and sorts after every place with one when sorted by rate.
+- The reagent cost of a craft is the sum over its recipe's `recipe_reagents` rows of quantity times the reagent's value,
+  read through `ReagentValues`, the one place a vendor buy price can be added later. One `crafts` row is one craft,
+  whatever its output quantity. The profit of a craft is the worth of what it made minus its reagent cost. A craft
+  with no `recipe_id`, or whose recipe has no `recipe_reagents` rows, has no known cost: it is left out of cost and
+  profit, and the crafting tab says how many crafts are, "N crafts have no recipe on record and are left out of profit".
+- What a profession made is its gathered worth for a gathering profession and its profit for a crafting one. The
+  headline of the All tab is gathered worth plus crafting profit, so nothing is counted twice. Professions and tabs are
+  ordered by what they made. A crafted item's worth is shown beside its cost, never added to a gathered worth.
+
+**Query parameters.** All state is in the address and validated by `ProfessionEarningsRequest`. An unknown value falls
+back to the default; a `character` that is not the account's own is a 404.
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `scope` | `mine` | |
+| `tab` | `all` or a profession slug | `all` |
+| `character` | the name of one of the account's characters | the whole account |
+| `days` | `7`, `30`, `all` | `30` |
+| `sort`, `page` | places by `rate`, `worth` or `hours`; the page of 10 | `rate`, 1 |
+| `q`, `by`, `dir`, `p` | the items table: search text, `item`, `quantity`, `each`, `worth` (and on a crafting tab `cost`, `profit`), `asc` or `desc`, the page of 25 | none, `worth` (`profit` on a crafting tab), `desc`, 1 |
+| `item` | an item id | none |
+
+**Modules, in order.** The head has the scope switch, a character select, the period and the price line (the newest
+scan time of the prices used and the AHledger credit, as the item page shows it). The tabs are All and one for each
+profession the account has rows for, best first by what it made, each showing that figure. A strip of figures and the
+callout cards (best place, best item, on All the best profession, and with more than one character the best character)
+follow. All shows the professions ranked by what they made, the characters by the same figure and worth by day.
+A gathering tab shows "Places by gold per hour", a numbered ranked list of 10 beside a map marking the same 10 places,
+each row with an "Open in map" link to `/map?scope=mine&zone={uiMapID}`. The items table is searchable, sortable and 25 a
+page. A selected item adds "Where you get it" ranked best to worst, its market price over the last 30 days and its
+worth by character. A crafting tab has the figures (worth crafted, reagent cost, profit, items crafted, recipes, skill
+gained), the items table with Cost and Profit columns, sortable and profit first, and no map; the detail of a crafted item
+lists its reagents with quantity, each and cost. An account with no gathering or crafting rows sees a state naming
+what is missing.
+
+Reads are Actions under `App\Actions\Earnings`, aggregated in SQL over the account's character ids, priced through
+`ItemValues` and kept as `RollupRead` keeps a read.
+
+**The app's price endpoints.** Both are install-signed, read the same Actions as the page and are in API.md.
+`GET /installs/me/item-values?ids=` returns the value of up to 500 items and the newest scan time; `GET
+/installs/me/item-values/{item}/days` returns the last 30 days of one item's median market price.
+
 ### The Fishing Log
 
 The `fishing` group carries what the companion read from The Fishing Log's saved variables (Scarlet's FORMAT.md, "The
@@ -1500,7 +1570,9 @@ Versioned by path: `/api/v1`. A breaking change is `/api/v2`; fields are only ev
 
 - **Upload**, signed by an install: `POST /installs`, `GET /installs/me`, `POST /installs/link-code`,
   `POST /upload/sync`, `POST /upload/manifest`, `POST /upload/parts`, `GET /upload/status`,
-  `PUT|DELETE /upload/groups/{key}`, `DELETE /upload`.
+  `PUT|DELETE /upload/groups/{key}`, `DELETE /upload`, and the reads of the app: `GET /installs/me/feats`,
+  `GET /installs/me/class-page/{character?}`, `GET /installs/me/item-values` and
+  `GET /installs/me/item-values/{item}/days` (Your professions).
 - **Public**, read-only JSON, an API key on every request (Accounts, API keys): `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its
   series (`/levels`, `/xp`, `/deaths`, `/dungeons`, `/professions`, `/gold`, `/activity`), `/public/leaderboards/{board}`,
   `/public/camps`, `/public/professions/{slug}`, `/public/search?q=`, `/public/characters/{name}` and its series and sessions, `/public/feats` and `/public/feats/{key}`, `/public/creatures/{id}`, `/public/items/{id}`,
@@ -1533,6 +1605,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/demo` | The demo character, carried over |
 | `/stats` | Global dashboard: characters and hours, levelling curve, time per level, XP sources by level, deaths by level and top killers, dungeons, professions, gold by level, play-time heatmap by hour and weekday |
 | `/camps` | Public. How players use the campsite (the campfire, tent and chair that WoW Forever players place and sit by): visits, characters, hours by the fire, the median visit and visits a played hour; the Camp Benefits players leave with and how many a death took; what gets set up; how long a visit lasts in six ranges around the 60 seconds Camp Benefits need; visits and tent rests a played hour by level; when players camp (weekday by hour, in the viewer's time zone); play with Camp Benefits (experience and deaths an hour against the same levels across all play); where players camp (the busiest zone map); zones with the most camps; what players do by the fire; how a visit ends; and the characters with the most time by the fire. `ruleset` and `server` as on `/stats`. The head draws the game's campfire, tent and chair (below) |
+| `/professions` | Public: the professions side by side. With `?scope=mine` and a signed-in account it is the account's earnings page (Your professions): private, `noindex`, state in query parameters, through `ProfessionEarningsController`. A visitor's `?scope=mine` is the public page |
 | `/professions/{slug}` | Public. One of the twelve professions that have a page: the gathering ones, `fishing`, `herbalism`, `mining` and `skinning`, and the crafting ones, `alchemy`, `blacksmithing`, `enchanting`, `engineering`, `leatherworking`, `tailoring`, `cooking` and `first-aid`; any other slug, `lockpicking` and `poisons` included, is 404. `Profession::withPages()` lists the twelve in nav order and `Profession::scene()` names each one's scene. **Gathering.** The head is the profession's scene (Art and game layer) with three callouts on its props, the twelve professions (the nav lists all of them, gathering first, and wraps at 390 wide), the credit line and a strip of six figures: attempts that give something, the median time of an attempt, looted attempts a played hour, characters who gather, median skill and characters at 300. Modules, each left out when its list is empty: what comes up (item, share of looted attempts, median skill, the zone it came up most in); how an attempt ends (gave, did not, in combat, and for Mining first against later strikes on a vein) with, for Fishing, what is on the pole; how long a bite takes (left out when every attempt is in one step); attempts for a skill point by skill; median skill by character level; when players gather (weekday by hour, in the viewer's time zone); a trip (median length and attempts over the last 90 days, trips of all time); where players gather (the busiest zone map); zones with the most looted attempts; what the clams, crates and trunks hold (how many times each item was found) and the poles in hand (Fishing); what gets skinned (Skinning); and the characters with the most looted attempts. The words change with the kind (cast, pick, strike, skin) and live in `GatheringWords`. A callout whose name or number the answer lacks is left out, a callout that lacks only its share is kept without it, and a scope under the character threshold shows the head, dashes and a note. A chart that is the only one in its row is drawn across the sheet, and a table of items (what comes up, the clams, crates and trunks, the poles) shows the item's own icon, with an empty square for a row that has none only while another row has one (Item icons). `ruleset` and `server` as on `/stats`. Reads the same `GatheringDashboard` as `/public/professions/{slug}`. **Crafting.** The same head, nav, scope filters and empty state, with three callouts keyed `station`, `work` and `stock` on every crafting scene: the most made recipe with its share of crafts; a sitting, with the median crafts in a row and the median seconds apart; and the most used material with its share of materials (shown only while the list is shorter than ten, since a full list may leave materials out), or, while no recipe's reagents are uploaded, a skill point with the crafts one takes and the share of crafts that are trivial. A callout without a name or text is left out, and one without a share is kept without it. The strip of six figures: crafts that give a skill point, recipes crafted, items made, characters who craft (of the characters with play in the scope), median skill and the characters at 300 (a count, since the characters with a rank on record are not the characters who crafted). Modules, each left out when its list is empty and none for a map, since a craft has no position: what gets made (recipe with its reagents under it, what it makes with its icon, crafts, items made, characters, median skill); how hard the recipe was when it was made (the game's Optimal, Medium, Easy and Trivial, with crafts and the share of each that gave a skill point); crafts for a skill point by skill; median skill by character level; when players craft; a sitting (median length and median crafts of the last 90 days, sittings and median seconds between crafts of all time); what the crafts used (with icons); zones with the most crafts; and the characters with the most crafts. The words live in `CraftingPage`, the callouts in `CraftingCallouts`, and everything the two page classes share (the rows of the sheet, the lone-chart width, the week, the zones and the board) in `ProfessionPage` and `ProfessionCharts`. Reads `CraftingDashboard` |
 | `/rulesets`, `/rulesets/{slug}` | The same dashboard per ruleset, and rulesets side by side |
 | `/hardcore-deaths` | Public. Hardcore deaths by the level the character died at and by day (the last 90 days). Rows are the server's death notices (`hardcore_deaths`); a death counts once however many uploaders saw it, by name (the notice text when it names none), level and minute. Rows of flagged sessions are left out. A notice names the dead character, never a page's owner, so the page shows counts only and no names |

@@ -16,6 +16,10 @@ A page is built from its comp and reviewed against it: same markup classes, same
 | `camps.html` | `/camps`. The head is a still: the page draws the game's campfire, tent and chair there, and the comp holds no game art |
 | `fishing.html` | `/professions/{slug}` for the four gathering professions. The comp is Fishing; Herbalism, Mining and Skinning use the same modules with their own words (a pick, a strike, a skin) and leave out the modules that are fishing only. The head is a still: the page draws the profession's scene there |
 | `cooking.html` | `/professions/{slug}` for the eight crafting professions. The comp is Cooking; the others use the same modules and leave out the ones they have no rows for. The head is a still, and there is no map module |
+| `professions.html` | `/professions?scope=mine`, the All tab: the signed-in player's earnings across professions. Head with the scope switch, a character pick and a period segment, the price line crediting AHledger, the profession tabs ordered by what each made, six figures, the highlight cards, professions ranked by what they made, characters by worth, worth by day and the items table |
+| `professions-mining.html` | The same page on a gathering tab (Herbalism, Skinning and Fishing use it too): places ranked by gold per hour, ten a page, beside a map that numbers the same ten, then the items table with the item detail (where you get it, market price for 30 days, by character) |
+| `professions-cooking.html` | The same page on a crafting tab: worth crafted, reagent cost and profit, the note on crafts with no recipe on record, the items table with Cost and Profit columns and the reagents in the item detail. No places and no map |
+| `professions-empty.html` | The same page when the player's uploads hold no gather or craft in the period |
 | `rulesets.html` | `/rulesets` |
 | `leaderboards.html` | `/leaderboards` |
 | `search.html` | `/search` |
