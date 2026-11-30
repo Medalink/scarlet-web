@@ -15,7 +15,7 @@ final class OneLineFormatter implements FormatterInterface
 {
     private const MESSAGE_LIMIT = 300;
 
-    private const CONTEXT_LIMIT = 400;
+    private const CONTEXT_LIMIT = 1200;
 
     private const FRAMES = 6;
 

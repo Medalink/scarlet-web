@@ -18,3 +18,4 @@ Schedule::command('ingest:redecode --outdated')->everyTenMinutes()->withoutOverl
 Schedule::command('sessions:rates')->dailyAt('04:40')->withoutOverlapping()->onOneServer();
 Schedule::command('characters:rates')->dailyAt('04:45')->withoutOverlapping()->onOneServer();
 Schedule::command('feats:shares')->dailyAt('04:50')->withoutOverlapping()->onOneServer();
+Schedule::command('addon-errors:report')->hourly()->onOneServer();

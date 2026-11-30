@@ -284,7 +284,10 @@ A 4xx `ApiException` answer is logged at `info` (`error` for a 5xx one), so it n
 ## Error watch
 
 The flow engine on medaware follows the droplet's logs and starts one agent run for each new kind of error
-(roster `flows/scarlet-web.toml`, watch `logs`; `flows/README.md`, "Watches"; `flows/agent.md`, `scarlet-web`).
+(roster `flows/scarlet-web.toml`, watch `logs`; `flows/README.md`, "Watches"; `flows/agent.md`, `scarlet-web`). A second
+watch on the same stream, `addon-errors`, takes the `Scarlet addon error` warnings that `addon-errors:report` logs each
+hour, one per `/admin/errors` row that waits on a fix (docs/DESIGN.md, Scarlet errors), and starts one run per error,
+which fixes the addon and marks the row fixed.
 
 - **Stream.** `ssh scarlet-logs@scarlet-web` with `~/.config/scarlet-web/logs_ed25519` on medaware. The user's only line in
   `/home/scarlet-logs/.ssh/authorized_keys` (root-owned) is `restrict,command="sudo -n /usr/local/sbin/scarlet-log-stream"`

@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * The errors of Scarlet's own code for /admin/errors, newest first (docs/DESIGN.md, Scarlet errors). A signature is
  * the kind, the place and the message. Its total adds the highest count each session wrote, which is how the addon
- * counts a repeat (1, 2, 4, ...), so a count is never added to itself. The page is read on each request and never
- * cached: the text is for the admin alone.
+ * counts a repeat (1, 2, 4, ...), so a count is never added to itself. `again` lists the reported addon versions at or
+ * after the fix's version: the fix did not hold there. Read on each request and never cached: the text is for the admin
+ * and the operator's error watch alone.
  */
 class ListAddonErrors
 {
@@ -17,7 +18,7 @@ class ListAddonErrors
     /**
      * @return array{
      *     totals: array{signatures: int, count: int, sessions: int, characters: int},
-     *     rows: list<array{fix: array{version: string, commit: string}|null, kind: string, place: string, message: string, count: int, sessions: int, characters: int, versions: list<string>, first_at: string, last_at: string, stack: string}>
+     *     rows: list<array{fix: array{version: string, commit: string}|null, again: list<string>, kind: string, place: string, message: string, count: int, sessions: int, characters: int, versions: list<string>, first_at: string, last_at: string, stack: string}>
      * }
      */
     public function handle(): array
@@ -46,19 +47,25 @@ class ListAddonErrors
                 'sessions' => (int) ($totals->sessions ?? 0),
                 'characters' => (int) ($totals->characters ?? 0),
             ],
-            'rows' => array_values($rows->map(fn (object $row): array => [
-                'fix' => $fixes[self::key((string) $row->kind, (string) $row->place, (string) $row->message)] ?? null,
-                'kind' => (string) $row->kind,
-                'place' => (string) $row->place,
-                'message' => (string) $row->message,
-                'count' => (int) $row->count,
-                'sessions' => (int) $row->sessions,
-                'characters' => (int) $row->characters,
-                'versions' => self::versions((string) $row->versions),
-                'first_at' => (string) $row->first_at,
-                'last_at' => (string) $row->last_at,
-                'stack' => (string) $row->stack,
-            ])->all()),
+            'rows' => array_values($rows->map(function (object $row) use ($fixes): array {
+                $fix = $fixes[self::key((string) $row->kind, (string) $row->place, (string) $row->message)] ?? null;
+                $versions = self::versions((string) $row->versions);
+
+                return [
+                    'fix' => $fix,
+                    'again' => $fix === null ? [] : array_values(array_filter($versions, fn (string $v): bool => version_compare($v, $fix['version']) >= 0)),
+                    'kind' => (string) $row->kind,
+                    'place' => (string) $row->place,
+                    'message' => (string) $row->message,
+                    'count' => (int) $row->count,
+                    'sessions' => (int) $row->sessions,
+                    'characters' => (int) $row->characters,
+                    'versions' => $versions,
+                    'first_at' => (string) $row->first_at,
+                    'last_at' => (string) $row->last_at,
+                    'stack' => (string) $row->stack,
+                ];
+            })->all()),
         ];
     }
 

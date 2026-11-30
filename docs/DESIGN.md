@@ -563,8 +563,20 @@ nobody else does.
   a later upload replaced can sit beside its replacement, so adding lines would count a repeat twice. Rows are small
   (30 a session at most), so `/admin/errors` reads them on every request with no cache and the text stays out of Redis.
 - Removing the `errors` group deletes the rows; removing a character cascades.
-- Nothing but `/admin/errors` reads `addon_errors` or the group's parts: no character page, timeline, session list,
-  public API answer, account page, share, export or cache holds an error's text. The account's storage page lists the
+- Nothing but `/admin/errors` and its error report reads `addon_errors` or the group's parts: no character page,
+  timeline, session list, public API answer, account page, share, export or cache holds an error's text.
+- **Error report.** `addon-errors:report` runs hourly and logs one `warning` for each row of `/admin/errors` that waits
+  on a fix: `state=unfixed` when `config/addon_errors.php` has no row for it, `state=again` when an addon version at or
+  after the fix's version raised it. The line is `Scarlet addon error id=<id> state=<state> kind=<kind> place=<place>`
+  with the message, the versions (for `again`, only those at or after the fix), the fix and the latest stack in its
+  context, which the one-line log format keeps up to 1,200 characters so the message and stack arrive whole. It logs 10
+  rows an hour at most, in turn by the hour when more are open, since the watch starts no run for more than 10 new
+  errors in 10 minutes. `id` is 12 letters from `g` to `z` hashed from the state and the
+  signature: the operator's error watch blanks digits and hex before it fingerprints a line, so the place's line number
+  could not tell two errors apart, and the state in it gives an error whose fix did not hold a run of its own. The watch
+  (`docs/HOSTING.md`, Error watch) starts one agent run per new `id`, which fixes the addon in Medalink/scarlet and adds
+  or corrects the error's row in `config/addon_errors.php`; the row's line stops once that ships. The lines go only to
+  the droplet's log and the operator's watch, and stay out of the `logs` watch, which takes `ERROR` and above. The account's storage page lists the
   group's parts and bytes beside the others, and the sharing page describes the group.
 
 ## Upload protocol
@@ -1756,7 +1768,9 @@ the sessions and characters it came from, the addon versions of those sessions, 
 in"), when it was first and last seen, and the stack of the last line under a "Latest stack" disclosure. The fixes are
 rows of `config/addon_errors.php` (`fixes`: `kind`, `place`, `message`, `version`, `commit`), committed with the code
 because the data cannot be written from outside; `version` is the first published addon release that holds the fix and
-`commit` is its short SHA in Medalink/scarlet. A row matches an error when its kind, place and message equal the
+`commit` is its short SHA in Medalink/scarlet. A fix written before any release holds it names the next release
+after the latest stable one; when that release turns out not to hold the commit (its notes' `Addon commit:` line), the
+error shows as seen again there and the row's version moves on. A row matches an error when its kind, place and message equal the
 signature exactly, and a row missing one of the five as a non-empty string fails the page. "Fixed in" is empty for an
 error with no row, and otherwise shows the version with the commit beside it; when any addon version reported for the
 error is that version or newer (`version_compare`; `0.0.0-dev` is lower), the note reads "Seen again in" those
