@@ -141,6 +141,12 @@ session used, as `pn` lines (`<dt>\tpn\t<pseudonym>\t<Name-Surname>`; lower-case
 by the addon), so the uploader's own private view can show names. Turning `social` off and removing it leaves the
 server with pseudonyms only.
 
+The names of the players a character was grouped with (`GM` and `GL m`) are not pseudonymised: they reach the server as
+the addon wrote them. Table `group_mates` stores them as the upload carries them, per session and player, and shows
+them to the account's owner only: the `With` row of the Sessions page (Session bands) is the one place that reads it, for
+the signed-in owner's own characters. No public page, no other account and no API reads the table. With `social`
+removed, the rows are deleted with the rest of the group.
+
 ## Parts
 
 ```
@@ -1238,6 +1244,7 @@ Decoding a session first deletes that session's rows, so it can run any number o
 | `group_loot` | `LT`, `LW` | loot | what another member of the group received: kind (looted or pushed), who (a pseudonym), their class, item, quantity, loot rule, threshold, group size, and the source of the window that member sent for the item (decoder versions 11 and 12) |
 | `loot_rolls` | `LD`, `RW`, `RL` | loot | one row per player per roll: the roll's number in the session, item, who (own name or a pseudonym), class, roll type, number, outcome, the uploader's time to decide, loot rule (decoder version 11) |
 | `group_spans` | `GP`, `GM`, `GL`, `SL` | social | a stretch in which the group did not change, with no names: size, raid, members known, their classes, roles, levels, guild mates and friends, and whether the uploader has Skinning. `kills` and `loot_opens` carry the `at` of the span in force as `group_at` (decoder version 11) |
+| `group_mates` | `GP`, `GM`, `GL` | social | one row per session and other player grouped with for a second or more (decoder version 25): the name as the upload carries it, the class file, friend, guild mate and the seconds grouped. Shown to the account's owner only, in the `With` row of the Sessions page |
 | `boss_loot` | `EL` | loot | an item someone in the uploader's group received from a boss encounter: encounter id, item, quantity, receiver (a pseudonym outside the social group) and class. The notice reaches every member of the group, so each uploader has a row and a page counts a drop once: by encounter, item and a 10 minute bucket, taking the largest count any one uploader has |
 | `skill_ups` | `SK`, `SL` | professions | skill, rank |
 | `skill_listings` | `KN`, `SV` | professions | the category of each skill line and the header rows of the skills list, with whether each was collapsed (decoder version 20). The character page replays them with the `SL` baselines of each session, oldest first, to tell a skill the character unlearned from one under a collapsed header (`App\Support\SkillHoldings`), naming each skill by the last name the character's own `KN` lines gave its id, else the site's most voted one; lifetime feats read `skill_ups` and still count skills reached |
@@ -1902,7 +1909,14 @@ character's sessions list, the hub and the design system use, is not this card a
   end with `<money> earned` and `<money> spent` (each left out at zero), which explain the net figure. No XP total and
   no distance. Right: the rate, a large figure over `XP an hour` or `gold an hour`. The newest run of the first page is the taller hero, with 24 small columns under the figure
   (XP per time bucket, or the copper that came in per bucket for a gold run). A run with no rate draws no figure.
-  The `With` row of other players is not built; its slot is `mates`, null in the read model, and nothing draws.
+  Under the totals, the `With` row names the other players of the run, as the app's card does: the word `With`, then at
+  most five names, each with the class-colour dot of its class file (no dot when none is known), then `+N more` for the
+  rest of a raid. It is read from `group_mates` (decoder version 25), for the pieces of the run: a player in two pieces
+  is one name, the seconds added and a flag true if true in either piece, and every character of the account is left
+  out. Order: friends and guild mates first, then the most seconds grouped, then the name. A run with no other player
+  draws no row, and neither does a run decoded before version 25 until `ingest:redecode --outdated` has filled its rows.
+  Names are stored as the upload carries them and only the signed-in owner is shown them, on this page; the band is one
+  link, so a name is not one. Nothing else reads the table.
 - **Sizes.** Row: band 330 px, rate block 190 px, figure 34 px, title 23 px, at least 108 px high. Hero: band 500 px,
   rate block 230 px, figure 58 px, title 38 px, at least 212 px high. The map is drawn with the Survey sheet's own
   look (`brightness(1.75) contrast(1.06)`), the route as on the session page (walked line scarlet 2 px, flown dashed
@@ -1916,7 +1930,8 @@ character's sessions list, the hub and the design system use, is not this card a
 - **Cost.** A page is 12 runs and never builds a recap per card: one query for the pieces, one for the `sessions` rows
   of the page, one each for the zones and the levels, and one route read per card for the main character's pieces.
   The hero reads its columns from `xp_gains`, or from the `money_changes` that came in for a gold run, of the main
-  character's pieces: one query, not a recap. A page where some band has no route and a zone that has a sheet adds one
+  character's pieces: one query, not a recap. The `With` rows of the whole page are one more query on `group_mates`,
+  by character and session start for every piece of the page, run only for the signed-in owner and only with `social` on. A page where some band has no route and a zone that has a sheet adds one
   query for all of them (`map_rects` by the zone names, read only for the ids the committed `map-sheets/manifest.json` draws,
   a file read of 35 KB). A page of 12 measured 51 queries and about 70 ms on the first page (the hero's columns included)
   and 46 queries and about 70 ms after it (50, 45 and about 70 ms before the sheet), over the seeded development account

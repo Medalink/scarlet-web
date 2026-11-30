@@ -527,6 +527,24 @@ time. A session that ends in a group closes its last row at the session's end.
 | `guild_mates`, `friends` | int | their `GL m` flags |
 | `skinners` | int or null | uploader only: 1 when the uploader has a rank in Skinning (`SL`), else 0; other members' professions are not recorded. Null without a `professions` part. The skill scan at the session's start (`SL` baseline `s`) does not split a row |
 
+### `group_mates` (social: `GP`, `GM`, `GL m`)
+
+One row per session and other player the uploader was grouped with for at least one second (decoder version 25).
+`group_spans` holds no name, so this is where the session's players are named. A player is in the group from a `GM` line
+that puts them in (`1`) until a `GM` line that takes them out (`0`), a `GP` line that goes solo or the session's end,
+and a second `1` for a player already in changes nothing. A `GP` line that names a new size closes nobody. A player who
+leaves and comes back adds both stretches. A stretch that began before the session's start counts from the start. Only a
+`GM` line puts a player in the group; `GL m` lines, wherever they stand in the session, give the class and the flags.
+The uploader's own name is never a row. Rows are written in the order of the player's lower-case name, so a second decode
+writes the same bytes. `at` is the start of the player's first stretch.
+
+| Key | Type | |
+| --- | --- | --- |
+| `who` | string | the player as the upload carries the name, as `group_loot.who` is kept. For `GM` and `GL m` that is the name itself, `Name-Surname` as the addon wrote it, not a pseudonym: a `social` part carries those two lines' names in clear (`player-fields.tsv` does not list them). The first spelling the session used. Only the account's owner sees it (DESIGN.md, Session bands) |
+| `class_file` | string or null | the class file of the last `GL m` line of the session that names the player with a class; null when none did |
+| `friend`, `guild_mate` | bool | true when a `GL m` line of the session flagged the player a friend, or a guild mate |
+| `seconds` | int | the whole seconds the player was in the group during the session, at least 1 |
+
 ### `group_loot` (loot: `LT`, `LW`; social: `GL m`, `pn`)
 
 What another member of the uploader's group received (the uploader's own receipts are `loot_drops`). One row per `LT`
@@ -1124,8 +1142,8 @@ are `combat` lines; `loot_opens.map`, `x`, `y`, `u`, `v` are null without `movem
 `peer_opens` and `peer_drops` are written with a `loot` part and deleted with it; `peer_opens.group_at` is null without
 a `social` part and a removed `social` nulls it. `corpse_key` of `kills` is read from the combat part and of `loot_opens`
 and `loot_drops` from the loot part, so a removed group deletes it with its rows and no group nulls it.
-`group_spans` is written only with a `social` part, and `kills.group_at` and `loot_opens.group_at` are null without
-one; a removed `social` deletes the spans and nulls `group_at`, and nulls `class_file` of `group_loot` and
+`group_spans` and `group_mates` are written only with a `social` part, and `kills.group_at` and `loot_opens.group_at` are
+null without one; a removed `social` deletes the spans and the mates and nulls `group_at`, and nulls `class_file` of `group_loot` and
 `loot_rolls`, which are written with a `loot` part and deleted with it. `group_spans.skinners` is null without a
 `professions` part and a removed `professions` nulls it.
 `spell_casts`, `meter_totals`, `meter_spells` and `class_tallies` are written only with a `combat` part: without one the
