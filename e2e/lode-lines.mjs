@@ -19,7 +19,6 @@ const STITCHED_POUCH = 90131;
 const POUCH_PLAIN = 90141;
 const POUCH_THREADED = 90142;
 
-/** [id, name, quality, sell price in copper]; Slate Pebble and Ember Thread have no price, and no market lists any of them. */
 const ITEMS = [
   [EMBER_ORE, "Ember Ore", 1, 90],
   [FROST_ORE, "Frost Ore", 2, 250],
@@ -30,7 +29,6 @@ const ITEMS = [
   [STITCHED_POUCH, "Stitched Pouch", 1, 400],
 ];
 
-/** [map, x, y, attempts, seconds between attempts, item, units of it from each attempt] */
 const MINING_PLACES = [
   [ELWYNN, 4200, 4100, 24, 20, EMBER_ORE, 1],
   [ELWYNN, 4600, 5200, 15, 30, FROST_ORE, 1],
