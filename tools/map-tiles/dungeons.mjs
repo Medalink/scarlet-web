@@ -232,7 +232,7 @@ async function main() {
         if (source === minimap) {
             return own;
         }
-        const placed = (minimap.floors.get(id) ?? []).map((floor, n) => ({ ...floor, name: `${floor.name} (minimap)`, pins: bosses.get(minimap.key(id))?.get(n + 1) ?? [] }));
+        const placed = (minimap.floors.get(id) ?? []).map((floor, n) => ({ ...floor, name: `${floor.name ?? `Floor ${n + 1}`} (minimap)`, pins: bosses.get(minimap.key(id))?.get(n + 1) ?? [] }));
         return [...own, ...placed.filter((floor) => floor.yards)];
     };
     const missing = pictured.flatMap(pictures).flatMap((floor) => floor.tiles).find((file) => !existsSync(file));

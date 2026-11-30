@@ -33,7 +33,7 @@ final class DungeonPages
         $dungeons = array_values(array_filter($cards, fn (array $card): bool => ! $card['raid']));
 
         return [
-            'sub' => Format::count(count($dungeons), 'dungeon').' and '.Format::count(count($raids), 'raid').', with the runs, clear times, bosses and loot recorded in each.',
+            'sub' => Format::count(count($dungeons), 'dungeon').' and '.Format::count(count($raids), 'raid'),
             'filters' => Filters::onPage($scope, self::rulesets($r), '/dungeons'),
             'groups' => array_values(array_filter([
                 $dungeons === [] ? null : ['id' => 'h-dungeons', 'heading' => 'Dungeons', 'cards' => $dungeons],
@@ -52,8 +52,6 @@ final class DungeonPages
         $scope = $r['scope'];
         /** @var array<string, mixed>|null $runs */
         $runs = $r['runs'];
-        /** @var array<string, mixed>|null $deaths */
-        $deaths = $r['deaths'];
         /** @var list<array<string, mixed>> $bosses */
         $bosses = $r['bosses'];
         /** @var list<array<string, mixed>> $killers */
@@ -84,7 +82,6 @@ final class DungeonPages
                 'label' => (string) $row['killer'], 'value' => Format::number($row['deaths']), 'share' => (int) $row['deaths'] / $topKills * 100,
                 'href' => $row['kind'] === KillerKind::Creature->value && $row['npc_id'] !== null ? '/creatures/'.$row['npc_id'] : null,
             ], $killers),
-            'deaths' => $deaths === null ? 0 : (int) $deaths['deaths'],
             'floors' => self::floors($floors, (string) $r['name']),
             'places' => [
                 'url' => '/dungeons/'.$instance.'/places',
@@ -154,7 +151,7 @@ final class DungeonPages
             ['label' => 'Characters', ...($runs === null ? $few : ['value' => Format::number($runs['characters']), 'unit' => null])],
             ['label' => 'Median clear time', ...($runs === null ? $none : ['value' => Format::duration((float) $runs['median']), 'unit' => null])],
             ['label' => 'Middle half', ...($runs === null ? $none : ['value' => Format::duration((float) $runs['q1']).' to '.Format::duration((float) $runs['q3']), 'unit' => null])],
-            ['label' => 'Bosses a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['bosses'] / $count, 1), 'unit' => 'of '.count($bosses)])],
+            ['label' => 'Bosses a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['bosses'] / $count, 1), 'unit' => $bosses === [] ? null : 'of '.count($bosses)])],
             ['label' => 'Deaths a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['deaths'] / $count, 2), 'unit' => null])],
         ];
 
@@ -196,7 +193,7 @@ final class DungeonPages
         $first = now('UTC')->startOfDay()->subDays($days);
         $data = $say = $ticks = [];
         for ($day = 0; $day <= $days; $day++) {
-            $date = $first->addDays($day);
+            $date = $first->copy()->addDays($day);
             $runs = $series['days'][$date->toDateString()] ?? 0;
             $data[] = [$day, $runs];
             $say[] = Format::line($date->format('M j'), ': '.Format::count($runs, 'run'));

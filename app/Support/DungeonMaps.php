@@ -94,7 +94,7 @@ final class DungeonMaps
     /** @return array<string, mixed> the list `dungeons.json` holds, with no maps while it is not on the disk */
     private static function state(): array
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, function (): array {
+        return Cache::memo()->remember(self::CACHE_KEY, self::CACHE_SECONDS, function (): array {
             $disk = Storage::disk('maps');
             $list = $disk->exists(self::path('dungeons.json')) ? json_decode((string) $disk->get(self::path('dungeons.json')), true) : null;
 

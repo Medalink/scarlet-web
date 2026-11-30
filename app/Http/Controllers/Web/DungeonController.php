@@ -7,6 +7,7 @@ use App\Actions\Public\DungeonPlaceLayers;
 use App\Actions\Public\DungeonRecord;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RecordRequest;
+use App\Support\DungeonMaps;
 use App\View\Pages\DungeonPages;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,8 @@ class DungeonController extends Controller
 
     public function places(DungeonPlaceLayers $layers, int $instance): JsonResponse
     {
-        return response()->json($layers->handle($instance))->header('Cache-Control', 'public, max-age=300');
+        abort_if(DungeonMaps::catalog() !== [] && DungeonMaps::instance($instance) === null, 404);
+
+        return response()->json($layers->handle($instance))->header('X-Robots-Tag', 'noindex');
     }
 }

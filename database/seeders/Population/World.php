@@ -39,10 +39,10 @@ final class World
     /** uiMapID => name, the capital a character rests in. */
     public const array CITIES = [1453 => 'Stormwind City', 1455 => 'Ironforge', 1454 => 'Orgrimmar', 1458 => 'Undercity'];
 
-    /** instance map id => [name, lowest level, bosses]. */
-    /** instance map id => the yards (x, y) a dungeon's kill places centre on and how far they spread; the others use `placeOf()`. */
+    /** instance map id => the yards (x, y) a dungeon's kill places centre on and how far they spread. */
     public const array PLACES = [2999 => [1600, 400, 250], 3065 => [250, -50, 250]];
 
+    /** instance map id => [name, lowest level, bosses]. */
     public const array DUNGEONS = [
         36 => ['The Deadmines', 15, ['Rhahk\'Zor', 'Sneed\'s Shredder', 'Gilnid', 'Mr. Smite', 'Captain Greenskin', 'Edwin VanCleef']],
         33 => ['Shadowfang Keep', 18, ['Rethilgore', 'Baron Silverlaine', 'Commander Springvale', 'Archmage Arugal']],

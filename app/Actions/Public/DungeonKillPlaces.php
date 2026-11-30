@@ -41,7 +41,7 @@ class DungeonKillPlaces
     {
         $rows = DB::table('kill_places')
             ->where('counted', true)->where('instance_id', $instance)
-            ->selectRaw('npc_id, floor(x / ?)::int as cx, floor(y / ?)::int as cy, count(*) as n', [self::CELL, self::CELL])
+            ->selectRaw('npc_id, floor(x::numeric / ?)::int as cx, floor(y::numeric / ?)::int as cy, count(*) as n', [self::CELL, self::CELL])
             ->groupBy('npc_id', 'cx', 'cy')
             ->havingRaw('count(distinct character_id) >= ?', [(int) config('scarlet.min_characters')])
             ->orderByRaw('count(*) desc')->orderBy('npc_id')->orderBy('cx')->orderBy('cy')

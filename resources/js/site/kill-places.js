@@ -27,6 +27,9 @@ const dot = (ctx, canvas, x, y, radius, weight) => {
 
 const drawFloor = (canvas, points) => {
     const { ctx, width, height, ratio } = fit(canvas);
+    if (points.length === 0 || width === 0) {
+        return;
+    }
     const top = Math.max(1, ...points.map((point) => point[3]));
     const radius = Math.max(5 * ratio, (5 * width) / Number(canvas.dataset.across));
     for (const [, px, py, n] of points) {
@@ -74,6 +77,9 @@ const setup = async (map) => {
     let data;
     try {
         const response = await fetch(map.dataset.places, { headers: { Accept: 'application/json' } });
+        if (!response.ok) {
+            throw new Error(String(response.status));
+        }
         data = await response.json();
     } catch {
         status.textContent = 'Kill places did not load.';
@@ -91,7 +97,7 @@ const setup = async (map) => {
             drawFloor(canvas, points);
         }
         const loose = shown ? chosen(data.plot) : [];
-        plot.hidden = data.plot.length === 0;
+        plot.hidden = loose.length === 0;
         drawPlot(plot.querySelector('canvas'), loose, data.cell);
         kills += loose.reduce((sum, point) => sum + point[3], 0);
         const showing = map.querySelector('.floor:not([hidden])');

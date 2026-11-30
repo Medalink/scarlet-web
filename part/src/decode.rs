@@ -525,16 +525,20 @@ impl Dec<'_> {
                 self.w.end();
             }
             "KP" => {
-                if let (Some(npc), Some(inst), Some(x), Some(y)) =
-                    (num(&f, 0), num(&f, 1), num(&f, 2), num(&f, 3))
-                {
+                let whole = |i: usize| field(&f, i).trim().parse::<i32>().ok().map(i64::from);
+                if let (Some(npc), Some(inst), Some(x), Some(y)) = (
+                    whole(0).filter(|n| *n > 0),
+                    whole(1).filter(|n| *n > 0),
+                    whole(2),
+                    whole(3),
+                ) {
                     self.fact("kill_places", t);
                     self.w
                         .int("npc_id", npc)
                         .int("instance_id", inst)
                         .int("x", x)
                         .int("y", y)
-                        .opt("z", num(&f, 4));
+                        .opt("z", whole(4));
                     self.w.end();
                 }
             }

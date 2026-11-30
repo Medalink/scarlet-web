@@ -149,9 +149,9 @@ class DungeonRecord
         if ($rows === []) {
             return [];
         }
-        $kills = array_column($this->read->rows(
-            $this->read->from(Rollup::KillsDailyRuleset, $ids)->selectRaw('npc_id, sum(kills) as kills')->whereIn('npc_id', array_column($rows, 'npc_id'))->groupBy('npc_id'),
-        ), 'kills', 'npc_id');
+        $kills = array_column($this->read->rows($this->read->shown(
+            $this->read->from(Rollup::KillsDailyRuleset, $ids)->selectRaw('npc_id, sum(kills) as kills, distinct_count(rollup(characters)) as characters')->whereIn('npc_id', array_column($rows, 'npc_id'))->groupBy('npc_id'),
+        )), 'kills', 'npc_id');
 
         return array_map(fn (array $row): array => [...$row, 'kills' => (int) ($kills[$row['npc_id']] ?? 0)], $rows);
     }
