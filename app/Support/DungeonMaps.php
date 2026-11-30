@@ -18,11 +18,36 @@ final class DungeonMaps
     private const string CACHE_KEY = 'dungeon-maps:state';
 
     /**
+     * Every dungeon and raid the build lists, by map id, with the facts of Places.lua. An instance with no picture is
+     * listed too. Empty while the maps are not on the disk.
+     *
+     * @return array<int, array{name: string|null, raid: bool, levels: array{0: int, 1: int}|null, wings: list<string>, bosses: list<string>}>
+     */
+    public static function catalog(): array
+    {
+        $catalog = [];
+        foreach (self::state()['maps'] as $id => $map) {
+            $catalog[(int) $id] = self::facts($map);
+        }
+
+        return $catalog;
+    }
+
+    /** @return array{name: string|null, raid: bool, levels: array{0: int, 1: int}|null, wings: list<string>, bosses: list<string>}|null */
+    public static function instance(int $instance): ?array
+    {
+        $map = self::state()['maps'][(string) $instance] ?? null;
+
+        return $map === null ? null : self::facts($map);
+    }
+
+    /**
      * The floors of an instance, first floor first, or none while the maps are not on the disk or have none for it.
      * `src` carries the version of the build, so one address always holds the same bytes. A boss's x and y are shares
-     * of the picture, across and down.
+     * of the picture, across and down. `yards` is where the picture lies on the instance's map, when it is known: the
+     * yards east and south of the top-left corner and across the picture (docs/DESIGN.md "Dungeon maps").
      *
-     * @return list<array{name: string|null, credit: string|null, src: string, width: int, height: int, bosses: list<array{name: string, x: float, y: float}>}>
+     * @return list<array{name: string|null, credit: string|null, yards: array{east: float, south: float, across: float}|null, src: string, width: int, height: int, bosses: list<array{name: string, x: float, y: float}>}>
      */
     public static function floors(int $instance): array
     {
@@ -32,6 +57,7 @@ final class DungeonMaps
             $floors[] = [
                 'name' => isset($floor['name']) ? (string) $floor['name'] : null,
                 'credit' => isset($floor['credit']) ? (string) $floor['credit'] : null,
+                'yards' => isset($floor['yards']) ? ['east' => (float) $floor['yards'][0], 'south' => (float) $floor['yards'][1], 'across' => (float) $floor['yards'][2]] : null,
                 'src' => '/dungeon-maps/'.$instance.'/'.($n + 1).'.webp?v='.$state['version'],
                 'width' => (int) $state['width'],
                 'height' => (int) $state['height'],
@@ -43,6 +69,21 @@ final class DungeonMaps
         }
 
         return $floors;
+    }
+
+    /**
+     * @param  array<string, mixed>  $map
+     * @return array{name: string|null, raid: bool, levels: array{0: int, 1: int}|null, wings: list<string>, bosses: list<string>}
+     */
+    private static function facts(array $map): array
+    {
+        return [
+            'name' => isset($map['name']) ? (string) $map['name'] : null,
+            'raid' => (bool) ($map['raid'] ?? false),
+            'levels' => isset($map['levels'][0], $map['levels'][1]) ? [(int) $map['levels'][0], (int) $map['levels'][1]] : null,
+            'wings' => array_values(array_map(strval(...), $map['wings'] ?? [])),
+            'bosses' => array_values(array_map(strval(...), $map['bosses'] ?? [])),
+        ];
     }
 
     public static function path(string $inside): string

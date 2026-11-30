@@ -7,13 +7,19 @@
 //   DungeonMaps.lua     Blizzard's own dungeon maps, tiles by file id in Media/Textures/Forever/MapTile/<id>.blp
 //   DungeonDrawn.lua    maps of WoW Forever's own dungeons drawn by a player who lets OpenMap use them, with a credit
 //   DungeonMinimap.lua  maps laid from the game's minimap pictures, for a dungeon with neither of the others
-// An instance takes the first table that has it, as OpenMap does. DungeonBosses.lua gives each boss a floor and a
-// place on that floor's picture, under the instance's map id, or "minimap:<map id>" for a map of the third table.
+// An instance takes the first table that has it, as OpenMap does; when a later minimap table has floors of it with
+// `yards`, those follow as floors named "<floor> (minimap)", the only pictures a kill place can be placed on.
+// DungeonBosses.lua gives each boss a floor and a place on that floor's picture, under the instance's map id, or
+// "minimap:<map id>" for a map of the third table.
 // A drawn or minimap tile is an uncompressed 24 or 32 bit TGA.
 //
 // Each floor is written as <out>/<instance map id>/<floor>.webp in the site's dark look: the picture's light and
-// dark kept, most of its colour taken out, on the sheet's greys. <out>/dungeons.json lists the floors, their names,
-// credits and bosses, with a `version` that changes when any picture or the list does.
+// dark kept, most of its colour taken out, on the sheet's greys. <out>/dungeons.json lists every instance of
+// Data/Forever/Places.lua, with its name, whether it is a raid, its level range, its wings (the entries one map id
+// has there, "Dire Maul - East" being the wing East of Dire Maul) and its bosses in the game's order, and the
+// floors of the ones that have pictures: name, credit, `yards` where the table has them (east, south and across of the
+// picture's top-left corner, see DESIGN.md "Dungeon maps") and the boss pins. `version` changes when any picture or
+// the list does.
 //
 // The pictures are Blizzard's art and a player's, so <out> stays out of git like the map tiles (storage/app/maps is
 // ignored). `bin/deploy maps` carries it to the server. A page shows a dungeon's map only while dungeons.json is there.
@@ -65,13 +71,67 @@ function floorsOf(file, tilePath) {
             throw new Error(`${file}: a floor of ${instance} has ${names.length} tiles, not ${ACROSS * DOWN}`);
         }
         const rest = line.replace(tiles[0], '');
+        const yards = rest.match(/\byards = \{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}/);
         found.get(instance).push({
             tiles: names.map(tilePath),
             name: rest.match(/\bname = "([^"]*)"/)?.[1] ?? null,
             credit: rest.match(/\bcredit = "([^"]*)"/)?.[1] ?? null,
+            yards: yards ? [Number(yards[1]), Number(yards[2]), Number(yards[3])] : null,
         });
     }
     return found;
+}
+
+function wingsOf(entries) {
+    if (entries.length === 1) {
+        return { name: entries[0].name, wings: [] };
+    }
+    const split = entries.map((entry) => entry.name.split(' - '));
+    if (split.every((parts) => parts.length === 2 && parts[0] === split[0][0])) {
+        return { name: split[0][0], wings: split.map((parts) => parts[1]) };
+    }
+    const tiers = entries.map((entry) => entry.name.match(/^(Lower|Upper) (.+)$/));
+    if (tiers.every((parts) => parts && parts[2] === tiers[0][2])) {
+        return { name: tiers[0][2], wings: tiers.map((parts) => parts[1]) };
+    }
+    return { name: entries.map((entry) => entry.name).join(' / '), wings: [] };
+}
+
+function placesOf() {
+    const lines = table('Places.lua');
+    const entries = new Map();
+    const bosses = new Map();
+    let block = null;
+    for (const line of lines) {
+        const head = line.match(/^\t(\w+) = \{/);
+        if (head) {
+            block = head[1];
+            continue;
+        }
+        if (block === 'instances') {
+            for (const found of line.matchAll(/\{ (\d+), "((?:[^"\\]|\\.)*)", (true|false), (\d+), (\d+) \}/g)) {
+                const id = Number(found[1]);
+                entries.set(id, [...(entries.get(id) ?? []), { name: found[2].replace(/\\(.)/g, '$1'), raid: found[3] === 'true', min: Number(found[4]), max: Number(found[5]) }]);
+            }
+        }
+        const listed = block === 'bosses' ? line.match(/^\t\t\[(\d+)\] = \{(.*)\},?\s*$/) : null;
+        if (listed) {
+            bosses.set(Number(listed[1]), [...listed[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((name) => name[1].replace(/\\(.)/g, '$1')));
+        }
+    }
+    const places = new Map();
+    for (const [id, list] of entries) {
+        if (id === 0) {
+            continue;
+        }
+        places.set(id, {
+            ...wingsOf(list),
+            raid: list.some((entry) => entry.raid),
+            levels: [Math.min(...list.map((entry) => entry.min)), Math.max(...list.map((entry) => entry.max))],
+            bosses: bosses.get(id) ?? [],
+        });
+    }
+    return places;
 }
 
 function bossesByFloor(file) {
@@ -158,9 +218,24 @@ async function main() {
         { key: (id) => `minimap:${id}`, floors: floorsOf('DungeonMinimap.lua', (stem) => join(textures, 'MapDungeonMinimap', `${stem}.tga`)) },
     ];
     const bosses = bossesByFloor('DungeonBosses.lua');
-    const instances = [...new Set(sources.flatMap((source) => [...source.floors.keys()]))].sort((a, b) => a - b);
+    const places = placesOf();
+    const pictured = [...new Set(sources.flatMap((source) => [...source.floors.keys()]))];
+    const instances = [...new Set([...pictured, ...places.keys()])].sort((a, b) => a - b);
+    const minimap = sources[2];
     const sourceOf = (id) => sources.find((source) => source.floors.has(id));
-    const missing = instances.flatMap((id) => sourceOf(id).floors.get(id)).flatMap((floor) => floor.tiles).find((file) => !existsSync(file));
+    const pictures = (id) => {
+        const source = sourceOf(id);
+        if (!source) {
+            return [];
+        }
+        const own = source.floors.get(id).map((floor, n) => ({ ...floor, pins: bosses.get(source.key(id))?.get(n + 1) ?? [] }));
+        if (source === minimap) {
+            return own;
+        }
+        const placed = (minimap.floors.get(id) ?? []).map((floor, n) => ({ ...floor, name: `${floor.name} (minimap)`, pins: bosses.get(minimap.key(id))?.get(n + 1) ?? [] }));
+        return [...own, ...placed.filter((floor) => floor.yards)];
+    };
+    const missing = pictured.flatMap(pictures).flatMap((floor) => floor.tiles).find((file) => !existsSync(file));
     if (missing) {
         throw new Error(`${missing} is not in the addon; nothing was written`);
     }
@@ -170,19 +245,21 @@ async function main() {
     let count = 0;
     let bytes = 0;
     for (const id of instances) {
-        const source = sourceOf(id);
-        const pins = bosses.get(source.key(id)) ?? new Map();
         const floors = [];
-        mkdirSync(join(out, String(id)), { recursive: true });
-        for (const [n, floor] of source.floors.get(id).entries()) {
+        const list = pictures(id);
+        if (list.length > 0) {
+            mkdirSync(join(out, String(id)), { recursive: true });
+        }
+        for (const [n, floor] of list.entries()) {
             const picture = await darkPicture(floor.tiles);
             writeFileSync(join(out, String(id), `${n + 1}.webp`), picture);
             hash.update(picture);
             bytes += picture.length;
             count++;
-            floors.push({ name: floor.name, credit: floor.credit, bosses: pins.get(n + 1) ?? [] });
+            floors.push({ name: floor.name, credit: floor.credit, ...(floor.yards ? { yards: floor.yards } : {}), bosses: floor.pins });
         }
-        maps[id] = { floors };
+        const place = places.get(id);
+        maps[id] = { name: place?.name ?? null, raid: place?.raid ?? false, levels: place?.levels ?? null, wings: place?.wings ?? [], bosses: place?.bosses ?? [], floors };
     }
     hash.update(JSON.stringify(maps));
     const version = hash.digest('hex').slice(0, 10);
