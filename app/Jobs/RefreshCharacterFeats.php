@@ -39,7 +39,12 @@ class RefreshCharacterFeats implements BoundedJob, ShouldBeUniqueUntilProcessing
 
     public function uniqueId(): string
     {
-        return 'feats:'.($this->backfill ? 'backfill:' : '').$this->characterId;
+        return 'feats:'.($this->isBackfill() ? 'backfill:' : '').$this->characterId;
+    }
+
+    private function isBackfill(): bool
+    {
+        return isset($this->backfill) && $this->backfill; // @phpstan-ignore isset.initializedProperty (jobs serialized before the backfill deploy lack the property)
     }
 
     public function handle(StoreCharacterFeats $store, RecordFeatTiers $tiers, QueueClassStandings $standings): void
