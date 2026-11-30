@@ -15,6 +15,8 @@ final class EarningsCharts
 
     private const int DAY_TICKS = 4;
 
+    private const int MIN_BARS = 7;
+
     /**
      * What each day, or each week from its first day, made, as bars of gold, or of silver while no bar made a gold; a day
      * that lost money draws no bar and says so in its note. Null when no day made anything.
@@ -38,8 +40,10 @@ final class EarningsCharts
             $say[] = [($weekly ? 'Week of ' : '').Dates::text($row['day']), ': '.Format::moneyText($row['value'])];
         }
         $best = (int) array_search($top, $values, true);
+        $span = max(count($days), self::MIN_BARS);
+        $from = (count($days) - $span) / 2 - 0.5;
         $spec = Charts::bars(
-            ['w' => 640, 'h' => 240, 'x0' => -0.5, 'x1' => count($days) - 0.5, 'y1' => $axis['max'], 'yt' => Charts::ticks($axis['ticks'], $suffix), 'xt' => self::dayTicks($days)],
+            ['w' => 640, 'h' => 240, 'x0' => $from, 'x1' => $from + $span, 'y1' => $axis['max'], 'yt' => Charts::ticks($axis['ticks'], $suffix), 'xt' => self::dayTicks($days)],
             $data, '', $say, $best,
         );
 
