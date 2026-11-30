@@ -3,10 +3,12 @@
 namespace App\Actions\Earnings;
 
 use App\Actions\Public\ItemValues;
+use App\Models\Market;
 use App\Support\EarningsScope;
 use App\Support\EarningsSql;
 use App\Support\PriceBook;
 use App\Support\RollupRead;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -27,7 +29,7 @@ class EarningsPrices
     public function handle(EarningsScope $scope): PriceBook
     {
         /** @var array{items: array<int, array{copper: int, from: string}>, reagents: array<int, array{copper: int, from: string}>, item_days: array<int, array<string, int|null>>, reagent_days: array<int, array<string, int|null>>, scanned_at: string|null, record_start: string|null} $read */
-        $read = $this->read->kept('earnings-prices', $scope->inputs(), function () use ($scope): array {
+        $read = $this->read->kept('earnings-prices', [...$scope->inputs(), 'markets' => $this->scans()], function () use ($scope): array {
             $pairs = $this->itemPairs($scope);
             $today = $this->items->handle(array_values(array_unique(array_column($pairs, 0))));
             $market = $this->itemDays->handle($pairs);
@@ -48,6 +50,18 @@ class EarningsPrices
         });
 
         return new PriceBook($read['items'], $read['reagents'], $read['item_days'], $read['reagent_days'], $read['scanned_at'], $read['record_start']);
+    }
+
+    /**
+     * The enabled markets with the scan each one holds, which the kept book is keyed on: a new scan or a market turned on
+     * or off is a new book at once, not after the kept answer has aged out.
+     *
+     * @return array<string, string|null>
+     */
+    private function scans(): array
+    {
+        /** @var array<string, string|null> */
+        return Market::query()->where('enabled', true)->orderBy('id')->pluck('scanned_at', 'id')->map(fn (?Carbon $at): ?string => $at?->toIso8601String())->all();
     }
 
     /**

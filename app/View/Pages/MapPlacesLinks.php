@@ -50,6 +50,11 @@ final class MapPlacesLinks
         return $this->to(['sort' => $sort->value, 'page' => null]);
     }
 
+    public function prices(PriceBasis $basis): string
+    {
+        return $this->to(['prices' => $basis->value, 'page' => null]);
+    }
+
     public function page(int $page): string
     {
         return $this->to(['page' => (string) $page]);

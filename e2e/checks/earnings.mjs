@@ -131,11 +131,11 @@ export async function ownEarningsItemDetail(ctx) {
   const jar = await signedIn(ctx);
 
   const crafted = await read(ctx, jar, `${ALL}&tab=blacksmithing&item=${SHARPENING_STONE}`);
-  expectShown("crafted item", crafted, ["Rough Sharpening Stone", "Reagents", "Rough Stone vendor 2", "By character", `${ECHO} 2`], ["Rough Stone vendor 2 10 c 20 c", "60 c worth, 20 c cost"]);
+  expectShown("crafted item", crafted, ["Rough Sharpening Stone", "Reagents", "Rough Stone vendor 2", "By character", `${ECHO} 2`], ["Rough Stone vendor 2 10 c 20 c", "Worth, current 60 c Cost, current 20 c Profit, current 40 c"]);
   if (!crafted.text.includes('aria-selected="true"')) throw new Error("the opened item's row should be marked selected");
 
   const bandage = await read(ctx, jar, `${ALL}&tab=first-aid&item=${LINEN_BANDAGE}`);
-  expectShown("crafted item with a vendor reagent", bandage, ["Linen Bandage", "Reagents", "Linen Cloth"], ["Linen Cloth vendor 1 30 c 30 c", "60 c worth, 30 c cost"]);
+  expectShown("crafted item with a vendor reagent", bandage, ["Linen Bandage", "Reagents", "Linen Cloth"], ["Linen Cloth vendor 1 30 c 30 c", "Worth, current 60 c Cost, current 30 c Profit, current 30 c"]);
 
   const gathered = await read(ctx, jar, `${ALL}&tab=mining&item=${COPPER_ORE}`);
   expectShown("gathered item", gathered, ["Copper Ore", "Where you get it", "By character"]);
@@ -197,7 +197,7 @@ export async function ownEarningsRanksPlacesAndLeavesUncostedCraftsOut(ctx) {
   expectAbsent("a pouch crafted from costed and uncosted recipes", pouch, ["Ember Thread"]);
 
   const pebble = await read(ctx, jar, `${ALL}&tab=mining&item=90103`);
-  expectShown("an item with no value", pebble, ["Quantity 10 Worth –", "Slate Pebble"]);
+  expectShown("an item with no value", pebble, ["Quantity 10 Each, current – Each, at the time – Price change – Worth, current – Worth, at the time –", "Slate Pebble"]);
   expectAbsent("an item with no value", pebble, ["Worth 0 c"]);
 }
 

@@ -478,7 +478,7 @@ gathering or crafting rows sees a state naming what is missing.
 - The day chart draws each bar at the chosen basis and a tick at the other, with a key naming both.
 - A place row shows its rate or total with the chip and the other figure, and a track of two dots on one scale for the
   10 places of the page: a hollow dot at the other basis, a filled accent dot at the chosen one, joined green when the
-  chosen figure is the higher and amber when it is the lower. The rank is the rank at the chosen basis. When the place
+  current figure is the higher and amber when it is the lower, as the chip reads. The rank is the rank at the chosen basis. When the place
   ranks differently at the other basis (`sort=rate|worth` only, over every place of the tab, not only the page), a
   marker under the rank says how far it moved, titled "Ranked {n} at the time, {m} at current prices". The module head
   has a key for the two dots.

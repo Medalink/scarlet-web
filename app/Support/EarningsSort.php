@@ -13,6 +13,7 @@ enum EarningsSort: string
     case Worth = 'worth';
     case Cost = 'cost';
     case Profit = 'profit';
+    case Change = 'change';
 
     /** @return list<self> */
     public static function places(): array
@@ -24,14 +25,14 @@ enum EarningsSort: string
     public static function items(bool $crafting): array
     {
         return $crafting
-            ? [self::Item, self::Quantity, self::Each, self::Worth, self::Cost, self::Profit]
-            : [self::Item, self::Quantity, self::Each, self::Worth];
+            ? [self::Item, self::Quantity, self::Each, self::Change, self::Worth, self::Cost, self::Profit]
+            : [self::Item, self::Quantity, self::Each, self::Change, self::Worth];
     }
 
     /** The name of a column of the items table. */
     public function label(): string
     {
-        return ucfirst($this->value);
+        return $this === self::Change ? 'Price change' : ucfirst($this->value);
     }
 
     /** The name of the sort of the places, on the earnings page and on the map. */

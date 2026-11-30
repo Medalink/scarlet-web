@@ -4,19 +4,20 @@ namespace App\Support;
 
 /**
  * The gathered and crafted day rows of one tab of the earnings page and the sums the tab shows. The All tab holds every
- * row, a gathering tab the rows of its kind, a crafting tab the rows of its skill line.
+ * row, a gathering tab the rows of its kind, a crafting tab the rows of its skill line. A sum that takes `$other` reads the
+ * figure of the other price basis than the one the rows were read at.
  */
 final class TabReads
 {
-    /** @var list<array{kind: string, character_id: int, day: string, worth: int}> */
+    /** @var list<array{kind: string, character_id: int, day: string, worth: int, other: int}> */
     private array $gathered;
 
-    /** @var list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}> */
+    /** @var list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int, other_worth: int, other_cost: int, other_profit: int}> */
     private array $crafted;
 
     /**
-     * @param  list<array{kind: string, character_id: int, day: string, worth: int}>  $gathered
-     * @param  list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}>  $crafted
+     * @param  list<array{kind: string, character_id: int, day: string, worth: int, other: int}>  $gathered
+     * @param  list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int, other_worth: int, other_cost: int, other_profit: int}>  $crafted
      */
     public function __construct(array $gathered, array $crafted, private readonly ?Profession $profession)
     {
@@ -26,24 +27,24 @@ final class TabReads
         $this->crafted = array_values(array_filter($crafted, fn (array $row): bool => $profession === null || ($kind === null && $row['line'] === $line)));
     }
 
-    public function gatheredWorth(): int
+    public function gatheredWorth(bool $other = false): int
     {
-        return array_sum(array_column($this->gathered, 'worth'));
+        return array_sum(array_column($this->gathered, $other ? 'other' : 'worth'));
     }
 
-    public function profit(): int
+    public function profit(bool $other = false): int
     {
-        return array_sum(array_column($this->crafted, 'profit'));
+        return array_sum(array_column($this->crafted, $other ? 'other_profit' : 'profit'));
     }
 
-    public function craftedWorth(): int
+    public function craftedWorth(bool $other = false): int
     {
-        return array_sum(array_column($this->crafted, 'worth'));
+        return array_sum(array_column($this->crafted, $other ? 'other_worth' : 'worth'));
     }
 
-    public function cost(): int
+    public function cost(bool $other = false): int
     {
-        return array_sum(array_column($this->crafted, 'cost'));
+        return array_sum(array_column($this->crafted, $other ? 'other_cost' : 'cost'));
     }
 
     public function craftedItems(): int
@@ -74,6 +75,14 @@ final class TabReads
         return array_sum(array_column($this->crafted, 'costed'));
     }
 
+    /** The first UTC day (`YYYY-MM-DD`) the tab has a row on. */
+    public function firstDay(): ?string
+    {
+        $days = [...array_column($this->gathered, 'day'), ...array_column($this->crafted, 'day')];
+
+        return $days === [] ? null : min($days);
+    }
+
     public function characterCount(): int
     {
         return count(array_unique(array_column($this->gathered, 'character_id')));
@@ -99,14 +108,14 @@ final class TabReads
      *
      * @return array<int, int>
      */
-    public function madeByCharacter(): array
+    public function madeByCharacter(bool $other = false): array
     {
         $made = [];
         foreach ($this->gathered as $row) {
-            $made[$row['character_id']] = ($made[$row['character_id']] ?? 0) + $row['worth'];
+            $made[$row['character_id']] = ($made[$row['character_id']] ?? 0) + $row[$other ? 'other' : 'worth'];
         }
         foreach ($this->crafted as $row) {
-            $made[$row['character_id']] = ($made[$row['character_id']] ?? 0) + $row['profit'];
+            $made[$row['character_id']] = ($made[$row['character_id']] ?? 0) + $row[$other ? 'other_profit' : 'profit'];
         }
 
         return $made;
@@ -117,14 +126,14 @@ final class TabReads
      *
      * @return array<string, int>
      */
-    public function madeByDay(): array
+    public function madeByDay(bool $other = false): array
     {
         $worth = [];
         foreach ($this->gathered as $row) {
-            $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row['worth'];
+            $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row[$other ? 'other' : 'worth'];
         }
         foreach ($this->crafted as $row) {
-            $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row['profit'];
+            $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row[$other ? 'other_profit' : 'profit'];
         }
         ksort($worth);
 

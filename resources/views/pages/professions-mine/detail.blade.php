@@ -1,7 +1,7 @@
 @php($i = $d['detail'])
 <section class="mod w5 last item-detail" aria-labelledby="h-item">
   <div class="mod-head"><h2 id="h-item">{{ $i['name'] }}</h2><a href="{{ $i['close'] }}">Close</a></div>
-  <dl class="pair calls" style="--cols:2">@foreach ($i['pair'] as $cell)<div><dt>{{ $cell['label'] }}</dt><dd>{{ $cell['value'] }}@if ($cell['small'])<small>{{ $cell['small'] }}</small>@endif</dd></div>@endforeach</dl>
+  <dl class="pair six">@foreach ($i['pair'] as $cell)<div @class(['off' => $cell['off']])><dt>{{ $cell['label'] }}</dt><dd>{{ $cell['value'] }}</dd></div>@endforeach</dl>
   @if ($i['reagents'] !== [])
   <h3>Reagents</h3>
   <div class="scroll-x"><table class="data" style="margin-top:0.6rem">
@@ -31,6 +31,8 @@
   @if ($i['price'])
   <h3>Market price, last 30 days</h3>
   <x-plot id="price" label="Median market price of the item on each day it was priced" :spec="$i['price']['spec']" />
+  <p class="keys">@if ($i['price']['hauled'])<span><i></i>{{ $i['price']['hauled'] }}</span>@endif @if ($i['price']['average'])<span><i class="dash"></i>Your average, {{ $i['price']['average'] }}</span>@endif @if ($i['price']['now'])<span><i class="on"></i>Now, {{ $i['price']['now'] }}</span>@endif</p>
+  @if ($i['price']['earlier'])<p class="note">{{ $i['price']['earlier'] }}</p>@endif
   <p class="note">Low {{ $i['price']['low'] }}, high {{ $i['price']['high'] }}. Prices from <a href="{{ \App\Models\Market::SITE }}" rel="noopener">AHledger</a>, scans to {{ \App\View\Dates::moment($d['scannedAt']) }}.</p>
   @endif
 </section>

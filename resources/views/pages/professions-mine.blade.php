@@ -9,10 +9,13 @@
       <x-seg label="Period" :items="$d['periods']" />
     </x-slot:filters>
   </x-page-head>
-  <p class="credit">@if ($d['scannedAt'])Auction prices from <a href="{{ \App\Models\Market::SITE }}" rel="noopener">AHledger</a>, scans to {{ \App\View\Dates::moment($d['scannedAt']) }}. Worth is the market price, or the vendor price when that is higher.@else No auction prices are on record. Worth is the vendor price.@endif</p>
+  <p class="credit">{{ $d['credit'] }}</p>
   @if (count($d['tabs']) > 1)
   <nav class="trades" aria-label="Professions">@foreach ($d['tabs'] as $tab)<a href="{{ $tab['href'] }}"@if ($tab['current']) aria-current="page"@endif>{{ $tab['label'] }}@if ($tab['made']) <small class="mut">{{ $tab['made'] }}</small>@endif</a>@endforeach</nav>
   @endif
+  @unless ($d['none'])
+  <div class="prices"><span class="plabel">Prices</span><x-seg label="Prices" :items="$d['prices']" /></div>
+  @endunless
   @if ($d['none'])
   <x-sheet>
     <x-module span="w12" :first="true" :last="true" id="h-none" :heading="$d['missing'] ? 'No '.$d['missing'].' gathers or crafts' : 'No gathers or crafts'">
@@ -23,7 +26,7 @@
   <x-figures :items="$d['figures']" />
   @foreach ($d['uncosted'] as $sentence)<x-note>{{ $sentence }}</x-note>@endforeach
   @if ($d['calls'])
-  <dl class="pair calls" style="--cols:{{ count($d['calls']) }}" aria-label="Highlights">@foreach ($d['calls'] as $call)<div><dt>{{ $call['label'] }}</dt><dd>{{ $call['value'] }}<small>{{ $call['small'] }}</small></dd></div>@endforeach</dl>
+  <dl class="pair calls" style="--cols:{{ count($d['calls']) }}" aria-label="Highlights">@foreach ($d['calls'] as $call)<div><dt>{{ $call['label'] }}</dt><dd>{{ $call['value'] }}<small>{{ $call['small'] }}</small>{{ $call['note'] }}</dd></div>@endforeach</dl>
   @endif
   <x-sheet>
     @if ($d['tabs'][0]['current'] && $d['ranks']['professions'] !== [])
@@ -42,6 +45,7 @@
     @if ($d['days'])
     <x-module span="w12" :first="true" :last="true" id="h-days" :heading="$d['daysTitle']">
       <x-plot id="days" :label="$d['daysTitle']" :spec="$d['days']['spec']" />
+      <p class="keys"><span><i class="sq"></i>{{ $d['dayKey'][0] }}</span><span><i class="tick"></i>{{ $d['dayKey'][1] }}</span></p>
     </x-module>
     @endif
     @include('pages.professions-mine.items')

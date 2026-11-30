@@ -2,10 +2,13 @@
 
 namespace App\View\Pages;
 
+use App\Models\Market;
 use App\Support\EarningsAnswer;
 use App\Support\EarningsPeriod;
 use App\Support\EarningsQuery;
+use App\Support\PriceBasis;
 use App\Support\Profession;
+use App\View\Dates;
 use App\View\Format;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
@@ -35,6 +38,8 @@ final class EarningsPage
             'characters' => self::characterPick($answer, $links),
             'periods' => self::periods($query->period, $links),
             'scannedAt' => $answer->scannedAt,
+            'credit' => self::credit($answer, $profession, $crafting),
+            'prices' => PriceSwitch::items($query->prices, fn (PriceBasis $basis): string => $links->prices($basis)),
             'allTime' => $links->period(EarningsPeriod::All->value),
             'tabs' => self::tabs($answer, $query, $links),
             'figures' => self::figures($answer, $profession),
@@ -42,13 +47,34 @@ final class EarningsPage
             'calls' => self::calls($answer, $crafting),
             'ranks' => self::ranks($answer, $links),
             'days' => EarningsCharts::days($answer->days, $answer->weekly),
+            'dayKey' => $query->prices === PriceBasis::Now ? ['Current', 'At the time'] : ['At the time', 'Current'],
             'daysTitle' => self::daysTitle($profession, $crafting, $answer->weekly),
             'crafting' => $crafting,
             'places' => $tables->places(),
             'items' => $tables->items(),
-            'detail' => $tables->detail(),
+            'detail' => (new EarningsDetail($answer, $links))->data(),
             'title' => self::title($crafting, $profession),
         ];
+    }
+
+    /** The line under the head: where the prices come from and what worth means at the basis the page shows. */
+    private static function credit(EarningsAnswer $answer, ?Profession $profession, bool $crafting): HtmlString
+    {
+        if ($answer->scannedAt === null) {
+            return new HtmlString('No auction prices are on record. Worth is the vendor price.');
+        }
+        $site = '<a href="'.e(Market::SITE).'" rel="noopener">AHledger</a>';
+        if ($answer->prices === PriceBasis::Now) {
+            return new HtmlString('Auction prices from '.$site.', scans to '.Dates::moment($answer->scannedAt).'. Worth is the market price, or the vendor price when that is higher.');
+        }
+        $verb = match (true) {
+            $profession === null => 'gathered or crafted',
+            $crafting => 'crafted',
+            default => 'gathered',
+        };
+        $start = $answer->recordStart === null ? '' : ' Prices on record start '.e(Dates::text($answer->recordStart)).'. Earlier hauls use the first price on record.';
+
+        return new HtmlString('Auction prices from '.$site.'. Worth is the market price on the day each item was '.$verb.', or the vendor price when that is higher.'.$start);
     }
 
     private static function title(bool $crafting, ?Profession $profession): string
@@ -112,36 +138,36 @@ final class EarningsPage
         return $tabs;
     }
 
-    /** @return list<array{label: string, value: Htmlable|string}> */
+    /** @return list<array{label: string, value: Htmlable|string, note: HtmlString|null}> */
     private static function figures(EarningsAnswer $answer, ?Profession $profession): array
     {
         $f = $answer->figures;
-        $money = fn (string $key): HtmlString => Format::balance((int) ($f[$key] ?? 0));
-        $number = fn (string $key): string => Format::number((int) ($f[$key] ?? 0));
+        $basis = $answer->prices;
+        $money = fn (string $label, string $key, bool $shown = true): array => [
+            'label' => $label, 'value' => $shown ? Format::balance((int) ($f[$key] ?? 0)) : self::NONE,
+            'note' => $shown ? PriceMarks::under((int) ($f[$key] ?? 0), (int) ($f['other_'.$key] ?? 0), $basis) : null,
+        ];
+        $number = fn (string $label, string $key): array => ['label' => $label, 'value' => Format::number((int) ($f[$key] ?? 0)), 'note' => null];
         $rate = $f['rate'] ?? null;
-        $perHour = $rate === null ? self::NONE : Format::balance($rate);
-        $hours = Format::duration((float) ($f['seconds'] ?? 0));
+        $perHour = ['label' => 'Gold per hour', 'value' => $rate === null ? self::NONE : Format::balance($rate), 'note' => $rate === null || ($f['other_rate'] ?? null) === null ? null : PriceMarks::under($rate, $f['other_rate'], $basis)];
+        $hours = fn (string $label): array => ['label' => $label, 'value' => Format::duration((float) ($f['seconds'] ?? 0)), 'note' => null];
         if ($profession === null) {
             return [
-                ['label' => 'Earned', 'value' => $money('earned')], ['label' => 'Worth gathered', 'value' => $money('gathered')],
-                ['label' => 'Crafting profit', 'value' => $money('profit')], ['label' => 'Gold per hour', 'value' => $perHour],
-                ['label' => 'Time gathering', 'value' => $hours], ['label' => 'Professions', 'value' => $number('professions')],
+                $money('Earned', 'earned'), $money('Worth gathered', 'gathered'), $money('Crafting profit', 'profit'),
+                $perHour, $hours('Time gathering'), $number('Professions', 'professions'),
             ];
         }
         if ($profession->gatherKind() !== null) {
             return [
-                ['label' => 'Worth gathered', 'value' => $money('gathered')], ['label' => 'Gold per hour', 'value' => $perHour],
-                ['label' => 'Time', 'value' => $hours], ['label' => 'Nodes', 'value' => $number('nodes')],
-                ['label' => 'Places', 'value' => $number('places')], ['label' => 'Characters', 'value' => $number('characters')],
+                $money('Worth gathered', 'gathered'), $perHour, $hours('Time'),
+                $number('Nodes', 'nodes'), $number('Places', 'places'), $number('Characters', 'characters'),
             ];
         }
-
         $costed = (int) ($f['costed'] ?? 0) > 0;
 
         return [
-            ['label' => 'Worth crafted', 'value' => $money('worth')], ['label' => 'Reagent cost', 'value' => $costed ? $money('cost') : self::NONE],
-            ['label' => 'Profit', 'value' => $costed ? $money('profit') : self::NONE], ['label' => 'Items crafted', 'value' => $number('items')],
-            ['label' => 'Recipes', 'value' => $number('recipes')], ['label' => 'Skill gained', 'value' => $number('ups')],
+            $money('Worth crafted', 'worth'), $money('Reagent cost', 'cost', $costed), $money('Profit', 'profit', $costed),
+            $number('Items crafted', 'items'), $number('Recipes', 'recipes'), $number('Skill gained', 'ups'),
         ];
     }
 
@@ -173,36 +199,44 @@ final class EarningsPage
     /**
      * The highlight cards: best place, best item, best profession (All tab) and best character (more than one), each present only when there is one.
      *
-     * @return list<array{label: string, value: string, small: Htmlable}>
+     * @return list<array{label: string, value: string, small: Htmlable, note: HtmlString|null}>
      */
     private static function calls(EarningsAnswer $answer, bool $crafting): array
     {
         $calls = [];
+        $basis = $answer->prices;
         $place = $answer->calls['place'];
         if ($place !== null) {
-            $calls[] = ['label' => 'Best place', 'value' => self::place($place), 'small' => self::html('%s an hour, %s', Format::balance((int) round($place['rate'])), Format::duration($place['seconds']))];
+            $calls[] = ['label' => 'Best place', 'value' => self::place($place), 'small' => self::html('%s an hour, %s', Format::balance((int) round($place['rate'])), Format::duration($place['seconds'])), 'note' => self::noted($place['rate'], $place['other_rate'] ?? null, $basis)];
         }
         $item = $answer->calls['item'];
         if ($item !== null) {
             $made = $crafting ? Format::balance((int) $item['profit']) : Format::balance((int) $item['worth']);
             $each = $item['each'] === null ? self::NONE : Format::balance($item['each']);
-            $calls[] = ['label' => 'Best item', 'value' => (string) ($item['name'] ?? 'Item '.$item['item_id']), 'small' => self::html($crafting ? '%s profit from %s, %s each' : '%s from %s, %s each', $made, Format::number($item['quantity']), $each)];
+            $small = self::html($crafting ? '%s profit from %s, %s each' : '%s from %s, %s each', $made, Format::number($item['quantity']), $each);
+            $calls[] = ['label' => 'Best item', 'value' => (string) ($item['name'] ?? 'Item '.$item['item_id']), 'small' => $small, 'note' => self::noted($crafting ? $item['profit'] : $item['worth'], $crafting ? $item['other_profit'] : $item['other_worth'], $basis)];
         }
         $profession = $answer->calls['profession'];
         if ($profession !== null) {
             $small = $profession['crafting']
                 ? self::html('%s profit', Format::balance($profession['made']))
                 : self::html('%s gathered, %s an hour', Format::balance($profession['made']), $profession['rate'] === null ? self::NONE : Format::balance((int) round($profession['rate'])));
-            $calls[] = ['label' => 'Best profession', 'value' => $profession['label'], 'small' => $small];
+            $calls[] = ['label' => 'Best profession', 'value' => $profession['label'], 'small' => $small, 'note' => self::noted($profession['made'], $profession['other_made'], $basis)];
         }
         $character = $answer->calls['character'];
         if ($character !== null) {
-            $calls[] = ['label' => 'Best character', 'value' => $character['name'], 'small' => $character['share'] === null
-                ? Format::balance($character['made'])
-                : self::html('%s, %s of the '.($crafting ? 'profit' : 'total'), Format::balance($character['made']), Format::percent($character['share']))];
+            $small = $character['share'] === null
+                ? new HtmlString((string) Format::balance($character['made']))
+                : self::html('%s, %s of the '.($crafting ? 'profit' : 'total'), Format::balance($character['made']), Format::percent($character['share']));
+            $calls[] = ['label' => 'Best character', 'value' => $character['name'], 'small' => $small, 'note' => self::noted($character['made'], $character['other_made'], $basis)];
         }
 
         return $calls;
+    }
+
+    private static function noted(int|float|null $chosen, int|float|null $other, PriceBasis $basis): ?HtmlString
+    {
+        return $chosen === null || $other === null ? null : PriceMarks::under($chosen, $other, $basis);
     }
 
     /** @param  array<string, mixed>  $place */
@@ -221,15 +255,21 @@ final class EarningsPage
         $top = max(1, ...array_column($answer->professions, 'made') ?: [1]);
         $professions = array_map(fn (array $row): array => [
             'label' => $row['label'], 'href' => $links->tab($row['slug']),
-            'value' => $row['crafting'] ? self::html('%s profit', Format::balance($row['made'])) : self::html('%s · %s an hour', Format::balance($row['made']), $row['rate'] === null ? self::NONE : Format::balance((int) round($row['rate']))),
+            'value' => self::chipped($row['crafting'] ? self::html('%s profit', Format::balance($row['made'])) : self::html('%s · %s an hour', Format::balance($row['made']), $row['rate'] === null ? self::NONE : Format::balance((int) round($row['rate']))), $row['made'], $row['other_made'], $answer->prices),
             'share' => max(0, $row['made']) / $top * 100,
         ], $answer->professions);
         $high = max(1, ...array_column($answer->characters, 'made') ?: [1]);
         $characters = array_map(fn (array $row): array => [
-            'label' => $row['name'], 'href' => $links->character($row['name']), 'value' => Format::balance($row['made']), 'share' => max(0, $row['made']) / $high * 100,
+            'label' => $row['name'], 'href' => $links->character($row['name']), 'value' => self::chipped(new HtmlString((string) Format::balance($row['made'])), $row['made'], $row['other_made'], $answer->prices), 'share' => max(0, $row['made']) / $high * 100,
         ], $answer->characters);
 
         return ['professions' => $professions, 'characters' => count($answer->characters) > 1 ? $characters : []];
+    }
+
+    /** A ranked row's value with the chip of its move and the other value after it. */
+    private static function chipped(HtmlString $value, int $chosen, int $other, PriceBasis $basis): HtmlString
+    {
+        return new HtmlString($value.PriceMarks::after($chosen, $other, $basis));
     }
 
     private static function html(string $format, HtmlString|string ...$parts): HtmlString

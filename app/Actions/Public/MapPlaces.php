@@ -23,7 +23,7 @@ class MapPlaces
      * ranking) and the zone the map opens on, which is the asked one or else the zone of the best place. Null when the
      * query names a character that is not the viewer's.
      *
-     * @return array{map: array{name: string|null, fit: array{0: float, 1: float, 2: float, 3: float}|null, empty: bool, zones: list<array<string, mixed>>, own: list<string>}, places: array{total: int, page: int, rows: list<array{rank: int, kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>}, zone: int|null}|null
+     * @return array{map: array{name: string|null, fit: array{0: float, 1: float, 2: float, 3: float}|null, empty: bool, zones: list<array<string, mixed>>, own: list<string>}, places: array{total: int, page: int, rows: list<array{rank: int, kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, other_worth: int, other_rate: float|null, other_rank: int|null, u: float|null, v: float|null}>}, zone: int|null}|null
      */
     public function handle(Account $viewer, MapPlacesQuery $query): ?array
     {

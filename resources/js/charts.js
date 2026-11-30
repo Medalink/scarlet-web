@@ -108,6 +108,7 @@ function readable(svg, spec, f, count, xOf, show, signal) {
 const draw = {
     line(svg, spec, signal) {
         const f = frame(svg, spec);
+        for (const g of spec.guides ?? []) svg.append(svgEl('line', { class: g.cls, x1: f.L, x2: f.W - f.R, y1: f.y(g.y), y2: f.y(g.y) }));
         for (const s of spec.series) {
             if (s.band) {
                 const up = s.band.map(([a, , hi]) => `${f.x(a)},${f.y(hi)}`);
@@ -132,6 +133,7 @@ const draw = {
                 svg.append(svgEl('circle', { class: 'dot', cx: f.x(p[0]), cy: f.y(p[1]), r: 4.5 }));
             }
         }
+        for (const d of spec.dots ?? []) svg.append(svgEl('circle', { class: d.cls, cx: f.x(d.x), cy: f.y(d.y), r: d.r }));
         const lead = spec.series[spec.lead ?? 0].pts;
         const cursor = svgEl('line', { class: 'cursor', y1: f.T, y2: f.H - f.B, visibility: 'hidden' });
         const follow = spec.series.map(() => svgEl('circle', { class: 'dot', r: 4, visibility: 'hidden' }));
@@ -183,7 +185,7 @@ const draw = {
             svg.append(rect);
             rects.push(rect);
             if (hi != null) svg.append(svgEl('line', { class: 'whisk', x1: f.x(a), x2: f.x(a), y1: f.y(lo), y2: f.y(hi) }));
-            if (mark != null) svg.append(svgEl('line', { class: 'tick', x1: f.x(a) - bw / 2 - 1.5, x2: f.x(a) + bw / 2 + 1.5, y1: f.y(mark), y2: f.y(mark) }));
+            if (mark != null) svg.append(svgEl('line', { class: 'tick' + (spec.tickCls ? ' ' + spec.tickCls : ''), x1: f.x(a) - bw / 2 - 1.5, x2: f.x(a) + bw / 2 + 1.5, y1: f.y(mark), y2: f.y(mark) }));
         });
         readable(svg, spec, f, spec.data.length, (i) => f.x(spec.data[i][0]), (i, live) => {
             rects.forEach((rect, k) => rect.classList.toggle('dim', live && k !== i));

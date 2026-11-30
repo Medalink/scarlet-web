@@ -29,6 +29,7 @@ class ProfessionEarnings
         private readonly EarningsItemDetail $detail,
         private readonly ItemSalesHoldings $sold,
         private readonly ItemMarketDays $marketDays,
+        private readonly ItemHaulDays $hauls,
     ) {}
 
     /**
@@ -54,12 +55,15 @@ class ProfessionEarnings
         $crafting = $profession !== null && $profession->gatherKind() === null;
         $items = $this->itemsPage($scope, $prices, $basis, $query, $profession, $crafting);
         $characters = $this->characters($tab, $own);
-        $days = EarningsDays::build($tab->madeByDay(), $query->period, Carbon::now('UTC')->startOfDay());
+        $days = EarningsDays::build($tab->madeByDay(), $tab->madeByDay(true), $query->period, Carbon::now('UTC')->startOfDay());
+        $first = $tab->firstDay();
 
         return new EarningsAnswer(
             names: array_values($own),
             character: $subject->character(),
+            prices: $basis,
             scannedAt: $prices->scannedAt,
+            recordStart: $first !== null && $prices->recordStart !== null && $first < $prices->recordStart ? $prices->recordStart : null,
             empty: $professions === [],
             professions: $professions,
             figures: $this->figures($tab, $gathered, $crafted, $professions, $profession, $places['total'] ?? 0),
@@ -81,19 +85,23 @@ class ProfessionEarnings
     }
 
     /**
-     * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
-     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
-     * @return list<array{slug: string, label: string, made: int, crafting: bool, seconds: float, rate: float|null}>
+     * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int, other: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
+     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int, other_worth: int, other_cost: int, other_profit: int}>, recipes: array<int, int>}  $crafted
+     * @return list<array{slug: string, label: string, made: int, other_made: int, crafting: bool, seconds: float, rate: float|null, other_rate: float|null}>
      */
     private function professions(array $gathered, array $crafted): array
     {
         $worth = [];
+        $otherWorth = [];
         foreach ($gathered['days'] as $day) {
             $worth[$day['kind']] = ($worth[$day['kind']] ?? 0) + $day['worth'];
+            $otherWorth[$day['kind']] = ($otherWorth[$day['kind']] ?? 0) + $day['other'];
         }
         $profit = [];
+        $otherProfit = [];
         foreach ($crafted['days'] as $day) {
             $profit[$day['line']] = ($profit[$day['line']] ?? 0) + $day['profit'];
+            $otherProfit[$day['line']] = ($otherProfit[$day['line']] ?? 0) + $day['other_profit'];
         }
         $rows = [];
         foreach (Profession::withPages() as $profession) {
@@ -106,8 +114,9 @@ class ProfessionEarnings
                 continue;
             }
             $made = $kind === null ? $profit[$line] : ($worth[$kind->value] ?? 0);
+            $other = $kind === null ? $otherProfit[$line] : ($otherWorth[$kind->value] ?? 0);
             $seconds = $kind === null ? 0.0 : ($gathered['kinds'][$kind->value]['seconds'] ?? 0.0);
-            $rows[] = ['slug' => (string) $profession->slug(), 'label' => $profession->value, 'made' => $made, 'crafting' => $kind === null, 'seconds' => $seconds, 'rate' => $this->rate($made, $seconds)];
+            $rows[] = ['slug' => (string) $profession->slug(), 'label' => $profession->value, 'made' => $made, 'other_made' => $other, 'crafting' => $kind === null, 'seconds' => $seconds, 'rate' => $this->rate($made, $seconds), 'other_rate' => $this->rate($other, $seconds)];
         }
         usort($rows, fn (array $a, array $b): int => [$b['made'], $a['label']] <=> [$a['made'], $b['label']]);
 
@@ -120,9 +129,9 @@ class ProfessionEarnings
     }
 
     /**
-     * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
-     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int}>, recipes: array<int, int>}  $crafted
-     * @param  list<array{slug: string, label: string, made: int, crafting: bool, seconds: float, rate: float|null}>  $professions
+     * @param  array{days: list<array{kind: string, character_id: int, day: string, worth: int, other: int}>, kinds: array<string, array{nodes: int, seconds: float}>}  $gathered
+     * @param  array{days: list<array{line: int, character_id: int, day: string, crafts: int, items: int, ups: int, no_recipe: int, unpriced: int, costed: int, worth: int, cost: int, profit: int, other_worth: int, other_cost: int, other_profit: int}>, recipes: array<int, int>}  $crafted
+     * @param  list<array{slug: string, label: string, made: int, other_made: int, crafting: bool, seconds: float, rate: float|null, other_rate: float|null}>  $professions
      * @return array<string, int|float|null>
      */
     private function figures(TabReads $tab, array $gathered, array $crafted, array $professions, ?Profession $profession, int $places): array
@@ -130,25 +139,41 @@ class ProfessionEarnings
         $seconds = $tab->seconds($gathered['kinds']);
         $kind = $profession?->gatherKind();
         if ($profession === null) {
-            return ['earned' => $tab->gatheredWorth() + $tab->profit(), 'gathered' => $tab->gatheredWorth(), 'profit' => $tab->profit(), 'rate' => $this->rate($tab->gatheredWorth(), $seconds), 'seconds' => $seconds, 'professions' => count($professions)];
+            return [
+                'earned' => $tab->gatheredWorth() + $tab->profit(), 'other_earned' => $tab->gatheredWorth(true) + $tab->profit(true),
+                'gathered' => $tab->gatheredWorth(), 'other_gathered' => $tab->gatheredWorth(true),
+                'profit' => $tab->profit(), 'other_profit' => $tab->profit(true),
+                'rate' => $this->rate($tab->gatheredWorth(), $seconds), 'other_rate' => $this->rate($tab->gatheredWorth(true), $seconds),
+                'seconds' => $seconds, 'professions' => count($professions),
+            ];
         }
         if ($kind !== null) {
-            return ['gathered' => $tab->gatheredWorth(), 'rate' => $this->rate($tab->gatheredWorth(), $seconds), 'seconds' => $seconds, 'nodes' => $gathered['kinds'][$kind->value]['nodes'] ?? 0, 'places' => $places, 'characters' => $tab->characterCount()];
+            return [
+                'gathered' => $tab->gatheredWorth(), 'other_gathered' => $tab->gatheredWorth(true),
+                'rate' => $this->rate($tab->gatheredWorth(), $seconds), 'other_rate' => $this->rate($tab->gatheredWorth(true), $seconds),
+                'seconds' => $seconds, 'nodes' => $gathered['kinds'][$kind->value]['nodes'] ?? 0, 'places' => $places, 'characters' => $tab->characterCount(),
+            ];
         }
 
-        return ['worth' => $tab->craftedWorth(), 'cost' => $tab->cost(), 'profit' => $tab->profit(), 'costed' => $tab->costed(), 'items' => $tab->craftedItems(), 'recipes' => $crafted['recipes'][(int) $profession->skillLine()] ?? 0, 'ups' => $tab->ups()];
+        return [
+            'worth' => $tab->craftedWorth(), 'other_worth' => $tab->craftedWorth(true),
+            'cost' => $tab->cost(), 'other_cost' => $tab->cost(true),
+            'profit' => $tab->profit(), 'other_profit' => $tab->profit(true),
+            'costed' => $tab->costed(), 'items' => $tab->craftedItems(), 'recipes' => $crafted['recipes'][(int) $profession->skillLine()] ?? 0, 'ups' => $tab->ups(),
+        ];
     }
 
     /**
      * @param  array<int, string>  $own
-     * @return list<array{name: string, made: int}>
+     * @return list<array{name: string, made: int, other_made: int}>
      */
     private function characters(TabReads $tab, array $own): array
     {
+        $other = $tab->madeByCharacter(true);
         $rows = [];
         foreach ($tab->madeByCharacter() as $id => $made) {
             if (isset($own[$id])) {
-                $rows[] = ['name' => $own[$id], 'made' => $made];
+                $rows[] = ['name' => $own[$id], 'made' => $made, 'other_made' => $other[$id] ?? 0];
             }
         }
         usort($rows, fn (array $a, array $b): int => [$b['made'], $a['name']] <=> [$a['made'], $b['name']]);
@@ -208,7 +233,7 @@ class ProfessionEarnings
     }
 
     /**
-     * @param  list<array{name: string, made: int}>  $characters
+     * @param  list<array{name: string, made: int, other_made: int}>  $characters
      * @return array<string, mixed>|null
      */
     private function bestCharacter(array $characters): ?array
@@ -236,8 +261,12 @@ class ProfessionEarnings
         $worth = $this->total($rows, 'worth');
         $otherWorth = $this->total($rows, 'other_worth');
         $days = $this->marketDays->handle($item);
+        $hauls = $this->hauls->handle($scope, $item, $profession);
+        $since = now('UTC')->subDays(ItemMarketDays::DAYS - 1)->toDateString();
 
         return [
+            'hauls' => array_filter($hauls, fn (string $day): bool => $day >= $since, ARRAY_FILTER_USE_KEY),
+            'earlier' => $prices->recordStart === null ? 0 : array_sum(array_filter($hauls, fn (string $day): bool => $day < $prices->recordStart, ARRAY_FILTER_USE_KEY)),
             'item_id' => $item,
             'name' => $read['name'] ?? $rows[0]['name'],
             'quality' => $read['quality'] ?? $rows[0]['quality'],
@@ -297,16 +326,16 @@ class ProfessionEarnings
     }
 
     /**
-     * @param  list<array{character_id: int, quantity: int, worth: int|null}>  $rows
+     * @param  list<array{character_id: int, quantity: int, worth: int|null, other_worth: int|null}>  $rows
      * @param  array<int, string>  $own
-     * @return list<array{name: string, quantity: int, worth: int|null}>
+     * @return list<array{name: string, quantity: int, worth: int|null, other_worth: int|null}>
      */
     private function itemCharacters(array $rows, array $own): array
     {
         $out = [];
         foreach ($rows as $row) {
             if (isset($own[$row['character_id']])) {
-                $out[] = ['name' => $own[$row['character_id']], 'quantity' => $row['quantity'], 'worth' => $row['worth']];
+                $out[] = ['name' => $own[$row['character_id']], 'quantity' => $row['quantity'], 'worth' => $row['worth'], 'other_worth' => $row['other_worth']];
             }
         }
 

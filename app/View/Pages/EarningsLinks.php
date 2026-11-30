@@ -4,6 +4,7 @@ namespace App\View\Pages;
 
 use App\Support\EarningsQuery;
 use App\Support\EarningsSort;
+use App\Support\PriceBasis;
 use App\Support\SortDirection;
 
 /** The addresses of the earnings page: the page's own query with one choice changed, and what the choice makes stale dropped. */
@@ -11,7 +12,7 @@ final class EarningsLinks
 {
     public const string PATH = '/professions';
 
-    private const array DEFAULTS = ['tab' => EarningsQuery::ALL, 'days' => '30', 'sort' => 'rate', 'dir' => 'desc', 'page' => '1', 'p' => '1'];
+    private const array DEFAULTS = ['tab' => EarningsQuery::ALL, 'days' => '30', 'sort' => 'rate', 'dir' => 'desc', 'page' => '1', 'p' => '1', 'prices' => 'now'];
 
     /** @var array<string, string> */
     private array $state;
@@ -22,6 +23,7 @@ final class EarningsLinks
             'tab' => $query->tab,
             'character' => $query->character,
             'days' => $query->period->value,
+            'prices' => $query->prices->value,
             'sort' => $query->placeSort->value,
             'page' => (string) $query->page,
             'q' => $query->search,
@@ -45,6 +47,11 @@ final class EarningsLinks
     public function period(string $days): string
     {
         return $this->to(['days' => $days], ['page', 'p', 'item']);
+    }
+
+    public function prices(PriceBasis $basis): string
+    {
+        return $this->to(['prices' => $basis->value], ['page', 'p']);
     }
 
     public function placeSort(EarningsSort $sort): string

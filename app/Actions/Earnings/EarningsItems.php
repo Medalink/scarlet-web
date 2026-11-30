@@ -78,7 +78,9 @@ class EarningsItems
             listed as (
                 select u.*, n.name, it.quality,
                        case when u.qty > 0 and u.worth is not null and u.worth > 0 then (u.worth / u.qty)::bigint end as each,
-                       case when u.qty > 0 and u.other_worth is not null and u.other_worth > 0 then (u.other_worth / u.qty)::bigint end as other_each
+                       case when u.qty > 0 and u.other_worth is not null and u.other_worth > 0 then (u.other_worth / u.qty)::bigint end as other_each,
+                       case when u.worth > 0 and u.other_worth > 0
+                            then (case :basis::text when 'now' then u.worth::float8 / u.other_worth else u.other_worth::float8 / u.worth end) - 1 end as change
                 from (select * from gathered union all select * from made) u
                 left join lateral (
                     select nm.name from names nm where nm.kind = :names and nm.id = u.item_id order by nm.votes desc, nm.name limit 1
@@ -89,7 +91,7 @@ class EarningsItems
             from listed l
             where :q::text = '' or l.name ilike '%' || :q::text || '%'
             order by
-                (case :by::text when 'quantity' then l.qty when 'each' then l.each when 'cost' then l.cost when 'profit' then l.profit when 'worth' then l.worth end) * :sign::int desc nulls last,
+                (case :by::text when 'quantity' then l.qty when 'each' then l.each when 'cost' then l.cost when 'profit' then l.profit when 'worth' then l.worth when 'change' then l.change end) * :sign::int desc nulls last,
                 (case when :by::text = 'item' and :dir::text = 'asc' then lower(l.name) end) asc nulls last,
                 (case when :by::text = 'item' and :dir::text = 'desc' then lower(l.name) end) desc nulls last,
                 l.worth desc nulls last, l.item_id, l.prof
@@ -101,7 +103,7 @@ class EarningsItems
             'craft' => $profession === null || $kind === null ? 'true' : 'false',
             'names' => NameKind::Item->value, 'item' => $item,
             'q' => str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search),
-            'by' => $sort->value, 'dir' => $dir->value, 'sign' => $dir->sign(),
+            'basis' => $basis->value, 'by' => $sort->value, 'dir' => $dir->value, 'sign' => $dir->sign(),
             'limit' => $per, 'offset' => ($page - 1) * $per,
         ]);
 

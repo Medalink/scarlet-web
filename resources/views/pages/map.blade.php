@@ -32,12 +32,16 @@
       <h2 id="map-places-h">{{ $p['heading'] }}</h2>
       <p class="sub">{{ $p['open'] }}</p>
       <p class="sub"><a href="{{ $p['earnings'] }}">Your professions</a></p>
+      <div class="prices" data-map-carry><span class="plabel">Prices</span><x-seg label="Prices" :items="$p['prices']" /></div>
       <div data-map-carry><x-seg label="Rank places by" :items="$p['sorts']" /></div>
       @if ($p['none'])
       <x-note>{{ $p['none'] }}</x-note>
       @else
+      @if ($p['dots'])
+      <p class="keys"><span><i @class(['on' => $p['dots'] === App\Support\PriceBasis::Then])></i>At the time</span><span><i @class(['on' => $p['dots'] === App\Support\PriceBasis::Now])></i>Current</span></p>
+      @endif
       <ol class="places-list">@foreach ($p['rows'] as $row)
-        <li><span class="no">{{ $row['rank'] }}</span><span class="where">@if ($row['href'])<a href="{{ $row['href'] }}">{{ $row['name'] }}</a>@else{{ $row['name'] }}@endif <small>{{ $row['coords'] }}</small></span><span class="rate">@if ($row['rate']){{ $row['rate'] }}<small>an hour</small>@else<small>no rate</small>@endif</span><span class="facts">{{ $row['hours'] }}, {{ $row['worth'] }}, {{ $row['nodes'] }}</span><span class="track"><i style="width:{{ round($row['share'], 1) }}%"></i></span></li>@endforeach
+        <x-place-row :row="$row" :name-href="$row['href']" />@endforeach
       </ol>
       <div class="pager" data-map-carry><span>{{ $p['pager']['line'] }}</span>@if ($p['pager']['previous'])<a href="{{ $p['pager']['previous'] }}">Previous</a>@endif @if ($p['pager']['next'])<a href="{{ $p['pager']['next'] }}">Next</a>@endif</div>
       @endif

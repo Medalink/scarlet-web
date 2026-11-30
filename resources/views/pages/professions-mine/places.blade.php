@@ -1,8 +1,11 @@
 @php($p = $d['places'])
 <x-module span="w5" :first="true" id="h-places" :heading="$p['heading']">
   <x-slot:controls><x-seg label="Rank places by" :items="$p['sorts']" /></x-slot:controls>
+  @if ($p['dots'])
+  <p class="keys"><span><i @class(['on' => $p['dots'] === App\Support\PriceBasis::Then])></i>At the time</span><span><i @class(['on' => $p['dots'] === App\Support\PriceBasis::Now])></i>Current</span></p>
+  @endif
   <ol class="places-list">@foreach ($p['rows'] as $row)
-    <li id="place-{{ $row['rank'] }}"><span class="no">{{ $row['rank'] }}</span><span class="where">{{ $row['name'] }} <small>{{ $row['coords'] }}</small></span><span class="rate">@if ($row['rate']){{ $row['rate'] }}<small>an hour</small>@else<small>no rate</small>@endif</span><span class="facts">{{ $row['hours'] }}, {{ $row['worth'] }}, {{ $row['nodes'] }} · <a href="{{ $row['href'] }}">Open in map</a></span><span class="track"><i style="width:{{ round($row['share'], 1) }}%"></i></span></li>@endforeach
+    <x-place-row :row="$row" :open="$row['href']" :anchor="true" />@endforeach
   </ol>
   <div class="pager"><span>{{ $p['pager']['line'] }}</span>@if ($p['pager']['previous'])<a href="{{ $p['pager']['previous'] }}">Previous</a>@endif @if ($p['pager']['next'])<a href="{{ $p['pager']['next'] }}">Next</a>@endif</div>
 </x-module>
