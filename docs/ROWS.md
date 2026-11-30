@@ -38,7 +38,7 @@ Fact rows start with the same five keys (the job adds `character_id` and `rulese
 | `session` | int | session key (seconds) |
 | `at` | int | time of the row, ms. A part whose session, or a line whose running time, is outside year 4713 BC to 294276 (`timestamptz`) is refused: `a part has no valid header` or `bad line in a <group> part` (decoder version 14) |
 | `level` | int or null | level at that time (`S` field 4, then each `L`); null before it is known. A level outside 1 to 32767 (`smallint`) counts as unknown: an `L` line with one is skipped and an `S` field 4 with one gives null (decoder version 14) |
-| `zone_id` | int or null | the zone at that time: `uiMapID` of the last `Z` line that named a zone; for an instance, which has no uiMapID, the **negative** of its `instanceMapID`; null before the first `Z` |
+| `zone_id` | int or null | the zone at that time: `uiMapID` of the last `Z` line that named a zone; for an instance, which has no uiMapID, the **negative** of its `instanceMapID`, also when a stale line still carries a uiMapID beside it; null before the first `Z` |
 
 `names`, `items`, `pn` and `sessions` carry `session` only (and `sessions` has its own time keys).
 
@@ -968,6 +968,10 @@ comma-joined), `edges` (`targetNode:type` comma-joined).
 ### `zones` (core: `Z`)
 
 One row per distinct (zone id, zone name) in the session. `at` is the session start, `level` and `zone_id` are null.
+A `Z` line written on entering or leaving an instance can carry a stale `uiMapID` (the continent map the addon read
+last outside) or a stale name (the instance's name still held after leaving): an instance line keys its row on the
+negated instance id, and a line that leaves an instance still carrying the instance's name writes no row, so a
+continent id is never named after a zone or dungeon (decoder version 26).
 
 | Key | Type | |
 | --- | --- | --- |

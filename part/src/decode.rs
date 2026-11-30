@@ -28,7 +28,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 25;
+pub const DECODER_VERSION: u32 = 26;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -207,6 +207,7 @@ struct Dec<'o> {
     inst_type: String,
     place: char,
     dungeon: bool,
+    zone_from_instance: bool,
     group_size: Option<i64>,
     method: String,
     threshold: Option<i64>,
@@ -1005,18 +1006,28 @@ impl Dec<'_> {
         let party = matches!(field(f, 2), "party" | "raid");
         let map = num(f, 0);
         self.charge(t, false);
+        let from_instance = self.zone_from_instance;
+        let stale = !party && !name.is_empty() && from_instance && name == self.zone;
+        let inst = num(f, 1);
+        let map = if party && inst.is_some_and(|i| i > 0) {
+            Some(-inst.unwrap())
+        } else {
+            map.or(inst.map(|i| -i))
+        };
         self.dungeon = party;
         self.inst_id = num(f, 1);
         self.inst_type = field(f, 2).to_string();
         self.place = place_of(&self.inst_type);
         // Instances have no uiMapID: their zone id is the instance map id, negated.
-        let map = map.or(num(f, 1).map(|i| -i));
         if !name.is_empty() {
             self.zone = name.to_string();
             self.zone_id = map;
             self.zones_seen.insert(name.to_string());
+            self.zone_from_instance = party || stale;
         }
-        if let Some(m) = map {
+        if let Some(m) = map
+            && !stale
+        {
             self.zone_rows
                 .entry((m, name.to_string()))
                 .or_insert_with(|| {
@@ -1593,6 +1604,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         inst_type: String::new(),
         place: OPEN_WORLD,
         dungeon: false,
+        zone_from_instance: false,
         group_size: None,
         method: "unknown".into(),
         threshold: None,
