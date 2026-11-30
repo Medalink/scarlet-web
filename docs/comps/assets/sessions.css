@@ -21,14 +21,14 @@
 .ss-title { margin: 0; font: 750 23px/1.05 var(--display); color: var(--fg); }
 .ss-line { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .ss-cast { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
-.ss-cast span { white-space: nowrap; }
-.ss-cast span > i:first-child { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.ss-cast > span { white-space: nowrap; }
+.ss-cast > span > i:first-child { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .ss-cast b { color: var(--fg); font-weight: 600; margin-right: 5px; }
 .ss-totals { margin: 0; font-size: 15px; }
 
 .ss-rate { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; width: 190px; padding-right: 20px; text-align: right; }
 .ss-rate b { font: 750 34px/1 var(--display); color: var(--fg); white-space: nowrap; }
-.ss-rate span { margin-top: 3px; font-size: 14px; color: var(--muted); }
+.ss-rate > span { margin-top: 3px; font-size: 14px; color: var(--muted); }
 .ss-rate svg { margin-top: 12px; width: 100%; height: 30px; }
 
 .ss.ss-hero { min-height: 212px; }
@@ -50,7 +50,7 @@
   .ss-map::after { background: linear-gradient(180deg, transparent 55%, var(--panel)); }
   .ss-body, .ss.ss-hero .ss-body { padding: 4px 16px 6px; }
   .ss-rate, .ss.ss-hero .ss-rate { width: auto; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0 8px; padding: 0 16px 14px; text-align: left; }
-  .ss-rate span { margin-top: 0; }
+  .ss-rate > span { margin-top: 0; }
   .ss-rate svg { flex-basis: 100%; margin-top: 10px; }
-  .ss-cast span { white-space: normal; }
+  .ss-cast > span { white-space: normal; }
 }

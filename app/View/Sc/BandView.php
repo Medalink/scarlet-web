@@ -32,7 +32,7 @@ final class BandView
     }
 
     /**
-     * What a cast member after the first adds to its row: "11,200 XP an hour" or "+31g 40s an hour".
+     * What a cast member after the first adds to its row: "11,200 XP an hour" or "31g 40s an hour", with a minus sign only for a loss.
      *
      * @param  array{kind: RateKind, perHour: int}  $rate
      */

@@ -73,7 +73,7 @@ final class SystemRecap
     /**
      * Two invented session bands over the recap: a row with two characters, and the hero with columns.
      *
-     * @return array{row: SessionBand, hero: SessionBand}
+     * @return array{row: SessionBand, gold: SessionBand, hero: SessionBand}
      */
     public static function bands(): array
     {
@@ -97,7 +97,22 @@ final class SystemRecap
             totals: [[212, 'kills'], [9, 'quests'], [1, 'death']],
         );
 
-        return ['row' => $row, 'hero' => new SessionBand(
+        $gold = new SessionBand(
+            start: $row->start,
+            end: $row->end,
+            played: $row->played,
+            href: '#',
+            title: ['rule' => 'gold', 'text' => '112 gold in Stranglethorn Vale'],
+            zone: $row->zone,
+            map: $row->map,
+            cast: [$cast[1]],
+            totals: [[318, 'kills'], [1, 'dungeon run']],
+            earned: 1_312_000,
+            spent: 192_000,
+            columns: [4, 9, 16, 12, 22, 25, 18, 7, 0, 14, 20, 19, 13, 23, 17, 6, 10, 15, 9, 21, 24, 13, 8, 5],
+        );
+
+        return ['row' => $row, 'gold' => $gold, 'hero' => new SessionBand(
             start: $row->start,
             end: $row->end,
             played: $row->played,

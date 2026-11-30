@@ -15,7 +15,6 @@ const hrefFor = (name, start) => `/c/${name}/sessions/${start}`;
 
 const read = async (ctx, jar, route) => expectStatus(await ctx.http.request(route, { jar, ...OWNER }), 200, `GET ${route}`);
 
-/** The bands of a page, each with its link, class list, first time and the text a reader sees. */
 function bandsOf(html) {
   return [...html.matchAll(/<a class="(ss[^"]*)" href="([^"]+)">([\s\S]*?)<\/a>/g)].map((match) => ({
     classes: match[1].split(" "),

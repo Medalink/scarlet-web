@@ -88,8 +88,9 @@
     <div class="ss-list mt-8">
       <x-sc.session-band :band="$d['bands']['hero']" :hero="true" />
       <x-sc.session-band :band="$d['bands']['row']" />
+      <x-sc.session-band :band="$d['bands']['gold']" :hero="true" />
     </div>
-    <p class="sc-cap">The session band is the account's Sessions card: the route over the Survey sheet fading into the card, the cast with each character's own rate, and the rate on the right. The newest run of a page is the taller hero with its columns.</p>
+    <p class="sc-cap">The session band is the account's Sessions card: the route over the Survey sheet fading into the card, the cast with each character's own rate, and the rate on the right. The newest run of a page is the taller hero with its columns. At level 60 the rate is gold an hour and the totals end with what the run earned and spent.</p>
   </section>
 
   <section class="mt-14">
