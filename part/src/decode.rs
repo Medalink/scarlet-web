@@ -28,7 +28,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 22;
+pub const DECODER_VERSION: u32 = 23;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -523,6 +523,20 @@ impl Dec<'_> {
                     .opt("group_at", self.group.at())
                     .text("corpse_key", corpse_key(&f, 2));
                 self.w.end();
+            }
+            "KP" => {
+                if let (Some(npc), Some(inst), Some(x), Some(y)) =
+                    (num(&f, 0), num(&f, 1), num(&f, 2), num(&f, 3))
+                {
+                    self.fact("kill_places", t);
+                    self.w
+                        .int("npc_id", npc)
+                        .int("instance_id", inst)
+                        .int("x", x)
+                        .int("y", y)
+                        .opt("z", num(&f, 4));
+                    self.w.end();
+                }
             }
             "D" => {
                 if self
