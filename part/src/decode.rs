@@ -28,7 +28,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 27;
+pub const DECODER_VERSION: u32 = 28;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -1055,18 +1055,20 @@ impl Dec<'_> {
 
     fn on_zone(&mut self, t: i64, f: &[&str]) {
         let name = field(f, 4);
-        let party = matches!(field(f, 2), "party" | "raid");
+        let kind = field(f, 2);
+        let party = matches!(kind, "party" | "raid");
         let map = num(f, 0);
         self.charge(t, false);
         let from_instance = self.zone_from_instance;
         let stale = !party && !name.is_empty() && from_instance && name == self.zone;
         let inst = num(f, 1);
-        let map = if party && inst.is_some_and(|i| i > 0) {
+        let in_instance = !matches!(kind, "" | "none") && inst.is_some_and(|i| i > 0);
+        let map = if in_instance {
             Some(-inst.unwrap())
         } else {
             map.or(inst.map(|i| -i))
         };
-        if let Some(inst) = num(f, 1).filter(|_| !matches!(field(f, 2), "" | "none")) {
+        if let Some(inst) = num(f, 1).filter(|_| !matches!(kind, "" | "none")) {
             let stay_first =
                 self.inst_id != Some(inst) || matches!(self.inst_type.as_str(), "" | "none");
             self.inst_names
@@ -1076,14 +1078,14 @@ impl Dec<'_> {
         }
         self.dungeon = party;
         self.inst_id = num(f, 1);
-        self.inst_type = field(f, 2).to_string();
+        self.inst_type = kind.to_string();
         self.place = place_of(&self.inst_type);
         // Instances have no uiMapID: their zone id is the instance map id, negated.
         if !name.is_empty() {
             self.zone = name.to_string();
             self.zone_id = map;
             self.zones_seen.insert(name.to_string());
-            self.zone_from_instance = party || stale;
+            self.zone_from_instance = party || stale || in_instance;
         }
         if let Some(m) = map
             && !stale

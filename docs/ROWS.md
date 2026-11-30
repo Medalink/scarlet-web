@@ -969,9 +969,10 @@ comma-joined), `edges` (`targetNode:type` comma-joined).
 
 One row per distinct (zone id, zone name) in the session. `at` is the session start, `level` and `zone_id` are null.
 A `Z` line written on entering or leaving an instance can carry a stale `uiMapID` (the continent map the addon read
-last outside) or a stale name (the instance's name still held after leaving): an instance line keys its row on the
-negated instance id, and a line that leaves an instance still carrying the instance's name writes no row, so a
-continent id is never named after a zone or dungeon (decoder version 26).
+last outside) or a stale name (the instance's name still held after leaving): a line with an instance type and an
+instance id keys its row on the negated instance id (`party`, `raid`, `pvp`, `arena`, `scenario`), and a line that
+leaves an instance still carrying the instance's name writes no row, so a continent id is never named after a zone
+or dungeon (decoder version 28; `party` and `raid` since 26).
 
 An instance (a negative zone id) gets one row, named by the rule below; its `difficulty_id` is that of
 `dungeon_runs` (decoder version 27).
