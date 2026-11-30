@@ -15,6 +15,8 @@ use RuntimeException;
 
 /**
  * @phpstan-import-type Staged from StageCharacterSales
+ *
+ * @phpstan-type Source array{groups: list<string>, newest: string|null, parts: int, digest: int}
  */
 class BuildCharacterSales
 {
@@ -72,23 +74,32 @@ class BuildCharacterSales
     }
 
     /**
-     * The groups the character has parts of, the time of its newest part of them and how many parts it has of them.
+     * The groups the character has parts of, the time of its newest part of them, how many parts it has of them and
+     * the digest of their ids. The aggregates name the digest in raw SQL, which the query builder has no call for.
      *
-     * @return array{groups: list<string>, newest: string|null, parts: int}
+     * @return Source
      */
     private function source(int $characterId): array
     {
         $parts = Part::query()->where('character_id', $characterId)->whereIn('group_key', SalesInputs::GROUPS);
         $groups = (clone $parts)->distinct()->orderBy('group_key')->pluck('group_key');
-        $newest = $parts->max('created_at');
+        $row = $parts->toBase()
+            ->selectRaw('max(parts.created_at) as newest, count(*) as n')
+            ->selectRaw(SalesInputs::PARTS_DIGEST.' as digest')
+            ->first();
 
-        return ['groups' => array_values($groups->map(fn ($group): string => (string) $group)->all()), 'newest' => $newest === null ? null : (string) $newest, 'parts' => $parts->count()];
+        return [
+            'groups' => array_values($groups->map(fn ($group): string => (string) $group)->all()),
+            'newest' => $row?->newest === null ? null : (string) $row->newest,
+            'parts' => (int) ($row->n ?? 0),
+            'digest' => (int) ($row->digest ?? 0),
+        ];
     }
 
-    /** @param  array{groups: list<string>, newest: string|null, parts: int}  $source */
+    /** @param  Source  $source */
     private function builtFrom(int $characterId, array $source): bool
     {
-        $query = DB::table('character_sale_summaries')->where('character_id', $characterId)->where('source_parts', $source['parts']);
+        $query = DB::table('character_sale_summaries')->where('character_id', $characterId)->where('source_parts', $source['parts'])->where('source_digest', $source['digest']);
         if ($source['newest'] === null) {
             return $query->whereNull('source_at')->exists();
         }
@@ -144,7 +155,7 @@ class BuildCharacterSales
     }
 
     /**
-     * @param  array{groups: list<string>, newest: string|null, parts: int}  $source  what the build read
+     * @param  Source  $source  what the build read
      * @param  list<string>  $missing
      * @param  Staged|null  $staged  null for a blocked character
      */
@@ -170,6 +181,7 @@ class BuildCharacterSales
                 'built_at' => gmdate('Y-m-d H:i:s').'+00',
                 'source_at' => $source['newest'],
                 'source_parts' => $source['parts'],
+                'source_digest' => $source['digest'],
             ] + ($staged['summary'] ?? $this->blank()));
 
             return false;

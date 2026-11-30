@@ -224,8 +224,10 @@ not written twice, in PHP or anywhere else.
   (`auction` or `vendor`), when the units were obtained and when they sold. `character_holdings` has one row per
   unsold lot: item, units and when obtained. `character_sale_summaries` has one row per character: the totals
   (`total`, `attributed`, `unattributed`, `auction_sales`, `vendor_sales`, `unpaid_notices`), `status` (`built` or
-  `blocked`), the missing groups, when the rows were built, and the time of the newest part and the number of parts
-  they were built from (`source_at`, `source_parts`). The
+  `blocked`), the missing groups, when the rows were built, and the time of the newest part, the number of parts and
+  the digest of their ids they were built from (`source_at`, `source_parts`, `source_digest`: the XOR of the first 8
+  bytes of each id, which is the hash of the part's text; part times have a precision of one second, so other parts can
+  share the newest time and the number). The
   rule carries no looted or crafted flag on a credit, so the rows do not say which it was. None of these tables is a
   hypertable, and none belongs to a session. A rebuild writes its rows first to two staging tables,
   `character_sales_staging` and `character_holdings_staging`, which have the columns of the two tables above plus the
@@ -242,11 +244,12 @@ not written twice, in PHP or anywhere else.
   twice. It is queued after a session of the character is decoded, after `StoreImportedRecords` stores records, and when
   a sharing group of the four is turned off or deleted. In that last case the rows are deleted at once, before the job
   is queued, since a rebuild may wait behind others and the removed group's data must not stay. A rebuild does nothing
-  when the summary's `source_at` and `source_parts` are the newest part's time and the number of the character's parts
-  of the four groups, and it writes nothing when those changed while it ran: it queues itself again instead. A rebuild
+  when the summary's `source_at`, `source_parts` and `source_digest` are the newest part's time, the number and the
+  digest of the character's parts of the four groups, and it writes nothing when those changed while it ran: it queues
+  itself again instead. A summary built before the digest existed has none and is built again once. A rebuild
   also follows the parts a link of two characters moves to the survivor, since a link decodes the moved sessions again.
-  `sales:rebuild` queues the characters that have no summary or whose `source_at` or `source_parts` differ from their
-  parts of the four groups, a few at a time, on the backfill queue, whether or not that queue holds other jobs. It runs
+  `sales:rebuild` queues the characters that have no summary or whose `source_at`, `source_parts` or `source_digest`
+  differ from their parts of the four groups, a few at a time, on the backfill queue, whether or not that queue holds other jobs. It runs
   every ten minutes, ahead of the outdated redecode on the same tick, which waits for an empty backfill queue and so
   must not be what the scan waits for.
 - **Memory.** The rebuild streams the character's parts to the binary one at a time, oldest first, and holds no more

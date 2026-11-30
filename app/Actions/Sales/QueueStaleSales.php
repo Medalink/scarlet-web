@@ -14,14 +14,15 @@ class QueueStaleSales
     /**
      * Queue a rebuild of the next characters whose sales rows are missing or were built from other parts than the
      * ones they have now (docs/DESIGN.md, Sales and holdings): a character with parts of `loot`, `economy`, `imports`
-     * or `names` and no summary, or a summary whose `source_at` is not the time of its newest such part or whose
-     * `source_parts` is not their number. At most
+     * or `names` and no summary, or a summary whose `source_at` is not the time of its newest such part, whose
+     * `source_parts` is not their number or whose `source_digest` is not the digest of their ids (part times have a
+     * precision of one second, so other parts can have the same newest time and number). At most
      * `scarlet.sales.backfill_limit` characters are queued, on the backfill queue, whatever else that queue holds: a job
      * is unique per character, so a character already waiting is not queued twice. A cursor in the durable cache walks
      * the characters in id order, so a character that keeps failing is tried once a pass and cannot hold the others
      * back; a pass that finds nothing starts the next one from the start.
      * The query names its `having` in raw SQL because it compares the stored summary with an aggregate of the parts,
-     * which the query builder cannot express; it binds no values.
+     * which the query builder cannot express; it binds no values (the digest is `SalesInputs::PARTS_DIGEST`).
      *
      * @return int characters queued
      */
@@ -33,8 +34,8 @@ class QueueStaleSales
             ->leftJoin('character_sale_summaries as summaries', 'summaries.character_id', '=', 'parts.character_id')
             ->whereIn('parts.group_key', SalesInputs::GROUPS)
             ->when(is_int($after), fn ($query) => $query->where('parts.character_id', '>', $after))
-            ->groupBy('parts.character_id', 'summaries.character_id', 'summaries.source_at', 'summaries.source_parts')
-            ->havingRaw('summaries.character_id is null or summaries.source_at is distinct from max(parts.created_at) or summaries.source_parts <> count(*)')
+            ->groupBy('parts.character_id', 'summaries.character_id', 'summaries.source_at', 'summaries.source_parts', 'summaries.source_digest')
+            ->havingRaw('summaries.character_id is null or summaries.source_at is distinct from max(parts.created_at) or summaries.source_parts <> count(*) or summaries.source_digest is distinct from '.SalesInputs::PARTS_DIGEST)
             ->orderBy('parts.character_id')
             ->limit((int) config('scarlet.sales.backfill_limit'))
             ->pluck('parts.character_id');
