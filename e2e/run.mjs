@@ -153,6 +153,7 @@ const REGISTRY = [
   { lane: "owner", name: "a run of two characters lists the main one first with its level range and the other with its own rate, a tie keeps the character that started first, and the figure is XP an hour", run: bands.bandsShowTheCastAndTheRate },
   { lane: "owner", name: "a run at level 60 shows gold an hour, a gain with no sign, and ends its totals with what was earned and spent", run: bands.bandsShowGoldAtTheCap },
   { lane: "owner", name: "a run under 900 seconds of play draws no rate", run: bands.bandsLeaveOutTheRateOfAShortRun },
+  { lane: "owner", name: "a grouped run ends with a With row of five other players, friends and guild first, then the most seconds, with +1 more for the rest, leaves out the account's own characters, and a run with no group has no row", run: bands.bandsNameTheOtherPlayersOfARun },
   { lane: "owner", name: "the sessions page picker narrows to one character's runs and answers 404 for a character of another install", run: bands.bandsPickerNarrowsAndRefusesStrangers },
   { lane: "owner", name: "the account home and a character's session list keep their session cards", run: bands.bandsLeaveTheOldCardsAlone },
   { lane: "owner", name: "a band of a run with no path points draws the sheet of its zone with no route marks, and a band with a route still draws its route", run: bands.bandsWithNoRouteDrawTheSheetOfTheirZone },

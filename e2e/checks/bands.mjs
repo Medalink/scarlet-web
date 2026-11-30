@@ -1,4 +1,4 @@
-import { BAND_RUNS, ELWYNN, GOLD, MATE, WALKER } from "../band-lines.mjs";
+import { BAND_RUNS, ELWYNN, GOLD, MATE, WALKER, WITH_MORE, WITH_NAMES } from "../band-lines.mjs";
 import { RELAY } from "../relay-lines.mjs";
 import { STRANGER, expectStatus } from "../support.mjs";
 import { owner } from "./account.mjs";
@@ -21,7 +21,18 @@ function bandsOf(html) {
     href: match[2],
     time: match[3].match(/<time datetime="([^"]+)"/)?.[1] ?? "",
     text: plain(match[3]),
+    with: withOf(match[3]),
   }));
+}
+
+function withOf(band) {
+  const row = band.match(/<p class="ss-with">([\s\S]*?)<\/p>/)?.[1];
+  if (row === undefined) return null;
+  return {
+    word: row.match(/^<em>([^<]*)<\/em>/)?.[1] ?? "",
+    names: [...row.matchAll(/<span([^>]*)><i style="background:([^"]*)"><\/i>([^<]*)<\/span>/g)].map((one) => ({ name: one[3], color: one[2], title: one[1].match(/title="([^"]*)"/)?.[1] ?? "" })),
+    more: Number(row.match(/<em>\+(\d+) more<\/em>/)?.[1] ?? 0),
+  };
 }
 
 const bandAt = (bands, name, start) => {
@@ -131,6 +142,28 @@ export async function bandsPickerNarrowsAndRefusesStrangers(ctx) {
   if (walker.length !== 4 || walker.some((band) => band.text.includes(shown(MATE)) || band.text.includes(shown(GOLD)))) throw new Error(`?character=${WALKER} should hold its 4 runs and no other character, saw ${walker.length}: ${walker.map((band) => band.text.slice(0, 80)).join(" | ")}`);
   const stranger = await ctx.http.request(`${ROUTE}?character=${STRANGER}`, { jar, ...OWNER });
   if (stranger.status !== 404) throw new Error(`?character=${STRANGER} belongs to another install and should answer 404, saw ${stranger.status}`);
+}
+
+/**
+ * A run grouped with other players ends with a `With` row of five names: friends and guild mates first (Birch Vane, Dune Marsh, who is a friend in one piece
+ * and a plain player in the other, with the seconds of both added, then Fern Wick), then the most seconds, then the name, and `+1 more` for the sixth. The
+ * account's own Band Mate, who stood in the group, is left out. A run with no group has no row.
+ */
+export async function bandsNameTheOtherPlayersOfARun(ctx) {
+  const jar = await owner(ctx);
+  const all = (await walk(ctx, jar)).flatMap((page) => page.bands);
+  const grouped = bandAt(all, WALKER, BAND_RUNS.cast).with;
+  if (grouped === null) throw new Error(`the run of ${WALKER} and ${MATE} was grouped and should end with a With row, saw ${bandAt(all, WALKER, BAND_RUNS.cast).text}`);
+  const names = grouped.names.map((one) => one.name);
+  if (grouped.word !== "With" || JSON.stringify(names) !== JSON.stringify(WITH_NAMES.map(shown))) throw new Error(`the With row should read With ${WITH_NAMES.map(shown).join(", ")}, saw ${grouped.word} ${names.join(", ")}`);
+  if (grouped.more !== WITH_MORE) throw new Error(`the sixth other player should read +${WITH_MORE} more, saw +${grouped.more}`);
+  if (names.includes(shown(MATE))) throw new Error(`${shown(MATE)} is one of the account's characters and should be left out of the With row, saw ${names.join(", ")}`);
+  const tags = grouped.names.map((one) => one.title).join("|");
+  if (tags !== "Guild|Friend|Friend||") throw new Error(`the guild mate, the friend and the friend of one piece should carry their tag in order, saw ${tags}`);
+  if (grouped.names[0].color !== "#f48cba" || grouped.names[3].color !== "#3fc7eb") throw new Error(`a name's dot takes its class colour (Paladin #f48cba, Mage #3fc7eb), saw ${grouped.names.map((one) => one.color).join(", ")}`);
+
+  const alone = [BAND_RUNS.tie, BAND_RUNS.short, BAND_RUNS.solo].map((start) => bandAt(all, WALKER, start)).concat(bandAt(all, GOLD, BAND_RUNS.gold)).filter((band) => band.with !== null);
+  if (alone.length > 0) throw new Error(`a run with no group should have no With row, saw ${JSON.stringify(alone.map((band) => band.href))}`);
 }
 
 /** The account home and a character's own session list keep the session card they had. */

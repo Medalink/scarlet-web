@@ -10,8 +10,45 @@ const BASE = 1793000000;
 export const ELWYNN = 1429;
 const WALK = [[4200, 6500], [4600, 6300], [5000, 6000], [5400, 5800], [5800, 5400]];
 
-const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [], walk = false }) => [
+export const WITH_NAMES = ["Birch-Vane", "Dune-Marsh", "Fern-Wick", "Cedar-Holt", "Elm-Roe"];
+export const WITH_MORE = 1;
+
+const join = (at, name) => [at * 1000, "GM", 1, name];
+const leave = (at, name, seconds) => [at * 1000, "GM", 0, name, seconds];
+const look = (at, name, { guild = 0, friend = 0, cls = "WARRIOR" } = {}) => [at * 1000, "GL", "m", name, "d", 0, 0, "", guild, friend, 30, cls, 1];
+
+const WALKER_GROUP = [
+  [2000, "GP", 1, 8],
+  look(3, "Birch-Vane", { guild: 1, cls: "PALADIN" }),
+  look(4, "Fern-Wick", { friend: 1, cls: "HUNTER" }),
+  look(5, "Cedar-Holt", { cls: "MAGE" }),
+  look(6, "Dune-Marsh", { cls: "ROGUE" }),
+  look(7, "Elm-Roe", { cls: "SHAMAN" }),
+  look(8, "Gale-Thorn", { cls: "WARLOCK" }),
+  look(9, MATE, { cls: "PRIEST" }),
+  join(5, MATE),
+  join(10, "Cedar-Holt"),
+  join(10, "Dune-Marsh"),
+  join(10, "Elm-Roe"),
+  join(20, "Birch-Vane"),
+  join(100, "Fern-Wick"),
+  leave(700, "Fern-Wick", 600),
+  leave(1810, "Dune-Marsh", 1800),
+  leave(1810, "Elm-Roe", 1800),
+  join(3000, "Gale-Thorn"),
+  leave(3200, "Gale-Thorn", 200),
+];
+
+const MATE_GROUP = [
+  [2000, "GP", 1, 2],
+  look(3, "Dune-Marsh", { friend: 1, cls: "ROGUE" }),
+  join(100, "Dune-Marsh"),
+  leave(400, "Dune-Marsh", 300),
+];
+
+const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [], walk = false, group = [] }) => [
   ...sessionStart("PRIEST", "Human", level),
+  ...group,
   ...(walk ? WALK.map(([x, y], n) => [(10 + n * 5) * 1000, "P", ELWYNN, x, y, 0]) : []),
   ...Array.from({ length: kills }, (_, n) => [20_000 + n * 10_000, "K", 990000 + n, 1]),
   ...(xp > 0 ? [[30_000, "X", xp, xp, 34_000, "k", ""]] : []),
@@ -27,8 +64,8 @@ const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [], walk = fal
  * Every run starts more than five minutes after the end of the one before it.
  */
 export const BAND_PIECES = [
-  { character: WALKER, start: BASE, seconds: 3600, lines: piece({ level: 30, seconds: 3600, kills: 20, xp: 7200, ups: [[1800, 31]] }) },
-  { character: MATE, start: BASE + 1200, seconds: 1200, lines: piece({ level: 25, seconds: 1200, kills: 10, xp: 600 }) },
+  { character: WALKER, start: BASE, seconds: 3600, lines: piece({ level: 30, seconds: 3600, kills: 20, xp: 7200, ups: [[1800, 31]], group: WALKER_GROUP }) },
+  { character: MATE, start: BASE + 1200, seconds: 1200, lines: piece({ level: 25, seconds: 1200, kills: 10, xp: 600, group: MATE_GROUP }) },
   { character: WALKER, start: BASE + 20_000, seconds: 1200, lines: piece({ level: 31, seconds: 1200, kills: 6, xp: 2400 }) },
   { character: MATE, start: BASE + 20_100, seconds: 1200, lines: piece({ level: 25, seconds: 1200, kills: 4, xp: 300 }) },
   { character: GOLD, start: BASE + 40_000, seconds: 1800, lines: piece({ level: 60, seconds: 1800, kills: 5, money: [[300, 60_000, 560_000], [900, 40_000, 600_000], [1500, -25_000, 575_000]] }) },

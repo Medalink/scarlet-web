@@ -114,8 +114,9 @@ const GROUP_OF = {
   IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
   ER: "errors",
+  GP: "social", GM: "social", GL: "social",
 };
-const GROUP_ORDER = ["core", "movement", "build", "combat", "loot", "professions", "names", "xp", "quests", "economy", "collections", "errors"];
+const GROUP_ORDER = ["core", "movement", "build", "combat", "loot", "professions", "names", "xp", "quests", "economy", "collections", "social", "errors"];
 
 const crafted = (item, recipe, enchant) => ["CR", item, 1, 0, 0, recipe, "", "", "", "", "", "", enchant];
 const LURE = crafted(FISHING_POLE, "", 1);

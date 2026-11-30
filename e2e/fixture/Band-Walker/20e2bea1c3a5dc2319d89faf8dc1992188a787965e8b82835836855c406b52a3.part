@@ -1,0 +1,20 @@
+scarlet-part	1	Band-Walker	1793000000	social
+2000	GP	1	8
+1000	GL	m	Birch-Vane	d	0	0		1	0	30	PALADIN	1
+1000	GL	m	Fern-Wick	d	0	0		0	1	30	HUNTER	1
+1000	GL	m	Cedar-Holt	d	0	0		0	0	30	MAGE	1
+0	GM	1	Band-Mate
+1000	GL	m	Dune-Marsh	d	0	0		0	0	30	ROGUE	1
+1000	GL	m	Elm-Roe	d	0	0		0	0	30	SHAMAN	1
+1000	GL	m	Gale-Thorn	d	0	0		0	0	30	WARLOCK	1
+1000	GL	m	Band-Mate	d	0	0		0	0	30	PRIEST	1
+1000	GM	1	Cedar-Holt
+0	GM	1	Dune-Marsh
+0	GM	1	Elm-Roe
+10000	GM	1	Birch-Vane
+80000	GM	1	Fern-Wick
+600000	GM	0	Fern-Wick	600
+1110000	GM	0	Dune-Marsh	1800
+0	GM	0	Elm-Roe	1800
+1190000	GM	1	Gale-Thorn
+200000	GM	0	Gale-Thorn	200

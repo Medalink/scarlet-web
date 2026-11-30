@@ -23,6 +23,13 @@
       "session": 1793001200
     },
     {
+      "group": "social",
+      "id": "ad38d1bad27ccf56fa69fcb6b299412b0a93b23498589d0f8ab512e0a876f5c9",
+      "lines": 4,
+      "raw_bytes": 147,
+      "session": 1793001200
+    },
+    {
       "group": "core",
       "id": "a70af576eb5bbfad63897d586b076887c38a6c7b2929f3133ea7f1f3dd175eab",
       "lines": 3,
@@ -44,5 +51,5 @@
       "session": 1793020100
     }
   ],
-  "set_digest": "fbbb3000ad3a8c748cea008792d04cf7e99df7ce9fbf14810e25e61b1f5f7a06"
+  "set_digest": "5683e1ba7f4643227683fc3120490ddce30e45fa07e7898e8490f4fbb7298fcf"
 }
