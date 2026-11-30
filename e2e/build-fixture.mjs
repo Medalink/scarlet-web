@@ -30,6 +30,7 @@ import { PALADIN_LINES } from "./paladin-lines.mjs";
 import { PRIEST_LINES } from "./priest-lines.mjs";
 import { FROST_STUDY_LINES } from "./frost-lines.mjs";
 import { QUIET_LINES } from "./quiet-lines.mjs";
+import { BAND_SESSIONS } from "./band-lines.mjs";
 import { RELAY, RELAY_SESSIONS } from "./relay-lines.mjs";
 import { ROGUE_LINES } from "./rogue-lines.mjs";
 import { SALES_LINES } from "./sales-lines.mjs";
@@ -303,6 +304,7 @@ const BUILDS = [
   { character: "Quiet-Walker", session: 1795950000, lines: SALES_LINES },
   { character: "Lode-Runner", session: 1795960000, lines: LODE_LINES },
   ...RELAY_SESSIONS.map(({ session, lines }) => ({ character: RELAY, session, lines })),
+  ...BAND_SESSIONS,
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },
   ...ERROR_SESSIONS.map(({ session, lines }) => ({ character: FAULT_READER, session, lines })),

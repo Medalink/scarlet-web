@@ -1,0 +1,48 @@
+{
+  "character": "Band-Mate",
+  "parts": [
+    {
+      "group": "core",
+      "id": "edc8d37d5a6b8b8671d824c716f816fe4f7cf23efb15ea85b136e9620399b8b6",
+      "lines": 3,
+      "raw_bytes": 181,
+      "session": 1793001200
+    },
+    {
+      "group": "combat",
+      "id": "43562533d699aa3e96d5f4a45df0590782400c148f71ccb323023941064d28b6",
+      "lines": 10,
+      "raw_bytes": 213,
+      "session": 1793001200
+    },
+    {
+      "group": "xp",
+      "id": "e88c3f85af82b097baac5cd925b693ec577e2d94bb34920273cbf0be634d663d",
+      "lines": 1,
+      "raw_bytes": 64,
+      "session": 1793001200
+    },
+    {
+      "group": "core",
+      "id": "a70af576eb5bbfad63897d586b076887c38a6c7b2929f3133ea7f1f3dd175eab",
+      "lines": 3,
+      "raw_bytes": 181,
+      "session": 1793020100
+    },
+    {
+      "group": "combat",
+      "id": "fc39316720916839156ede24ae33cd14cbf0b48f0a72389bbf953297a13bde9c",
+      "lines": 4,
+      "raw_bytes": 111,
+      "session": 1793020100
+    },
+    {
+      "group": "xp",
+      "id": "e69a3dda4580cacfa7ac2f41395a35717ba5fc8473b46b3d6ee805e205ea0c0c",
+      "lines": 1,
+      "raw_bytes": 64,
+      "session": 1793020100
+    }
+  ],
+  "set_digest": "fbbb3000ad3a8c748cea008792d04cf7e99df7ce9fbf14810e25e61b1f5f7a06"
+}

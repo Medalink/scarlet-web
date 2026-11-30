@@ -1,0 +1,27 @@
+{
+  "character": "Band-Gold",
+  "parts": [
+    {
+      "group": "core",
+      "id": "62d19dbbf9f9f3afa099ee704e1dfd29aa9afc54f42fc3a84c95b4f0b4c13616",
+      "lines": 3,
+      "raw_bytes": 181,
+      "session": 1793040000
+    },
+    {
+      "group": "combat",
+      "id": "bb8a1ca7adfe25eff3a708ca21db05dc42c219154089287dfb19aae37c6b099e",
+      "lines": 5,
+      "raw_bytes": 128,
+      "session": 1793040000
+    },
+    {
+      "group": "economy",
+      "id": "e82b5437cafca4464f2e4745976759ac8962697732c812640255555f3f515f1b",
+      "lines": 3,
+      "raw_bytes": 114,
+      "session": 1793040000
+    }
+  ],
+  "set_digest": "3170d52b9efb72061c10a1fff8a1a159613a8c36866ef9b1b5d94b4cf7fb6093"
+}

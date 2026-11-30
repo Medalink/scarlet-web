@@ -47,6 +47,7 @@ import * as remember from "./checks/remember.mjs";
 import * as figures from "./checks/figures.mjs";
 import * as renames from "./checks/renames.mjs";
 import * as runs from "./checks/runs.mjs";
+import * as bands from "./checks/bands.mjs";
 import * as plausibility from "./checks/plausibility.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner", "renames"];
@@ -143,6 +144,14 @@ const REGISTRY = [
   { lane: "owner", name: "the storage page lists only the uploads of the last 24 hours and its history lists the older ones too", serial: "aging", run: account.storageListsOnlyTheLastDay },
   { lane: "owner", name: "the storage totals match the parts, size and sessions the install's status reports", run: account.storageTotalsMatchTheUpload },
   { lane: "owner", name: "the upload history, served one upload to a page, lists every upload once in both directions, across a tie of one minute, and answers an old ?page and an address past the end", serial: "aging", run: account.historyKeysetPagesThroughEveryUploadOnce },
+  { lane: "owner", name: "the sessions page needs a sign-in", run: bands.bandsNeedASignIn },
+  { lane: "owner", name: "the Sessions tab follows Account in the section nav and the page is headed Sessions with the map credit", run: bands.bandsPageHasItsTabAndCredit },
+  { lane: "owner", name: "the sessions page lists runs newest first, 12 to a page with the hero on the first band only, and Show more repeats none and leaves no zero in a totals line", run: bands.bandsListNewestFirstAndPage },
+  { lane: "owner", name: "a run of two characters lists the main one first with its level range and the other with its own rate, a tie keeps the character that started first, and the figure is XP an hour", run: bands.bandsShowTheCastAndTheRate },
+  { lane: "owner", name: "a run at level 60 shows gold an hour signed and ends its totals with what was earned and spent", run: bands.bandsShowGoldAtTheCap },
+  { lane: "owner", name: "a run under 900 seconds of play draws no rate", run: bands.bandsLeaveOutTheRateOfAShortRun },
+  { lane: "owner", name: "the sessions page picker narrows to one character's runs and answers 404 for a character of another install", run: bands.bandsPickerNarrowsAndRefusesStrangers },
+  { lane: "owner", name: "the account home and a character's session list keep their session cards", run: bands.bandsLeaveTheOldCardsAlone },
   { lane: "owner", name: "a privacy switch sends and gets back one component, the changed character's, and scans no part", serial: true, run: account.privacySwitchRerendersOnlyItsCharacter },
   { lane: "owner", name: "an old /account anchor (#keys, #uploads, #delete, #sharing) lands on the page that holds its section", run: account.oldAnchorsLandOnTheirPages },
   { lane: "owner", name: "a click in the privacy modal's side margin and a drag out of it leave it open, and a backdrop click closes it", run: account.modalClosesOnlyOnABackdropClick },

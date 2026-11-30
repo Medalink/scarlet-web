@@ -1,0 +1,83 @@
+{
+  "character": "Band-Walker",
+  "parts": [
+    {
+      "group": "core",
+      "id": "32f7b3890bf26ac9e28f4a4f24281c24aceef3ecf16b450401529bb1cbccccab",
+      "lines": 4,
+      "raw_bytes": 196,
+      "session": 1793000000
+    },
+    {
+      "group": "combat",
+      "id": "f05b7963d44fec1889a294fedd38b64c7c0445de1534a1989a3edb63d5f09b0d",
+      "lines": 20,
+      "raw_bytes": 385,
+      "session": 1793000000
+    },
+    {
+      "group": "xp",
+      "id": "cc9c7a07ae06f1c88cedc8f555f16e2bb800521a2bff1ea8604fc7a1bc0c903f",
+      "lines": 1,
+      "raw_bytes": 68,
+      "session": 1793000000
+    },
+    {
+      "group": "core",
+      "id": "72e3cd59a3b7f598aa982a12af566d2ab879998a8e0cb43e202909a74b35cf82",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1793020000
+    },
+    {
+      "group": "combat",
+      "id": "c1398980b39e242231ecd86b39cba8b12defc53d1de61946b5377b743aca50c6",
+      "lines": 6,
+      "raw_bytes": 147,
+      "session": 1793020000
+    },
+    {
+      "group": "xp",
+      "id": "4ca1cc541ff93c364e1e093c40293778a1e6c3d2880e538cc0d8d18649c44703",
+      "lines": 1,
+      "raw_bytes": 68,
+      "session": 1793020000
+    },
+    {
+      "group": "core",
+      "id": "75f387224974ac5f99b98a9f780c6e5c529b021c600e6929174df69bd69dae07",
+      "lines": 3,
+      "raw_bytes": 182,
+      "session": 1793060000
+    },
+    {
+      "group": "combat",
+      "id": "8e35c9558c3e4ce50a6f621c43a742901808dd96394d58dde1a21292339cb099",
+      "lines": 1,
+      "raw_bytes": 62,
+      "session": 1793060000
+    },
+    {
+      "group": "core",
+      "id": "68ef1b9029320acd9732c52892de03b07bd94a6890a6dbb6a33ccbb01d90866c",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1793080000
+    },
+    {
+      "group": "combat",
+      "id": "1dccef6a354d1ea6c136ec56398a0fe01c3af22ee19cfaea3870987dcb8971a8",
+      "lines": 12,
+      "raw_bytes": 249,
+      "session": 1793080000
+    },
+    {
+      "group": "xp",
+      "id": "75d40cf59a36667104492699c2f8c64d8299aca009d1f24aee4d3981931f429b",
+      "lines": 1,
+      "raw_bytes": 68,
+      "session": 1793080000
+    }
+  ],
+  "set_digest": "0a7a8e183d680835f3310a652852d071f373b021f5ece6222d0baa633a0cb41f"
+}
