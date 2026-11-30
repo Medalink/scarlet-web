@@ -30,7 +30,7 @@ final class EarningsDays
         }
         $first = Carbon::parse((string) array_key_first($byDay), 'UTC')->startOfDay();
         $last = Carbon::parse((string) array_key_last($byDay), 'UTC')->startOfDay();
-        if ((int) $first->diffInDays($last) < self::DAILY_SPAN) {
+        if ((int) $first->diffInDays($last) + 1 < self::DAILY_SPAN) {
             return ['weekly' => false, 'list' => self::span($byDay, $first, $last)];
         }
         $list = [];
