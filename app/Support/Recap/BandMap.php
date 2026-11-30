@@ -2,6 +2,7 @@
 
 namespace App\Support\Recap;
 
+use App\Models\MapRect;
 use App\Support\FactTable;
 use App\View\Sc\RecapView;
 use Illuminate\Support\Carbon;
@@ -11,10 +12,11 @@ use Illuminate\Support\Facades\DB;
 final class BandMap
 {
     /**
-     * One route read for each card and one query for the level-ups of all of them.
+     * One route read for each card and one query for the level-ups of all of them. A card with no route gets the whole sheet of its zone
+     * (`cover`, no points, no marks) when the site's sheet manifest holds a sheet for the zone's map; that is one more query for the page.
      *
-     * @param  array<int, array{character: int, starts: non-empty-list<int>, end: int}>  $cards  by any key; `end` is the end of the card's last piece in seconds
-     * @return array<int, array<string, mixed>|null> the route spec by the card's key, null for a card whose pieces have no path on a map
+     * @param  array<int, array{character: int, starts: non-empty-list<int>, end: int, zone: string}>  $cards  by any key; `end` is the end of the card's last piece in seconds, `zone` the name its label shows
+     * @return array<int, array<string, mixed>|null> the route spec by the card's key, null for a card with no path on a map and no sheet for its zone
      */
     public static function specs(array $cards): array
     {
@@ -34,7 +36,39 @@ final class BandMap
             ], true);
         }
 
+        return self::sheets($cards, $specs);
+    }
+
+    /**
+     * @param  array<int, array{zone: string}>  $cards
+     * @param  array<int, array<string, mixed>|null>  $specs
+     * @return array<int, array<string, mixed>|null>
+     */
+    private static function sheets(array $cards, array $specs): array
+    {
+        $bare = array_filter(array_keys(array_filter($specs, fn (?array $spec): bool => $spec === null)), fn (int $key): bool => $cards[$key]['zone'] !== '');
+        $drawn = $bare === [] ? [] : self::sheetMaps();
+        if ($drawn === []) {
+            return $specs;
+        }
+        $maps = MapRect::query()->whereIn('name', array_unique(array_map(fn (int $key): string => $cards[$key]['zone'], $bare)))->whereIn('ui_map_id', $drawn)->orderByDesc('ui_map_id')->pluck('ui_map_id', 'name');
+        foreach ($bare as $key) {
+            $map = $maps->get($cards[$key]['zone']);
+            if ($map !== null) {
+                $specs[$key] = ['aspect' => 1.5, 'points' => [], 'breaks' => [], 'air' => [], 'marks' => [], 'cover' => true, 'art' => ['map' => (int) $map, 'frame' => [0, 0, 1, 1]]];
+            }
+        }
+
         return $specs;
+    }
+
+    /** @return list<int> the uiMap ids the committed sheet manifest draws, empty when the site has none */
+    private static function sheetMaps(): array
+    {
+        $path = public_path('map-sheets/manifest.json');
+        $manifest = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+
+        return is_array($manifest) ? array_map(intval(...), array_column($manifest['places'] ?? [], 'id')) : [];
     }
 
     /**

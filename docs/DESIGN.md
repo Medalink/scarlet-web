@@ -1834,8 +1834,8 @@ character's sessions list, the hub and the design system use, is not this card a
   (`data-route-foot`), where the label is written, so the start ring never sits on it. A run with no recorded route (a
   session spent inside a dungeon, or path sharing off) shows the Survey sheet of the zone the label names, with no route
   on it, centred and cropped to cover the band (`cover` in the route spec, drawn by the same element and script as a
-  route). The zone is found by name in `map_rects`; when the name has no rectangle (a dungeon) or the site has no map art,
-  the band keeps its column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`
+  route). The zone is found by name in `map_rects`; when its map has no sheet in `public/map-sheets/manifest.json` (a
+  dungeon, a city with no sheet) or the site has no sheets, the band keeps its column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`
   (the played time of the pieces added up, never more than the seconds the pieces cover, so a stretch two characters
   share counts once, as in the app), the title, the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played
   time, and each one after the first its rate as `7g 20s an hour` or `7,200 XP an hour`), and the totals in this order:
@@ -1851,14 +1851,18 @@ character's sessions list, the hub and the design system use, is not this card a
   720 px the band goes on top at full width (150 px, hero 210 px) and the rate block sits under the text.
 - **Map art.** The route element carries `data-route-lazy="12"`: the route draws at once, and the tiles load only once the
   band is within 300 px of the viewport, at the finest zoom that needs at most 12 tiles (the session page keeps its 40 and
-  loads at once). The page carries the credit line of Maps: "Map art © Blizzard Entertainment. Map by
+  loads at once). A route spec with `cover: true` has no points: the script scales the sheet to cover the whole band instead
+  of fitting the route inside its padding, and other users of the script never set it. The page carries the credit line of Maps: "Map art © Blizzard Entertainment. Map by
   OpenMap." with OpenMap linked.
 - **Cost.** A page is 12 runs and never builds a recap per card: one query for the pieces, one for the `sessions` rows
   of the page, one each for the zones and the levels, and one route read per card for the main character's pieces.
   The hero reads its columns from `xp_gains`, or from the `money_changes` that came in for a gold run, of the main
-  character's pieces: one query, not a recap. A page of 12 measured 50 queries and about 145 ms on the first page (the hero's
-  columns included) and 45 queries and about 65 ms after it, over an account of 6 characters and 175 pieces; the route
-  reads (two queries each) and the title reads of each distinct main character dominate.
+  character's pieces: one query, not a recap. A page where some band has no route and a zone that has a sheet adds one
+  query for all of them (`map_rects` by the zone names, read only for the ids the committed `map-sheets/manifest.json` draws,
+  a file read of 35 KB). A page of 12 measured 51 queries and about 70 ms on the first page (the hero's columns included)
+  and 46 queries and about 70 ms after it (50, 45 and about 70 ms before the sheet), over the seeded development account
+  of 18 characters, with a warm cache; the route reads (two queries each) and the title reads of each distinct main
+  character dominate.
 - **Words.** The `h1` is `Sessions`. An account with no run shows one sentence. No tagline, helper text or label
   beyond the ones above.
 

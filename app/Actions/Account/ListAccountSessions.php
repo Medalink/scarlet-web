@@ -43,7 +43,7 @@ class ListAccountSessions
             $drafts[$run['start']] = $this->draft($run, $rows, $own);
         }
         $reads = $this->headlines($drafts);
-        $maps = BandMap::specs(array_map(fn (array $draft): array => ['character' => $draft['main'], 'starts' => $draft['mainStarts'], 'end' => $draft['mainEnd']], $drafts));
+        $maps = BandMap::specs(array_map(fn (array $draft): array => ['character' => $draft['main'], 'starts' => $draft['mainStarts'], 'end' => $draft['mainEnd'], 'zone' => $reads[$draft['main']][$draft['mainStarts'][0]]['stretches']['zone']], $drafts));
 
         $bands = [];
         foreach ($drafts as $start => $draft) {

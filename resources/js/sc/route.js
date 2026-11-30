@@ -61,9 +61,9 @@ export function route(element) {
     const sheetW = wide ? 1000 : 1000 * spec.aspect;
     const sheetH = wide ? 1000 / spec.aspect : 1000;
     const foot = +element.dataset.routeFoot || 0;
-    const scale = Math.min((W - 2 * pad) / sheetW, (H - foot - 2 * pad) / sheetH);
+    const scale = spec.cover ? Math.max(W / sheetW, H / sheetH) : Math.min((W - 2 * pad) / sheetW, (H - foot - 2 * pad) / sheetH);
     const left = (W - sheetW * scale) / 2;
-    const top = (H - foot - sheetH * scale) / 2;
+    const top = (H - (spec.cover ? 0 : foot) - sheetH * scale) / 2;
     if (spec.art) {
         const paint = () => routeArt(backdrop, spec.art, { left, top, w: sheetW * scale, h: sheetH * scale }, { w: W, h: H }, +element.dataset.routeLazy || undefined);
         if (element.dataset.routeLazy === undefined) paint();
