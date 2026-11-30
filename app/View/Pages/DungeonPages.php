@@ -144,15 +144,15 @@ final class DungeonPages
     private static function figures(?array $runs, array $bosses): array
     {
         $count = $runs === null ? 0 : (int) $runs['runs'];
-        $none = ['value' => '–', 'unit' => null];
-        $few = ['value' => '–', 'unit' => Format::TOO_FEW];
+        $none = ['value' => '–', 'count' => null, 'unit' => null];
+        $few = ['value' => '–', 'count' => null, 'unit' => Format::TOO_FEW];
         $tiles = [
-            ['label' => 'Runs', ...($runs === null ? $few : ['value' => Format::number($count), 'unit' => null])],
-            ['label' => 'Characters', ...($runs === null ? $few : ['value' => Format::number($runs['characters']), 'unit' => null])],
-            ['label' => 'Median clear time', ...($runs === null ? $none : ['value' => Format::duration((float) $runs['median']), 'unit' => null])],
-            ['label' => 'Middle half', ...($runs === null ? $none : ['value' => Format::duration((float) $runs['q1']).' to '.Format::duration((float) $runs['q3']), 'unit' => null])],
-            ['label' => 'Bosses a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['bosses'] / $count, 1), 'unit' => $bosses === [] ? null : 'of '.count($bosses)])],
-            ['label' => 'Deaths a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['deaths'] / $count, 2), 'unit' => null])],
+            ['label' => 'Runs', ...($runs === null ? $few : ['value' => Format::number($count), 'count' => $count, 'unit' => null])],
+            ['label' => 'Characters', ...($runs === null ? $few : ['value' => Format::number($runs['characters']), 'count' => (int) $runs['characters'], 'unit' => null])],
+            ['label' => 'Median clear time', ...($runs === null ? $none : ['value' => Format::duration((float) $runs['median']), 'count' => null, 'unit' => null])],
+            ['label' => 'Middle half', ...($runs === null ? $none : ['value' => Format::duration((float) $runs['q1']).' to '.Format::duration((float) $runs['q3']), 'count' => null, 'unit' => null])],
+            ['label' => 'Bosses a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['bosses'] / $count, 1), 'count' => null, 'unit' => $bosses === [] ? null : 'of '.count($bosses)])],
+            ['label' => 'Deaths a run', ...($runs === null ? $none : ['value' => Format::number((int) $runs['deaths'] / $count, 2), 'count' => null, 'unit' => null])],
         ];
 
         return $tiles;

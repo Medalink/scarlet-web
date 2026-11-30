@@ -61,6 +61,16 @@ export async function everyPageShowsItself(ctx) {
   failOn(problems, PAGES.length, "pages");
 }
 
+export async function dungeonRunsFigureCarriesItsCount(ctx) {
+  const text = expectStatus(await ctx.http.page("/dungeons/36"), 200, "/dungeons/36").text;
+  const tile = text.match(/<span class="sc-label">Runs<\/span>\s*<span class="sc-num">(.*?)<\/span>\s*<\/div>/s)?.[1];
+  if (tile === undefined) throw new Error("/dungeons/36: no Runs figure");
+  if (tile.startsWith("–")) return;
+  const runs = tile.match(/^<span data-count="(\d+)">([\d,]+)<\/span>/);
+  if (!runs) throw new Error(`/dungeons/36: the Runs figure carries no data-count to count up to: ${tile}`);
+  if (Number(runs[2].replace(/,/g, "")) !== Number(runs[1])) throw new Error(`/dungeons/36: the Runs figure shows ${runs[2]} but carries data-count ${runs[1]}`);
+}
+
 export async function oldAddressesRedirect(ctx) {
   const moved = [
     ["/demo", "/"],

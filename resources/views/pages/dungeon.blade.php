@@ -4,7 +4,7 @@
     <x-slot:sub>{{ $d['sub'] }} <a href="/dungeons">All dungeons</a></x-slot:sub>
     <x-slot:filters><x-scope-filters :filters="$d['filters']" /></x-slot:filters>
   </x-page-head>
-  <x-figures :items="$d['figures']" />
+  <x-tally :items="$d['figures']" />
   <x-sheet>
     <x-module span="w7" :first="true" id="h-t" heading="Clear times">
       @if ($d['times'])
