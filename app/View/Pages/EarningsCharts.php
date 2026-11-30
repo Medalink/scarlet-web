@@ -92,7 +92,8 @@ final class EarningsCharts
     private static function dayTicks(array $days): array
     {
         $last = count($days) - 1;
-        $at = array_unique(array_map(fn (int $step): int => (int) round($step * $last / self::DAY_TICKS), range(0, self::DAY_TICKS)));
+        $steps = max(1, min(self::DAY_TICKS, intdiv($last, 2)));
+        $at = array_unique(array_map(fn (int $step): int => (int) round($step * $last / $steps), range(0, $steps)));
 
         return array_values(array_map(fn (int $i): array => [$i, Dates::text($days[$i]['day'])], $at));
     }
