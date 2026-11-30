@@ -113,7 +113,7 @@ class ListAccountSessions
 
         return [
             'end' => $run['end'],
-            'played' => intdiv(array_sum(array_column($run['pieces'], 'played_ms')), 1000),
+            'played' => min(intdiv(array_sum(array_column($run['pieces'], 'played_ms')), 1000), self::covered($run['pieces'])),
             'main' => $main,
             'mainName' => (string) $own->get($main)?->name,
             'mainStarts' => array_column(array_column($by[$main], 'piece'), 'start'),
@@ -124,6 +124,23 @@ class ListAccountSessions
             'earned' => (int) self::sum($all, 'copper_earned'),
             'spent' => (int) self::sum($all, 'copper_spent'),
         ];
+    }
+
+    /**
+     * The seconds the pieces cover, a stretch two characters share counted once. The pieces come ordered by start.
+     *
+     * @param  non-empty-list<array{character: int, start: int, end: int, played_ms: int}>  $pieces
+     */
+    private static function covered(array $pieces): int
+    {
+        $covered = 0;
+        $until = $pieces[0]['start'];
+        foreach ($pieces as $piece) {
+            $covered += max(0, $piece['end'] - max($piece['start'], $until));
+            $until = max($until, $piece['end']);
+        }
+
+        return $covered;
     }
 
     /**

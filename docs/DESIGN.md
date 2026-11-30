@@ -1826,14 +1826,15 @@ character's sessions list, the hub and the design system use, is not this card a
   `SessionRecords::MIN_PLAYED` seconds played there is none. A character below `RulesetSummaries::TARGET_LEVEL` at the
   start of its first piece gets XP an hour (the XP gained over the played hours; none when no XP was gained). A
   character at that level gets gold an hour, `(copper_earned - copper_spent) * 3600 / seconds`, which can be negative
-  and is drawn signed; none when the economy group was never sent or no money moved. `SessionRecords` and the band
+  and then carries a minus sign (a gain carries no sign, as in the app); none when the economy group was never sent or no money moved. `SessionRecords` and the band
   read the same function. The page is the owner's, so economy figures are always shown. The headline figure is the main
   character's; each later cast member shows its own after its played time, a loss with its sign.
 - **Card.** Left, a band of the Survey sheet of the run's main map with the route on it, fading into the card on its
   right edge, and a zone label bottom left (`Zone`, then `+N zones`). The route stays clear of the bottom 26 px
   (`data-route-foot`), where the label is written, so the start ring never sits on it. A run with no recorded route keeps
-  the band column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`,
-  the title, the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played
+  the band column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`
+  (the played time of the pieces added up, never more than the seconds the pieces cover, so a stretch two characters
+  share counts once, as in the app), the title, the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played
   time, and each one after the first its rate as `7g 20s an hour` or `7,200 XP an hour`), and the totals in this order:
   `N kills`, `N quests`, `N dungeon runs`, `N deaths`, each left out at zero. When the headline rate is gold the totals
   end with `<money> earned` and `<money> spent` (each left out at zero), which explain the net figure. No XP total and

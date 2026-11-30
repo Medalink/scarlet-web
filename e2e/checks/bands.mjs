@@ -90,6 +90,7 @@ export async function bandsShowTheCastAndTheRate(ctx) {
   if (walker < 0 || mate < walker || cast.slice(walker, mate).includes("an hour")) throw new Error(`the run of ${WALKER} and ${MATE} should name ${shown(WALKER)} 30 to 31 first without a rate beside it, then ${shown(MATE)} 25, saw ${cast}`);
   if (!/Band Mate 25 · \S+( \d+m)? · 1,800 XP an hour/.test(cast)) throw new Error(`${shown(MATE)} after the first should add its played time and "1,800 XP an hour", saw ${cast}`);
   if (!/ 30 kills\b/.test(cast) || !/7,200 XP an hour/.test(cast) || cast.includes("earned") || cast.includes("distance")) throw new Error(`the run should total 30 kills and show 7,200 XP an hour with no gold totals, saw ${cast}`);
+  if (cast.includes("1h 20m")) throw new Error(`the 20 minutes ${shown(MATE)} played inside the hour of ${shown(WALKER)} count once in the run's time, saw ${cast}`);
 
   const tie = bandAt(all, WALKER, BAND_RUNS.tie).text;
   if (tie.indexOf(shown(WALKER)) > tie.indexOf(shown(MATE)) || !tie.includes(shown(MATE))) throw new Error(`with equal time the character that started first is the main one, saw ${tie}`);
@@ -98,12 +99,12 @@ export async function bandsShowTheCastAndTheRate(ctx) {
   if (!/4,500 XP an hour/.test(solo) || !/Band Walker 31\b/.test(solo) || !/ 12 kills\b/.test(solo)) throw new Error(`a run alone should show Band Walker 31, 12 kills and 4,500 XP an hour, saw ${solo}`);
 }
 
-/** At the level cap the rate is gold an hour, signed, and the totals end with what was earned and what was spent. */
+/** At the level cap the rate is gold an hour, a gain with no sign, and the totals end with what was earned and what was spent. */
 export async function bandsShowGoldAtTheCap(ctx) {
   const jar = await owner(ctx);
   const all = (await walk(ctx, jar)).flatMap((page) => page.bands);
   const gold = bandAt(all, GOLD, BAND_RUNS.gold).text;
-  if (!gold.includes("+15g") || !gold.includes("gold an hour") || gold.includes("XP an hour")) throw new Error(`a level 60 run should show +15g gold an hour, saw ${gold}`);
+  if (!/ 15g gold an hour\b/.test(gold) || gold.includes("+15g") || gold.includes("XP an hour")) throw new Error(`a level 60 run should show 15g gold an hour with no sign, saw ${gold}`);
   if (!/ 5 kills · 10g earned · 2g ?50s spent\b/.test(gold)) throw new Error(`the totals should end with "10g earned · 2g 50s spent", saw ${gold}`);
   if (!/Band Gold 60\b/.test(gold)) throw new Error(`the cast should read Band Gold 60, saw ${gold}`);
 }

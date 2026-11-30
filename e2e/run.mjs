@@ -148,7 +148,7 @@ const REGISTRY = [
   { lane: "owner", name: "the Sessions tab follows Account in the section nav and the page is headed Sessions with the map credit", run: bands.bandsPageHasItsTabAndCredit },
   { lane: "owner", name: "the sessions page lists runs newest first, 12 to a page with the hero on the first band only, and Show more repeats none and leaves no zero in a totals line", run: bands.bandsListNewestFirstAndPage },
   { lane: "owner", name: "a run of two characters lists the main one first with its level range and the other with its own rate, a tie keeps the character that started first, and the figure is XP an hour", run: bands.bandsShowTheCastAndTheRate },
-  { lane: "owner", name: "a run at level 60 shows gold an hour signed and ends its totals with what was earned and spent", run: bands.bandsShowGoldAtTheCap },
+  { lane: "owner", name: "a run at level 60 shows gold an hour, a gain with no sign, and ends its totals with what was earned and spent", run: bands.bandsShowGoldAtTheCap },
   { lane: "owner", name: "a run under 900 seconds of play draws no rate", run: bands.bandsLeaveOutTheRateOfAShortRun },
   { lane: "owner", name: "the sessions page picker narrows to one character's runs and answers 404 for a character of another install", run: bands.bandsPickerNarrowsAndRefusesStrangers },
   { lane: "owner", name: "the account home and a character's session list keep their session cards", run: bands.bandsLeaveTheOldCardsAlone },

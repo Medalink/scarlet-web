@@ -22,13 +22,13 @@ final class BandView
     private const float COLUMN_GAP = 2.0;
 
     /**
-     * The figure of a rate: the XP an hour as a number, the gold an hour as signed coins.
+     * The figure of a rate: the XP an hour as a number, the gold an hour as coins, with a minus sign only for a loss.
      *
      * @param  array{kind: RateKind, perHour: int}  $rate
      */
     public static function figure(array $rate): HtmlString
     {
-        return $rate['kind'] === RateKind::Gold ? Format::money($rate['perHour'], signed: true) : new HtmlString(e(Format::number($rate['perHour'])));
+        return $rate['kind'] === RateKind::Gold ? Format::money($rate['perHour'], signed: $rate['perHour'] < 0) : new HtmlString(e(Format::number($rate['perHour'])));
     }
 
     /**
