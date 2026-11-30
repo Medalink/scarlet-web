@@ -13,6 +13,17 @@
   <h3>Where you get it</h3>
   <x-rank :rows="$i['places']" />
   @endif
+  @if ($i['sold'])
+  <h3>Sold and held</h3>
+  @if ($i['sold']['rows'] !== [])
+  <x-rank :rows="$i['sold']['rows']" />
+  @endif
+  @if ($i['sold']['needs'])
+  <p class="note">Sold and held needs {{ $i['sold']['needs'] }} shared. Turn them on in <a href="{{ $i['sold']['account'] }}">What you share</a>.</p>
+  @elseif ($i['sold']['pending'])
+  <p class="note">Sold and held is not worked out yet.</p>
+  @endif
+  @endif
   @if ($i['characters'] !== [])
   <h3>By character</h3>
   <x-rank :rows="$i['characters']" />

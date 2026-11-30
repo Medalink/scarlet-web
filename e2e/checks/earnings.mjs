@@ -10,6 +10,7 @@ const IDLE_CHARACTER = "Ice-Reader";
 const SHARPENING_STONE = 2862;
 const COPPER_ORE = 2770;
 const LINEN_BANDAGE = 1251;
+const LINEN_CLOTH = 2589;
 const NO_PRICES = "No auction prices are on record. Worth is the vendor price.";
 
 async function signedIn(ctx) {
@@ -133,6 +134,15 @@ export async function ownEarningsItemDetail(ctx) {
   const gathered = await read(ctx, jar, `${ALL}&tab=mining&item=${COPPER_ORE}`);
   expectShown("gathered item", gathered, ["Copper Ore", "Where you get it", "Elwynn Forest", "By character"]);
   expectAbsent("gathered item", gathered, ["Reagents"]);
+  expectShown("a gathered item whose characters share too little", gathered, ["Sold and held needs", "shared. Turn them on in What you share."]);
+  expectAbsent("a gathered item whose characters share too little", gathered, ["Sold at auction", "Sold to vendors"]);
+  if (!/<a href="\/account">What you share<\/a>/.test(gathered.text)) throw new Error("the sentence about what to share should link /account");
+
+  const cloth = await read(ctx, jar, `${ALL}&item=${LINEN_CLOTH}`);
+  expectShown("sold and held", cloth, ["Sold and held", "Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 ·"]);
+  expectAbsent("sold and held", cloth, ["Sold and held needs"]);
+  const skinning = await read(ctx, jar, `${ALL}&tab=skinning&item=${LINEN_CLOTH}`);
+  expectShown("sold and held of one tab", skinning, ["Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 ·"]);
 }
 
 /** One character narrows every figure, a character of another install is a 404 and an empty period says so. */

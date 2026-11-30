@@ -24,6 +24,7 @@ class ProfessionEarnings
         private readonly GatherPlaces $places,
         private readonly EarningsItems $items,
         private readonly EarningsItemDetail $detail,
+        private readonly ItemSalesHoldings $sold,
         private readonly ItemMarketDays $marketDays,
     ) {}
 
@@ -276,6 +277,7 @@ class ProfessionEarnings
             'places' => $this->itemPlaces($scope, $prices, $rows, $item),
             'characters' => $this->itemCharacters($read['characters'], $own),
             'reagents' => $read['reagents'],
+            'sold' => $this->sold->handle($scope, $prices, $item, $profession),
             'days' => $days,
         ];
     }

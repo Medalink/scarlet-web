@@ -158,8 +158,31 @@ final class EarningsTables
                 'name' => (string) ($row['name'] ?? 'Item '.$row['item_id']), 'quantity' => Format::number($row['quantity']),
                 'vendor' => $row['from'] === ItemValueSource::Vendor->value, 'each' => $this->money($row['each']), 'cost' => $this->money($row['cost']),
             ], $detail['reagents']),
+            'sold' => $this->sold($detail['sold']),
             'price' => $price === null ? null : ['spec' => $price['spec'], 'low' => Format::moneyText($price['low']), 'high' => Format::moneyText($price['high'])],
         ];
+    }
+
+    /**
+     * The "Sold and held" block: a row for each count above 0, or the sentence that says what is missing; null when there is
+     * neither.
+     *
+     * @param  array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int}}  $sold
+     * @return array{rows: list<array{label: string, value: Htmlable, share: null}>, needs: string|null, pending: bool, account: string}|null
+     */
+    private function sold(array $sold): ?array
+    {
+        $rows = [];
+        foreach (['auction' => 'Sold at auction', 'vendor' => 'Sold to vendors', 'held' => 'Held'] as $key => $label) {
+            if ($sold[$key]['units'] > 0) {
+                $rows[] = ['label' => $label, 'value' => self::html('%s · %s', Format::number($sold[$key]['units']), Format::balance($sold[$key]['copper'])), 'share' => null];
+            }
+        }
+        if ($rows === [] && $sold['needs'] === [] && ! $sold['pending']) {
+            return null;
+        }
+
+        return ['rows' => $rows, 'needs' => $sold['needs'] === [] ? null : implode(' and ', array_map(fn (string $label): string => '“'.$label.'”', $sold['needs'])), 'pending' => $sold['pending'], 'account' => '/account'];
     }
 
     /**
