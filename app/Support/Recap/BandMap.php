@@ -40,6 +40,8 @@ final class BandMap
     }
 
     /**
+     * The specs with the whole sheet of its zone for each card that has no route. A name two drawn maps share takes the lower uiMap id.
+     *
      * @param  array<int, array{zone: string}>  $cards
      * @param  array<int, array<string, mixed>|null>  $specs
      * @return array<int, array<string, mixed>|null>
@@ -55,7 +57,7 @@ final class BandMap
         foreach ($bare as $key) {
             $map = $maps->get($cards[$key]['zone']);
             if ($map !== null) {
-                $specs[$key] = ['aspect' => 1.5, 'points' => [], 'breaks' => [], 'air' => [], 'marks' => [], 'cover' => true, 'art' => ['map' => (int) $map, 'frame' => [0, 0, 1, 1]]];
+                $specs[$key] = ['aspect' => Route::MAP_ASPECT, 'points' => [], 'breaks' => [], 'air' => [], 'marks' => [], 'cover' => true, 'art' => ['map' => (int) $map, 'frame' => [0, 0, 1, 1]]];
             }
         }
 

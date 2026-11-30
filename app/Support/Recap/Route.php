@@ -13,7 +13,7 @@ final class Route
 
     private const int LEG_POINTS = 600;
 
-    private const float MAP_ASPECT = 1.5;
+    public const float MAP_ASPECT = 1.5;
 
     private const float MIN_SPAN_SHARE = 0.12;
 

@@ -1,4 +1,4 @@
-import { BAND_RUNS, GOLD, MATE, WALKER } from "../band-lines.mjs";
+import { BAND_RUNS, ELWYNN, GOLD, MATE, WALKER } from "../band-lines.mjs";
 import { RELAY } from "../relay-lines.mjs";
 import { STRANGER, expectStatus } from "../support.mjs";
 import { owner } from "./account.mjs";
@@ -157,8 +157,8 @@ export async function bandsWithNoRouteDrawTheSheetOfTheirZone(ctx) {
   const href = (start) => hrefFor(WALKER, start);
 
   const bare = mapOf(html, href(BAND_RUNS.short));
-  if (bare === null || bare.cover !== true || bare.points.length !== 0 || bare.marks.length !== 0 || !Number.isInteger(bare.art?.map)) throw new Error(`a run with no path points should draw the sheet of its zone covering the band, with no points and no marks, saw ${JSON.stringify(bare)}`);
+  if (bare === null || bare.cover !== true || bare.points.length !== 0 || bare.marks.length !== 0 || bare.art?.map !== ELWYNN) throw new Error(`a run with no path points should draw the sheet of Elwynn Forest, its zone, covering the band, with no points and no marks, saw ${JSON.stringify(bare)}`);
 
   const walked = mapOf(html, href(BAND_RUNS.solo));
-  if (walked === null || walked.cover === true || walked.points.length < 4 || walked.art?.map !== bare.art.map) throw new Error(`a run with a route should still draw its route on the sheet of Elwynn Forest, saw ${JSON.stringify(walked)}`);
+  if (walked === null || walked.cover === true || walked.points.length < 4 || walked.art?.map !== ELWYNN) throw new Error(`a run with a route should still draw its route on the sheet of Elwynn Forest, saw ${JSON.stringify(walked)}`);
 }

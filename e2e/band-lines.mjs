@@ -7,7 +7,7 @@ export const GOLD = "Band-Gold";
 
 const BASE = 1793000000;
 
-const ELWYNN = 1429;
+export const ELWYNN = 1429;
 const WALK = [[4200, 6500], [4600, 6300], [5000, 6000], [5400, 5800], [5800, 5400]];
 
 const piece = ({ level, seconds, kills, xp = 0, ups = [], money = [], walk = false }) => [
