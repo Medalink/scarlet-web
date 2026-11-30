@@ -41,33 +41,59 @@ final class EarningsSql
         ) pr on true
         SQL;
 
+    /** The UTC day of a gathered item `i` with its producing attempt `pr` (see PRODUCER): the day its worth is priced on. */
+    public const string GATHER_DAY = "(coalesce(pr.at, i.at) at time zone 'UTC')::date";
+
+    /** The UTC day of a craft `c`: the day its worth and its reagents' cost are priced on. */
+    public const string CRAFT_DAY = "(c.at at time zone 'UTC')::date";
+
+    /** The book's items as the relation `p(item_id, day, copper, other)`, `copper` on the basis asked for and `other` on the other one. */
+    public const string PRICES = 'unnest(:ids::bigint[], :days::date[], :copper::bigint[], :other::bigint[]) as p(item_id, day, copper, other)';
+
+    /** The book's reagents as the relation `rp(item_id, day, copper, other)`, like PRICES. */
+    public const string REAGENT_PRICES = 'unnest(:rids::bigint[], :rdays::date[], :rcopper::bigint[], :rother::bigint[]) as rp(item_id, day, copper, other)';
+
     /**
-     * The crafts of the scope, one row each, with what they made worth and what their recipe's reagents cost. A recipe's
-     * cost is null when any reagent has no value, and a craft's worth is null when its item has none; `known` is false for a
-     * craft with no recipe or none on record, and `costed` is true when both numbers exist, so the craft has a profit
-     * (docs/DESIGN.md, Your professions).
+     * The crafts of the scope, one row each, with what they made worth and what their recipe's reagents cost on the basis
+     * asked for and on the other one (`other_`). A recipe's cost on a day is null when any reagent has no value that day,
+     * and a craft's worth is null when its item has none; `known` is false for a craft with no recipe or none on record,
+     * and `costed` is true when both numbers exist, so the craft has a profit (docs/DESIGN.md, Your professions).
      */
     public const string CRAFTED = <<<'SQL'
         recipe_cost as (
-            select r.recipe_spell_id as recipe_id,
-                   case when count(*) filter (where rp.copper is null) = 0 then sum(r.quantity * rp.copper)::bigint end as cost
-            from recipe_reagents r
-            left join unnest(:rids::bigint[], :rcopper::bigint[]) as rp(item_id, copper) on rp.item_id = r.item_id
-            where r.recipe_spell_id in (
-                select c.recipe_id from crafts c
+            select d.recipe_id, d.day,
+                   case when count(*) filter (where rp.copper is null) = 0 then sum(r.quantity * rp.copper)::bigint end as cost,
+                   case when count(*) filter (where rp.other is null) = 0 then sum(r.quantity * rp.other)::bigint end as other_cost
+            from (
+                select distinct c.recipe_id,
+        SQL.' '.self::CRAFT_DAY.<<<'SQL'
+
+             as day
+                from crafts c
                 where c.counted and c.recipe_id is not null and c.character_id = any(:chars::bigint[])
                   and (:since::timestamptz is null or c.at >= :since::timestamptz)
-            )
-            group by 1
+            ) d
+            join recipe_reagents r on r.recipe_spell_id = d.recipe_id
+            left join
+        SQL.' '.self::REAGENT_PRICES.<<<'SQL'
+
+             on rp.item_id = r.item_id and rp.day = d.day
+            group by d.recipe_id, d.day
         ),
         crafted as (
             select c.at, c.character_id, c.profession_id, c.item_id, c.recipe_id, coalesce(c.skill_up, false) as skill_up,
                    coalesce(c.quantity, 1) as qty,
-                   coalesce(c.quantity, 1) * p.copper as worth,
-                   rc.cost, rc.recipe_id is not null as known, rc.cost is not null and p.copper is not null as costed
+                   coalesce(c.quantity, 1) * p.copper as worth, coalesce(c.quantity, 1) * p.other as other_worth,
+                   rc.cost, rc.other_cost, rc.recipe_id is not null as known,
+                   rc.cost is not null and p.copper is not null as costed,
+                   rc.other_cost is not null and p.other is not null as other_costed
             from crafts c
-            left join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = c.item_id
-            left join recipe_cost rc on rc.recipe_id = c.recipe_id
+            left join
+        SQL.' '.self::PRICES.' on p.item_id = c.item_id and p.day = '.self::CRAFT_DAY.<<<'SQL'
+
+            left join recipe_cost rc on rc.recipe_id = c.recipe_id and rc.day =
+        SQL.' '.self::CRAFT_DAY.<<<'SQL'
+
             where c.counted and c.character_id = any(:chars::bigint[])
               and (:since::timestamptz is null or c.at >= :since::timestamptz)
         )

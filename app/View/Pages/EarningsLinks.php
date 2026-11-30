@@ -75,7 +75,7 @@ final class EarningsLinks
     /** The map of a place's zone with the tab, period, character, sort and page of this page. */
     public function map(int $zone): string
     {
-        return MapPlacesLinks::open($this->query->tab, $this->query->character, $this->query->period, $this->query->placeSort, $this->query->page, $zone);
+        return MapPlacesLinks::open($this->query->tab, $this->query->character, $this->query->period, $this->query->placeSort, $this->query->page, $this->query->prices, $zone);
     }
 
     public function search(): string

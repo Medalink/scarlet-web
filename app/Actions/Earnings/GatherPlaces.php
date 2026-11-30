@@ -6,6 +6,7 @@ use App\Support\EarningsScope;
 use App\Support\EarningsSort;
 use App\Support\EarningsSql;
 use App\Support\GatherKind;
+use App\Support\PriceBasis;
 use App\Support\PriceBook;
 use App\Support\RollupRead;
 use Illuminate\Support\Facades\DB;
@@ -24,18 +25,22 @@ class GatherPlaces
      * pinned at the mean position of its attempts (`u`, `v`). An item belongs to the place of the attempt that opened its
      * loot window, found by the last counted attempt of the same character and kind within 10 minutes before it.
      *
-     * Raw SQL: `lag`, a lateral join on the `(character_id, at)` index and an `unnest` of the price book have no builder methods.
+     * The list is ranked on the basis asked for. Each row also has the worth and rate on the other basis (`other_worth`,
+     * `other_rate`) and, for a sort by rate or worth, the place the row would hold in a list ranked on the other one
+     * (`other_rank`, counted over every place of the tab).
      *
-     * @return array{total: int, rows: list<array{kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>}
+     * Raw SQL: `lag`, a lateral join on the `(character_id, at)` index, a window over every place and an `unnest` of the price book have no builder methods.
+     *
+     * @return array{total: int, rows: list<array{kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, other_worth: int, other_rate: float|null, other_rank: int|null, u: float|null, v: float|null}>}
      */
-    public function handle(EarningsScope $scope, PriceBook $prices, ?GatherKind $kind, EarningsSort $sort, int $page, int $per, ?int $item = null): array
+    public function handle(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?GatherKind $kind, EarningsSort $sort, int $page, int $per, ?int $item = null): array
     {
-        /** @var array{total: int, rows: list<array{kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
-        return $this->read->kept('earnings-places', [...$scope->inputs(), 'prices' => $prices->key(), 'kind' => $kind?->value, 'sort' => $sort->value, 'page' => $page, 'per' => $per, 'item' => $item], fn (): array => $this->read($scope, $prices, $kind, $sort, $page, $per, $item));
+        /** @var array{total: int, rows: list<array{kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, other_worth: int, other_rate: float|null, other_rank: int|null, u: float|null, v: float|null}>} */
+        return $this->read->kept('earnings-places', [...$scope->inputs(), 'prices' => $prices->key(), 'basis' => $basis->value, 'kind' => $kind?->value, 'sort' => $sort->value, 'page' => $page, 'per' => $per, 'item' => $item], fn (): array => $this->read($scope, $prices, $basis, $kind, $sort, $page, $per, $item));
     }
 
-    /** @return array{total: int, rows: list<array{kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
-    private function read(EarningsScope $scope, PriceBook $prices, ?GatherKind $kind, EarningsSort $sort, int $page, int $per, ?int $item): array
+    /** @return array{total: int, rows: list<array{kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, other_worth: int, other_rate: float|null, other_rank: int|null, u: float|null, v: float|null}>} */
+    private function read(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?GatherKind $kind, EarningsSort $sort, int $page, int $per, ?int $item): array
     {
         $rows = DB::select('with '.EarningsSql::ATTEMPTS.<<<'SQL'
             ,
@@ -46,31 +51,45 @@ class GatherPlaces
                 group by kind, map, cx, cy
             ),
             found as (
-                select i.kind, pr.map, pr.cx, pr.cy, sum(i.quantity * p.copper) as worth, count(*) as hauls
-                from gather_items i
-                left join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = i.item_id
+                select g.kind, g.map, g.cx, g.cy, sum(g.qty * p.copper) as worth, sum(g.qty * p.other) as other_worth, sum(g.hauls) as hauls
+                from (
+                    select i.kind, pr.map, pr.cx, pr.cy, i.item_id,
+            SQL.' '.EarningsSql::GATHER_DAY.<<<'SQL'
+
+                        as day, sum(i.quantity) as qty, count(*) as hauls
+                    from gather_items i
             SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
 
-                where i.counted and (:kind::text is null or i.kind = :kind::text) and i.source_id is not null and i.character_id = any(:chars::bigint[])
-                  and (:since::timestamptz is null or (i.at >= :since::timestamptz and pr.at >= :since::timestamptz))
-                  and (:item::bigint is null or i.item_id = :item::bigint) and pr.map is not null
-                group by i.kind, pr.map, pr.cx, pr.cy
+                    where i.counted and (:kind::text is null or i.kind = :kind::text) and i.source_id is not null and i.character_id = any(:chars::bigint[])
+                      and (:since::timestamptz is null or (i.at >= :since::timestamptz and pr.at >= :since::timestamptz))
+                      and (:item::bigint is null or i.item_id = :item::bigint) and pr.map is not null
+                    group by 1, 2, 3, 4, 5, 6
+                ) g
+                left join
+            SQL.' '.EarningsSql::PRICES.<<<'SQL'
+
+                    on p.item_id = g.item_id and p.day = g.day
+                group by g.kind, g.map, g.cx, g.cy
             ),
             ranked as (
-                select pl.*, coalesce(f.worth, 0)::bigint as worth,
-                       case when pl.seconds >= :min and (:item::bigint is null or f.worth is not null) then coalesce(f.worth, 0) / (pl.seconds / 3600.0) end as rate
+                select pl.*, coalesce(f.worth, 0)::bigint as worth, coalesce(f.other_worth, 0)::bigint as other_worth,
+                       case when pl.seconds >= :min and (:item::bigint is null or f.worth is not null) then coalesce(f.worth, 0) / (pl.seconds / 3600.0) end as rate,
+                       case when pl.seconds >= :min and (:item::bigint is null or f.other_worth is not null) then coalesce(f.other_worth, 0) / (pl.seconds / 3600.0) end as other_rate
                 from places pl
                 left join found f on f.kind = pl.kind and f.map = pl.map and f.cx = pl.cx and f.cy = pl.cy
                 where :item::bigint is null or f.hauls is not null
             )
-            select r.kind, r.map, r.cx, r.cy, r.nodes, r.seconds, r.worth, r.rate, r.u, r.v, mr.name, count(*) over () as total
+            select r.kind, r.map, r.cx, r.cy, r.nodes, r.seconds, r.worth, r.rate, r.other_worth, r.other_rate, r.u, r.v, mr.name, count(*) over () as total,
+                   case when :sort::text in ('rate', 'worth') then row_number() over (
+                       order by case :sort::text when 'worth' then r.other_worth else r.other_rate end desc nulls last, r.other_worth desc, r.kind, r.map, r.cx, r.cy
+                   ) end as other_rank
             from ranked r
             left join map_rects mr on mr.ui_map_id = r.map
             order by case :sort::text when 'worth' then r.worth when 'hours' then r.seconds else r.rate end desc nulls last, r.worth desc, r.kind, r.map, r.cx, r.cy
             limit :limit offset :offset
             SQL, [
             ...$scope->bindings(),
-            'ids' => $prices->bindings()['ids'], 'copper' => $prices->bindings()['copper'],
+            ...$prices->itemBindings($basis),
             'kind' => $kind?->value, 'item' => $item, 'min' => self::MIN_SECONDS, 'sort' => $sort->value,
             'limit' => $per, 'offset' => ($page - 1) * $per,
         ]);
@@ -81,6 +100,8 @@ class GatherPlaces
                 'kind' => (string) $row->kind, 'map' => (int) $row->map, 'name' => $row->name === null ? null : (string) $row->name, 'cx' => (int) $row->cx, 'cy' => (int) $row->cy,
                 'nodes' => (int) $row->nodes, 'seconds' => (float) $row->seconds, 'worth' => (int) $row->worth,
                 'rate' => $row->rate === null ? null : (float) $row->rate,
+                'other_worth' => (int) $row->other_worth, 'other_rate' => $row->other_rate === null ? null : (float) $row->other_rate,
+                'other_rank' => $row->other_rank === null ? null : (int) $row->other_rank,
                 'u' => $row->u === null ? null : (float) $row->u, 'v' => $row->v === null ? null : (float) $row->v,
             ], $rows)),
         ];

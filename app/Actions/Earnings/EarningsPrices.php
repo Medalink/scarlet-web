@@ -4,58 +4,106 @@ namespace App\Actions\Earnings;
 
 use App\Actions\Public\ItemValues;
 use App\Support\EarningsScope;
+use App\Support\EarningsSql;
 use App\Support\PriceBook;
 use App\Support\RollupRead;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 class EarningsPrices
 {
-    public function __construct(private readonly RollupRead $read, private readonly ItemValues $items, private readonly ReagentValues $reagents) {}
+    public function __construct(
+        private readonly RollupRead $read,
+        private readonly ItemValues $items,
+        private readonly ItemDayValues $itemDays,
+        private readonly ReagentValues $reagents,
+        private readonly MarketRecordStart $recordStart,
+    ) {}
 
-    /** What every item gathered or crafted in the scope, and every reagent of its recipes, is worth today. */
+    /**
+     * What every item gathered or crafted in the scope, and every reagent of its recipes, is worth today and on each UTC day
+     * the scope has a row on (docs/DESIGN.md, Your professions), one book for both bases.
+     */
     public function handle(EarningsScope $scope): PriceBook
     {
-        /** @var array{items: array<int, array{copper: int, from: string}>, reagents: array<int, array{copper: int, from: string}>, scanned_at: string|null} $read */
+        /** @var array{items: array<int, array{copper: int, from: string}>, reagents: array<int, array{copper: int, from: string}>, item_days: array<int, array<string, int|null>>, reagent_days: array<int, array<string, int|null>>, scanned_at: string|null, record_start: string|null} $read */
         $read = $this->read->kept('earnings-prices', $scope->inputs(), function () use ($scope): array {
-            $items = $this->items->handle($this->ids($this->gathered($scope)->union($this->crafted($scope))));
-            $reagents = $this->reagents->handle($this->ids($this->reagentItems($scope)));
+            $pairs = $this->itemPairs($scope);
+            $today = $this->items->handle(array_values(array_unique(array_column($pairs, 0))));
+            $market = $this->itemDays->handle($pairs);
+            $itemDays = [];
+            foreach ($pairs as [$id, $day]) {
+                $itemDays[$id][$day] = $market[$id][$day]['copper'] ?? null;
+            }
+            $reagents = $this->reagents->handle($this->reagentPairs($scope));
 
             return [
-                'items' => $items['values'],
+                'items' => $today['values'],
                 'reagents' => $reagents['values'],
-                'scanned_at' => max($items['scanned_at'] ?? '', $reagents['scanned_at'] ?? '') ?: null,
+                'item_days' => $itemDays,
+                'reagent_days' => $reagents['days'],
+                'scanned_at' => max($today['scanned_at'] ?? '', $reagents['scanned_at'] ?? '') ?: null,
+                'record_start' => $this->recordStart->handle(),
             ];
         });
 
-        return new PriceBook($read['items'], $read['reagents'], $read['scanned_at']);
+        return new PriceBook($read['items'], $read['reagents'], $read['item_days'], $read['reagent_days'], $read['scanned_at'], $read['record_start']);
     }
 
-    /** @return list<int> */
-    private function ids(Builder $query): array
+    /**
+     * The distinct item and UTC day of every gathered item and every crafted item of the scope, with the day each read
+     * prices it on. Raw SQL: the day of a gathered item comes from the lateral join that finds its producing attempt.
+     *
+     * @return list<array{int, string}>
+     */
+    private function itemPairs(EarningsScope $scope): array
     {
-        return array_values(array_map(fn (mixed $id): int => (int) $id, $query->pluck('item_id')->all()));
+        return $this->pairs(DB::select(<<<'SQL'
+            select i.item_id,
+            SQL.' '.EarningsSql::GATHER_DAY.<<<'SQL'
+
+                as day
+            from gather_items i
+            SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
+
+            where i.counted and i.character_id = any(:chars::bigint[])
+              and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
+            union
+            select c.item_id,
+            SQL.' '.EarningsSql::CRAFT_DAY.<<<'SQL'
+
+                as day
+            from crafts c
+            where c.counted and c.item_id is not null and c.character_id = any(:chars::bigint[])
+              and (:since::timestamptz is null or c.at >= :since::timestamptz)
+            SQL, $scope->bindings()));
     }
 
-    private function gathered(EarningsScope $scope): Builder
+    /**
+     * The distinct reagent and UTC day of every craft of the scope, the day the recipe's cost is priced on.
+     *
+     * @return list<array{int, string}>
+     */
+    private function reagentPairs(EarningsScope $scope): array
     {
-        return DB::table('gather_items')->where('counted', true)->whereIn('character_id', $scope->characters)
-            ->when($scope->since !== null, fn (Builder $query): Builder => $query->where('at', '>=', $scope->since))
-            ->select('item_id')->distinct();
+        return $this->pairs(DB::select(<<<'SQL'
+            select distinct r.item_id,
+            SQL.' '.EarningsSql::CRAFT_DAY.<<<'SQL'
+
+                as day
+            from crafts c
+            join recipe_reagents r on r.recipe_spell_id = c.recipe_id
+            where c.counted and c.character_id = any(:chars::bigint[])
+              and (:since::timestamptz is null or c.at >= :since::timestamptz)
+            SQL, $scope->bindings()));
     }
 
-    private function crafted(EarningsScope $scope): Builder
+    /**
+     * @param  array<int, stdClass>  $rows
+     * @return list<array{int, string}>
+     */
+    private function pairs(array $rows): array
     {
-        return DB::table('crafts')->where('counted', true)->whereNotNull('item_id')->whereIn('character_id', $scope->characters)
-            ->when($scope->since !== null, fn (Builder $query): Builder => $query->where('at', '>=', $scope->since))
-            ->select('item_id')->distinct();
-    }
-
-    private function reagentItems(EarningsScope $scope): Builder
-    {
-        return DB::table('crafts as c')->join('recipe_reagents as r', 'r.recipe_spell_id', '=', 'c.recipe_id')
-            ->where('c.counted', true)->whereIn('c.character_id', $scope->characters)
-            ->when($scope->since !== null, fn (Builder $query): Builder => $query->where('c.at', '>=', $scope->since))
-            ->select('r.item_id')->distinct();
+        return array_map(fn (stdClass $row): array => [(int) $row->item_id, substr((string) $row->day, 0, 10)], array_values($rows));
     }
 }

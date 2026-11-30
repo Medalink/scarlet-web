@@ -15,6 +15,7 @@ final readonly class MapPlacesQuery
         public EarningsSort $sort,
         public int $page,
         public ?int $zone,
+        public PriceBasis $prices,
     ) {}
 
     /** The tab with a slug that is no gathering profession's read as All. */

@@ -6,6 +6,7 @@ use App\Support\EarningsPeriod;
 use App\Support\EarningsQuery;
 use App\Support\EarningsSort;
 use App\Support\MapPlacesQuery;
+use App\Support\PriceBasis;
 
 /**
  * The addresses of the world map with the viewer's places ranked beside it: the map's own query with one choice changed.
@@ -15,7 +16,7 @@ final class MapPlacesLinks
 {
     public const string PATH = '/map';
 
-    private const array DEFAULTS = ['days' => '30', 'sort' => 'rate', 'page' => '1'];
+    private const array DEFAULTS = ['days' => '30', 'sort' => 'rate', 'page' => '1', 'prices' => 'now'];
 
     /** @var array<string, string|null> */
     private array $state;
@@ -28,14 +29,15 @@ final class MapPlacesLinks
             'days' => $query->period->value,
             'sort' => $query->sort->value,
             'page' => (string) $query->page,
+            'prices' => $query->prices->value,
             'zone' => $zone === null ? null : (string) $zone,
         ];
     }
 
     /** The map of a place's zone, from a page that asks for the earnings page's own choices. */
-    public static function open(string $tab, ?string $character, EarningsPeriod $period, EarningsSort $sort, int $page, int $zone): string
+    public static function open(string $tab, ?string $character, EarningsPeriod $period, EarningsSort $sort, int $page, PriceBasis $prices, int $zone): string
     {
-        return (new self(new MapPlacesQuery(MapPlacesQuery::tabOf($tab), $period, $character, $sort, $page, null), null))->zone($zone);
+        return (new self(new MapPlacesQuery(MapPlacesQuery::tabOf($tab), $period, $character, $sort, $page, null, $prices), null))->zone($zone);
     }
 
     public function zone(?int $zone): string

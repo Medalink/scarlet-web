@@ -4,6 +4,7 @@ namespace App\Actions\Earnings;
 
 use App\Support\EarningsScope;
 use App\Support\EarningsSql;
+use App\Support\PriceBasis;
 use App\Support\PriceBook;
 use App\Support\Profession;
 use App\Support\RollupRead;
@@ -20,7 +21,7 @@ class ItemSalesHoldings
     /**
      * What became of the units of one item that the characters of the scope gathered or crafted in the tab and period
      * (docs/DESIGN.md, Your professions): the units and copper sold at auction and to vendors, and the units still held,
-     * valued at today's price. The origins are the times of the item's hauls and crafts the tab holds; a sale or a holding
+     * valued on the basis asked for and on the other one, each at the value of the UTC day of the origin it matches. The origins are the times of the item's hauls and crafts the tab holds; a sale or a holding
      * whose `obtained_at` falls within 2 seconds before to 5 seconds after an origin of the same character is counted once.
      *
      * A character with an origin whose sales are blocked or not built makes `needs` list the labels of the sharing groups
@@ -29,16 +30,16 @@ class ItemSalesHoldings
      *
      * Raw SQL: the origins come from a lateral join and the matching is a range test the builder cannot express.
      *
-     * @return array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int}}
+     * @return array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int, other: int}}
      */
-    public function handle(EarningsScope $scope, PriceBook $prices, int $item, ?Profession $profession): array
+    public function handle(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, int $item, ?Profession $profession): array
     {
-        /** @var array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int}} */
-        return $this->read->kept('earnings-sold', [...$scope->inputs(), 'prices' => $prices->key(), 'item' => $item, 'profession' => $profession?->value], fn (): array => $this->read($scope, $prices, $item, $profession));
+        /** @var array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int, other: int}} */
+        return $this->read->kept('earnings-sold', [...$scope->inputs(), 'prices' => $prices->key(), 'basis' => $basis->value, 'item' => $item, 'profession' => $profession?->value], fn (): array => $this->read($scope, $prices, $basis, $item, $profession));
     }
 
-    /** @return array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int}} */
-    private function read(EarningsScope $scope, PriceBook $prices, int $item, ?Profession $profession): array
+    /** @return array{needs: list<string>, pending: bool, auction: array{units: int, copper: int}, vendor: array{units: int, copper: int}, held: array{units: int, copper: int, other: int}} */
+    private function read(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, int $item, ?Profession $profession): array
     {
         $kind = $profession?->gatherKind();
         $bindings = [
@@ -48,7 +49,7 @@ class ItemSalesHoldings
         $blocked = $this->blocked($bindings);
         $none = ['units' => 0, 'copper' => 0];
         if ($blocked['needs'] !== [] || $blocked['pending']) {
-            return [...$blocked, 'auction' => $none, 'vendor' => $none, 'held' => $none];
+            return [...$blocked, 'auction' => $none, 'vendor' => $none, 'held' => [...$none, 'other' => 0]];
         }
         $sold = [];
         foreach (DB::select('with '.self::ORIGINS.<<<'SQL'
@@ -63,19 +64,32 @@ class ItemSalesHoldings
             SQL, $bindings) as $row) {
             $sold[(string) $row->via] = ['units' => (int) $row->units, 'copper' => (int) $row->copper];
         }
-        $held = (int) (DB::selectOne('with '.self::ORIGINS.<<<'SQL'
+        $held = ['units' => 0, 'copper' => 0, 'other' => 0];
+        foreach (DB::select('with '.self::ORIGINS.<<<'SQL'
 
-            select sum(h.units) as units
+            select o.day, sum(h.units) as units
             from character_holdings h
-            where h.item_id = :item and exists (
-                select 1 from origins o where o.character_id = h.character_id
+            join lateral (
+                select o.day from origins o where o.character_id = h.character_id
                   and h.obtained_at between o.at - interval '2 seconds' and o.at + interval '5 seconds'
-            )
-            SQL, $bindings)->units ?? 0);
+                order by abs(extract(epoch from h.obtained_at - o.at)), o.at
+                limit 1
+            ) o on true
+            where h.item_id = :item
+            group by o.day
+            SQL, $bindings) as $row) {
+            $units = (int) $row->units;
+            $day = substr((string) $row->day, 0, 10);
+            $held = [
+                'units' => $held['units'] + $units,
+                'copper' => $held['copper'] + $units * ($prices->value($basis, $item, $day) ?? 0),
+                'other' => $held['other'] + $units * ($prices->value($basis->other(), $item, $day) ?? 0),
+            ];
+        }
 
         return [
             ...$blocked, 'auction' => $sold[SaleVia::Auction->value] ?? $none, 'vendor' => $sold[SaleVia::Vendor->value] ?? $none,
-            'held' => ['units' => $held, 'copper' => $held * ($prices->copper($item) ?? 0)],
+            'held' => $held,
         ];
     }
 
@@ -111,7 +125,10 @@ class ItemSalesHoldings
     /** The times of the item's hauls and crafts in the tab and period, per character, as the common table expression `origins`. */
     private const string ORIGINS = <<<'SQL'
             origins as (
-                select i.character_id, i.at
+                select i.character_id, i.at,
+            SQL.' '.EarningsSql::GATHER_DAY.<<<'SQL'
+
+                    as day
                 from gather_items i
             SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
 
@@ -119,7 +136,10 @@ class ItemSalesHoldings
                   and (:gkind::text is null or i.kind = :gkind::text)
                   and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
                 union all
-                select c.character_id, c.at
+                select c.character_id, c.at,
+            SQL.' '.EarningsSql::CRAFT_DAY.<<<'SQL'
+
+                    as day
                 from crafts c
                 where :craft::int = 1 and c.counted and c.item_id = :item and c.character_id = any(:chars::bigint[])
                   and (:line::int is null or c.profession_id = :line::int)

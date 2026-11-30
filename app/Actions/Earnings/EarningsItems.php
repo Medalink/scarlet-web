@@ -6,6 +6,7 @@ use App\Support\EarningsScope;
 use App\Support\EarningsSort;
 use App\Support\EarningsSql;
 use App\Support\NameKind;
+use App\Support\PriceBasis;
 use App\Support\PriceBook;
 use App\Support\Profession;
 use App\Support\RollupRead;
@@ -25,37 +26,49 @@ class EarningsItems
      *
      * Raw SQL: a union of the gathered and the crafted rows over the price book's `unnest`, sorted by a bound key and sign, has no builder form.
      *
-     * @return array{total: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null}>}
+     * @return array{total: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null}>}
      */
-    public function handle(EarningsScope $scope, PriceBook $prices, ?Profession $profession, string $search, EarningsSort $sort, SortDirection $dir, int $page, int $per, ?int $item = null): array
+    public function handle(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?Profession $profession, string $search, EarningsSort $sort, SortDirection $dir, int $page, int $per, ?int $item = null): array
     {
-        /** @var array{total: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null}>} */
-        return $this->read->kept('earnings-items', [...$scope->inputs(), 'prices' => $prices->key(), 'profession' => $profession?->value, 'q' => $search, 'sort' => $sort->value, 'dir' => $dir->value, 'page' => $page, 'per' => $per, 'item' => $item], fn (): array => $this->read($scope, $prices, $profession, $search, $sort, $dir, $page, $per, $item));
+        /** @var array{total: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null}>} */
+        return $this->read->kept('earnings-items', [...$scope->inputs(), 'prices' => $prices->key(), 'basis' => $basis->value, 'profession' => $profession?->value, 'q' => $search, 'sort' => $sort->value, 'dir' => $dir->value, 'page' => $page, 'per' => $per, 'item' => $item], fn (): array => $this->read($scope, $prices, $basis, $profession, $search, $sort, $dir, $page, $per, $item));
     }
 
-    /** @return array{total: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null}>} */
-    private function read(EarningsScope $scope, PriceBook $prices, ?Profession $profession, string $search, EarningsSort $sort, SortDirection $dir, int $page, int $per, ?int $item): array
+    /** @return array{total: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null}>} */
+    private function read(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?Profession $profession, string $search, EarningsSort $sort, SortDirection $dir, int $page, int $per, ?int $item): array
     {
         $kind = $profession?->gatherKind();
         $rows = DB::select('with '.EarningsSql::CRAFTED.<<<'SQL'
             ,
             gathered as (
-                select i.kind as prof, i.item_id, sum(i.quantity)::bigint as qty, sum(i.quantity * p.copper)::bigint as worth,
-                       null::bigint as cost, null::bigint as profit
-                from gather_items i
-                left join unnest(:ids::bigint[], :copper::bigint[]) as p(item_id, copper) on p.item_id = i.item_id
+                select g.kind as prof, g.item_id, sum(g.qty)::bigint as qty, sum(g.qty * p.copper)::bigint as worth, sum(g.qty * p.other)::bigint as other_worth,
+                       null::bigint as cost, null::bigint as other_cost, null::bigint as profit, null::bigint as other_profit
+                from (
+                    select i.kind, i.item_id,
+            SQL.' '.EarningsSql::GATHER_DAY.<<<'SQL'
+
+                        as day, sum(i.quantity) as qty
+                    from gather_items i
             SQL.' '.EarningsSql::PRODUCER.<<<'SQL'
 
-                where i.counted and i.character_id = any(:chars::bigint[])
-                  and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
-                  and (:gkind::text is null or i.kind = :gkind::text) and :gather::boolean
-                  and (:item::bigint is null or i.item_id = :item::bigint)
-                group by i.kind, i.item_id
+                    where i.counted and i.character_id = any(:chars::bigint[])
+                      and (:since::timestamptz is null or (i.at >= :since::timestamptz and coalesce(pr.at, i.at) >= :since::timestamptz))
+                      and (:gkind::text is null or i.kind = :gkind::text) and :gather::boolean
+                      and (:item::bigint is null or i.item_id = :item::bigint)
+                    group by 1, 2, 3
+                ) g
+                left join
+            SQL.' '.EarningsSql::PRICES.<<<'SQL'
+
+                    on p.item_id = g.item_id and p.day = g.day
+                group by g.kind, g.item_id
             ),
             made as (
-                select c.profession_id::text as prof, c.item_id, sum(c.qty)::bigint as qty, sum(c.worth)::bigint as worth,
+                select c.profession_id::text as prof, c.item_id, sum(c.qty)::bigint as qty, sum(c.worth)::bigint as worth, sum(c.other_worth)::bigint as other_worth,
                        sum(c.cost) filter (where c.costed)::bigint as cost,
-                       sum(c.worth - c.cost) filter (where c.costed)::bigint as profit
+                       sum(c.other_cost) filter (where c.other_costed)::bigint as other_cost,
+                       sum(c.worth - c.cost) filter (where c.costed)::bigint as profit,
+                       sum(c.other_worth - c.other_cost) filter (where c.other_costed)::bigint as other_profit
                 from crafted c
                 where c.item_id is not null and c.profession_id is not null
                   and (:line::int is null or c.profession_id = :line::int) and :craft::boolean
@@ -64,7 +77,8 @@ class EarningsItems
             ),
             listed as (
                 select u.*, n.name, it.quality,
-                       case when u.qty > 0 and u.worth is not null and u.worth > 0 then (u.worth / u.qty)::bigint end as each
+                       case when u.qty > 0 and u.worth is not null and u.worth > 0 then (u.worth / u.qty)::bigint end as each,
+                       case when u.qty > 0 and u.other_worth is not null and u.other_worth > 0 then (u.other_worth / u.qty)::bigint end as other_each
                 from (select * from gathered union all select * from made) u
                 left join lateral (
                     select nm.name from names nm where nm.kind = :names and nm.id = u.item_id order by nm.votes desc, nm.name limit 1
@@ -81,7 +95,7 @@ class EarningsItems
                 l.worth desc nulls last, l.item_id, l.prof
             limit :limit offset :offset
             SQL, [
-            ...$scope->bindings(), ...$prices->bindings(),
+            ...$scope->bindings(), ...$prices->bindings($basis),
             'gkind' => $kind?->value, 'gather' => $profession === null || $kind !== null ? 'true' : 'false',
             'line' => $profession === null || $kind !== null ? null : $profession->skillLine(),
             'craft' => $profession === null || $kind === null ? 'true' : 'false',
@@ -98,6 +112,8 @@ class EarningsItems
                 'quality' => $row->quality === null ? null : (int) $row->quality, 'quantity' => (int) $row->qty,
                 'each' => $row->each === null ? null : (int) $row->each, 'worth' => $row->worth === null ? null : (int) $row->worth,
                 'cost' => $row->cost === null ? null : (int) $row->cost, 'profit' => $row->profit === null ? null : (int) $row->profit,
+                'other_each' => $row->other_each === null ? null : (int) $row->other_each, 'other_worth' => $row->other_worth === null ? null : (int) $row->other_worth,
+                'other_cost' => $row->other_cost === null ? null : (int) $row->other_cost, 'other_profit' => $row->other_profit === null ? null : (int) $row->other_profit,
             ], $rows)),
         ];
     }

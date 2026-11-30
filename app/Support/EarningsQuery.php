@@ -22,6 +22,7 @@ final readonly class EarningsQuery
         public SortDirection $dir,
         public int $itemPage,
         public ?int $item,
+        public PriceBasis $prices,
     ) {}
 
     /** The tab's profession, null on the All tab or for a slug no profession has. */

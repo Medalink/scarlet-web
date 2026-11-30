@@ -9,6 +9,7 @@ use App\Support\EarningsQuery;
 use App\Support\EarningsScope;
 use App\Support\EarningsSort;
 use App\Support\GatherKind;
+use App\Support\PriceBasis;
 use App\Support\PriceBook;
 use App\Support\Profession;
 use App\Support\SortDirection;
@@ -43,14 +44,15 @@ class ProfessionEarnings
         $own = $subject->own;
         $scope = $subject->scope;
         $prices = $this->prices->handle($scope);
-        $gathered = $this->gathered->handle($scope, $prices);
-        $crafted = $this->crafted->handle($scope, $prices);
+        $basis = $query->prices;
+        $gathered = $this->gathered->handle($scope, $prices, $basis);
+        $crafted = $this->crafted->handle($scope, $prices, $basis);
         $professions = $this->professions($gathered, $crafted);
         $profession = $query->profession();
         $tab = new TabReads($gathered['days'], $crafted['days'], $profession);
-        $places = $profession?->gatherKind() === null ? null : $this->ranked->handle($scope, $prices, $profession->gatherKind(), $query->placeSort, $query->page);
+        $places = $profession?->gatherKind() === null ? null : $this->ranked->handle($scope, $prices, $basis, $profession->gatherKind(), $query->placeSort, $query->page);
         $crafting = $profession !== null && $profession->gatherKind() === null;
-        $items = $this->itemsPage($scope, $prices, $query, $profession, $crafting);
+        $items = $this->itemsPage($scope, $prices, $basis, $query, $profession, $crafting);
         $characters = $this->characters($tab, $own);
         $days = EarningsDays::build($tab->madeByDay(), $query->period, Carbon::now('UTC')->startOfDay());
 
@@ -69,12 +71,12 @@ class ProfessionEarnings
             places: $places,
             items: $items,
             calls: [
-                'place' => $this->bestPlace($scope, $prices, $profession),
-                'item' => $this->bestItem($scope, $prices, $profession, $crafting),
+                'place' => $this->bestPlace($scope, $prices, $basis, $profession),
+                'item' => $this->bestItem($scope, $prices, $basis, $profession, $crafting),
                 'profession' => $profession === null && $professions !== [] ? $professions[0] : null,
                 'character' => count($characters) > 1 ? $this->bestCharacter($characters) : null,
             ],
-            detail: $query->item === null ? null : $this->detail($scope, $prices, $profession, $query->item, $own),
+            detail: $query->item === null ? null : $this->detail($scope, $prices, $basis, $profession, $query->item, $own),
         );
     }
 
@@ -154,23 +156,23 @@ class ProfessionEarnings
         return $rows;
     }
 
-    /** @return array{total: int, page: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, from: string|null}>} */
-    private function itemsPage(EarningsScope $scope, PriceBook $prices, EarningsQuery $query, ?Profession $profession, bool $crafting): array
+    /** @return array{total: int, page: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null, from: string|null}>} */
+    private function itemsPage(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, EarningsQuery $query, ?Profession $profession, bool $crafting): array
     {
         $page = $query->itemPage;
         $sort = $query->itemSort($crafting);
-        $read = $this->items->handle($scope, $prices, $profession, $query->search, $sort, $query->dir, $page, EarningsQuery::ITEMS_PER_PAGE);
+        $read = $this->items->handle($scope, $prices, $basis, $profession, $query->search, $sort, $query->dir, $page, EarningsQuery::ITEMS_PER_PAGE);
         if ($read['rows'] === [] && $page > 1) {
             $page = 1;
-            $read = $this->items->handle($scope, $prices, $profession, $query->search, $sort, $query->dir, $page, EarningsQuery::ITEMS_PER_PAGE);
+            $read = $this->items->handle($scope, $prices, $basis, $profession, $query->search, $sort, $query->dir, $page, EarningsQuery::ITEMS_PER_PAGE);
         }
 
         return ['total' => $read['total'], 'page' => $page, 'rows' => $this->withSource($read['rows'], $prices)];
     }
 
     /**
-     * @param  list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null}>  $rows
-     * @return list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, from: string|null}>
+     * @param  list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null}>  $rows
+     * @return list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null, from: string|null}>
      */
     private function withSource(array $rows, PriceBook $prices): array
     {
@@ -182,21 +184,21 @@ class ProfessionEarnings
      *
      * @return array<string, mixed>|null
      */
-    private function bestPlace(EarningsScope $scope, PriceBook $prices, ?Profession $profession): ?array
+    private function bestPlace(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?Profession $profession): ?array
     {
         if ($profession !== null && $profession->gatherKind() === null) {
             return null;
         }
-        $row = $this->places->handle($scope, $prices, $profession?->gatherKind(), EarningsSort::Rate, 1, 1)['rows'][0] ?? null;
+        $row = $this->places->handle($scope, $prices, $basis, $profession?->gatherKind(), EarningsSort::Rate, 1, 1)['rows'][0] ?? null;
 
         return $row === null || $row['rate'] === null ? null : $row;
     }
 
     /** @return array<string, mixed>|null */
-    private function bestItem(EarningsScope $scope, PriceBook $prices, ?Profession $profession, bool $crafting): ?array
+    private function bestItem(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?Profession $profession, bool $crafting): ?array
     {
         $sort = $crafting ? EarningsSort::Profit : EarningsSort::Worth;
-        $row = $this->items->handle($scope, $prices, $profession, '', $sort, SortDirection::Desc, 1, 1)['rows'][0] ?? null;
+        $row = $this->items->handle($scope, $prices, $basis, $profession, '', $sort, SortDirection::Desc, 1, 1)['rows'][0] ?? null;
         if ($row === null) {
             return null;
         }
@@ -222,19 +224,17 @@ class ProfessionEarnings
      * @param  array<int, string>  $own
      * @return array<string, mixed>|null
      */
-    private function detail(EarningsScope $scope, PriceBook $prices, ?Profession $profession, int $item, array $own): ?array
+    private function detail(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, ?Profession $profession, int $item, array $own): ?array
     {
-        $rows = $this->items->handle($scope, $prices, $profession, '', EarningsSort::Worth, SortDirection::Desc, 1, 8, $item)['rows'];
+        $rows = $this->items->handle($scope, $prices, $basis, $profession, '', EarningsSort::Worth, SortDirection::Desc, 1, 8, $item)['rows'];
         if ($rows === []) {
             return null;
         }
-        $read = $this->detail->handle($scope, $prices, $item, $profession);
+        $read = $this->detail->handle($scope, $prices, $basis, $item, $profession);
         $crafted = array_values(array_filter($rows, fn (array $row): bool => GatherKind::tryFrom($row['prof']) === null));
-        $costs = array_filter(array_column($crafted, 'cost'), fn (?int $cost): bool => $cost !== null);
-        $profits = array_filter(array_column($crafted, 'profit'), fn (?int $profit): bool => $profit !== null);
         $quantity = array_sum(array_column($rows, 'quantity'));
-        $worths = array_filter(array_column($rows, 'worth'), fn (?int $worth): bool => $worth !== null);
-        $worth = $worths === [] ? null : array_sum($worths);
+        $worth = $this->total($rows, 'worth');
+        $otherWorth = $this->total($rows, 'other_worth');
         $days = $this->marketDays->handle($item);
 
         return [
@@ -243,27 +243,43 @@ class ProfessionEarnings
             'quality' => $read['quality'] ?? $rows[0]['quality'],
             'quantity' => $quantity,
             'worth' => $worth,
-            'each' => $prices->copper($item),
+            'other_worth' => $otherWorth,
+            'each' => $worth === null || $quantity === 0 ? null : (int) round($worth / $quantity),
+            'other_each' => $otherWorth === null || $quantity === 0 ? null : (int) round($otherWorth / $quantity),
             'from' => $prices->from($item),
             'crafting' => count($crafted) === count($rows),
             'mixed' => $crafted !== [] && count($crafted) < count($rows),
-            'cost' => $costs === [] ? null : array_sum($costs),
-            'profit' => $profits === [] ? null : array_sum($profits),
-            'places' => $this->itemPlaces($scope, $prices, $rows, $item),
+            'cost' => $this->total($crafted, 'cost'),
+            'other_cost' => $this->total($crafted, 'other_cost'),
+            'profit' => $this->total($crafted, 'profit'),
+            'other_profit' => $this->total($crafted, 'other_profit'),
+            'places' => $this->itemPlaces($scope, $prices, $basis, $rows, $item),
             'characters' => $this->itemCharacters($read['characters'], $own),
             'reagents' => $read['reagents'],
-            'sold' => $this->sold->handle($scope, $prices, $item, $profession),
+            'sold' => $this->sold->handle($scope, $prices, $basis, $item, $profession),
             'days' => $days,
         ];
     }
 
     /**
+     * The sum of one figure over the rows that have it, null when none does.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function total(array $rows, string $key): ?int
+    {
+        $values = array_filter(array_column($rows, $key), fn (mixed $value): bool => $value !== null);
+
+        return $values === [] ? null : (int) array_sum($values);
+    }
+
+    /**
      * The places that gave the item, best gold per hour first.
      *
-     * @param  list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null}>  $rows
+     * @param  list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, other_each: int|null, other_worth: int|null, other_cost: int|null, other_profit: int|null}>  $rows
      * @return list<array<string, mixed>>
      */
-    private function itemPlaces(EarningsScope $scope, PriceBook $prices, array $rows, int $item): array
+    private function itemPlaces(EarningsScope $scope, PriceBook $prices, PriceBasis $basis, array $rows, int $item): array
     {
         $places = [];
         foreach ($rows as $row) {
@@ -271,7 +287,7 @@ class ProfessionEarnings
             if ($kind === null) {
                 continue;
             }
-            foreach ($this->places->handle($scope, $prices, $kind, EarningsSort::Rate, 1, 5, $item)['rows'] as $place) {
+            foreach ($this->places->handle($scope, $prices, $basis, $kind, EarningsSort::Rate, 1, 5, $item)['rows'] as $place) {
                 $places[] = [...$place, 'kind' => $kind->value];
             }
         }

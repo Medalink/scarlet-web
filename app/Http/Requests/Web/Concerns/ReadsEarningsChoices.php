@@ -4,6 +4,7 @@ namespace App\Http\Requests\Web\Concerns;
 
 use App\Support\EarningsPeriod;
 use App\Support\EarningsSort;
+use App\Support\PriceBasis;
 
 /**
  * The choices the earnings page and the map's ranked places share, read leniently from the query string: a value the page
@@ -39,6 +40,11 @@ trait ReadsEarningsChoices
         $sort = EarningsSort::tryFrom($this->text('sort'));
 
         return $sort !== null && in_array($sort, EarningsSort::places(), true) ? $sort : EarningsSort::Rate;
+    }
+
+    private function priceBasis(): PriceBasis
+    {
+        return PriceBasis::tryFrom($this->text('prices')) ?? PriceBasis::Now;
     }
 
     private function characterName(): ?string

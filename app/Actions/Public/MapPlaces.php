@@ -33,10 +33,10 @@ class MapPlaces
             return null;
         }
         $prices = $this->prices->handle($subject->scope);
-        $places = $this->ranked->handle($subject->scope, $prices, $query->kind(), $query->sort, $query->page);
+        $places = $this->ranked->handle($subject->scope, $prices, $query->prices, $query->kind(), $query->sort, $query->page);
         $zone = $query->zone;
         if ($zone === null) {
-            $best = $places['page'] === 1 ? $places : $this->ranked->handle($subject->scope, $prices, $query->kind(), $query->sort, 1);
+            $best = $places['page'] === 1 ? $places : $this->ranked->handle($subject->scope, $prices, $query->prices, $query->kind(), $query->sort, 1);
             $zone = $best['rows'][0]['map'] ?? null;
         }
 

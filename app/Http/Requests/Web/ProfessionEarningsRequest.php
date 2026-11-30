@@ -35,6 +35,7 @@ class ProfessionEarningsRequest extends ScopeRequest
             'dir' => ['nullable', 'string', 'max:8'],
             'p' => ['nullable', 'string', 'max:8'],
             'item' => ['nullable', 'string', 'max:12'],
+            'prices' => ['nullable', 'string', 'max:8'],
         ];
     }
 
@@ -53,6 +54,7 @@ class ProfessionEarningsRequest extends ScopeRequest
             dir: SortDirection::tryFrom($this->text('dir')) ?? SortDirection::Desc,
             itemPage: $this->number('p'),
             item: $this->item(),
+            prices: $this->priceBasis(),
         );
     }
 

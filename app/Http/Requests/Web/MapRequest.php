@@ -45,6 +45,7 @@ class MapRequest extends FormRequest
             'days' => ['nullable', 'string', 'max:8'],
             'sort' => ['nullable', 'string', 'max:16'],
             'page' => ['nullable', 'string', 'max:8'],
+            'prices' => ['nullable', 'string', 'max:8'],
         ];
     }
 
@@ -91,7 +92,7 @@ class MapRequest extends FormRequest
             return null;
         }
 
-        return new MapPlacesQuery(MapPlacesQuery::tabOf($this->text('tab')), $this->period(), $this->characterName(), $this->placeSort(), $this->number('page'), $this->zone());
+        return new MapPlacesQuery(MapPlacesQuery::tabOf($this->text('tab')), $this->period(), $this->characterName(), $this->placeSort(), $this->number('page'), $this->zone(), $this->priceBasis());
     }
 
     /** The signed-in account, or null for a visitor. */

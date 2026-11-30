@@ -20,7 +20,7 @@ final class PlacesMap
     public static function data(array $answer, MapPlacesQuery $query): array
     {
         $places = $answer['places'];
-        $links = new MapPlacesLinks(new MapPlacesQuery($query->tab, $query->period, $answer['map']['name'], $query->sort, $places['page'], $answer['zone']), $answer['zone']);
+        $links = new MapPlacesLinks(new MapPlacesQuery($query->tab, $query->period, $answer['map']['name'], $query->sort, $places['page'], $answer['zone'], $query->prices), $answer['zone']);
         $rows = array_map(fn (array $row, array $place): array => [...$row, 'href' => $place['map'] === $answer['zone'] ? null : $links->zone($place['map'])], PlaceList::rows($places['rows'], $query->sort), $places['rows']);
 
         return [
