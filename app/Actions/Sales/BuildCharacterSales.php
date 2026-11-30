@@ -24,10 +24,11 @@ class BuildCharacterSales
      * all of its parts of `loot`, `economy`, `imports` and `names`, and fold the vendor asking prices it saw into
      * `vendor_prices`. A character with no part of `loot`, of `economy` or of `names` gets no rows and a `blocked` summary
      * that names the groups it lacks. The parts are read a few sessions at a time and streamed to the binary, which writes
-     * the rows to a work file read back a row at a time. The rows are replaced in one short transaction under the
-     * character's row lock, the lock a group removal takes, and only when the parts are still the ones the build read;
-     * if they changed, nothing is written and the job is queued again. A build whose parts are the ones the stored
-     * summary was built from does nothing, so running it twice is safe.
+     * the rows to a work file read back a row at a time. The rows and the vendor prices are written in one transaction
+     * under the character's row lock, the lock a group removal takes, and only when the parts are still the ones the
+     * build read; if they changed, nothing is written and the job is queued again. The prices go in the transaction that
+     * writes the summary, so a failure rolls both back and the retry writes both. A build whose parts are the ones the
+     * stored summary was built from does nothing, so running it twice is safe.
      */
     public function handle(int $characterId): void
     {
@@ -108,8 +109,7 @@ class BuildCharacterSales
      */
     private function replace(int $characterId, array $source, array $missing, ?RowFile $rows): void
     {
-        $prices = [];
-        $changed = DB::transaction(function () use ($characterId, $source, $missing, $rows, &$prices): bool {
+        $changed = DB::transaction(function () use ($characterId, $source, $missing, $rows): bool {
             if (! DB::table('characters')->where('id', $characterId)->lockForUpdate()->exists()) {
                 return false;
             }
@@ -119,7 +119,9 @@ class BuildCharacterSales
             foreach (SalesInputs::TABLES as $table) {
                 DB::table($table)->where('character_id', $characterId)->delete();
             }
+            $prices = [];
             $summary = $rows === null ? $this->blank() : $this->store($characterId, $rows, $prices);
+            $this->keepPrices($prices);
             DB::table('character_sale_summaries')->insert([
                 'character_id' => $characterId,
                 'status' => ($rows === null ? SalesStatus::Blocked : SalesStatus::Built)->value,
@@ -134,10 +136,7 @@ class BuildCharacterSales
 
         if ($changed) {
             RebuildCharacterSales::dispatch($characterId);
-
-            return;
         }
-        $this->keepPrices($prices);
     }
 
     /**
