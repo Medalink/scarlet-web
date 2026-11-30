@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
 class ProfessionEarnings
 {
     public function __construct(
+        private readonly ResolveEarningsSubject $subject,
+        private readonly RankedPlaces $ranked,
         private readonly EarningsPrices $prices,
         private readonly GatheredWorth $gathered,
         private readonly CraftedWorth $crafted,
@@ -34,20 +36,19 @@ class ProfessionEarnings
      */
     public function handle(Account $account, EarningsQuery $query): ?EarningsAnswer
     {
-        /** @var array<int, string> $own */
-        $own = $account->characters()->orderBy('name_key')->pluck('name', 'id')->map(fn (mixed $name): string => (string) $name)->all();
-        $chosen = $query->character === null ? null : $this->idOf($own, $query->character);
-        if ($query->character !== null && $chosen === null) {
+        $subject = $this->subject->handle($account, $query->character, $query->period);
+        if ($subject === null) {
             return null;
         }
-        $scope = new EarningsScope($chosen === null ? array_keys($own) : [$chosen], $query->period->since());
+        $own = $subject->own;
+        $scope = $subject->scope;
         $prices = $this->prices->handle($scope);
         $gathered = $this->gathered->handle($scope, $prices);
         $crafted = $this->crafted->handle($scope, $prices);
         $professions = $this->professions($gathered, $crafted);
         $profession = $query->profession();
         $tab = new TabReads($gathered['days'], $crafted['days'], $profession);
-        $places = $profession?->gatherKind() === null ? null : $this->placesPage($scope, $prices, $query, $profession->gatherKind());
+        $places = $profession?->gatherKind() === null ? null : $this->ranked->handle($scope, $prices, $profession->gatherKind(), $query->placeSort, $query->page);
         $crafting = $profession !== null && $profession->gatherKind() === null;
         $items = $this->itemsPage($scope, $prices, $query, $profession, $crafting);
         $characters = $this->characters($tab, $own);
@@ -55,7 +56,7 @@ class ProfessionEarnings
 
         return new EarningsAnswer(
             names: array_values($own),
-            character: $chosen === null ? null : $own[$chosen],
+            character: $subject->character(),
             scannedAt: $prices->scannedAt,
             empty: $professions === [],
             professions: $professions,
@@ -75,18 +76,6 @@ class ProfessionEarnings
             ],
             detail: $query->item === null ? null : $this->detail($scope, $prices, $profession, $query->item, $own),
         );
-    }
-
-    /** @param  array<int, string>  $own */
-    private function idOf(array $own, string $name): ?int
-    {
-        foreach ($own as $id => $candidate) {
-            if (strcasecmp($candidate, $name) === 0) {
-                return $id;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -163,23 +152,6 @@ class ProfessionEarnings
         usort($rows, fn (array $a, array $b): int => [$b['made'], $a['name']] <=> [$a['made'], $b['name']]);
 
         return $rows;
-    }
-
-    /** @return array{total: int, page: int, rows: list<array{rank: int, kind: string, map: int, name: string|null, cx: int, cy: int, nodes: int, seconds: float, worth: int, rate: float|null, u: float|null, v: float|null}>} */
-    private function placesPage(EarningsScope $scope, PriceBook $prices, EarningsQuery $query, GatherKind $kind): array
-    {
-        $page = $query->page;
-        $read = $this->places->handle($scope, $prices, $kind, $query->placeSort, $page, EarningsQuery::PLACES_PER_PAGE);
-        if ($read['rows'] === [] && $page > 1) {
-            $page = 1;
-            $read = $this->places->handle($scope, $prices, $kind, $query->placeSort, $page, EarningsQuery::PLACES_PER_PAGE);
-        }
-        $rows = [];
-        foreach ($read['rows'] as $i => $row) {
-            $rows[] = ['rank' => ($page - 1) * EarningsQuery::PLACES_PER_PAGE + $i + 1, ...$row];
-        }
-
-        return ['total' => $read['total'], 'page' => $page, 'rows' => $rows];
     }
 
     /** @return array{total: int, page: int, rows: list<array{prof: string, item_id: int, name: string|null, quality: int|null, quantity: int, each: int|null, worth: int|null, cost: int|null, profit: int|null, from: string|null}>} */

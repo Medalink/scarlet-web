@@ -63,7 +63,7 @@ class GatherPlaces
                 left join found f on f.kind = pl.kind and f.map = pl.map and f.cx = pl.cx and f.cy = pl.cy
                 where :item::bigint is null or f.hauls is not null
             )
-            select r.*, mr.name, count(*) over () as total
+            select r.kind, r.map, r.cx, r.cy, r.nodes, r.seconds, r.worth, r.rate, r.u, r.v, mr.name, count(*) over () as total
             from ranked r
             left join map_rects mr on mr.ui_map_id = r.map
             order by case :sort::text when 'worth' then r.worth when 'hours' then r.seconds else r.rate end desc nulls last, r.worth desc, r.kind, r.map, r.cx, r.cy
