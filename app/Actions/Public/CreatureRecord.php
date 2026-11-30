@@ -40,39 +40,47 @@ class CreatureRecord
      * Everything the creature page and `/public/creatures/{id}` show: what it is, kills and deaths to it, its drops
      * under each loot rule, its drop table over every rule or over `$rule` alone, its skinning table, its solo
      * loot against its solo kills, its drop rate in each loot rule and in each group size under one rule, and the cells
-     * where it was met.
-     * Null when nothing is known by this id or the ruleset is not known. Numbers under the character threshold are
-     * null or missing.
+     * where it was met. `name` is null until the addon has named the creature, and deaths are matched by that name.
+     * Null when the ruleset is not known, or when the creature has no name and nothing above the character threshold
+     * and no loot window is recorded by this id. Numbers under the character threshold are null or missing.
      *
      * @return array<string, mixed>|null
      */
     public function handle(int $id, ?string $ruleset, Server $server, ?string $rule = null): ?array
     {
         $scope = $this->resolveScope->handle($ruleset, $server);
-        $name = DB::table('names')->where('kind', NameKind::Npc->value)->where('id', $id)->orderByDesc('votes')->orderBy('name')->value('name');
-        if ($scope === null || ! is_string($name)) {
+        if ($scope === null) {
             return null;
         }
+        $name = DB::table('names')->where('kind', NameKind::Npc->value)->where('id', $id)->orderByDesc('votes')->orderBy('name')->value('name');
+        $name = is_string($name) ? $name : null;
         $ids = $scope->ids;
+        $facts = $this->facts($id, $ids);
+        $kills = $this->kills($id, $ids);
         $table = $this->dropTable->handle(self::SOURCE, $id, $rule);
+        $skins = $this->dropTable->handle(self::SOURCE, $id, null, LootRead::Skin);
+        $heat = $this->heat->handle(WorldLayer::Creatures, $ids, $id);
+        if ($name === null && $facts['level_min'] === null && $facts['zones'] === [] && $kills['kills'] === null && $table['windows'] === 0 && $table['unread'] === 0 && $table['rules'] === [] && $skins['windows'] === 0 && $heat === []) {
+            return null;
+        }
 
         return [
             'scope' => $scope,
             'rulesets' => $this->rulesets->handle(),
             'id' => $id,
             'name' => $name,
-            'facts' => $this->facts($id, $ids),
-            'kills' => $this->kills($id, $ids),
-            'deaths' => $this->deaths($name, $ids),
-            'deaths_by_level' => $this->deathsByLevel($name, $ids),
+            'facts' => $facts,
+            'kills' => $kills,
+            'deaths' => $name === null ? ['deaths' => null, 'characters' => null] : $this->deaths($name, $ids),
+            'deaths_by_level' => $name === null ? [] : $this->deathsByLevel($name, $ids),
             'drops' => $this->drops->handle(self::SOURCE, $id),
             'drop_table' => $this->price->handle($table),
-            'skin_table' => $this->price->handle($this->dropTable->handle(self::SOURCE, $id, null, LootRead::Skin)),
+            'skin_table' => $this->price->handle($skins),
             'rule_arms' => $this->arms->handle(self::SOURCE, $id, ArmSplit::Rule),
             'size_arms' => $this->arms->handle(self::SOURCE, $id, ArmSplit::Size, $rule),
             'solo' => $this->looted->handle($id, null, soloOnly: true),
             'looted' => $this->looted->handle($id, $table['rule']),
-            'heat' => $this->heat->handle(WorldLayer::Creatures, $ids, $id),
+            'heat' => $heat,
             'points' => $this->points->handle($id, $ids),
             'map_zones' => $this->zones->handle($ids),
         ];

@@ -77,7 +77,7 @@ final class RecordPages
         $skinning = LootRows::withoutEmpty([['label' => 'Item'], ['label' => 'Share of skins', 'numeric' => true], ['label' => 'Range', 'numeric' => true], ['label' => 'Skins', 'numeric' => true], ['label' => 'Value', 'numeric' => true]], $skinRows, [4]);
 
         return [
-            'name' => $r['name'],
+            'name' => $r['name'] ?? 'Creature '.$r['id'],
             'sub' => self::creatureSub($facts, $zones),
             'filters' => Filters::onPage($scope, self::rulesets($r), $base),
             'figures' => array_values(array_filter([

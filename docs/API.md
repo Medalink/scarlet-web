@@ -706,7 +706,7 @@ The feat catalog, as `resources/feats/feats.json` holds it, with the share of ch
 
 #### `GET /public/creatures/{id}`
 
-One creature: its level range and kind, kills, deaths to it, drops under each loot rule and the world cells where it was met.
+One creature: its level range and kind, kills, deaths to it, drops under each loot rule and the world cells where it was met. `name` is `null` until the addon has named the creature, and `deaths` and `deaths_by_level` are empty while it has no name.
 
 | Parameter | In | Type | Meaning |
 | --- | --- | --- | --- |
