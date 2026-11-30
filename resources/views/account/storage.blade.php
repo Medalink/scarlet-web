@@ -1,8 +1,8 @@
 @php
     $totals = $storage['totals'];
-    $max = max(1, ...array_column($storage['characters'], 'bytes'));
-    $installMax = max(1, ...array_column($installs, 'bytes'));
-    $groupMax = max(1, ...array_column($storage['groups'], 'bytes'));
+    $max = max([1, ...array_column($storage['characters'], 'bytes')]);
+    $installMax = max([1, ...array_column($installs, 'bytes')]);
+    $groupMax = max([1, ...array_column($storage['groups'], 'bytes')]);
     $top = array_slice($storage['groups'], 0, 4);
     $rest = array_slice($storage['groups'], 4);
     $stack = [];
