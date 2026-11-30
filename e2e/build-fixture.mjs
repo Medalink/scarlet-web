@@ -31,6 +31,7 @@ import { FROST_STUDY_LINES } from "./frost-lines.mjs";
 import { QUIET_LINES } from "./quiet-lines.mjs";
 import { RELAY, RELAY_SESSIONS } from "./relay-lines.mjs";
 import { ROGUE_LINES } from "./rogue-lines.mjs";
+import { SALES_LINES } from "./sales-lines.mjs";
 import { SHAMAN_LINES } from "./shaman-lines.mjs";
 import { WARLOCK_LINES } from "./warlock-lines.mjs";
 import { WARRIOR_LINES } from "./warrior-lines.mjs";
@@ -106,6 +107,7 @@ const GROUP_OF = {
   C: "combat", CH: "combat", CI: "combat", A: "combat", AR: "combat", TW: "combat", F: "combat", K: "combat", D: "combat",
   R: "combat", U: "combat", SH: "combat", SR: "combat", DM: "combat", DP: "combat", DS: "combat",
   LO: "loot", I: "loot", DI: "loot",
+  AU: "economy", AV: "economy", VB: "economy", VS: "economy",
   SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions",
   IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
@@ -297,6 +299,7 @@ const BUILDS = [
   { character: "Candle-Warden", session: 1795720000, lines: PRIEST_LINES },
   { character: "Totem-Caller", session: 1795810000, lines: SHAMAN_LINES },
   { character: "Quiet-Walker", session: 1795900000, lines: QUIET_LINES },
+  { character: "Quiet-Walker", session: 1795950000, lines: SALES_LINES },
   ...RELAY_SESSIONS.map(({ session, lines }) => ({ character: RELAY, session, lines })),
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },

@@ -7,7 +7,28 @@
       "lines": 3,
       "raw_bytes": 181,
       "session": 1795900000
+    },
+    {
+      "group": "loot",
+      "id": "a60eede069342a036d6ee3ab62e4dc49f32cad6b488293fa06f204a23e45b84d",
+      "lines": 4,
+      "raw_bytes": 124,
+      "session": 1795950000
+    },
+    {
+      "group": "names",
+      "id": "6eba1c617ec12d2768275e865e16b325161603e265a4afc5ad786046b9979ef8",
+      "lines": 1,
+      "raw_bytes": 69,
+      "session": 1795950000
+    },
+    {
+      "group": "economy",
+      "id": "aa629b44aa9e4a8785cc1d240a2b9f12d4c7c5aee10543cb80b0c5cc9a409ead",
+      "lines": 4,
+      "raw_bytes": 218,
+      "session": 1795950000
     }
   ],
-  "set_digest": "13bf243bb3e24631ab2f20c1ea9b99710a1253f2c58c9b7b965e582ac6d1b939"
+  "set_digest": "71694efe0e890b922baa80c8dc42690f3bef38d509afe48fbd64f902db430121"
 }
