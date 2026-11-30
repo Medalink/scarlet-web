@@ -1831,8 +1831,11 @@ character's sessions list, the hub and the design system use, is not this card a
   character's; each later cast member shows its own after its played time, a loss with its sign.
 - **Card.** Left, a band of the Survey sheet of the run's main map with the route on it, fading into the card on its
   right edge, and a zone label bottom left (`Zone`, then `+N zones`). The route stays clear of the bottom 26 px
-  (`data-route-foot`), where the label is written, so the start ring never sits on it. A run with no recorded route keeps
-  the band column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`
+  (`data-route-foot`), where the label is written, so the start ring never sits on it. A run with no recorded route (a
+  session spent inside a dungeon, or path sharing off) shows the Survey sheet of the zone the label names, with no route
+  on it, centred and cropped to cover the band (`cover` in the route spec, drawn by the same element and script as a
+  route). The zone is found by name in `map_rects`; when the name has no rectangle (a dungeon) or the site has no map art,
+  the band keeps its column with the label on the plain ground, so the list stays aligned. Middle: `day · clock to clock · played`
   (the played time of the pieces added up, never more than the seconds the pieces cover, so a stretch two characters
   share counts once, as in the app), the title, the cast row (class-colour dot, name, level or `a to b`; with more than one character each adds its played
   time, and each one after the first its rate as `7g 20s an hour` or `7,200 XP an hour`), and the totals in this order:
