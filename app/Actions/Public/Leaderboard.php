@@ -4,15 +4,15 @@ namespace App\Actions\Public;
 
 use App\Support\Board;
 use App\Support\BoardQuery;
+use App\Support\BoardRows;
 use App\Support\PageScope;
 use App\Support\Server;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class Leaderboard
 {
-    public function __construct(private readonly ResolveScope $resolveScope, private readonly ListRulesets $rulesets, private readonly BoardQuery $boards) {}
+    public function __construct(private readonly ResolveScope $resolveScope, private readonly ListRulesets $rulesets, private readonly BoardQuery $boards, private readonly BoardRows $rows) {}
 
     /**
      * One board for the public characters that have counted sessions, best first, a page at a time. Reads
@@ -29,26 +29,14 @@ class Leaderboard
         if ($scope === null) {
             return null;
         }
-        $labels = collect($this->rulesets->handle())->keyBy('id');
+        $labels = array_column($this->rulesets->handle(), null, 'id');
 
         $query = $this->boards->ranked($board, $scope);
         $query->when($class !== null, fn (Builder $q): Builder => $q->where('c.class', $class));
         $total = (clone $query)->reorder()->count();
 
-        $rows = $query->offset($offset)->limit($limit + 1)->get()->values()->map(fn (object $row, int $i): array => [
-            'rank' => $offset + $i + 1,
-            'name' => $row->name,
-            'race' => $row->race,
-            'class' => $row->class,
-            'value' => $this->boards->value($row->value),
-            'ruleset' => $labels->get($row->ruleset_id)['slug'] ?? null,
-            'ruleset_label' => $labels->get($row->ruleset_id)['label'] ?? null,
-            'hardcore' => (bool) ($labels->get($row->ruleset_id)['hardcore'] ?? false),
-            'deaths' => (int) $row->deaths,
-            'since' => $row->whole_life ? null : Carbon::parse((string) $row->first_seen_at)->utc()->toIso8601ZuluString(),
-            'at' => $row->at === null ? null : Carbon::parse((string) $row->at)->utc()->toIso8601ZuluString(),
-            'mine' => $viewerAccountId !== null && (int) $row->account_id === $viewerAccountId,
-        ])->all();
+        $rows = $query->offset($offset)->limit($limit + 1)->get()->values()
+            ->map(fn (\stdClass $row, int $i): array => $this->rows->present($row, $offset + $i + 1, $labels, $viewerAccountId))->all();
 
         return [
             'scope' => $scope,

@@ -56,26 +56,26 @@ class BoardQuery
      * the boards. A row carries `board`, `character_id`, `place`, `total` and `value`.
      *
      * @param  non-empty-list<int>  $characterIds
-     * @return array<int, object{board: string, character_id: int|string, place: int|string, total: int|string, value: string}>
+     * @return array<int, \stdClass>
      */
     public function standings(PageScope $scope, array $characterIds): array
     {
-        $branches = array_map(
-            fn (Board $board): Builder => DB::query()->fromSub($this->placed($board, $scope, self::TOTALS), 'b')
-                ->whereIn('b.character_id', $characterIds)
-                ->selectRaw('cast(? as text) as board', [$board->value])
-                ->addSelect('b.character_id', 'b.place', 'b.total')
-                ->selectRaw('cast(b.value as text) as value'),
-            Board::cases(),
-        );
-        $union = $branches[0];
-        foreach (array_slice($branches, 1) as $branch) {
-            $union->unionAll($branch);
-        }
-        $totals = $this->sessionTotals($scope);
-        $statement = 'with '.self::TOTALS.' as materialized ('.$totals->toSql().') '.$union->toSql();
+        return $this->unioned($scope, fn (Builder $board): Builder => $board->whereIn('b.character_id', $characterIds)
+            ->addSelect('b.character_id', 'b.place', 'b.total'));
+    }
 
-        return DB::select($statement, [...$totals->getBindings(), ...$union->getBindings()]);
+    /**
+     * The row that leads each board and the size of the board, from one statement that adds up the sessions once for all the
+     * boards. A board nobody is on has no row. A row carries `board`, `total`, `value` and the columns of `ranked()`.
+     *
+     * @return array<string, \stdClass>
+     */
+    public function leads(PageScope $scope): array
+    {
+        $rows = $this->unioned($scope, fn (Builder $board): Builder => $board->where('b.place', 1)
+            ->addSelect('b.total', 'b.name', 'b.race', 'b.class', 'b.account_id', 'b.whole_life', 'b.first_seen_at', 'b.deaths', 'b.ruleset_id', 'b.at'));
+
+        return array_column($rows, null, 'board');
     }
 
     /** A board value as the page and the API print it: a whole number stays whole, a decimal keeps three places. */
@@ -273,5 +273,30 @@ class BoardQuery
             ->selectSub($this->jumps($scope), 'jumps')
             ->selectRaw('coalesce(sum(distance), 0) as distance, max(level_end) as level, max(end_at) as last_at')
             ->selectRaw('(array_agg(ruleset_id order by end_at desc))[1] as ruleset_id');
+    }
+
+    /**
+     * One statement over the session totals added up once: the `placed()` query of each board, narrowed and given its columns by `$shape`, in a `union all`.
+     * Each board's `value` is cast to text so every branch has the same column type; `value()` reads it as it read the number.
+     *
+     * @param  callable(Builder): Builder  $shape
+     * @return array<int, \stdClass>
+     */
+    private function unioned(PageScope $scope, callable $shape): array
+    {
+        $branches = array_map(
+            fn (Board $board): Builder => $shape(DB::query()->fromSub($this->placed($board, $scope, self::TOTALS), 'b')
+                ->selectRaw('cast(? as text) as board', [$board->value]))
+                ->selectRaw('cast(b.value as text) as value'),
+            Board::cases(),
+        );
+        $union = $branches[0];
+        foreach (array_slice($branches, 1) as $branch) {
+            $union->unionAll($branch);
+        }
+        $totals = $this->sessionTotals($scope);
+        $statement = 'with '.self::TOTALS.' as materialized ('.$totals->toSql().') '.$union->toSql();
+
+        return DB::select($statement, [...$totals->getBindings(), ...$union->getBindings()]);
     }
 }

@@ -3,12 +3,19 @@
 namespace App\Actions\Public;
 
 use App\Support\Board;
+use App\Support\BoardQuery;
+use App\Support\BoardRows;
 use App\Support\PageScope;
 use App\Support\Server;
 
 class LeaderboardHall
 {
-    public function __construct(private readonly Leaderboard $leaderboard) {}
+    public function __construct(
+        private readonly ResolveScope $resolveScope,
+        private readonly ListRulesets $rulesets,
+        private readonly BoardQuery $boards,
+        private readonly BoardRows $rows,
+    ) {}
 
     /**
      * Every board with the row that leads it and the number of public characters on it, for one ruleset or server.
@@ -18,18 +25,24 @@ class LeaderboardHall
      */
     public function handle(?string $ruleset, Server $server): ?array
     {
-        $answers = array_map(fn (Board $board): ?array => $this->leaderboard->handle($board, $ruleset, $server, null, 0, 1), Board::cases());
-        $first = $answers[0];
-        if ($first === null) {
+        $scope = $this->resolveScope->handle($ruleset, $server);
+        if ($scope === null) {
             return null;
         }
+        $labels = array_column($this->rulesets->handle(), null, 'id');
+        $leads = $this->boards->leads($scope);
 
         return [
-            'scope' => $first['scope'],
-            'boards' => array_values(array_filter(array_map(
-                fn (?array $answer): ?array => $answer === null ? null : ['board' => $answer['board'], 'lead' => $answer['rows'][0] ?? null, 'total' => $answer['total']],
-                $answers,
-            ))),
+            'scope' => $scope,
+            'boards' => array_map(function (Board $board) use ($leads, $labels): array {
+                $lead = $leads[$board->value] ?? null;
+
+                return [
+                    'board' => $board,
+                    'lead' => $lead === null ? null : $this->rows->present($lead, 1, $labels, null),
+                    'total' => $lead === null ? 0 : (int) $lead->total,
+                ];
+            }, Board::cases()),
         ];
     }
 }
