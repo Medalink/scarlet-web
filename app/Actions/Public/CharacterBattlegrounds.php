@@ -19,17 +19,13 @@ class CharacterBattlegrounds
     /**
      * The matches of a character whose scoreboard its client read (`BO` rows), the newest first, each with the first
      * `ROWS_PER_MATCH` players of the scoreboard (by faction, killing blows, honor). A player's name is in the answer for the character's owner, and for a visitor only
-     * when that player's own character is public; any other row has a null name. Null when the character is unknown
-     * or private to this viewer.
+     * when that player's own character is public; any other row has a null name. The caller has checked that the
+     * character is visible to this viewer.
      *
-     * @return array{character: Character, owner: bool, matches: list<array<string, mixed>>}|null
+     * @return array{character: Character, owner: bool, matches: list<array<string, mixed>>}
      */
-    public function handle(string $name, ?int $viewerAccountId): ?array
+    public function handle(Character $character, ?int $viewerAccountId): array
     {
-        $character = Character::query()->where('name_key', Character::keyFor($name))->first();
-        if ($character === null || ! $character->visibleTo($viewerAccountId)) {
-            return null;
-        }
         $owner = $viewerAccountId !== null && $character->account_id === $viewerAccountId;
 
         $stamps = DB::table('battleground_scores')->where('character_id', $character->id)
@@ -43,7 +39,7 @@ class CharacterBattlegrounds
                 ->map(fn (object $row): array => (array) $row)->all();
         }
         /** @var array<string, array<string, mixed>> $ended */
-        $ended = DB::table('battleground_matches')->where('character_id', $character->id)->whereIn('at', $stamps)
+        $ended = $stamps === [] ? [] : DB::table('battleground_matches')->where('character_id', $character->id)->whereIn('at', $stamps)
             ->get(['at', 'zone_name', 'result', 'arena'])->map(fn (object $row): array => (array) $row)->keyBy('at')->all();
 
         $names = [];

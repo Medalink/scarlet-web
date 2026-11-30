@@ -51,7 +51,7 @@ class ShowCharacter
             'feats' => $this->feats->handle($character, $this->catalog->handle()['feats'], false, (bool) $r['economy'], (bool) $r['owner']),
             'rates' => $this->rates->handle($character),
             'class' => $this->class->handle($character),
-            'battlegrounds' => $this->battlegrounds->handle($name, $viewer),
+            'battlegrounds' => $this->battlegrounds->handle($character, $viewer),
             'splits' => $this->splits->handle($character->id),
             'everyone' => $rulesetId === null ? [] : $this->everyone->handle($rulesetId),
             'sessions' => $this->sessions->handle($character, $viewer, (bool) $r['economy'], $sessions, $r['days']),
