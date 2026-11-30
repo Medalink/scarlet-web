@@ -41,7 +41,8 @@ final class EarningsPage
             'uncosted' => self::uncosted($answer->uncosted),
             'calls' => self::calls($answer, $crafting),
             'ranks' => self::ranks($answer, $links),
-            'days' => EarningsCharts::days($answer->days),
+            'days' => EarningsCharts::days($answer->days, $answer->weekly),
+            'daysTitle' => self::daysTitle($profession, $crafting, $answer->weekly),
             'crafting' => $crafting,
             'places' => $tables->places(),
             'items' => $tables->items(),
@@ -57,6 +58,17 @@ final class EarningsPage
             $crafting => 'Everything crafted',
             default => 'Everything gathered',
         };
+    }
+
+    private static function daysTitle(?Profession $profession, bool $crafting, bool $weekly): string
+    {
+        $what = match (true) {
+            $profession === null => 'Total',
+            $crafting => 'Profit',
+            default => 'Worth',
+        };
+
+        return $what.' by '.($weekly ? 'week' : 'day');
     }
 
     private static function sub(EarningsAnswer $answer, EarningsQuery $query, bool $none): string
@@ -113,13 +125,13 @@ final class EarningsPage
             return [
                 ['label' => 'Earned', 'value' => $money('earned')], ['label' => 'Worth gathered', 'value' => $money('gathered')],
                 ['label' => 'Crafting profit', 'value' => $money('profit')], ['label' => 'Gold per hour', 'value' => $perHour],
-                ['label' => 'Hours gathering', 'value' => $hours], ['label' => 'Professions', 'value' => $number('professions')],
+                ['label' => 'Time gathering', 'value' => $hours], ['label' => 'Professions', 'value' => $number('professions')],
             ];
         }
         if ($profession->gatherKind() !== null) {
             return [
                 ['label' => 'Worth gathered', 'value' => $money('gathered')], ['label' => 'Gold per hour', 'value' => $perHour],
-                ['label' => 'Hours', 'value' => $hours], ['label' => 'Nodes', 'value' => $number('nodes')],
+                ['label' => 'Time', 'value' => $hours], ['label' => 'Nodes', 'value' => $number('nodes')],
                 ['label' => 'Places', 'value' => $number('places')], ['label' => 'Characters', 'value' => $number('characters')],
             ];
         }

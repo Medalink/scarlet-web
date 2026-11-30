@@ -107,7 +107,7 @@ final class TabReads
     }
 
     /**
-     * The worth gathered and crafted on each UTC day, oldest first.
+     * The worth gathered and the profit crafted on each UTC day, oldest first.
      *
      * @return array<string, int>
      */
@@ -118,7 +118,7 @@ final class TabReads
             $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row['worth'];
         }
         foreach ($this->crafted as $row) {
-            $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row['worth'];
+            $worth[$row['day']] = ($worth[$row['day']] ?? 0) + $row['profit'];
         }
         ksort($worth);
 

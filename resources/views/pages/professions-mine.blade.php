@@ -40,8 +40,8 @@
     @include('pages.professions-mine.places')
     @endif
     @if ($d['days'])
-    <x-module span="w12" :first="true" :last="true" id="h-days" heading="Worth by day">
-      <x-plot id="days" label="Worth of what was gathered and crafted on each day" :spec="$d['days']['spec']" />
+    <x-module span="w12" :first="true" :last="true" id="h-days" :heading="$d['daysTitle']">
+      <x-plot id="days" :label="$d['daysTitle']" :spec="$d['days']['spec']" />
     </x-module>
     @endif
     @include('pages.professions-mine.items')

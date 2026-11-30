@@ -4,6 +4,7 @@ namespace App\Actions\Earnings;
 
 use App\Models\Account;
 use App\Support\EarningsAnswer;
+use App\Support\EarningsDays;
 use App\Support\EarningsQuery;
 use App\Support\EarningsScope;
 use App\Support\EarningsSort;
@@ -50,6 +51,7 @@ class ProfessionEarnings
         $crafting = $profession !== null && $profession->gatherKind() === null;
         $items = $this->itemsPage($scope, $prices, $query, $profession, $crafting);
         $characters = $this->characters($tab, $own);
+        $days = EarningsDays::build($tab->madeByDay(), $query->period, Carbon::now('UTC')->startOfDay());
 
         return new EarningsAnswer(
             names: array_values($own),
@@ -60,7 +62,8 @@ class ProfessionEarnings
             figures: $this->figures($tab, $gathered, $crafted, $professions, $profession, $places['total'] ?? 0),
             uncosted: $tab->uncosted(),
             characters: $characters,
-            days: $this->days($tab, $query),
+            days: $days['list'],
+            weekly: $days['weekly'],
             places: $places,
             items: $items,
             calls: [
@@ -181,26 +184,6 @@ class ProfessionEarnings
             }
         }
         usort($rows, fn (array $a, array $b): int => [$b['made'], $a['name']] <=> [$a['made'], $b['name']]);
-
-        return $rows;
-    }
-
-    /**
-     * What each day of the period made: the days of a week or a month, every one of them, or all time from the first day with rows.
-     *
-     * @return list<array{day: string, value: int}>
-     */
-    private function days(TabReads $tab, EarningsQuery $query): array
-    {
-        $byDay = $tab->madeByDay();
-        $last = Carbon::now('UTC')->startOfDay();
-        $first = $query->period->days() === null
-            ? ($byDay === [] ? $last : Carbon::parse(array_key_first($byDay), 'UTC')->startOfDay())
-            : $last->copy()->subDays($query->period->days() - 1);
-        $rows = [];
-        for ($day = $first->copy(); $day->lte($last); $day->addDay()) {
-            $rows[] = ['day' => $day->toDateString(), 'value' => $byDay[$day->toDateString()] ?? 0];
-        }
 
         return $rows;
     }

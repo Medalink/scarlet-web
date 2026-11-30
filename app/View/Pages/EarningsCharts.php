@@ -16,12 +16,13 @@ final class EarningsCharts
     private const int DAY_TICKS = 4;
 
     /**
-     * What each day made, as bars of gold, or of silver while no day made a gold; null when no day made anything.
+     * What each day, or each week from its first day, made, as bars of gold, or of silver while no bar made a gold; a day
+     * that lost money draws no bar and says so in its note. Null when no day made anything.
      *
      * @param  list<array{day: string, value: int}>  $days
      * @return array{spec: array<string, mixed>}|null
      */
-    public static function days(array $days): ?array
+    public static function days(array $days, bool $weekly = false): ?array
     {
         $values = array_column($days, 'value');
         $top = $values === [] ? 0 : max($values);
@@ -33,8 +34,8 @@ final class EarningsCharts
         $data = [];
         $say = [];
         foreach ($days as $i => $row) {
-            $data[] = [$i, round($row['value'] / $unit, 3)];
-            $say[] = [Dates::text($row['day']), ': '.Format::moneyText($row['value'])];
+            $data[] = [$i, round(max(0, $row['value']) / $unit, 3)];
+            $say[] = [($weekly ? 'Week of ' : '').Dates::text($row['day']), ': '.Format::moneyText($row['value'])];
         }
         $best = (int) array_search($top, $values, true);
         $spec = Charts::bars(

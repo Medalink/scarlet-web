@@ -60,7 +60,7 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
 
   const all = await read(ctx, jar, ALL);
   expectShown(ALL, all, [
-    "Your professions", "Whole account", "Professions by what they made", "Worth by day", "Everything gathered or crafted",
+    "Your professions", "Whole account", "Professions by what they made", "Total by day", "Everything gathered or crafted",
     "3 crafts have no recipe on record and are left out of profit.", "Black Pearl", "Rough Sharpening Stone", "Linen Bandage", "1 to 13 of 13",
   ], [
     "Worth gathered 7 s 14 c", "Crafting profit 1 s", "Earned 8 s 14 c", "Fishing 3 s 75 c", "Mining 1 s 60 c", "Blacksmithing 40 c profit", "First Aid 60 c profit",

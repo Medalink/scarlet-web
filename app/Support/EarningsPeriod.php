@@ -20,14 +20,12 @@ enum EarningsPeriod: string
         };
     }
 
-    /** The first instant the period reads, as a UTC timestamp string on the hour so reads of one hour share a cache entry; null for all time. */
+    /** The first instant the period reads: the start of the UTC day N - 1 days before today, so N days means today and the N - 1 days before it; null for all time. */
     public function since(): ?string
     {
-        return match ($this) {
-            self::Week => Carbon::now('UTC')->subDays(7)->startOfHour()->toDateTimeString(),
-            self::Month => Carbon::now('UTC')->subDays(30)->startOfHour()->toDateTimeString(),
-            self::All => null,
-        };
+        $days = $this->days();
+
+        return $days === null ? null : Carbon::now('UTC')->startOfDay()->subDays($days - 1)->toDateTimeString();
     }
 
     /** The days a chart of the period spans, null for all time (it spans the days with rows). */

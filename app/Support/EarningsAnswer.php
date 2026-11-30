@@ -34,6 +34,7 @@ final readonly class EarningsAnswer
         public int $uncosted,
         public array $characters,
         public array $days,
+        public bool $weekly,
         public ?array $places,
         public array $items,
         public array $calls,
