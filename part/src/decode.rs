@@ -28,7 +28,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 26;
+pub const DECODER_VERSION: u32 = 27;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -139,6 +139,57 @@ struct Run {
 
 /// Instance id, instance type, difficulty and subzone of a zone's first `Z` line.
 type ZoneInfo = (Option<i64>, String, Option<i64>, String);
+
+#[derive(Default)]
+struct NameVote {
+    name: String,
+    not_stay_first: u32,
+    lines: u32,
+}
+
+#[derive(Default)]
+struct InstanceName {
+    votes: Vec<NameVote>,
+    difficulty_not_stay_first: Option<i64>,
+}
+
+impl InstanceName {
+    fn add(&mut self, name: &str, stay_first: bool, difficulty: Option<i64>) {
+        if !stay_first && self.difficulty_not_stay_first.is_none() {
+            self.difficulty_not_stay_first = difficulty;
+        }
+        self.vote(name, stay_first);
+    }
+
+    fn vote(&mut self, name: &str, stay_first: bool) {
+        if name.is_empty() {
+            return;
+        }
+        let at = match self.votes.iter().position(|v| v.name == name) {
+            Some(i) => i,
+            None => {
+                self.votes.push(NameVote {
+                    name: name.to_string(),
+                    ..NameVote::default()
+                });
+                self.votes.len() - 1
+            }
+        };
+        let v = &mut self.votes[at];
+        v.not_stay_first += u32::from(!stay_first);
+        v.lines += 1;
+    }
+
+    fn most_voted(&self) -> Option<&str> {
+        let mut best: Option<&NameVote> = None;
+        for v in &self.votes {
+            if best.is_none_or(|b| (v.not_stay_first, v.lines) > (b.not_stay_first, b.lines)) {
+                best = Some(v);
+            }
+        }
+        best.map(|v| v.name.as_str())
+    }
+}
 
 #[derive(Default)]
 struct ItemAcc {
@@ -253,6 +304,7 @@ struct Dec<'o> {
     run_count: i64,
     bosses: Bosses,
     zone_rows: BTreeMap<(i64, String), ZoneInfo>,
+    inst_names: BTreeMap<i64, InstanceName>,
     names: BTreeMap<(u8, u64), String>,
     items: BTreeMap<u64, ItemAcc>,
     pn: BTreeMap<String, String>,
@@ -1014,6 +1066,14 @@ impl Dec<'_> {
         } else {
             map.or(inst.map(|i| -i))
         };
+        if let Some(inst) = num(f, 1).filter(|_| !matches!(field(f, 2), "" | "none")) {
+            let stay_first =
+                self.inst_id != Some(inst) || matches!(self.inst_type.as_str(), "" | "none");
+            self.inst_names
+                .entry(inst)
+                .or_default()
+                .add(name, stay_first, num(f, 3));
+        }
         self.dungeon = party;
         self.inst_id = num(f, 1);
         self.inst_type = field(f, 2).to_string();
@@ -1086,6 +1146,35 @@ impl Dec<'_> {
         self.runs.push(run);
         let i = self.runs.len() - 1;
         self.run_inside = Some(i);
+    }
+
+    fn instance_zone_rows(&mut self) -> BTreeMap<(i64, String), ZoneInfo> {
+        let mut rows = BTreeMap::new();
+        let mut inst_rows: BTreeMap<i64, Vec<(String, ZoneInfo)>> = BTreeMap::new();
+        for ((id, name), info) in std::mem::take(&mut self.zone_rows) {
+            if id < 0 {
+                inst_rows.entry(id).or_default().push((name, info));
+                continue;
+            }
+            rows.insert((id, name), info);
+        }
+        for (id, mut list) in inst_rows {
+            let voted = self.inst_names.get(&-id).and_then(InstanceName::most_voted);
+            let at = voted
+                .and_then(|v| list.iter().position(|(n, _)| n == v))
+                .unwrap_or(0);
+            let (name, mut info) = list.swap_remove(at);
+            let name = voted.map_or(name, str::to_string);
+            if let Some(d) = self
+                .inst_names
+                .get(&-id)
+                .and_then(|n| n.difficulty_not_stay_first)
+            {
+                info.2 = Some(d);
+            }
+            rows.insert((id, name), info);
+        }
+        rows
     }
 
     fn leave_run(&mut self, i: usize, t: i64) {
@@ -1314,7 +1403,15 @@ impl Dec<'_> {
                 r.bosses.insert(k.boss());
             }
         }
-        let runs = std::mem::take(&mut self.runs);
+        let mut runs = std::mem::take(&mut self.runs);
+        for r in &mut runs {
+            if let Some(n) = self.inst_names.get(&r.inst) {
+                if let Some(name) = n.most_voted() {
+                    r.name = name.to_string();
+                }
+                r.difficulty = n.difficulty_not_stay_first.or(r.difficulty);
+            }
+        }
         // Without combat parts the bosses and deaths of a run are unknown: no rows.
         let runs = if self.has.combat { runs } else { Vec::new() };
         let end = self.end_ms;
@@ -1348,7 +1445,7 @@ impl Dec<'_> {
                 k.write(s, k.run().map(|i| runs[i].inst), &mut self.w);
             }
         }
-        let zones = std::mem::take(&mut self.zone_rows);
+        let zones = self.instance_zone_rows();
         let start = self.start_ms;
         for ((id, name), (inst, itype, diff, sub)) in zones {
             prefix(&mut self.w, "zones", s, start, None, None);
@@ -1645,6 +1742,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         run_count: 0,
         bosses: Bosses::default(),
         zone_rows: BTreeMap::new(),
+        inst_names: BTreeMap::new(),
         names: BTreeMap::new(),
         items: BTreeMap::new(),
         pn: BTreeMap::new(),

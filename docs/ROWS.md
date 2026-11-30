@@ -370,9 +370,9 @@ the same run: `entries` counts the stays). `at` is the first entry; level and zo
 | --- | --- | --- |
 | `index` | int | order in the session, from 0 |
 | `instance_id` | int | `instanceMapID` |
-| `name` | string or null | zone name |
+| `name` | string or null | the instance's name (Instance names, under `zones`) |
 | `instance_type` | string or null | `party` or `raid` |
-| `difficulty_id` | int or null | |
+| `difficulty_id` | int or null | of the instance's first `Z` in the session that was not the first of a stay, else of the entry (decoder version 27) |
 | `left_at` | int or null | ms of the last leave. Null when the run was never left by a `Z` (a direct move to another dungeon) |
 | `left_by_session_end` | bool | the session ended inside; `left_at` is then the session end |
 | `inside_ms` | int | time spent inside, all stays |
@@ -972,6 +972,14 @@ A `Z` line written on entering or leaving an instance can carry a stale `uiMapID
 last outside) or a stale name (the instance's name still held after leaving): an instance line keys its row on the
 negated instance id, and a line that leaves an instance still carrying the instance's name writes no row, so a
 continent id is never named after a zone or dungeon (decoder version 26).
+
+An instance (a negative zone id) gets one row, named by the rule below; its `difficulty_id` is that of
+`dungeon_runs` (decoder version 27).
+
+**Instance names.** The first `Z` of a stay in an instance can still carry the zone outside, and a line after it can
+carry a part of the instance (FORMAT.md, `Z`). An instance's name is the zone name most of its `Z` lines in the
+session carry, counting only lines that were not the first of a stay; the first lines count only to break a tie or
+when no other line named it, then the first name seen wins.
 
 | Key | Type | |
 | --- | --- | --- |
