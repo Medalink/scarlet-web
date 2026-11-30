@@ -1931,7 +1931,7 @@ character's sessions list, the hub and the design system use, is not this card a
   of the page, one each for the zones and the levels, and one route read per card for the main character's pieces.
   The hero reads its columns from `xp_gains`, or from the `money_changes` that came in for a gold run, of the main
   character's pieces: one query, not a recap. The `With` rows of the whole page are one more query on `group_mates`,
-  by character and session start for every piece of the page, run only for the signed-in owner and only with `social` on. A page where some band has no route and a zone that has a sheet adds one
+  by character and session start for every piece of the page, run only for the signed-in owner; the rows exist only with `social` on. A page where some band has no route and a zone that has a sheet adds one
   query for all of them (`map_rects` by the zone names, read only for the ids the committed `map-sheets/manifest.json` draws,
   a file read of 35 KB). A page of 12 measured 51 queries and about 70 ms on the first page (the hero's columns included)
   and 46 queries and about 70 ms after it before the `With` rows, and 52 queries and about 72 ms and 47 queries and
