@@ -55,6 +55,7 @@ const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtur
 
 /** A Priest of the first install who cast no spell, so no class table holds a row of it and its class has no page for it. */
 export const QUIET = "Quiet-Walker";
+export const LODE = "Lode-Runner";
 
 /** The fixture character whose class page each class slug is checked on. */
 export const CLASS_CHARACTERS = {

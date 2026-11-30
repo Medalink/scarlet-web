@@ -1,0 +1,24 @@
+scarlet-part	1	Lode-Runner	1795960000	names
+100	IN	90101	Ember Ore
+0	IN	90102	Frost Ore
+0	IN	90103	Slate Pebble
+0	IN	90111	Dawnleaf
+0	IN	90112	Mossroot
+0	IN	90121	Ember Thread
+0	IN	90131	Stitched Pouch
+10	II	90101	7	0		1	1	90	0	20
+0	II	90102	7	0		1	1	250	0	20
+0	II	90103	7	0		1	1	0	0	20
+0	II	90111	7	0		1	1	60	0	20
+0	II	90112	7	0		1	1	150	0	20
+0	II	90121	7	0		1	1	0	0	20
+0	II	90131	7	0		1	1	400	0	20
+1	IQ	90101	1
+0	IQ	90102	2
+0	IQ	90103	0
+0	IQ	90111	1
+0	IQ	90112	1
+0	IQ	90121	1
+0	IQ	90131	1
+9	SN	90141	Stitched Pouch
+0	SN	90142	Threaded Pouch

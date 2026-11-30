@@ -1,4 +1,4 @@
-import { ECHO, QUIET, STRANGER, answerOf, expectStatus, failOn, pool, rollupsRefreshed } from "../support.mjs";
+import { ECHO, LODE, QUIET, STRANGER, answerOf, expectStatus, failOn, pool, rollupsRefreshed } from "../support.mjs";
 import { ERROR_PAGE, heading } from "./pages.mjs";
 
 const CONCURRENCY = 6;
@@ -53,14 +53,14 @@ const READS = [
   {
     slug: "mining",
     keys: GATHER_KEYS,
-    totals: { attempts: 3, looted: 3, characters: 1, skill_ups: 1, first_strikes: 2 },
-    lists: [["items", ["item_id", "quantity", "gathers"], ["2770:4:3"]], ON_THE_BOARD(3)],
+    totals: { attempts: 221, looted: 221, characters: 2, skill_ups: 1, first_strikes: 220 },
+    lists: [["items", ["item_id", "quantity", "gathers"], ["90101:219:175", "90102:33:33", "90103:10:10", "2770:4:3"]], ["board", ["name", "value"], [`${LODE}:218`, `${ECHO}:3`]]],
   },
   {
     slug: "herbalism",
     keys: GATHER_KEYS,
-    totals: { attempts: 3, looted: 3, characters: 1 },
-    lists: [["items", ["item_id", "quantity", "gathers"], ["2447:2:2", "765:1:1"]], ON_THE_BOARD(3)],
+    totals: { attempts: 71, looted: 71, characters: 2 },
+    lists: [["items", ["item_id", "quantity", "gathers"], ["90111:78:54", "90112:14:14", "2447:2:2", "765:1:1"]], ["board", ["name", "value"], [`${LODE}:68`, `${ECHO}:3`]]],
   },
   {
     slug: "skinning",
@@ -121,7 +121,7 @@ export const textOf = (html) => html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/
 export const PAGES = [
   { slug: "fishing", title: "Fishing", shows: ["6 casts", "Casts that catch 67%", "Raw Brilliant Smallfish", "Raw Slitherskin Mackerel", "Big-mouth Clam", "Black Pearl", "Shiny Bauble", "Fishing Pole", SHOWN] },
   { slug: "herbalism", title: "Herbalism", shows: ["Picks that give an herb 100%", "Peacebloom", "Silverleaf", SHOWN] },
-  { slug: "mining", title: "Mining", shows: ["3 strikes", "Copper Ore", "First strike on a vein 67%", "Later strike on the same vein 33%", SHOWN] },
+  { slug: "mining", title: "Mining", shows: ["221 strikes", "Copper Ore", "Ember Ore", "Frost Ore", "Slate Pebble", SHOWN] },
   { slug: "skinning", title: "Skinning", shows: ["3 skins", "Ruined Leather Scraps", "Light Leather", "Stonetusk Boar", SHOWN] },
   { slug: "alchemy", title: "Alchemy", shows: [] },
   { slug: "blacksmithing", title: "Blacksmithing", shows: ["2 crafts", "Rough Sharpening Stone", "What the crafts used Rough Stone 2 used", SHOWN] },

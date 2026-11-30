@@ -63,9 +63,10 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
   const all = await read(ctx, jar, ALL);
   expectShown(ALL, all, [
     "Your professions", "Whole account", "Professions by what they made", "Total by day", "Everything gathered or crafted",
-    "3 crafts have no recipe on record and are left out of profit.", "Black Pearl", "Rough Sharpening Stone", "Linen Bandage", "1 to 13 of 13",
+    "3 crafts have no recipe on record and are left out of profit.", "Black Pearl", "Rough Sharpening Stone", "Linen Bandage", "Stitched Pouch", "Slate Pebble", "1 to 19 of 19",
+    "1 craft has an item with no price and is left out of profit.",
   ], [
-    "Worth gathered 7 s 14 c", "Crafting profit 70 c", "Earned 7 s 84 c", "Fishing 3 s 75 c", "Mining 1 s 60 c", "Blacksmithing 40 c profit", "First Aid 30 c profit",
+    "Worth gathered 3 g 54 s", "Crafting profit 7 s 98 c", "Earned 3 g 62 s", "Fishing 3 s 75 c", "Mining 2 g 81 s", "Leatherworking 7 s 28 c profit", "Blacksmithing 40 c profit", "First Aid 30 c profit",
   ]);
   if (!all.vendorOnly && !all.plain.includes("Auction prices from AHledger")) {
     throw new Error(`${ALL} should either say no auction prices are on record or credit AHledger, saw ${all.plain.slice(all.plain.indexOf("7 days"), all.plain.indexOf("7 days") + 300)}`);
@@ -81,10 +82,10 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
     throw new Error(`${ALL}: the tabs should link the page's own addresses with the period kept`);
   }
 
-  const mining = await read(ctx, jar, `${ALL}&tab=mining`);
+  const mining = await read(ctx, jar, `${ALL}&tab=mining&character=${ECHO}`);
   expectShown("mining tab", mining, ["Places by gold per hour", "Gold per hour", "Total gold", "Time spent", "3 nodes", "Where the place is", "Copper Ore", "Open in map", "1 to 1 of 1"], ["Worth gathered 1 s 60 c", "no rate"]);
   expectAbsent("mining tab", mining, ["Places by worth", "Places by hours"]);
-  const bySpent = await read(ctx, jar, `${ALL}&tab=mining&sort=hours`);
+  const bySpent = await read(ctx, jar, `${ALL}&tab=mining&character=${ECHO}&sort=hours`);
   expectShown("mining tab by time spent", bySpent, ["Places by time spent"]);
   if (!/href="\/map\?[^"]*scope=mine/.test(mining.text)) throw new Error("the mining tab should link each place to the account's own map");
   expectAbsent("mining tab", mining, ["Reagent cost"]);
@@ -107,7 +108,7 @@ export async function ownEarningsItemsSearchAndSort(ctx) {
   const jar = await signedIn(ctx);
 
   const search = await read(ctx, jar, `${ALL}&q=ore`);
-  expectShown("search", search, ["Copper Ore", "1 to 1 of 1"]);
+  expectShown("search", search, ["Copper Ore", "Ember Ore", "Frost Ore", "1 to 3 of 3"]);
   expectAbsent("search", search, ["Silverleaf", "Peacebloom", "Light Leather"]);
   if (!search.text.includes('name="q"') || !search.text.includes('value="mine"')) throw new Error("the search form should keep scope=mine and the query");
 
@@ -122,7 +123,7 @@ export async function ownEarningsItemsSearchAndSort(ctx) {
   const smithing = await read(ctx, jar, `${ALL}&tab=blacksmithing&by=cost&dir=desc`);
   expectShown("sorted by cost", smithing, ["Rough Sharpening Stone"], ["20 c", "40 c"]);
   const odd = await read(ctx, jar, `${ALL}&tab=nonsense&sort=zz&by=zz&dir=zz&p=0&page=-2&item=9999999999`);
-  expectShown("unknown values", odd, ["Professions by what they made", "1 to 13 of 13"], ["Worth gathered 7 s 14 c"]);
+  expectShown("unknown values", odd, ["Professions by what they made", "1 to 19 of 19"], ["Worth gathered 3 g 54 s"]);
 }
 
 /** An item opened from the table shows its worth, who made it and, for a crafted item, the reagents with their quantity, price and cost. */
@@ -139,7 +140,7 @@ export async function ownEarningsItemDetail(ctx) {
   const gathered = await read(ctx, jar, `${ALL}&tab=mining&item=${COPPER_ORE}`);
   expectShown("gathered item", gathered, ["Copper Ore", "Where you get it", "By character"]);
   expectAbsent("gathered item", gathered, ["Reagents"]);
-  expectShown("a gathered item whose characters share too little", gathered, ["Sold and held needs", "shared. Turn them on in What you share"]);
+  expectShown("a gathered item whose character shares too little", gathered, ["Sold and held needs", "shared. Turn it on in What you share"]);
   expectAbsent("a gathered item whose characters share too little", gathered, ["Sold at auction", "Sold to vendors"]);
   if (!/<a href="\/account">What you share<\/a>/.test(gathered.text)) throw new Error("the sentence about what to share should link /account");
   const lacksOne = await read(ctx, jar, `${ALL}&tab=mining&character=${ECHO}&item=${COPPER_ORE}`);
@@ -152,6 +153,52 @@ export async function ownEarningsItemDetail(ctx) {
   const skinning = await read(ctx, jar, `${ALL}&tab=skinning&item=${LINEN_CLOTH}`);
   expectShown("sold and held of one tab", skinning, ["Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 ·"]);
   expectShown("where a gathered item is got", gathered, ["Elwynn Forest"]);
+}
+
+function expectOrder(route, page, phrases) {
+  const from = Math.max(page.plain.indexOf("Places by"), 0);
+  const at = phrases.map((phrase) => page.plain.indexOf(phrase, from));
+  const wrong = phrases.filter((_, index) => at[index] < 0 || (index > 0 && at[index] < at[index - 1]));
+  if (wrong.length > 0) throw new Error(`${route}: expected ${phrases.map((phrase) => JSON.stringify(phrase)).join(" before ")} in that order, saw ${page.plain.slice(from, from + 900)}`);
+}
+
+/**
+ * Lode-Runner's twelve mining places and four herb places rank by gold per hour, total gold and time spent over two pages;
+ * the places under five minutes have no rate and come last; a craft with an unpriced reagent is left out of cost and profit.
+ */
+export async function ownEarningsRanksPlacesAndLeavesUncostedCraftsOut(ctx) {
+  const jar = await signedIn(ctx);
+
+  const first = await read(ctx, jar, `${ALL}&tab=mining`);
+  expectShown("mining places, first page", first, ["Places by gold per hour", "1 to 10 of 13", "Where the 10 places are", "Next"]);
+  expectAbsent("mining places, first page", first, ["Previous", "no rate"]);
+  const second = await read(ctx, jar, `${ALL}&tab=mining&page=2`);
+  expectShown("mining places, second page", second, ["11 to 13 of 13", "Where the 3 places are", "Previous", "no rate"]);
+  expectAbsent("mining places, second page", second, ["Next"]);
+  const byWorth = await read(ctx, jar, `${ALL}&tab=mining&sort=worth`);
+  const byHours = await read(ctx, jar, `${ALL}&tab=mining&sort=hours`);
+  expectShown("mining places by total gold", byWorth, ["Places by total gold"]);
+  expectShown("mining places by time spent", byHours, ["Places by time spent"]);
+  if (first.vendorOnly) {
+    expectOrder("mining places by rate", first, ["Elwynn Forest 50, 47", "Elwynn Forest 46, 52", "Westfall 55, 48", "Westfall 52, 46", "Elwynn Forest 36, 59", "Westfall 58, 49"]);
+    expectOrder("mining places by rate, second page", second, ["Westfall 56, 53", "Elwynn Forest 39, 44", "Elwynn Forest 46, 61"]);
+    expectOrder("mining places by total gold", byWorth, ["Elwynn Forest 50, 47", "Elwynn Forest 46, 52", "Elwynn Forest 36, 59", "Westfall 55, 48"]);
+    expectOrder("mining places by time spent", byHours, ["Elwynn Forest 36, 59", "Elwynn Forest 42, 41", "Elwynn Forest 46, 52", "Westfall 58, 49"]);
+  }
+
+  const herbs = await read(ctx, jar, `${ALL}&tab=herbalism`);
+  expectShown("herb places", herbs, ["Places by gold per hour", "1 to 4 of 4", "Dawnleaf", "Mossroot"]);
+
+  const leather = await read(ctx, jar, `${ALL}&tab=leatherworking`);
+  expectShown("leatherworking tab", leather, ["1 craft has an item with no price and is left out of profit.", "Items crafted 3", "Stitched Pouch"], ["Worth crafted 12 s", "Reagent cost 72 c", "Profit 7 s 28 c"]);
+  expectAbsent("leatherworking tab", leather, ["have no recipe on record"]);
+  const pouch = await read(ctx, jar, `${ALL}&tab=leatherworking&item=90131`);
+  expectShown("a pouch crafted from costed and uncosted recipes", pouch, ["Reagents", "Ember Ore"], ["Ember Ore vendor 4 18 c 72 c", "7 s 28 c profit"]);
+  expectAbsent("a pouch crafted from costed and uncosted recipes", pouch, ["Ember Thread"]);
+
+  const pebble = await read(ctx, jar, `${ALL}&tab=mining&item=90103`);
+  expectShown("an item with no value", pebble, ["Quantity 10 Worth –", "Slate Pebble"]);
+  expectAbsent("an item with no value", pebble, ["Worth 0 c"]);
 }
 
 /** One character narrows every figure, a character of another install is a 404 and an empty period says so. */

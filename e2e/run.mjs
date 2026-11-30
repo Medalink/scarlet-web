@@ -151,6 +151,7 @@ const REGISTRY = [
   { lane: "owner", name: "the account's own earnings page shows the figures of its gathers and crafts at vendor prices, with reagent cost and profit, places and the map link, and stays private", run: earnings.ownEarningsPageShowsTheAccount },
   { lane: "owner", name: "the earnings page's item search and sorts follow the address and fall back on unknown values", run: earnings.ownEarningsItemsSearchAndSort },
   { lane: "owner", name: "an item opened on the earnings page shows where it comes from, or its reagents with quantity, price and cost", run: earnings.ownEarningsItemDetail },
+  { lane: "owner", name: "the earnings page ranks a profession's places over two pages by rate, total gold or time spent, puts places under five minutes last, and leaves a craft with an unpriced reagent out of cost and profit", run: earnings.ownEarningsRanksPlacesAndLeavesUncostedCraftsOut },
   { lane: "owner", name: "the earnings page narrows to one character, refuses a character of another install with 404 and says so for an empty period", run: earnings.ownEarningsFollowsTheCharacterAndPeriod },
   { lane: "owner", name: "the account's own camps page shows its campfire visit and sits among its thirteen own pages", run: own.ownCampsPageShowsTheAccount },
   { lane: "owner", name: "the account's own world map shows its characters' rides and flights and stays private", run: map.ownMapShowsTheAccount },

@@ -1,0 +1,55 @@
+{
+  "character": "Lode-Runner",
+  "parts": [
+    {
+      "group": "core",
+      "id": "d16fd26460aee1e28d8c9b92fb1098759daa085ec7630e8ae2b18f7e11499a57",
+      "lines": 3,
+      "raw_bytes": 183,
+      "session": 1795960000
+    },
+    {
+      "group": "movement",
+      "id": "df8d2061e8a7217e82dbb9db310b2c1703729b3dcc13a17784747a64ee1d8c73",
+      "lines": 286,
+      "raw_bytes": 7198,
+      "session": 1795960000
+    },
+    {
+      "group": "combat",
+      "id": "7c6447672f012f8e89ec1d8f76fc7f7ae38c2cfbd481a1ce323ea7f03f0b6411",
+      "lines": 286,
+      "raw_bytes": 4336,
+      "session": 1795960000
+    },
+    {
+      "group": "loot",
+      "id": "131e0408dc3bdb9bf7959f5e86f68b3cdba6ec88ccfed7ece775b2d17dd81440",
+      "lines": 286,
+      "raw_bytes": 8052,
+      "session": 1795960000
+    },
+    {
+      "group": "professions",
+      "id": "fb7333bdb0e9d355a3803c8fe51dd4466f35f2c084f779741cd76aeb20896c55",
+      "lines": 14,
+      "raw_bytes": 384,
+      "session": 1795960000
+    },
+    {
+      "group": "names",
+      "id": "a18c2a1b94a2a0f3c6dce7edeed105a43ae5bc0f1128f4de4bdf6610e2e6fe93",
+      "lines": 23,
+      "raw_bytes": 543,
+      "session": 1795960000
+    },
+    {
+      "group": "economy",
+      "id": "671efcdaa9b1566f4ec64922ad533b1268bc40d55971ecbe8d58cf711ab77c8c",
+      "lines": 1,
+      "raw_bytes": 73,
+      "session": 1795960000
+    }
+  ],
+  "set_digest": "5c795416f6c911405ab432d89c8eaad49b9e5d0adfa1b8cb69de23b1655f883f"
+}

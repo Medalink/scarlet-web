@@ -23,6 +23,7 @@ import { GOALS_SESSIONS } from "./goals-lines.mjs";
 import { UNLEARNED_SESSIONS } from "./unlearned-lines.mjs";
 import { ERROR_SESSIONS, FAULT_READER } from "./errors-lines.mjs";
 import { LEDGER_LINES } from "./ledger-lines.mjs";
+import { LODE_LINES } from "./lode-lines.mjs";
 import { HUNTER_LINES } from "./hunter-lines.mjs";
 import { MAGE_LINES } from "./mage-lines.mjs";
 import { PALADIN_LINES } from "./paladin-lines.mjs";
@@ -300,6 +301,7 @@ const BUILDS = [
   { character: "Totem-Caller", session: 1795810000, lines: SHAMAN_LINES },
   { character: "Quiet-Walker", session: 1795900000, lines: QUIET_LINES },
   { character: "Quiet-Walker", session: 1795950000, lines: SALES_LINES },
+  { character: "Lode-Runner", session: 1795960000, lines: LODE_LINES },
   ...RELAY_SESSIONS.map(({ session, lines }) => ({ character: RELAY, session, lines })),
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },
