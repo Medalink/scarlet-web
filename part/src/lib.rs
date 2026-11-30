@@ -29,6 +29,7 @@ pub mod pseudo;
 pub mod reconcile;
 pub mod reference;
 pub mod rows;
+pub mod sales;
 pub mod sets;
 pub mod social;
 pub mod spans;
