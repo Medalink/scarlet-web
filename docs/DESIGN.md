@@ -2898,9 +2898,10 @@ shows places is private (`ScopeRequest::PRIVATE_CACHE`), noindex.
 - The list is a numbered ranked list of 10 beside the map, under the Whose map switch. It has the earnings page's three
   sorts as a switch, "Gold per hour", "Total gold" and "Time spent" (a place under 5 minutes has no rate and sorts last by
   rate), a "1 to 10 of 23" line with Previous and Next, and for each place its rank, name and cell, rate, time, worth and
-  nodes. A place in another zone than the one on show also shows its zone name, which is its link: choosing it opens the
-  map on that zone and keeps the tab, period, character, sort and page. A place in the zone on show is a link that moves
-  the map there, like the zone list. A map's zone list ("Busiest zones") stays below it.
+  nodes. A place's name is its zone's name. In another zone than the one on show the name is a link: choosing it opens
+  the map on that zone and keeps the tab, period, character, sort and page. In the zone on show it is plain text, since a
+  link would move the map to where it is. The sort links and the pager keep the zone the map is on, as the Whose map
+  switch does. A map's zone list ("Busiest zones") stays below the list and keeps the places too.
 - Pins: the places of the page shown that have a position are drawn as numbered discs, in world coordinates, so a
   pin's number is its rank in the list. A place with no position has no pin and stays in the list. The map keeps drawing
   the trails under the pins.
