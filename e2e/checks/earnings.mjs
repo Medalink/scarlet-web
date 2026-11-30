@@ -61,9 +61,9 @@ export async function ownEarningsPageShowsTheAccount(ctx) {
   const all = await read(ctx, jar, ALL);
   expectShown(ALL, all, [
     "Your professions", "Whole account", "Professions by what they made", "Worth by day", "Everything gathered or crafted",
-    "3 crafts have no recipe on record and are left out of profit.", "Black Pearl", "Rough Sharpening Stone", "1 to 11 of 11",
+    "3 crafts have no recipe on record and are left out of profit.", "Black Pearl", "Rough Sharpening Stone", "Linen Bandage", "1 to 13 of 13",
   ], [
-    "Worth gathered 7 s 14 c", "Crafting profit 40 c", "Earned 7 s 54 c", "Fishing 3 s 75 c", "Mining 1 s 60 c", "Blacksmithing 40 c profit",
+    "Worth gathered 7 s 14 c", "Crafting profit 1 s", "Earned 8 s 14 c", "Fishing 3 s 75 c", "Mining 1 s 60 c", "Blacksmithing 40 c profit", "First Aid 60 c profit",
   ]);
   if (!all.vendorOnly && !all.plain.includes("Auction prices from AHledger")) {
     throw new Error(`${ALL} should either say no auction prices are on record or credit AHledger, saw ${all.plain.slice(all.plain.indexOf("7 days"), all.plain.indexOf("7 days") + 300)}`);
@@ -115,7 +115,7 @@ export async function ownEarningsItemsSearchAndSort(ctx) {
   const smithing = await read(ctx, jar, `${ALL}&tab=blacksmithing&by=cost&dir=desc`);
   expectShown("sorted by cost", smithing, ["Rough Sharpening Stone"], ["20 c", "40 c"]);
   const odd = await read(ctx, jar, `${ALL}&tab=nonsense&sort=zz&by=zz&dir=zz&p=0&page=-2&item=9999999999`);
-  expectShown("unknown values", odd, ["Professions by what they made", "1 to 11 of 11"], ["Worth gathered 7 s 14 c"]);
+  expectShown("unknown values", odd, ["Professions by what they made", "1 to 13 of 13"], ["Worth gathered 7 s 14 c"]);
 }
 
 /** An item opened from the table shows its worth, who made it and, for a crafted item, the reagents with their quantity, price and cost. */

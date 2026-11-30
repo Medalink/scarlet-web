@@ -108,7 +108,7 @@ const GROUP_OF = {
   R: "combat", U: "combat", SH: "combat", SR: "combat", DM: "combat", DP: "combat", DS: "combat",
   LO: "loot", I: "loot", DI: "loot",
   AU: "economy", AV: "economy", VB: "economy", VS: "economy",
-  SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions",
+  SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions", RQ: "professions",
   IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
   ER: "errors",

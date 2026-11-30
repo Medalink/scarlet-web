@@ -9,17 +9,45 @@
       "session": 1795900000
     },
     {
+      "group": "core",
+      "id": "265926e53c0e73599c12ec71c06113fde01542fe3fb41cd35560193951b39860",
+      "lines": 3,
+      "raw_bytes": 179,
+      "session": 1795950000
+    },
+    {
+      "group": "movement",
+      "id": "9397610cac9a6a1a0f64eae5dde4a1f9d7d94600e753ab4d1cdae8604aafa9c5",
+      "lines": 1,
+      "raw_bytes": 71,
+      "session": 1795950000
+    },
+    {
+      "group": "combat",
+      "id": "3d925eacf2771ebaeed8fdcca05f2521c34099e2d264f542d6c731d3c4fbcbf1",
+      "lines": 1,
+      "raw_bytes": 61,
+      "session": 1795950000
+    },
+    {
       "group": "loot",
-      "id": "a60eede069342a036d6ee3ab62e4dc49f32cad6b488293fa06f204a23e45b84d",
-      "lines": 4,
-      "raw_bytes": 124,
+      "id": "33823848c198abf78c96a2f70770827a6366243ac041b4404e0d449cd3a86ecb",
+      "lines": 5,
+      "raw_bytes": 147,
+      "session": 1795950000
+    },
+    {
+      "group": "professions",
+      "id": "ee2b65ef6092d2b479646e5e42ecba96275fee0446680a5bd470c09705d4002a",
+      "lines": 6,
+      "raw_bytes": 176,
       "session": 1795950000
     },
     {
       "group": "names",
-      "id": "6eba1c617ec12d2768275e865e16b325161603e265a4afc5ad786046b9979ef8",
-      "lines": 1,
-      "raw_bytes": 69,
+      "id": "c24cc3b94b5721464ba51dd418d35b407d353bb93b8bdf8f7857352bcab71e71",
+      "lines": 5,
+      "raw_bytes": 159,
       "session": 1795950000
     },
     {
@@ -30,5 +58,5 @@
       "session": 1795950000
     }
   ],
-  "set_digest": "71694efe0e890b922baa80c8dc42690f3bef38d509afe48fbd64f902db430121"
+  "set_digest": "2e64382491c2534aed1a17c00025f2ea1355fac793a8fbf86bb9ec4c9fbdad50"
 }
