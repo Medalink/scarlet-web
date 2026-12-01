@@ -6,10 +6,12 @@ use App\Actions\Account\ShowImportedHistory;
 use App\Actions\Feats\BuildCharacterFeats;
 use App\Actions\Feats\ShowFeatCatalog;
 use App\Actions\Public\Character\CharacterRates;
+use App\Actions\Public\Character\GroundedCallouts;
 use App\Actions\Public\Character\PeerStrip;
 use App\Actions\Public\Character\TimeSplits;
 use App\Actions\Public\ClassPage\BuildClassPage;
 use App\Actions\Rollups\PlayTimeByWeekday;
+use App\Support\ClassPage\Callout;
 use App\Support\ClassPage\ClassPage;
 use App\Support\PeerFigure;
 use App\View\Character\SessionsSection;
@@ -24,6 +26,7 @@ class ShowCharacter
         private readonly CharacterRates $rates,
         private readonly PeerStrip $peers,
         private readonly BuildClassPage $class,
+        private readonly GroundedCallouts $grounded,
         private readonly CharacterBattlegrounds $battlegrounds,
         private readonly TimeSplits $splits,
         private readonly PlayTimeByWeekday $everyone,
@@ -35,7 +38,7 @@ class ShowCharacter
     /**
      * Null when the character is unknown or private to this viewer. `$viewer` is the account the page is shown to, `$sessions` how many sessions the section lists.
      *
-     * @return array{overview: array<string, mixed>, feats: array<string, mixed>, rates: array<string, mixed>|null, peers: array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null, class: ClassPage|null, battlegrounds: array<string, mixed>|null, splits: array<string, mixed>, everyone: list<array<string, mixed>>, sessions: array<string, mixed>|null, goals: array<string, mixed>, imported: array<string, mixed>|null}|null
+     * @return array{overview: array<string, mixed>, feats: array<string, mixed>, rates: array<string, mixed>|null, peers: array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null, class: ClassPage|null, grounded: list<Callout>, battlegrounds: array<string, mixed>|null, splits: array<string, mixed>, everyone: list<array<string, mixed>>, sessions: array<string, mixed>|null, goals: array<string, mixed>, imported: array<string, mixed>|null}|null
      */
     public function handle(string $name, ?int $viewer, int $sessions, bool $addons): ?array
     {
@@ -48,13 +51,16 @@ class ShowCharacter
         $goals = $this->goals->handle($character, (bool) $r['economy']);
         $unlearned = array_merge([], ...array_map(fn (array $skill): array => $skill['names'], array_filter($goals['skills'], fn (array $skill): bool => $skill['unlearned'] !== null)));
         $r['skills'] = array_values(array_filter($r['skills'], fn (array $skill): bool => ! in_array($skill['skill'], $unlearned, true)));
+        $feats = $this->feats->handle($character, $this->catalog->handle()['feats'], false, (bool) $r['economy'], (bool) $r['owner']);
+        $class = $this->class->handle($character);
 
         return [
             'overview' => $r,
-            'feats' => $this->feats->handle($character, $this->catalog->handle()['feats'], false, (bool) $r['economy'], (bool) $r['owner']),
+            'feats' => $feats,
             'rates' => $this->rates->handle($character),
             'peers' => $this->peers->handle($character, (bool) $r['owner'], $r['ruleset']['name'] ?? null),
-            'class' => $this->class->handle($character),
+            'class' => $class,
+            'grounded' => $class === null ? [] : $this->grounded->handle($character, $class, $feats['feats'], $r['skills']),
             'battlegrounds' => $this->battlegrounds->handle($character, $viewer),
             'splits' => $this->splits->handle($character->id),
             'everyone' => $rulesetId === null ? [] : $this->everyone->handle($rulesetId),

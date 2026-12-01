@@ -3,6 +3,7 @@
 namespace App\View\Character;
 
 use App\Models\Character;
+use App\Support\ClassPage\Callout;
 use App\Support\ClassPage\ClassIcons;
 use App\Support\ClassPage\ClassPage;
 use App\Support\Scene;
@@ -36,7 +37,7 @@ final class Page
         $className = Format::className($character->class);
         $base = '/c/'.rawurlencode($character->name);
         $sessions = $bundle['sessions'];
-        $class = self::classSection($class, $r);
+        $class = self::classSection($class, $bundle['grounded'], $r);
         $battlegrounds = Chapters::battlegrounds($bundle['battlegrounds']);
         $levelling = Chapters::levelling($r, $first);
         $loot = Chapters::loot($r);
@@ -79,10 +80,11 @@ final class Page
     }
 
     /**
+     * @param  list<Callout>  $grounded
      * @param  array<string, mixed>  $r
      * @return array<string, mixed>
      */
-    private static function classSection(?ClassPage $class, array $r): array
+    private static function classSection(?ClassPage $class, array $grounded, array $r): array
     {
         $tabs = [];
         foreach ($r['talents']['groups'] ?? [] as $group) {
@@ -103,6 +105,7 @@ final class Page
 
         return [
             'page' => $class,
+            'grounded' => $grounded,
             'icons' => $class === null ? null : ClassIcons::of($class),
             'scene' => $scene,
             'art' => $scene === null ? null : SceneArt::stage($scene),

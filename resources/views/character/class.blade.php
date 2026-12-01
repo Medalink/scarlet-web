@@ -11,7 +11,7 @@
         <div class="stage" data-scene="{{ $c['art']['scene'] }}" data-models="{{ $c['art']['models'] }}" data-texture="{{ $c['art']['texture'] }}" data-state="loading" role="img" aria-label="{{ $c['scene']->label() }}"></div>
       @endif
       <div class="callouts" @if ($c['art']) aria-hidden="true" @endif>
-        @foreach ($page->callouts as $callout)
+        @foreach ([...$page->callouts, ...$c['grounded']] as $callout)
           <p @class(['callout', 'left' => $callout->left]) data-side="{{ $callout->left ? 'left' : 'right' }}" data-key="{{ $callout->key }}"><b>{{ $callout->title }}</b><span>{{ $callout->text }}</span>@if ($callout->note)<em>{{ $callout->note }}</em>@endif</p>
         @endforeach
       </div>
@@ -20,7 +20,7 @@
   @endif
   <div class="cls-page" data-class="{{ $page->class->value }}">
     @php
-      $facts = $c['art'] ? [] : $page->callouts;
+      $facts = $c['art'] ? [] : [...$page->callouts, ...$c['grounded']];
     @endphp
     @if ($page->figures !== [] || $facts !== [])
       <x-sc.tiles class="mt-4" :cols="min(7, count($page->figures) + count($facts))">
