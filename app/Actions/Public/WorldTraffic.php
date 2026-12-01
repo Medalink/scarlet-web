@@ -16,7 +16,8 @@ class WorldTraffic
     /**
      * Seconds played in each zone in each of the last 24 whole UTC hours, for the map's timelapse: `hours` are the
      * hours' start times in epoch seconds, oldest first, and each zone's `seconds` follows them. A zone is listed only
-     * when `min_characters` distinct characters played in it over the 24 hours. Null when the ruleset is not known.
+     * when `min_characters` distinct characters played in it over the 24 hours, and an hour fewer played in is 0. Null when
+     * the ruleset is not known.
      *
      * @return array{hours: list<int>, zones: list<array{id: int, seconds: list<float>}>}|null
      */
@@ -47,14 +48,15 @@ class WorldTraffic
             return ['hours' => $hours, 'zones' => []];
         }
 
-        $rows = $this->read->rows(
+        $rows = $this->read->rows($this->read->shown(
             $this->read->from(Rollup::PlayHourlyRuleset, $scope->ids)
                 ->selectRaw('zone_id, bucket, (sum(ms) / 1000.0)::float as seconds')
                 ->where('bucket', '>=', $start)
                 ->where('bucket', '<', $end)
                 ->whereIn('zone_id', $zones)
                 ->groupBy('zone_id', 'bucket'),
-        );
+            $scope->ids,
+        ));
         $slot = array_flip($hours);
         $seconds = array_fill_keys($zones, array_fill(0, self::HOURS, 0.0));
         foreach ($rows as $row) {
