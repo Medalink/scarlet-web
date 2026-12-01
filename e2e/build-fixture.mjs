@@ -112,7 +112,7 @@ const GROUP_OF = {
   AU: "economy", AV: "economy", VB: "economy", VS: "economy",
   SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions", RQ: "professions",
   IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
-  X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections",
+  X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections", LN: "collections",
   ER: "errors",
   GP: "social", GM: "social", GL: "social",
 };

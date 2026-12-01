@@ -871,6 +871,24 @@ faction (decoder version 19). The latest row of a faction is its current standin
 | `at_war`, `account_wide` | bool | `RF` fields atWar and accountWide |
 | `baseline` | bool | why is `s`: the first read of the session |
 
+### `legacy_ranks` (collections: `LN`)
+
+One row per `LN` line: a node of a Legacy tree that changed its committed rank (a purchase, a refund or a reset), or, with
+`why` `s`, the rank of every node that has one at login (decoder version 29). A character's rank of a node is the `rank`
+of its latest row. Spell names are in `names`, kind `spell`, from the `SN` lines.
+
+| Key | Type | |
+| --- | --- | --- |
+| `tree_id` | int | `1187` Professions, `1188` Adventure, `1189` Progression |
+| `node_id`, `entry_id` | int | the client's nodeID and the active entryID |
+| `rank` | int | the node's committed rank after the line |
+| `old_rank` | int or null | the rank before the line; null on a login baseline |
+| `ranks_purchased` | int or null | the purchases behind `rank` |
+| `max_ranks` | int or null | the most ranks the node takes |
+| `spell_id` | int or null | the entry's spell, `0` and empty become null |
+| `name` | string or null | the definition's own name, filled only when the node has no spell |
+| `why` | string | `s` a login baseline; empty on a change |
+
 ### `instance_locks` (combat: `IS`)
 
 One row per `IS` line: an instance lock from the client's raid info list, or a world boss lock. Keys after the common ones:

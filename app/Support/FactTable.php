@@ -54,6 +54,7 @@ enum FactTable: string
     case ExploredBaselines = 'explored_baselines';
     case InstanceLocks = 'instance_locks';
     case ReputationStandings = 'reputation_standings';
+    case LegacyRanks = 'legacy_ranks';
     case SkillListings = 'skill_listings';
     case GroupSpans = 'group_spans';
     case GroupLoot = 'group_loot';
@@ -81,7 +82,7 @@ enum FactTable: string
             self::StateTimes, self::ClassTallies,
             self::DungeonRuns, self::BossKills, self::CampStays, self::CampBenefits, self::InstanceLocks => SharingGroup::COMBAT,
             self::QuestEvents, self::QuestBaselines => SharingGroup::QUESTS,
-            self::TitleBaselines, self::ReputationStandings => SharingGroup::COLLECTIONS,
+            self::TitleBaselines, self::ReputationStandings, self::LegacyRanks => SharingGroup::COLLECTIONS,
             self::ExploredBaselines => SharingGroup::WORLD,
             self::MoneyChanges, self::AuctionPrices => SharingGroup::ECONOMY,
             self::LootOpens, self::LootDrops, self::BossLoot, self::GroupLoot, self::LootRolls, self::PeerOpens, self::PeerDrops, self::ItemFlows => SharingGroup::LOOT,

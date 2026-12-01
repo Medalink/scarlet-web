@@ -1401,6 +1401,7 @@ the session decoded again.
 | `title_baselines` | `KT` | collections | one read of the titles the character knows: total and ids. The latest total is `characters.titles_known` |
 | `explored_baselines` | `EB` | world | one read of the explored overlays of each zone map. The latest count of maps with something uncovered is `characters.zones_explored` |
 | `reputation_standings` | `RF` | collections | a faction's standing when it changed (decoder version 19). The latest row of each faction is the standing the character page's Reputation section draws, with the faction's name from `names` |
+| `legacy_ranks` | `LN` | collections | a Legacy tree node's committed rank when it changed, and a baseline of every ranked node at login (decoder version 29): tree, node, rank before and after, spell and name. The latest row of a node is the character's rank; the Legacy tree ROI page (`/talents/legacy`) reads it |
 | `instance_locks` | `IS` | combat | one instance or world boss lock line: reset time, bosses done, locked, extended. The character page lists the latest line of each lock whose reset is still ahead |
 | `talent_changes` | `TA` | build | a point picked, refunded or swapped: node, ranks, the ordinal of the point in the build, the respec it belongs to |
 | `talent_snapshots` | `TG`, `TA` | build | the build as ranks, tab points, build hash and loadout, one row per change of it |

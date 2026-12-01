@@ -1,5 +1,6 @@
 //! Lifetime baseline rows of the decoder (docs/ROWS.md): `quest_baselines` (`QB`), `title_baselines` (`KT`),
-//! `explored_baselines` (`EB`), `instance_locks` (`IS`), `reputation_standings` (`RF`) and `skill_listings` (`KN`, `SV`).
+//! `explored_baselines` (`EB`), `instance_locks` (`IS`), `reputation_standings` (`RF`), `legacy_ranks` (`LN`) and
+//! `skill_listings` (`KN`, `SV`).
 //! A read that spans several lines of one code is one row.
 
 use crate::class::clip;
@@ -126,6 +127,30 @@ impl Baselines {
             .bool("at_war", flag(5))
             .bool("account_wide", flag(6))
             .bool("baseline", field(f, 7) == "s");
+        w.end();
+    }
+
+    pub fn on_ln(&mut self, c: Ctx, w: &mut Rows, f: &[&str]) {
+        let (Some(tree_id), Some(node_id), Some(entry_id), Some(rank)) = (
+            within::<i32>(f, 0),
+            within::<i32>(f, 1),
+            within::<i32>(f, 2),
+            within::<i32>(f, 3),
+        ) else {
+            return;
+        };
+        let name = clip(field(f, 9));
+        prefix(w, "legacy_ranks", c.session, c.at, c.level, c.zone_id);
+        w.int("tree_id", tree_id)
+            .int("node_id", node_id)
+            .int("entry_id", entry_id)
+            .int("rank", rank)
+            .opt("old_rank", within::<i32>(f, 4))
+            .opt("ranks_purchased", within::<i32>(f, 5))
+            .opt("max_ranks", within::<i32>(f, 6))
+            .opt("spell_id", within::<i32>(f, 7).filter(|id| *id > 0))
+            .text("name", &name)
+            .str("why", &clip(field(f, 8)));
         w.end();
     }
 

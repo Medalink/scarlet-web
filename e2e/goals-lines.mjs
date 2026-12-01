@@ -46,9 +46,26 @@ const EVERLOOK_BEFORE = [577, "Everlook", HONORED, 15_000, 9000, 21_000];
 
 const read = (at, [id, , reaction, standing, floor, ceiling], why) => [at, "RF", id, reaction, standing, floor, ceiling, 0, 0, why];
 
+const PROFESSIONS_TREE = 1187;
+const ADVENTURE_TREE = 1188;
+const PROGRESSION_TREE = 1189;
+const LUREMASTER_NODE = 110_293;
+const LUREMASTER = 410_001;
+const SWIFT_STEPS_NODE = 110_301;
+const SWIFT_STEPS = 410_002;
+const HEARTH_KEEPER_NODE = 110_330;
+
+const LEGACY_SPELLS = [
+  [LUREMASTER, "Luremaster"],
+  [SWIFT_STEPS, "Swift Steps"],
+];
+
+const legacy = (at, tree, node, entry, rank, oldRank, purchased, max, spell, why, name = "") => [at, "LN", tree, node, entry, rank, oldRank, purchased, max, spell, why, name];
+
 const names = () => [
   ...SKILL_NAMES.map(([id, name], n) => [200 + n, "KN", id, name, 0]),
   ...FACTIONS.map(([id, name], n) => [300 + n, "FN", id, name]),
+  ...LEGACY_SPELLS.map(([id, name], n) => [350 + n, "SN", id, name]),
   [400, "IN", LINEN_CLOTH, "Linen Cloth"],
   [401, "IN", WOOL_CLOTH, "Wool Cloth"],
 ];
@@ -94,6 +111,8 @@ const FIRST = session({
     [540, "SL", PLATE_MAIL, 1, 1, 0, "s"],
     [900_000, "SL", JEWELCRAFTING, 150, 300, 0, ""],
     ...FACTIONS.map((faction, n) => read(600 + n, faction[0] === EVERLOOK_BEFORE[0] ? EVERLOOK_BEFORE : faction, "s")),
+    legacy(620, PROFESSIONS_TREE, LUREMASTER_NODE, 1, 1, "", 1, 2, LUREMASTER, "s"),
+    legacy(621, ADVENTURE_TREE, SWIFT_STEPS_NODE, 2, 2, "", 2, 3, SWIFT_STEPS, "s"),
     [1_000_000, "L", 25],
   ],
 });
@@ -107,7 +126,12 @@ const SECOND = session({
   gathers: 2,
   items: [[WOOL_CLOTH, 9], [LINEN_CLOTH, 1]],
   balance: 240_000,
-  extra: [...names(), read(600_000, FACTIONS[8], "")],
+  extra: [
+    ...names(),
+    read(600_000, FACTIONS[8], ""),
+    legacy(700_000, PROFESSIONS_TREE, LUREMASTER_NODE, 1, 2, 1, 2, 2, LUREMASTER, ""),
+    legacy(701_000, PROGRESSION_TREE, HEARTH_KEEPER_NODE, 1, 1, 0, 1, 1, 0, "", "Hearth Keeper"),
+  ],
 });
 
 const SHORT = session({
