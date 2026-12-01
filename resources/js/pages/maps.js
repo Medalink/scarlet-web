@@ -5,6 +5,7 @@
 // Text the readout shows comes in the spec already formatted, so nothing is formatted here.
 
 import { mountMap } from '../map/index.js';
+import { bindTimelapse } from '../map/timelapse.js';
 import { bindReplay, replayPlan } from '../replay.js';
 
 const MANIFEST = '/map-tiles/manifest.json';
@@ -122,6 +123,10 @@ function mount(canvas) {
     paint(under, resting);
     if (config.trails) {
         loadTrails(entry);
+    }
+    const lapse = config.timelapse ? document.querySelector(`button[data-map-lapse][data-map-for="${canvas.id}"]`) : null;
+    if (lapse) {
+        bindTimelapse(map, { url: config.timelapse.url, zones: config.zones, toggle: lapse, panel: document.getElementById('map-lapse') });
     }
     if (plan) {
         bindReplay(map, plan, document.querySelector('[data-count]'), document.querySelector('.ch-replay'));

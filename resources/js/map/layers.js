@@ -15,6 +15,24 @@ const PATH = {
     ghost: { width: 1.5, color: 'rgba(240,241,243,0.6)', dash: [1.5, 5] },
 };
 
+/** Zone rectangles lit in the scarlet data colour: `rects` is [{ u0, v0, u1, v1, level }] with level from 0 to 1. */
+export function drawGlow(ctx, view, rects) {
+    ctx.save();
+    for (const { u0, v0, u1, v1, level } of rects) {
+        const [left, top] = view.toScreen(u0, v0);
+        const [right, bottom] = view.toScreen(u1, v1);
+        if (right < 0 || bottom < 0 || left > view.width || top > view.height) {
+            continue;
+        }
+        ctx.fillStyle = `rgba(255,45,85,${(0.12 + level * 0.55).toFixed(3)})`;
+        ctx.fillRect(left, top, right - left, bottom - top);
+        ctx.strokeStyle = `rgba(255,143,166,${(0.25 + level * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(left + 0.5, top + 0.5, right - left - 1, bottom - top - 1);
+    }
+    ctx.restore();
+}
+
 export function drawHead(ctx, view, at) {
     if (!at) {
         return;

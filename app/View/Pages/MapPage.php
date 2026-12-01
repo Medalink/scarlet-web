@@ -48,7 +48,7 @@ final class MapPage
         $ruleset = Filters::items($scope, $rulesets, $query(null, $layer, $opened), fn (array $item): string => $query($item['slug'], $layer, $opened));
 
         return [
-            'map' => MapSpec::density($layer, $slug, $zones, $opened, ['ruleset' => $slug, 'readout' => self::READOUT, 'lookSwitch' => self::LOOK, 'sheetList' => true, 'zonePage' => self::ZONE_PAGE, 'layerLevels' => array_column(array_map(fn (WorldLayer $item): array => [$item->value, $item->levels()], WorldLayer::cases()), 1, 0)]),
+            'map' => MapSpec::density($layer, $slug, $zones, $opened, ['ruleset' => $slug, 'readout' => self::READOUT, 'lookSwitch' => self::LOOK, 'timelapse' => ['url' => rtrim('/map/traffic?'.http_build_query(array_filter(['ruleset' => $slug])), '?')], 'sheetList' => true, 'zonePage' => self::ZONE_PAGE, 'layerLevels' => array_column(array_map(fn (WorldLayer $item): array => [$item->value, $item->levels()], WorldLayer::cases()), 1, 0)]),
             'title' => 'World map',
             'layers' => array_map(fn (WorldLayer $item): array => ['label' => $item->label(), 'on' => $item === $layer, 'data' => ['map-layer' => $item->value, 'map-for' => self::CANVAS]], WorldLayer::cases()),
             'rulesets' => count($ruleset) > 4 ? null : $ruleset,

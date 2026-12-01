@@ -464,6 +464,9 @@ h2 > .ico, h3 > .ico { width: 0.9em; height: 0.9em; margin-right: 0.45rem; verti
 .world-zoom button { width: 34px; height: 34px; border: 1px solid var(--line2); border-radius: 3px; background: var(--panel); color: var(--fg); font: 500 20.5px/1 var(--body); cursor: pointer; }
 .world-credit { position: absolute; left: 1rem; bottom: 0.8rem; font-size: 13.5px; color: var(--muted); background: rgba(20, 20, 22, 0.8); padding: 3px 8px; }
 .world-ctl { display: grid; gap: 10px; margin-top: 20px; justify-items: start; }
+.world-lapse:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; width: 100%; }
+.world-lapse output { grid-column: 1 / -1; color: var(--muted); }
+.world-lapse input[type="range"] { accent-color: var(--accent); min-width: 0; }
 .density-key { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--muted); }
 .world-zones a[aria-current] { color: var(--soft); font-weight: 700; }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; }

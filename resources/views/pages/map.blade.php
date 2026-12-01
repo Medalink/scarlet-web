@@ -18,6 +18,13 @@
       <x-seg label="Flight paths" :buttons="true" :items="$d['personal']['flights']" />
       @else
       <x-seg label="Layer" :buttons="true" :items="$d['layers']" />
+      <div class="sc-seg" role="group" aria-label="Timelapse"><button type="button" aria-pressed="false" data-map-lapse data-map-for="map">Timelapse</button></div>
+      <div class="world-lapse" id="map-lapse" hidden>
+        <button type="button" class="sc-btn quiet" data-lapse-play aria-pressed="false">Play</button>
+        <label class="sr-only" for="map-lapse-hour">Hour</label>
+        <input id="map-lapse-hour" type="range" min="0" max="23" value="23" step="1" data-lapse-hour>
+        <output data-lapse-label class="sc-sub" aria-live="polite"></output>
+      </div>
       @endif
       <div class="sc-seg" id="map-look"></div>
       @if ($d['rulesetPick'])<x-pick label="Ruleset" :options="$d['rulesetPick']" :selected="$d['rulesetSelected']" />@elseif ($d['rulesets'])<x-seg label="Ruleset" :items="$d['rulesets']" />@endif

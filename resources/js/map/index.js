@@ -32,12 +32,13 @@
 //                 does the wheel until the map is clicked or dragged (or Ctrl or Command is held); default false,
 //                 the wheel zooms
 //   label         the canvas's accessible name
-// returns { fit, fitWorld, zoomBy, setLayers, setReveal, setLook, look, view, pending, destroy }
+//   setGlow       `map.setGlow([{ u0, v0, u1, v1, level }])` lights zone rectangles over the heat, level 0 to 1; [] clears them
+// returns { fit, fitWorld, zoomBy, setLayers, setGlow, setReveal, setLook, look, view, pending, destroy }
 
 import { addLookSwitch, addZoomAndCredit, LOOKS } from './chrome.js';
 import { attachInput, ZOOM_STEP } from './input.js';
 import { Heat } from './density.js';
-import { drawDots, drawHead, drawMarks, drawPaths, drawPlaceNames, drawZoneNames } from './layers.js';
+import { drawDots, drawGlow, drawHead, drawMarks, drawPaths, drawPlaceNames, drawZoneNames } from './layers.js';
 import { loadManifest, TileSource } from './tiles.js';
 import { TILE, View } from './view.js';
 
@@ -86,6 +87,7 @@ export function mountMap(canvas, options) {
     let layers = null;
     let heat = null;
     let reveal = options.reveal ?? null;
+    let glow = [];
     let look = options.look ?? savedLook() ?? DEFAULT_LOOK;
     if (!LOOKS.some((l) => l.look === look)) {
         look = DEFAULT_LOOK;
@@ -339,6 +341,7 @@ export function mountMap(canvas, options) {
         }
         ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
         heat.draw(ctx, view, reveal?.cells);
+        drawGlow(ctx, view, glow);
         drawDots(ctx, view, layers.dots);
         drawPaths(ctx, view, layers.paths);
         drawMarks(ctx, view, reveal ? layers.marks.slice(0, reveal.marks) : layers.marks);
@@ -468,6 +471,10 @@ export function mountMap(canvas, options) {
         setLayers,
         setReveal: (next) => {
             reveal = next;
+            schedule();
+        },
+        setGlow: (next) => {
+            glow = next;
             schedule();
         },
         setLook,
