@@ -105,7 +105,7 @@ is in no group or in two, and the app, the decoder and the settings page all rea
 | `build` | Character build and gear | Stats, gear, talents, spells, action bars, pets |
 | `social` | Social and the players you meet | Groups, guild, friends, players seen, chat counts |
 | `collections` | Collections, achievements, Legacy and reputation | Legacy Challenges and points, mounts, pets, reputation, statistics |
-| `client` | Game client and addons loaded | Client checks, addon list, UI errors, screenshots, pinned moments and their notes, loading screens |
+| `client` | Game client and addons loaded | Client checks, addon list, UI errors, screenshots, pinned moments and their notes, loading screens, client performance, display and input setup, input counts |
 | `addons` | Other addons | The whole addon stream of ADDONS.md, every integration |
 | `imports` | Imported history from other addons | Gold balances, sales, purchases, returned auctions and other income and expense read from other addons' saved variables; owner-only, never in a board |
 | `fishing` | The Fishing Log | Records, journal, fishing sessions, bounties and the spot leaderboards the companion read from The Fishing Log's saved variables; other anglers as pseudonyms |
@@ -134,7 +134,9 @@ secret of the install and is never sent. The same player gets the same pseudonym
 
 A killing blow (`DR`) whose source the game did not identify (no killer kind) still names it in field 3. When that
 name has a player's `First-Last` shape, it is replaced like a player's, so a player who lands an unidentified killing
-blow never reaches the server under their own name.
+blow never reaches the server under their own name. `DX` source (field 7), `DS` petName (field 6) and `DM` segmentName
+(field 5) use the same shape check; because those fields replace spaces with `-`, a two-word creature name can also
+match and be replaced safely as a pseudonym.
 
 Names appear in clear only in `social` parts and, with `social` on, in the `pn` lines that open a `fishing` part (The Fishing Log, below). With `social` on, each social part also carries the pseudonyms that
 session used, as `pn` lines (`<dt>\tpn\t<pseudonym>\t<Name-Surname>`; lower-case codes are written by the app, never

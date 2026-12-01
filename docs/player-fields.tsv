@@ -27,3 +27,9 @@ JE	1		angler
 JD	5		angler who reported a frenzy
 JL	2		angler who reported skill-ups
 JCH	1		champion
+DX	1		group member who died
+DX	7	field 7 is player-shaped	killer, when a player
+DS	6	field 6 is player-shaped	attacker, when a player
+DS	7	field 8 is p	target player
+DM	5	field 5 is player-shaped	segment name, when a player
+FW	2		player followed

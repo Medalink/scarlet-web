@@ -21,9 +21,11 @@ C	1	spell		id
 CH	1	spell		id	
 CI	1	spell		id	
 DS	2	spell		id	
+DX	4	spell		id	killing blow spell
 A	2	spell		id	
 CP	2	spell		id	
 DR	1	spell		id	
+DR	23	npc		id	killing blow creature id
 CC	2	spell		id	
 CB	1	spell		id	
 RD	1	spell		id	
@@ -56,6 +58,7 @@ IU	1	item		id
 DI	1	item		id	
 RL	2	item		id	
 RW	2	item		id	
+LU	2	item	field 1 is u	id	upgraded item
 LT	3	item		id	
 LD	3	item		id	
 QR	3	item		id	
@@ -144,3 +147,4 @@ ON	1	object		def	defines the name of the id in field 1
 LO	2	object	field 1 is g	id	source kind g is an object
 LW	3	object	field 2 is g	id	source kind g is an object
 NP	2	object	field 1 is o	id	kind o is an object
+DM	6	npc	field 1 is e	list	enemies damaged: npcID:amount; classFile:amount and p:amount skip
