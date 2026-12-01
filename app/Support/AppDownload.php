@@ -3,8 +3,9 @@
 namespace App\Support;
 
 /**
- * The downloadable builds of the Scarlet desktop app, picked from the GitHub releases of the app, and the cache keys
- * that hold them: the newest stable build and the newest beta that is ahead of it.
+ * The downloadable builds of the Scarlet desktop app, picked from the GitHub releases of the app: the newest stable
+ * build and the newest beta that is ahead of it. Also the cache keys of the one answer that holds the download and the
+ * release notes ({@see AppNotes}) read from the same releases.
  *
  * @phpstan-type Build array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}
  * @phpstan-type Download array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string, beta: Build|null}
@@ -14,21 +15,21 @@ final class AppDownload
     public const string REPO = 'Medalink/scarlet-app';
 
     /** The release that only carries the beta update feed. It has no installer. */
-    private const string FEED_TAG = 'beta-channel';
+    public const string FEED_TAG = 'beta-channel';
 
     public static function freshKey(): string
     {
-        return 'app-download:fresh';
+        return 'app-releases:fresh';
     }
 
     public static function lastGoodKey(): string
     {
-        return 'app-download:last-good';
+        return 'app-releases:last-good';
     }
 
     public static function waitKey(): string
     {
-        return 'app-download:wait';
+        return 'app-releases:wait';
     }
 
     public static function releasesUrl(): string

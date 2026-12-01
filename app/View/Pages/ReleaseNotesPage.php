@@ -10,7 +10,7 @@ use Medalink\AppVersion\AppVersion;
 use Medalink\AppVersion\Models\ReleaseNote;
 
 /**
- * The data of /release-notes: the releases to pick from and one release with its changes grouped by area. Rows come from ReleaseNote::changes().
+ * The data of the release notes on /download: the releases to pick from and one release with its changes grouped by area. Rows come from ReleaseNote::changes().
  */
 final class ReleaseNotesPage
 {

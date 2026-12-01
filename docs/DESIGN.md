@@ -3227,6 +3227,13 @@ least 7 days old) turns git history into a version and release notes.
   everything listed). State is `release_note_reads` keyed by account id.
 - A release lists commits as changes, not as a commit list: the build panel on `/release-notes` carries the commit,
   the commit count and the lines changed.
+- The "Release notes" section of `/download` is not the website's own notes. It shows the GitHub releases of
+  Medalink/scarlet-app (the app and the addon), so it follows every release without a change here
+  (`ShowAppReleases`, `AppNotes`). One fetch of up to 3 pages of 100 releases serves the download box and the notes and
+  is cached for `scarlet.app_download.fresh_seconds`; a page view never reaches GitHub, and when GitHub fails the last
+  good answer is shown. The lines of each release body are compiled with the package's compiler when the answer is
+  fetched. The list holds every stable release, newest first, and above them the newest beta ahead of the newest
+  stable, which gathers the changes of every beta since that stable. Nothing is saved to `release_notes`.
 
 ### Where the built pages differ from the comps
 
