@@ -10,6 +10,7 @@
       @if ($d['rows'])
       <x-table :rows="$d['rows']" :columns="$d['columns']" style="font-size:1rem" />
       <p class="mt-5"><a href="{{ $reality }}">Spec reality check →</a></p>
+      <p class="mt-3"><a href="{{ $legacy }}">Legacy tree ROI →</a></p>
       @else
       <x-note>No talent builds recorded yet.</x-note>
       @endif

@@ -66,6 +66,9 @@ enum FactTable: string
     /** `money_changes.src` of a balance carried over from the `S` line (core), against `M` money lines (economy). */
     public const string MONEY_LINE = 'M';
 
+    /** `legacy_ranks.why` of a rank read at login, which is no purchase. */
+    public const string LEGACY_BASELINE = 's';
+
     /** `camp_stays.ended` when the campfire aura went while the session ran. */
     public const string CAMP_ENDED_AURA = 'w';
 

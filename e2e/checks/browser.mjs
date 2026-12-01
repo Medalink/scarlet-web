@@ -5,8 +5,8 @@ import { Browser, browserCommand } from "../cdp.mjs";
 import { CLASS_CHARACTERS, NAME, PROBE, SHOWN, Skip, WARLOCK, failOn, pool, rollupsRefreshed } from "../support.mjs";
 
 const CLASS_PAGES = Object.values(CLASS_CHARACTERS).map((name) => `/c/${name}`);
-const WIDE = ["/", "/stats", "/map", "/camps", "/professions", "/stats/compare", "/professions/fishing", "/professions/mining", "/professions/cooking", "/professions/tailoring", "/leaderboards", "/atlas", "/atlas?view=creatures", "/bounties", `/compare?a=${NAME}&b=${WARLOCK}`, "/compare?class_a=warlock&class_b=mage", "/feats", "/feats/slayer", "/search?q=Testa", `/c/${NAME}`, `/c/${WARLOCK}`, ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/items/2862", "/talents", "/talents/specs", "/talents/mage/frost", "/download", "/developers"];
-const NARROW = ["/", "/stats", "/camps", "/professions/fishing", "/professions/cooking", "/feats", "/feats/slayer", ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/talents", "/talents/specs", "/talents/mage/frost", "/download", "/developers"];
+const WIDE = ["/", "/stats", "/map", "/camps", "/professions", "/stats/compare", "/professions/fishing", "/professions/mining", "/professions/cooking", "/professions/tailoring", "/leaderboards", "/atlas", "/atlas?view=creatures", "/bounties", `/compare?a=${NAME}&b=${WARLOCK}`, "/compare?class_a=warlock&class_b=mage", "/feats", "/feats/slayer", "/search?q=Testa", `/c/${NAME}`, `/c/${WARLOCK}`, ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/items/2862", "/talents", "/talents/specs", "/talents/legacy", "/talents/mage/frost", "/download", "/developers"];
+const NARROW = ["/", "/stats", "/camps", "/professions/fishing", "/professions/cooking", "/feats", "/feats/slayer", ...CLASS_PAGES, "/spells/2660", "/encounters/1065", "/talents", "/talents/specs", "/talents/legacy", "/talents/mage/frost", "/download", "/developers"];
 const TABS = 4;
 const SUGGEST_MS = 5000;
 

@@ -88,6 +88,15 @@ function withLateCoreSession(fixture) {
   };
 }
 
+const LEGACY_PAGE = "/talents/legacy";
+const LEGACY_NODES = ["Luremaster", "Swift Steps", "Hearth Keeper"];
+
+async function legacyNodes(ctx, wanted, what) {
+  const page = textOf(expectStatus(await ctx.http.page(LEGACY_PAGE), 200, `GET ${LEGACY_PAGE}`).text);
+  const seen = LEGACY_NODES.filter((name) => page.includes(name));
+  if (JSON.stringify(seen) !== JSON.stringify(wanted)) throw new Error(`${LEGACY_PAGE} ${what}: expected the nodes ${wanted.join(", ") || "none"}, saw ${seen.join(", ") || "none"}`);
+}
+
 async function goalsPage(ctx, jar) {
   const page = expectStatus(await ctx.http.page(PAGE, jar ? { jar } : {}), 200, `GET ${PAGE}`);
   const start = page.text.indexOf('id="goals"');
@@ -130,6 +139,7 @@ export async function goalsPageShowsSkillsReputationAndRecords(ctx) {
     expectSections(whole.html, SECTIONS, "with every group sent");
     expectShown(whole.goals, [...LEVEL, ...SKILLS, ...REPUTATION, ...RECORDS], "with every group sent");
     expectHidden(whole.goals, [...SKILLS_HIDDEN, ...RECORDS_HIDDEN], "with every group sent");
+    await legacyNodes(ctx, LEGACY_NODES, "with every group sent");
 
     for (const [group, gone, kept] of [
       ["collections", "goals-reputation", ["goals-level", "goals-skills", "goals-records"]],
@@ -138,9 +148,11 @@ export async function goalsPageShowsSkillsReputationAndRecords(ctx) {
       expectStatus(await client.request("DELETE", `/api/v1/upload/groups/${group}`), 200, `DELETE groups/${group}`);
       const removed = await goalsPage(ctx);
       expectSections(removed.html, kept, `with ${group} removed (${gone} should go)`);
+      await legacyNodes(ctx, group === "collections" ? [] : LEGACY_NODES, `with ${group} removed`);
       expectStatus(await client.request("PUT", `/api/v1/upload/groups/${group}`), 200, `PUT groups/${group}`);
       await upload(client, fixture, `${group} sent again`);
       expectSections((await goalsPage(ctx)).html, SECTIONS, `with ${group} sent again`);
+      await legacyNodes(ctx, LEGACY_NODES, `with ${group} sent again`);
     }
 
     expectStatus(await client.request("DELETE", "/api/v1/upload/groups/xp"), 200, "DELETE groups/xp");

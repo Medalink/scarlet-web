@@ -32,6 +32,7 @@ const PAGES = [
   { path: "/feats/slayer", shows: heading("Slayer") },
   { path: "/talents", shows: heading("Talents") },
   { path: "/talents/specs", shows: heading("Spec reality check") },
+  { path: "/talents/legacy", shows: heading("Legacy tree ROI") },
   { path: "/stats/compare", shows: heading("Rulesets compared") },
   { path: "/stats/unidentified", shows: heading("(?:[\\d,]+ hours of WoW Forever, )?Not identified") },
   { path: "/professions", shows: heading("Professions") },

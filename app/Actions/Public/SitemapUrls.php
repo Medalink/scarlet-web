@@ -42,7 +42,7 @@ class SitemapUrls
         foreach (Profession::withPages() as $profession) {
             $paths[] = '/professions/'.$profession->slug();
         }
-        array_push($paths, '/search', '/developers', '/download', '/leaderboards', '/bounties', '/feats', '/talents', '/talents/specs', '/stats/compare');
+        array_push($paths, '/search', '/developers', '/download', '/leaderboards', '/bounties', '/feats', '/talents', '/talents/specs', '/talents/legacy', '/stats/compare');
         foreach (Feat::cases() as $feat) {
             $paths[] = '/feats/'.$feat->value;
         }

@@ -73,6 +73,7 @@ Route::get('/leaderboards', [LeaderboardController::class, 'index']);
 Route::get('/leaderboards/{board}', [LeaderboardController::class, 'show'])->where('board', '[a-z0-9-]+');
 Route::get('/talents', [TalentsController::class, 'index']);
 Route::get('/talents/specs', [TalentsController::class, 'specs']);
+Route::get('/talents/legacy', [TalentsController::class, 'legacy']);
 Route::get('/talents/{class}/{name}', [TalentsController::class, 'show'])->where(['class' => '[a-z]+', 'name' => '[a-z0-9-]+']);
 Route::get('/hardcore-deaths', HardcoreDeathsController::class);
 Route::get('/rulesets', LegacyRedirectController::class)->defaults('to', '/stats/compare');
