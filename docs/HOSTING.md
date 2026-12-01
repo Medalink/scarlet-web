@@ -216,9 +216,9 @@ e2e, docs or other tooling is skipped (the `paths` list on the ring in roster's 
 
 The ring uses a key of its own, `~/.config/scarlet-web/ring_ed25519` on medaware. Its line in
 `~ops/.ssh/authorized_keys2` on the droplet forces `/usr/local/sbin/scarlet-deploy-entry` (`scripts/deploy/ring-entry.sh`)
-and allows one port forward, to the loopback registry. The entry takes twelve verbs (lock, unlock, registry, pull,
-install, rollout, rollback, release, sums, mapsums, maps, status) and a release must be 12 hex digits. The key gets no shell and is not
-on the database host. `maps` adds art files to `/srv/scarlet-web/maps` and deletes none.
+and allows one port forward, to the loopback registry. The entry takes thirteen verbs (lock, unlock, registry, pull,
+install, rollout, rollback, release, sums, mapsums, artkinds, maps, status) and a release must be 12 hex digits. The key gets no shell and is not
+on the database host. `maps` adds art files to `/srv/scarlet-web/maps` and deletes none; `artkinds` prints the kinds of file `maps` takes.
 `install` replaces the five paths a rollout reads and nothing else, and a rollout runs
 `deploy/rollout.sh` as `ops`, so the ring's key is as strong as `ops` on the app droplet (owner, 2026-11-22: "I want
 code to keep shipping when it's valid and deploys heal", and "Yes" to this). `ssh -i ~/.config/scarlet-web/ring_ed25519
@@ -265,7 +265,8 @@ bin/deploy ring-key ring.pub      # with the ops key: installs the entry and rep
 ```
 
 `bin/deploy ring-key` also installs this checkout's `scripts/deploy/ring-entry.sh` as the entry, so it is the command
-that gives the droplet a newer entry, `install` and `maps` included.
+that gives the droplet a newer entry, `install` and `maps` included. The ring cannot replace its own entry, so a
+change to `scripts/deploy/ring-entry.sh` reaches the droplet only when the owner runs this command.
 
 To stop the ring: `flow freeze scarlet-web --ring live`, or empty `~ops/.ssh/authorized_keys2` on the droplet.
 
@@ -708,7 +709,7 @@ bin/deploy maps                      # send the droplet what it lacks of the sto
 
 The command adds the folder to the store and then sends the droplet every store file it lacks or holds with other
 bytes. It needs no ops key: `scripts/deploy/art.sh` runs on medaware and the ring's key carries the files (the entry's
-`mapsums` and `maps` verbs). The owner asked for this on 2026-11-22: "I do not want assets to fall behind again."
+`mapsums`, `artkinds` and `maps` verbs). The owner asked for this on 2026-11-22: "I do not want assets to fall behind again."
 Three things keep the art from falling behind:
 
 - The ship gate `art` (`node scripts/art-published.mjs`, in the flow file) refuses a commit while the store lacks art
@@ -719,8 +720,12 @@ Three things keep the art from falling behind:
   deploy, and `bin/deploy maps` heals it at once. A deploy whose art does not arrive fails before it touches the
   release.
 - Nothing is ever deleted, in the store or on the droplet: the release that serves and the one a rollback returns to
-  may read older art. Files are `.json`, `.png` and `.webp` under plain folder names, with a path of 99 characters and
+  may read older art. Files are `.json`, `.png`, `.webp` and `.bin` under plain folder names, with a path of 99 characters and
   256 MiB at most each; the store refuses anything else, and the droplet refuses any other name.
+- The store takes only the kinds of file the droplet takes. A publish asks the droplet's entry for them (`artkinds`)
+  and refuses the whole folder when one file is of another kind, so a kind a newer `art.sh` allows cannot enter the
+  store, and fail every deploy's sync, before `bin/deploy ring-key` has given the droplet the entry that takes it. An
+  entry from before `artkinds`, or a droplet that does not answer, counts as taking `.json`, `.png` and `.webp`.
 
 What the gate cannot see: art that was built again from an unchanged table (a fix in `tools/scene-art/m2.mjs`, new map
 tiles) and not published. The store then still holds the older build, and so does the site.
@@ -737,15 +742,23 @@ The camp page's art (`camp/`, from `tools/scene-art`: `node tools/scene-art/buil
 the same folder, so the same command carries it. PHP serves it at `/scene-art/camp/` from the `maps` disk; the page
 shows its art only while `camp/camp.json` exists there.
 
+The map detail files (`detail/`, from `tools/map-tiles/detail.mjs`: one `<uiMapID>.<16 hex digits>.bin` per map and
+`manifest.json`, 48 maps and about 111 MiB) are for the Scarlet app, which will download them to draw a map at any zoom.
+nginx serves them at `/map-tiles/detail/` like the tiles. A file's name carries the start of its sha256, so its address
+never changes bytes, and Cloudflare keeps `.bin` files by default. `detail/manifest.json` is the one address whose bytes
+change: nginx tells a browser to keep it five minutes, and Cloudflare, which keeps no `.json` without a Cache Rule,
+asks the droplet each time. A reader takes the manifest, downloads a map whose sha256 it does not hold and checks the
+bytes against it.
+
 The dungeon floor maps (`dungeons/`, from `tools/map-tiles/dungeons.mjs`) ride there too. PHP serves them at
 `/dungeon-maps/` from the `maps` disk, and a dungeon's page shows its map only while `dungeons/dungeons.json` lists it.
-The command takes a folder that holds any of `manifest.json`, `camp/camp.json`, `dungeons/dungeons.json`, `items/items.json` or `spells/spells.json`, so `bin/deploy maps` on a folder with only `dungeons/` in it
+The command takes a folder that holds any of `manifest.json`, `camp/camp.json`, `detail/manifest.json`, `dungeons/dungeons.json`, `items/items.json` or `spells/spells.json`, so `bin/deploy maps` on a folder with only `dungeons/` in it
 adds the dungeon maps and leaves the tiles and the camp art in the store and on the droplet as they are.
 
 A scene's art (`fishing/` and the other professions, the nine classes (`warrior/` to `druid/`), and `camp/`, from `tools/scene-art`: `node tools/scene-art/build.mjs fishing storage/app/maps/fishing`)
 rides in the same folder too, one folder per scene. PHP serves it at `/scene-art/<scene>/` from the `maps` disk, and a
 scene shows only while `<scene>/<scene>.json` exists there. A new build is live within five minutes, as with the camp. The command
-copies it with a folder that also holds one of the five above, such as `storage/app/maps`.
+copies it with a folder that also holds one of the six above, such as `storage/app/maps`.
 
 The item icons (`items/`, from `node tools/scene-art/items.mjs <Item table as CSV> storage/app/maps/items`: `items.json` and
 `icons/<file id>.png`, about 14 MiB) travel in the same folder, so the same command carries them. The item tables show

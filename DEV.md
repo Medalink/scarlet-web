@@ -298,6 +298,22 @@ land around a map); only the first kind is read. The label tables are the files 
 writes next to its maps. Change `RECIPE` in `sheets.mjs` whenever a change to the tool alters the tiles without
 changing a constant it hashes. The result is 1,048 tiles, 7.9 MiB.
 
+## Map detail files
+
+The Scarlet app draws a map at any zoom from a detail file: the map's ground heights, water and buildings. The app's
+terrain tool builds them (`tools/terrain/detail.mjs` in scarlet-app writes `<uiMapID>.detail` and `manifest.json`), and
+the site hosts them. To lay a build out for the site and publish it:
+
+```sh
+node tools/map-tiles/detail.mjs <detail folder> <out folder>
+bin/deploy maps <out folder>
+```
+
+The first writes `<out folder>/detail/<uiMapID>.<16 hex digits>.bin` and `detail/manifest.json`, and stops before it
+writes anything when a file is not the one the manifest lists. It needs no packages. Use an out folder of its own, so
+the publish adds the detail files and nothing else. The files are the game's geometry: never commit them
+(docs/HOSTING.md, Map art).
+
 ## Dungeon maps
 
 A dungeon's page (`/zones/-<instance id>`) shows the dungeon's floor maps: the pictures the OpenMap addon ships,

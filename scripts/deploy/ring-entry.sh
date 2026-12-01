@@ -20,8 +20,10 @@
 #   release           the release that serves
 #   sums              sha256 of every file under deploy/, to compare with a commit
 #   mapsums           sha256 of every file under maps/, to compare with the art store on medaware
+#   artkinds          the kinds of file `maps` takes, as json|png|..., so scripts/deploy/art.sh keeps a file this entry
+#                     would refuse out of the art store
 #   maps <sha256>     add the plain tar on stdin, whose sha256 is the word, to maps/ (scripts/deploy/art.sh sends it).
-#                     Only .json, .png and .webp files under plain folder names, $art_limit bytes at most, and only while
+#                     Only .json, .png, .webp and .bin files under plain folder names, $art_limit bytes at most, and only while
 #                     maps/ holds no symbolic link; a refusal before the unpacking changes nothing. It never deletes a
 #                     file. state/ring-maps.log keeps one line each
 #   status            the containers and the release file
@@ -39,7 +41,8 @@ pack_limit=1048576
 art=maps
 art_pack=state/art.tar
 art_limit=536870912
-art_file='^[.](/[A-Za-z0-9][A-Za-z0-9._-]*)+[.](json|png|webp)$'
+art_kinds='json|png|webp|bin'
+art_file='^[.](/[A-Za-z0-9][A-Za-z0-9._-]*)+[.]('$art_kinds')$'
 installable='^(rollout[.]sh|dc|compose[.]yaml|compose[.]redis-vpc[.]yaml|nginx/?|nginx/[A-Za-z0-9][A-Za-z0-9._-]*)$'
 
 words() { [ "$1" -eq "$2" ] || { echo "ring: $verb takes $(($2 - 1)) argument(s)" >&2; exit 2; }; }
@@ -156,6 +159,10 @@ case "$verb" in
     cd $art
     find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
     ;;
+  artkinds)
+    words $# 1
+    printf '%s\n' "$art_kinds"
+    ;;
   maps)
     words $# 2
     printf '%s' "$2" | grep -Eq '^[0-9a-f]{64}$' || { echo "ring: maps takes the sha256 of the archive" >&2; exit 2; }
@@ -189,7 +196,7 @@ case "$verb" in
     cat release.env
     ;;
   *)
-    echo "ring: this key runs lock, unlock, registry, pull, install, rollout, rollback, release, sums, mapsums, maps and status only" >&2
+    echo "ring: this key runs lock, unlock, registry, pull, install, rollout, rollback, release, sums, mapsums, artkinds, maps and status only" >&2
     exit 2
     ;;
 esac

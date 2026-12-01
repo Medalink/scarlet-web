@@ -3,8 +3,11 @@
 # keeps the one copy every deploy reads, the art store at $store, and this script runs there:
 #
 #   art.sh publish <tar>   add the folder packed in <tar> to the store and delete <tar>. `bin/deploy maps <folder>` sends
-#                          the folder from a dev checkout and runs this. Only .json, .png and .webp files under plain
-#                          folder names are taken; anything else refuses the whole archive
+#                          the folder from a dev checkout and runs this. Only .json, .png, .webp and .bin files under
+#                          plain folder names are taken, and only the kinds the droplet's entry takes (its `artkinds`
+#                          verb; an entry from before that verb, or a droplet that does not answer, counts as
+#                          taking .json, .png and .webp). Anything else refuses the whole archive, so the store
+#                          never holds a file sync could not send
 #   art.sh sync            send the droplet every store file it lacks or holds with other bytes, the .json files last so
 #                          that no page reads a list before its files. scripts/deploy/ring.sh runs it before every
 #                          rollout and `bin/deploy maps` runs it after a publish, so the droplet cannot fall behind the
@@ -12,7 +15,7 @@
 #
 # Neither deletes a file: a release that serves, or one a rollback returns to, may still read older art. sync reaches the
 # droplet with the ring's key over the connection pool ring.sh shares (the same ControlMaster options), whose entry
-# (scripts/deploy/ring-entry.sh) has the verbs `mapsums` and `maps`, and sends
+# (scripts/deploy/ring-entry.sh) has the verbs `mapsums`, `artkinds` and `maps`, and sends
 # at most $batch_bytes or $batch_files files in one archive, which stays under the entry's limit. publish refuses what
 # sync could not send later: a path over $path_limit characters or a file over $batch_bytes. `bin/deploy maps` pipes this file to `sh -s`, so every ssh here names its
 # own stdin. The names an archive may hold are the ones ring-entry.sh takes; change both together.
@@ -24,7 +27,10 @@ store=${SCARLET_ART_STORE:-/data/medalink/scarlet-web/maps}
 batch_bytes=268435456
 batch_files=20000
 path_limit=99
-art_file='^[.](/[A-Za-z0-9][A-Za-z0-9._-]*)+[.](json|png|webp)$'
+art_kinds='json|png|webp|bin'
+art_kinds_before_artkinds='json|png|webp'
+art_name='^[.](/[A-Za-z0-9][A-Za-z0-9._-]*)+[.]'
+art_file="$art_name($art_kinds)\$"
 art_folder='^[.]/$|^[.](/[A-Za-z0-9][A-Za-z0-9._-]*)+/$'
 
 ssh_opts="-i $key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
@@ -52,8 +58,21 @@ publish() {
   trap 'rm -rf "$work"; rm -f "$pack"' EXIT
   tar -tf "$pack" > "$work/names" 2> /dev/null || fail "$pack is not a tar archive"
   stray=$(grep -Ev "$art_file|$art_folder" "$work/names" | head -n 1 || true)
-  [ -z "$stray" ] || fail "$stray is not map art: the store takes .json, .png and .webp files under folders named with letters, digits, dots, dashes and underscores"
+  [ -z "$stray" ] || fail "$stray is not map art: the store takes .json, .png, .webp and .bin files under folders named with letters, digits, dots, dashes and underscores"
   [ "$(tar -tvf "$pack" | grep -c '^[-d]')" = "$(wc -l < "$work/names")" ] || fail "the folder holds something that is neither a file nor a folder"
+  answered=0
+  droplet_kinds=$(entry artkinds < /dev/null 2> /dev/null) || answered=$?
+  why="the droplet's entry does not take it yet, and bin/deploy ring-key installs the entry that does (docs/HOSTING.md, Deploy ring)"
+  case $answered in
+    0) [ -n "$droplet_kinds" ] && [ -z "$(printf '%s' "$droplet_kinds" | tr -d 'a-z0-9|')" ] || fail "the droplet's entry answered artkinds with '$droplet_kinds', which is not a list of file kinds" ;;
+    2) droplet_kinds=$art_kinds_before_artkinds ;;
+    *)
+      droplet_kinds=$art_kinds_before_artkinds
+      why="the droplet did not answer (ssh exit $answered), and without its answer the store takes .json, .png and .webp only"
+      ;;
+  esac
+  refused=$(grep -Ev -e "$art_name($droplet_kinds)\$" -e "$art_folder" "$work/names" | head -n 1 || true)
+  [ -z "$refused" ] || fail "$refused stays out of the store: $why"
   long=$(awk -v limit="$path_limit" 'length($0) > limit' "$work/names" | head -n 1)
   [ -z "$long" ] || fail "$long is longer than $path_limit characters"
   heavy=$(tar --numeric-owner -tvf "$pack" | awk -v limit="$batch_bytes" '$3 > limit { print $NF }' | head -n 1)
