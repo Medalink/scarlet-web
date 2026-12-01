@@ -224,6 +224,9 @@ on the database host. `maps` adds art files to `/srv/scarlet-web/maps` and delet
 code to keep shipping when it's valid and deploys heal", and "Yes" to this). `ssh -i ~/.config/scarlet-web/ring_ed25519
 ops@scarlet-web verbs` on medaware prints the verbs the droplet's entry takes. The ops key stays on medaviper.
 
+A build that fails with buildkit's `context canceled` (its session healthcheck timed out while medaware was busy) runs
+once more; any other build failure fails the ring at once.
+
 The ring takes the deploy lock before it builds and frees it on exit, including on SIGTERM, SIGINT and SIGHUP. A
 SIGKILL, such as the one an engine restart sends, leaves the lock behind. Only one ring runs at a time, so when the
 lock is taken and no other `ring.sh deploy` runs on medaware, the ring calls `unlock` once, which frees a lock the ring

@@ -16,6 +16,9 @@
 # deploy whose art does not arrive fails before it touches the release. A commit that already serves gets no sync: a
 # failed step makes the engine run `ring.sh rollback`, which would then take a good release down over its art.
 #
+# A build whose buildkit session dies mid-upload (the host was busy and its healthcheck timed out: "context canceled") is
+# run once more; any other build failure fails the ring at once.
+#
 # A deploy lock someone else holds is waited for, $lock_wait seconds at most: the droplet clears a lock older than 40
 # minutes, so the wait ends with the lock. Any other answer to the lock request fails the ring at once.
 #
@@ -38,6 +41,7 @@ rollout_reads="^[0-9a-f]{64}  [.]/($(printf '%s' "$rollout_files" | sed 's/[.]/[
 lock_wait=2520
 lock_held=75
 kept_images=5
+build_attempts=2
 
 ssh_opts="-i $key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
 mux_opts="-o ControlMaster=auto -o ControlPath=$HOME/.ssh/scarlet-ring-cm-%C -o ControlPersist=600"
@@ -115,9 +119,15 @@ deploy() {
 
   take_lock
   built=$(mktemp)
-  bash deploy/build.sh "$repo" "$sha" > "$built" 2>&1 || true
-  cat "$built"
-  grep -qx "built $sha" "$built" || { rm -f "$built"; echo "ring: the build gave no image" >&2; exit 1; }
+  attempt=1
+  while :; do
+    bash deploy/build.sh "$repo" "$sha" > "$built" 2>&1 || true
+    cat "$built"
+    grep -qx "built $sha" "$built" && break
+    grep -q 'Canceled: rpc error: code = Canceled desc = context canceled' "$built" && [ "$attempt" -lt "$build_attempts" ] || { rm -f "$built"; echo "ring: the build gave no image" >&2; exit 1; }
+    attempt=$((attempt + 1))
+    echo "ring: buildkit dropped the build's session, which a busy host does (2026-12-01, a170894); building again" >&2
+  done
   rm -f "$built"
   entry registry
   ssh $ssh_opts -o ExitOnForwardFailure=yes -N -L "127.0.0.1:$port:127.0.0.1:5077" "ops@$host" > /dev/null 2>&1 &
