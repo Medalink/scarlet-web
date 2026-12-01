@@ -1912,7 +1912,10 @@ personal best. A fact older than `scarlet.discord.max_age_hours` (72), by its se
 a backfill decode (`IngestSession::$backfill`) announces nothing, so a re-decode of old sessions posts no history. A
 feat tier is judged by the oldest session decoded since the character's last feat count: a first count over old history
 announces nothing, nor does a count that saw no new session (the daily refresh), and a fact with no session is never
-announced. A
+announced. A fact whose time is before the webhook's `created_at` is never posted to it, whatever its age
+(`PostFactToDiscord`): the cut-off is the moment the player opted in. Removing a webhook and adding it again makes a new
+row with a new `created_at`, so it does not reopen old facts either; saving a new URL into an existing slot keeps the
+row and its `created_at`. A
 re-decode of a recent session finds the same facts and posts none of them again, since the ledger holds the keys.
 
 **Events and jobs.** Past-tense events (`LevelMilestoneReached`, `FeatTierReached`, `DungeonBestSet`,

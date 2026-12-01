@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property list<string> $events the `DiscordEvent` values the webhook is told about
  * @property Carbon|null $disabled_at
  * @property int|null $disabled_status the status Discord answered when it was disabled
+ * @property Carbon $created_at the moment the player opted in; no fact from before it is posted
  */
 class DiscordWebhook extends Model
 {

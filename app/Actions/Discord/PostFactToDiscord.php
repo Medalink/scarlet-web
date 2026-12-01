@@ -18,7 +18,9 @@ class PostFactToDiscord
     ) {}
 
     /**
-     * Post one fact to one webhook at most once. The ledger row of the fact is claimed before the request, by an
+     * Post one fact to one webhook at most once, and only a fact whose time (`at`) is not before the webhook was
+     * created: what happened before the player opted in never posts, and a webhook removed and added again is a new
+     * row with a new creation time. The ledger row of the fact is claimed before the request, by an
      * update that matches only an unclaimed, unposted row, so a retry, a duplicate delivery or a decode of the same
      * session finds the claim taken. Discord answered `RateLimited` or `Unavailable`: the claim is released and the
      * caller tries again later. `Uncertain`: the claim stays, since Discord may have posted. Null when nothing was sent.
@@ -30,7 +32,7 @@ class PostFactToDiscord
         $kind = DiscordEvent::tryFrom($event);
         $webhook = DiscordWebhook::query()->enabled()->find($webhookId);
         $address = $webhook?->address();
-        if ($kind === null || $webhook === null || $address === null || ! $webhook->wants($kind)) {
+        if ($kind === null || $webhook === null || $address === null || ! $webhook->wants($kind) || $this->beforeOptIn($webhook, $facts)) {
             return null;
         }
         $character = $this->postable->handle($webhook->account_id, $characterId, $kind, $facts);
@@ -42,6 +44,12 @@ class PostFactToDiscord
         $this->settle($webhook->id, $key, $result);
 
         return $result;
+    }
+
+    /** @param array<string, int|string|null> $facts */
+    private function beforeOptIn(DiscordWebhook $webhook, array $facts): bool
+    {
+        return (int) ($facts['at'] ?? 0) < $webhook->created_at->getTimestamp();
     }
 
     private function claim(int $webhookId, string $key): bool
