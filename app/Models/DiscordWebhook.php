@@ -48,6 +48,12 @@ class DiscordWebhook extends Model
         return $query->whereNull('disabled_at');
     }
 
+    /** The limiter key of Send test, one for each account. */
+    public static function testKey(int $accountId): string
+    {
+        return 'discord-test:'.$accountId;
+    }
+
     public function wants(DiscordEvent $event): bool
     {
         return in_array($event->value, $this->events, true);

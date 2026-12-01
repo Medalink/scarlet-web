@@ -8,7 +8,7 @@ enum DiscordEvent: string
     case Level = 'level';
     case Feat = 'feat';
     case Dungeon = 'dungeon';
-    case HardcoreDeath = 'hardcore_death';
+    case HardcoreDeath = 'hardcore-death';
 
     /** The levels that announce. */
     public const array LEVELS = [40, 50, 60];
@@ -20,10 +20,23 @@ enum DiscordEvent: string
     {
         return match ($this) {
             self::Level => 'Level 40, 50 and 60',
-            self::Feat => 'Gold and Scarlet feats',
+            self::Feat => 'Legendary and Scarlet feats',
             self::Dungeon => 'Dungeon personal bests',
             self::HardcoreDeath => 'Hardcore deaths',
         };
+    }
+
+    /** The `fact_key` of a fact of this kind: its prefix and the parts that name it, joined by colons. */
+    public function factKey(int|string ...$parts): string
+    {
+        $prefix = match ($this) {
+            self::Level => 'level',
+            self::Feat => 'feat',
+            self::Dungeon => 'dungeon',
+            self::HardcoreDeath => 'death',
+        };
+
+        return implode(':', [$prefix, ...$parts]);
     }
 
     /** @return list<string> */

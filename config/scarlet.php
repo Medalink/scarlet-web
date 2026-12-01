@@ -171,6 +171,7 @@ return [
         'tries' => 12,
         'memory_mb' => 128,
         'max_age_hours' => 72,
+        'user_agent' => 'scarletweb.io milestones (https://scarletweb.io)',
         'request_seconds' => 5,
         'connect_seconds' => 3,
         'retry_after_cap_seconds' => 600,
