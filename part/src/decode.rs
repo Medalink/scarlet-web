@@ -28,7 +28,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 29;
+pub const DECODER_VERSION: u32 = 30;
 
 const HOUR_MS: i64 = 3_600_000;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
@@ -131,6 +131,7 @@ struct Run {
     bosses: BTreeSet<(Option<i64>, String)>,
     deaths: i64,
     group_size: Option<i64>,
+    token: Option<String>,
     /// Start of the stay in progress.
     stay: i64,
     /// The session ended while inside.
@@ -898,6 +899,7 @@ impl Dec<'_> {
                 let seen = self.seen(t);
                 self.bosses.on_e(seen, &f);
             }
+            "RJ" => self.on_rj(&f),
             "TA" | "TG" | "TQ" | "TV" | "TD" => self.on_talent(code, t, &f),
             "TP" => {
                 self.tp_total = num(&f, 0);
@@ -999,6 +1001,17 @@ impl Dec<'_> {
                     .entry((kind, id))
                     .or_insert_with(|| field(f, 1).to_string());
             }
+        }
+    }
+
+    fn on_rj(&mut self, f: &[&str]) {
+        let id = field(f, 0).trim();
+        let valid = id.len() == 10 && id.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'));
+        let inst = num(f, 1);
+        if let Some(r) = self.run_inside.and_then(|i| self.runs.get_mut(i))
+            && Some(r.inst) == inst
+        {
+            r.token = valid.then(|| id.to_string());
         }
     }
 
@@ -1146,6 +1159,7 @@ impl Dec<'_> {
             bosses: BTreeSet::new(),
             deaths: 0,
             group_size: self.group_size,
+            token: None,
             stay: t,
             at_end: false,
         };
@@ -1443,7 +1457,8 @@ impl Dec<'_> {
                 .int("entries", r.entries)
                 .int("bosses", r.bosses.len() as i64)
                 .int("deaths", r.deaths)
-                .opt("group_size", r.group_size);
+                .opt("group_size", r.group_size)
+                .text("run_token", r.token.as_deref().unwrap_or_default());
             self.w.end();
         }
         if self.has.combat {

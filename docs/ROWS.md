@@ -381,7 +381,7 @@ the same run: `entries` counts the stays). `at` is the first entry; level and zo
 | `bosses` | int | distinct bosses among the `boss_kills` rows of the run, by the kill's encounter id or, when it has none, its name. A run whose kills came only as `E` ends counts them (decoder version 15) |
 | `deaths` | int | `D` lines while inside |
 | `group_size` | int or null | group size at the first entry (`GP`, `LM`) |
-| `run_token` | string or null | the run token of the last `RJ` line (`runID, instanceMapID, from`) written while inside this run whose `instanceMapID` is the run's instance. A runID is 10 characters of `a-z2-7`; any other text is no token. Players of one group in one instance converge on one token, so it names a run across their uploads. A rejoin of the run keeps its token until a later `RJ` replaces it (decoder version 29) |
+| `run_token` | string or null | the run token of the last `RJ` line (`runID, instanceMapID, from`) written while inside this run whose `instanceMapID` is the run's instance. A runID is 10 characters of `a-z2-7`; any other text is no token. Players of one group in one instance converge on one token, so it names a run across their uploads. A rejoin of the run keeps its token until a later `RJ` replaces it (decoder version 30) |
 
 **Joining sessions.** The rule needs the previous session, which one decode cannot see, so the job applies it:
 take a character's sessions in order; remember the instance and `left_at` of the last run of the last session that
