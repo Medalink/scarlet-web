@@ -29,8 +29,9 @@ FROM php:8.5.12-fpm-bookworm@sha256:eec275cd99580e0a6e103dd343a7c160c86917003f6b
 ENV DEBIAN_FRONTEND=noninteractive COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_NO_INTERACTION=1
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip libpq-dev libicu-dev libzip-dev \
-    && docker-php-ext-install -j4 pdo_pgsql pcntl zip \
+    && apt-get install -y --no-install-recommends unzip libpq-dev libicu-dev libzip-dev libfreetype-dev libpng-dev \
+    && docker-php-ext-configure gd --with-freetype \
+    && docker-php-ext-install -j4 pdo_pgsql pcntl zip gd \
     && docker-php-ext-install intl \
     && pecl install redis-6.3.0 \
     && docker-php-ext-enable redis \

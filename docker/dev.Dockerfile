@@ -18,8 +18,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        git unzip less procps postgresql-client libpq-dev libicu-dev libzip-dev \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl intl zip \
+        git unzip less procps postgresql-client libpq-dev libicu-dev libzip-dev libfreetype-dev libpng-dev \
+    && docker-php-ext-configure gd --with-freetype \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl intl zip gd \
     && pecl install redis-6.3.0 \
     && docker-php-ext-enable redis \
     && rm -rf /var/lib/apt/lists/* /tmp/pear \
