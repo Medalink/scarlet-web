@@ -2,17 +2,27 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Actions\Public\ListRulesets;
+use App\Actions\Public\HardcoreMemorial;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\RedirectResponse;
+use App\Http\Requests\Web\HardcoreDeathsRequest;
+use App\View\Pages\DangerCliffPage;
+use App\View\Pages\HardcoreDeathsPage;
+use Illuminate\Contracts\View\View;
 
-/** /hardcore-deaths moved to the Deaths section of the hardcore ruleset's stats, or to /stats while there is none. */
+/** The Hardcore memorial at /hardcore-deaths. Public. */
 class HardcoreDeathsController extends Controller
 {
-    public function __invoke(ListRulesets $rulesets): RedirectResponse
+    public function __invoke(HardcoreDeathsRequest $request, HardcoreMemorial $memorial): View
     {
-        $hardcore = array_find($rulesets->handle(), fn (array $ruleset): bool => $ruleset['hardcore']);
+        $class = $request->playerClass();
+        $answer = $memorial->handle($class);
 
-        return redirect()->to($hardcore === null ? '/stats' : '/stats/'.$hardcore['slug'].'#deaths', 301);
+        return view('pages.hardcore-deaths', [
+            'class' => $class,
+            'classes' => DangerCliffPage::classes(),
+            'cliff' => DangerCliffPage::data($answer['table']),
+            'cliffEmpty' => DangerCliffPage::empty($class),
+            'notices' => HardcoreDeathsPage::data($answer['notices']),
+        ]);
     }
 }
