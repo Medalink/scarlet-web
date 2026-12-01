@@ -7,6 +7,7 @@ use App\Support\Discord\SendResult;
 use App\Support\Discord\WebhookUrl;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -16,7 +17,7 @@ class SendToDiscord
      * Post one body to a webhook, with short timeouts and no redirects. Every answer is an outcome; the exception of a
      * failed connection is not passed on, since its message names the address and the address holds the token.
      * A failure before a connection was made is `Unavailable`. Any other, such as a timeout after the request went out,
-     * is `Uncertain`: Discord may have posted.
+     * is `Uncertain`: Discord may have posted. So is a `RequestException`, which holds the response and the address.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -31,6 +32,8 @@ class SendToDiscord
                 ->post($address->url(), $payload);
         } catch (ConnectionException $e) {
             return new SendResult($e->getPrevious() instanceof ConnectException ? SendOutcome::Unavailable : SendOutcome::Uncertain);
+        } catch (RequestException) {
+            return new SendResult(SendOutcome::Uncertain);
         }
 
         return $this->answer($response);

@@ -1940,7 +1940,8 @@ delivery and a re-decode find the claim taken and stop. The post answers:
 | 401, 404 | the webhook is disabled with the status and its other pending jobs end; the claim stays |
 | other 4xx | the claim stays and the job ends; the payload, not the webhook, is wrong |
 | 5xx, or no connection made | the claim is released and the job retries with a backoff |
-| a timeout after the connection was made | the claim stays: Discord may have posted, so the fact is not sent again. A rare post is lost, never doubled |
+| a timeout after the connection was made, or a `RequestException` | the claim stays: Discord may have posted, so the fact is not sent again. A rare post is lost, never doubled |
+| the worker dies during the request | the claim stays, and the queue's retry finds it taken and ends at once without a request: lost, never doubled |
 
 A job is retried until `retryUntil()` (`scarlet.discord.retry_hours`, 6 hours from the dispatch) or until `tries`
 (`scarlet.discord.tries`, 100) releases are spent, whichever comes first. The tries are a ceiling for short waits: a
