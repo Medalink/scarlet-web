@@ -1845,6 +1845,91 @@ page("professions-cooking.html", "Your professions: cooking", "fishing", `
   </div>
 </div>`, mineScript());
 
+const ATLAS_TABS = (cur) => `<nav class="trades" aria-label="Market"><a href="market-farming.html"${cur === "Farming" ? ' aria-current="page"' : ""}>Farming</a><a href="market-crafting.html"${cur === "Crafting" ? ' aria-current="page"' : ""}>Crafting</a><a href="professions.html">Professions</a></nav>`;
+const ATLAS_CREDIT = `<p class="credit">Auction prices from <a href="https://ahledger.com">AHledger</a>, scans to 29 Nov 2026 at 19:40 UTC. Worth is the market price, or the vendor price when that is higher.</p>`;
+const trend = (values) => {
+  const known = values.filter((v) => v != null), lo = Math.min(...known), hi = Math.max(...known), span = Math.max(1, hi - lo);
+  const pts = values.map((v, i) => (v == null ? null : [3 + (i / (values.length - 1)) * 74, 15 - ((v - lo) / span) * 12]));
+  const lines = []; let run = [];
+  for (const p of pts) { if (p) run.push(p.map((n) => n.toFixed(1)).join(",")); else { if (run.length) lines.push(run); run = []; } }
+  if (run.length) lines.push(run);
+  const last = pts.findLast((p) => p);
+  return `<svg class="sc-spark" viewBox="0 0 80 18" width="80" height="18" role="img" aria-label="Output price on each of the last 7 days, ${known[0]} to ${known.at(-1)} copper">${lines.map((l) => `<polyline points="${l.join(" ")}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.2" fill="#ff2d55"/></svg>`;
+};
+const farmRow = (rank, name, href, kind, where, level, rate, capped, windows, hours, characters, best) => `<tr><td class="rk">${rank}</td><td><a href="${href}">${name}</a></td><td>${kind}</td><td><a href="zone.html">${where}</a></td><td class="n">${level}</td><td class="n">${rate}${capped ? ' <small class="mut">capped</small>' : ""}</td><td class="n">${windows}</td><td class="n">${hours}</td><td class="n">${characters}</td><td><a href="item.html">${best}</a></td></tr>`;
+
+page("market-farming.html", "Where to farm in WoW Forever: gold an hour from players' loot", "fishing", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1" style="grid-template-columns:minmax(0,1fr)">
+    <div><h1 id="h1">Farming</h1><p class="sub">Sources ranked by the gold an hour players made from them, 6,840 solo windows by 41 characters, 2 Nov to 1 Dec 2026.</p></div>
+  </section>
+  ${ATLAS_TABS("Farming")}
+  ${ATLAS_CREDIT}
+  <section class="week n4" aria-label="Totals">
+    <div><dt>Sources ranked</dt><dd>58</dd></div><div><dt>Windows</dt><dd>6,840</dd></div><div><dt>Hours</dt><dd>212</dd></div><div><dt>Characters</dt><dd>41</dd></div>
+  </section>
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-f">
+      <div class="mod-head"><h2 id="h-f">Gold an hour by source</h2>
+        <div class="seg" role="group" aria-label="Show"><a href="#" aria-current="true">All sources</a><a href="#">Creatures</a><a href="#">Objects</a><a href="#">Zones</a><a href="#">Fishing</a></div></div>
+      <form class="refine" action="market-farming.html">
+        <select class="pick" name="ruleset" aria-label="Ruleset"><option value="">All rulesets</option><option>Standard</option><option>Hardcore</option><option>Slow</option></select>
+        <select class="pick" name="server" aria-label="Server"><option value="">PvE and PvP</option><option>PvE</option><option>PvP</option></select>
+        <select class="pick" name="level" aria-label="Level"><option value="">Every level</option><option>10 to 19</option><option>20 to 29</option><option>30 to 39</option><option>40 to 49</option><option>50 to 59</option><option>60</option></select>
+        <select class="pick" name="faction" aria-label="Faction"><option value="">Both factions</option><option>Alliance</option><option>Horde</option></select>
+        <label class="lvl"><span>Sort</span><select class="pick" name="sort"><option>Gold an hour</option><option>Windows</option><option>Hours</option></select></label>
+        <button class="btn quiet" type="submit">Apply</button>
+      </form>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th class="rk">#</th><th>Source</th><th>Kind</th><th>Zone</th><th class="n">Level</th><th class="n">Gold an hour</th><th class="n">Windows</th><th class="n">Hours</th><th class="n">Characters</th><th>Top item</th></tr></thead>
+        <tbody>
+          ${farmRow(1, "Marsh Stalker", "creature.html", "Creature", "Saltmarsh Reach", "22 to 24", gold(2, 41), false, 412, "5.8", 9, "Stalker Hide")}
+          ${farmRow(2, "Deep Silver Vein", "object.html", "Object", "Hollowmere", "25 to 40", gold(2, 18), true, 188, "3.1", 6, "Deep Silver Ore")}
+          ${farmRow(3, "Saltmarsh Reach", "zone.html", "Zone", "Saltmarsh Reach", "19 to 27", gold(1, 74), false, 1904, "41.2", 17, "Stalker Hide")}
+          ${farmRow(4, "Hollow Warden", "creature.html", "Creature", "Hollowmere", "25 to 27", gold(1, 52), false, 206, "4.4", 5, "Warden's Cloth")}
+          ${farmRow(5, "Brackwater Shallows", "zone.html", "Fishing", "Saltmarsh Reach", "any", gold(0, 88), false, 531, "9.6", 11, "Brackwater Snapper")}
+          ${farmRow(6, "Saltpetal", "object.html", "Object", "Thornwall", "15 to 35", gold(0, 61), false, 247, "5.0", 8, "Saltpetal")}
+        </tbody></table></div>
+      <p class="pager"><a href="#">Next 25</a></p>
+      <p class="note">A window is one character's first read of a corpse or object, solo, counted. Hours are the seconds since the character's previous window, at most 120 each. Gold an hour is each item's worth, in full up to what the market sells in a day and at the vendor price beyond that; capped marks a row where that applied. A source is listed from 10 windows, 10 minutes, 3 sessions and 3 characters.</p>
+    </section>
+  </div>
+</div>`);
+
+const craftRow = (rank, name, craft, worth, cost, profit, margin, volume, line) => `<tr><td class="rk">${rank}</td><td><a href="item.html">${name}</a></td><td>${craft}</td><td class="n">${worth}</td><td class="n">${cost}</td><td class="n">${profit}</td><td class="n">${margin}</td><td class="n">${volume}</td><td class="n">${line}</td></tr>`;
+const dash = `<span class="mut">–</span>`;
+
+page("market-crafting.html", "What to craft in WoW Forever: profit by recipe", "fishing", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1">
+    <div><h1 id="h1">Crafting</h1><p class="sub">Output price minus reagent cost for 612 recipes, 540 costed.</p></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Recipes"><a href="#" aria-current="true">All recipes</a><a href="#">Recipes my characters know</a></div>
+    </div>
+  </section>
+  ${ATLAS_TABS("Crafting")}
+  ${ATLAS_CREDIT}
+  <section class="week n4" aria-label="Totals">
+    <div><dt>Recipes</dt><dd>612</dd></div><div><dt>Costed</dt><dd>540</dd></div><div><dt>In profit</dt><dd>318</dd></div><div><dt>Best profit</dt><dd>${gold(14, 20)}</dd></div>
+  </section>
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-c">
+      <h2 id="h-c">Profit by recipe</h2>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th class="rk">#</th><th>Recipe</th><th>Profession</th><th class="n">Worth</th><th class="n">Cost</th>${sortTh("Profit", true)}${sortTh("Margin", false)}${sortTh("Sold a day", false)}<th class="n">7 days</th></tr></thead>
+        <tbody>
+          ${craftRow(1, "Brackwater Elixir", "Alchemy", gold(21, 40), gold(7, 20), gold(14, 20), "197%", "12.4", trend([1900, 2000, 2100, 2050, 2200, 2140, 2140]))}
+          ${craftRow(2, "Grilled Snapper", "Cooking", gold(3, 86), gold(1, 2), gold(2, 84), "278%", "41.0", trend([380, 390, 386, 400, 380, 386, 386]))}
+          ${craftRow(3, "Stalker Hide Boots", "Leatherworking", gold(29, 40), gold(24, 90), gold(4, 50), "18%", "3.2", trend([2800, 2900, 3000, 2950, 2940, 2940, 2940]))}
+          ${craftRow(4, "Marsh Stew", "Cooking", gold(2, 25), gold(2, 60), `−${gold(0, 35)}`, "−13%", "18.6", trend([240, 230, 225, 225, 220, 225, 225]))}
+          ${craftRow(5, "Thornwall Plate Gauntlets", "Blacksmithing", dash, dash, dash, dash, "0.4", trend([null, null, 5100, null, 5200, null, 5200]))}
+        </tbody></table></div>
+      <p class="pager"><span>1 to 5 of 612</span><a href="#">Next 50</a></p>
+      <p class="note">Worth is the output's price times the quantity it makes at least. Cost is each reagent's price, or the vendor's price when that is lower. A recipe with a reagent that has no price, or an output that has none, shows – and is listed last. Sold a day is the units the market sells of the output. The line is the output's median price on each of the last 7 days.</p>
+    </section>
+  </div>
+</div>`);
+
 const ADMIN_PAGES = [["admin", "Overview"], ["admin-api", "API"], ["admin-database", "Database"], ["admin-ingest", "Ingest"]];
 const adminHead = (cur, title, sub) => `<section class="pg-head" aria-labelledby="h1">
     <div><h1 id="h1">${title}</h1><p class="sub">${sub}</p></div>

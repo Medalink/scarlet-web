@@ -28,6 +28,8 @@ A page is built from its comp and reviewed against it: same markup classes, same
 | `creature.html`, `item.html`, `zone.html`, `quest.html` | the result pages |
 | `dungeons.html`, `dungeon.html` | `/dungeons`, the cards of every dungeon and raid, and `/dungeons/{instance}`, one dungeon. The comp draws the floor as a dark sheet with the boss pins; the built page draws the floor picture and the kill-place dots from DESIGN.md "Dungeons". This comp links `resources/css/dungeons.css` |
 | `loot.html`, `object.html`, `container.html` | `/loot`, the loot index, `/objects/{id}`, and the What it holds module of a container item |
+| `market-farming.html` | `/market/farming`: sources ranked by gold an hour from players' solo loot, with the kind segment, the ruleset, server, level and faction filters, the sort, the minimum-sample note and the AHledger credit. A row whose worth was capped by what the market sells says so |
+| `market-crafting.html` | `/market/crafting`: every recipe with an output, worth, cost, profit, margin, sold a day and a 7 day line, sortable by profit, margin and sold a day. An uncosted recipe shows – and is listed last. The "Recipes my characters know" segment is the signed-in view of the same page, private and noindex |
 | `world.html` | `/map`, the world map. The comp draws the invented sheet; the built page draws the tile pyramid of DESIGN.md "Maps" |
 | `account.html` | `/account` |
 | `account-sessions.html` | `/account/sessions`: the account's runs as band cards, the first one the taller hero. The comp draws an invented sheet with the route on it and holds no map art; it links `assets/sessions.css`, what the page adds to the shipped sheets |

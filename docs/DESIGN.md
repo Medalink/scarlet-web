@@ -352,6 +352,71 @@ The answer is built once for each price pull: it is kept, gzipped (`PackedAnswer
 scan times, so a new scan builds a new answer and the old one expires. The `ETag` is the hash of the body and an
 `If-None-Match` that matches answers `304`. The credit AHledger's terms ask for is in the answer, as in item-values.
 
+### Market Atlas
+
+Two public pages put the market to work: where to farm and what to craft. Both add no price rule. An item's worth is
+`ItemValues` (Imported market prices), a reagent's cost is `ReagentValues` (the lower of its value and the vendor's ask),
+and both pages show the AHledger credit and the newest scan used, as every priced figure does.
+
+**Farming, `/market/farming`.** A rank of places to farm by the gold an hour players' own loot made, over the last 30 UTC
+days, read straight from the fact rows (`loot_opens`, `loot_drops`) by `FarmingBoard` and kept for 10 minutes for each
+filter. The rollups cannot give it: they carry no time, no ruleset and no character level.
+
+- **Unit.** A window is one character's first read of one corpse or object (`first_read is not false`, counted, the
+  source known) whose loot rule is not personal loot and whose group size is 0 or 1. Group windows are left out: a group
+  corpse has one first read while every member spent the time, so a rate over them would only measure who looted. The
+  reads are `loot`, `skin`, `herb`, `ore` and, for fishing, `fish`; `bag` and `other` are not farmed.
+- **Time.** A window is credited the seconds since the same character's previous window of the same session, at most 120.
+  The first window of a session is credited 0. Seconds add up per source; a row's hours are those seconds over 3600.
+  The cap keeps a break from counting as farming, and it is the only place the page invents a number, so the page
+  prints the hours beside every rate.
+- **Sources.** A `creature` (kind `c`; its skinning windows are its own) links `/creatures/{id}`; an `object` (kind `g`: a
+  chest, an herb, a vein) links `/objects/{id}`; a `zone` is every window of a zone, creatures and objects together, and
+  links `/zones/{id}`; `fishing` is the windows read for fishing, by zone, and links `/zones/{id}`. The bobber is not an
+  object row. `?kind=` picks one; the default is all four.
+- **Worth.** The items of the windows, each valued by `ItemValues`, an hour at a time: a row's items an hour are its
+  quantity over its hours. An item counts at its value for up to what the market absorbs in a day, `sold_x10 / 10`
+  units, summed over the enabled markets' newest row of the last 7 days (`ShowInstallMarket`'s figure); the units of an
+  hour beyond that count at the vendor price (`items.sell_price`), and so does every unit of an item whose
+  `sold_x10` is unknown or whose value already comes from the vendor (`from: vendor`). A quest item and an item with no
+  sell price and no market count 0. An hour of farming is read against one day of the market's volume, so the cap is the
+  loosest honest one. A row says when any of its worth was capped. Coin is not counted.
+- **Filters.** `ruleset` and `server` (as on `/stats`; windows carry their ruleset), `level` (the bracket of the
+  character's level at the window, `10-19` to `60`; windows carry it), `faction` (`alliance` or `horde`; the character's
+  faction, which windows reach through `characters`), `kind`, `sort` (`rate`, the default, `windows` or `hours`) and
+  `limit` (1 to 100, default 25). There is no market filter: the value rule is one median over every enabled
+  market, so a ruleset filter changes whose loot is counted, never whose price. Hardcore has loot but no market of its own; its
+  loot is valued at the same median.
+- **Minimum samples.** A source is ranked only with 10 windows (`RateSample::HOLLOW_FROM`), 600 seconds of time, 3
+  sessions (distinct character and session start) and `scarlet.min_characters` characters, all under the filters asked
+  for. Under the minimum it is not listed, so one lucky session never tops the board. Each row prints its windows,
+  hours, sessions and characters.
+- **API.** `/public/market/farming` with the same query parameters, `data` as the rows and `meta` as the filters, the
+  minimums, `scanned_at` and the credit.
+
+**Crafting, `/market/crafting`.** Every row of `recipes` that has an output, one row each, read by `CraftingMatrix`.
+
+- **Figures.** The output's value (`ItemValues`) times its smallest made quantity, the reagents' cost (each reagent's
+  quantity times its `ReagentValues` cost), profit (value minus cost), margin (profit over cost, in percent), the
+  output's volume a day (`sold_x10 / 10`, null while unknown) and its 7 day trend: one point a UTC day, the median over the enabled
+  markets of each market's median that day, as `ItemMarketDays` reads it, in one query for every output; a day no market
+  priced is a gap in the line.
+- **Uncosted.** A recipe with no reagents on record, a reagent with neither a value nor a vendor ask, or an output with
+  no value is uncosted: cost, profit and margin show "–", it is never counted as 0, and it sorts after every costed recipe
+  under every sort.
+- **Sort and size.** `sort` is `profit` (default), `margin` or `volume`, best first, ties by recipe id; `limit` (1 to
+  100, default 50) and `cursor` (the offset the previous page gave as `next_cursor`).
+- **Mine.** Signed in, `?scope=mine` narrows the rows to the recipes the account's characters know: the recipes they have
+  crafted (`crafts.recipe_id`, counted), since the game's list of known recipes is not uploaded per character. The ids
+  come from `ScopeRequest::ownCharacters()`, never from the request. A visitor's `?scope=mine` is the public page. The
+  signed-in page is private as `/account/professions` is: noindex, no canonical, `Cache-Control: private, no-store`. The
+  public API has no such filter, since it knows keys, not accounts.
+- **API.** `/public/market/crafting` with `sort`, `limit` and `cursor`: `data` rows with the recipe, output, quantity,
+  `value`, `cost`, `profit`, `margin`, `volume`, `trend` and `reagents`, `meta` with `scanned_at`, the credit and
+  `next_cursor`.
+
+Both pages sit in the professions nav as a pair, Farming and Crafting, linked from `/professions` and from each other.
+
 ### World lethality
 
 `GET /installs/me/world?levels=` (docs/API.md) gives the app where characters of its level die, for `ScarletData/World.lua`.
@@ -1909,6 +1974,8 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/camps` | Public. How players use the campsite (the campfire, tent and chair that WoW Forever players place and sit by): visits, characters, hours by the fire, the median visit and visits a played hour; the Camp Benefits players leave with and how many a death took; what gets set up; how long a visit lasts in six ranges around the 60 seconds Camp Benefits need; visits and tent rests a played hour by level; when players camp (weekday by hour, in the viewer's time zone); play with Camp Benefits (experience and deaths an hour against the same levels across all play); where players camp (the busiest zone map); zones with the most camps; what players do by the fire; how a visit ends; and the characters with the most time by the fire. `ruleset` and `server` as on `/stats`. The head draws the game's campfire, tent and chair (below) |
 | `/professions` | Public: the professions side by side. With `?scope=mine` and a signed-in account it is the account's earnings page (Your professions): private, `noindex`, state in query parameters, through `ProfessionEarningsController`. A visitor's `?scope=mine` is the public page |
 | `/professions/{slug}` | Public. One of the twelve professions that have a page: the gathering ones, `fishing`, `herbalism`, `mining` and `skinning`, and the crafting ones, `alchemy`, `blacksmithing`, `enchanting`, `engineering`, `leatherworking`, `tailoring`, `cooking` and `first-aid`; any other slug, `lockpicking` and `poisons` included, is 404. `Profession::withPages()` lists the twelve in nav order and `Profession::scene()` names each one's scene. **Gathering.** The head is the profession's scene (Art and game layer) with three callouts on its props, the twelve professions (the nav lists all of them, gathering first, and wraps at 390 wide), the credit line and a strip of six figures: attempts that give something, the median time of an attempt, looted attempts a played hour, characters who gather, median skill and characters at 300. Modules, each left out when its list is empty: what comes up (item, share of looted attempts, median skill, the zone it came up most in); how an attempt ends (gave, did not, in combat, and for Mining first against later strikes on a vein) with, for Fishing, what is on the pole; how long a bite takes (left out when every attempt is in one step); attempts for a skill point by skill; median skill by character level; when players gather (weekday by hour, in the viewer's time zone); a trip (median length and attempts over the last 90 days, trips of all time); where players gather (the busiest zone map); zones with the most looted attempts; what the clams, crates and trunks hold (how many times each item was found) and the poles in hand (Fishing); what gets skinned (Skinning); and the characters with the most looted attempts. The words change with the kind (cast, pick, strike, skin) and live in `GatheringWords`. A callout whose name or number the answer lacks is left out, a callout that lacks only its share is kept without it, and a scope under the character threshold shows the head, dashes and a note. A chart that is the only one in its row is drawn across the sheet, and a table of items (what comes up, the clams, crates and trunks, the poles) shows the item's own icon, with an empty square for a row that has none only while another row has one (Item icons). `ruleset` and `server` as on `/stats`. Reads the same `GatheringDashboard` as `/public/professions/{slug}`. **Crafting.** The same head, nav, scope filters and empty state, with three callouts keyed `station`, `work` and `stock` on every crafting scene: the most made recipe with its share of crafts; a sitting, with the median crafts in a row and the median seconds apart; and the most used material with its share of materials (shown only while the list is shorter than ten, since a full list may leave materials out), or, while no recipe's reagents are uploaded, a skill point with the crafts one takes and the share of crafts that are trivial. A callout without a name or text is left out, and one without a share is kept without it. The strip of six figures: crafts that give a skill point, recipes crafted, items made, characters who craft (of the characters with play in the scope), median skill and the characters at 300 (a count, since the characters with a rank on record are not the characters who crafted). Modules, each left out when its list is empty and none for a map, since a craft has no position: what gets made (recipe with its reagents under it, what it makes with its icon, crafts, items made, characters, median skill); how hard the recipe was when it was made (the game's Optimal, Medium, Easy and Trivial, with crafts and the share of each that gave a skill point); crafts for a skill point by skill; median skill by character level; when players craft; a sitting (median length and median crafts of the last 90 days, sittings and median seconds between crafts of all time); what the crafts used (with icons); zones with the most crafts; and the characters with the most crafts. The words live in `CraftingPage`, the callouts in `CraftingCallouts`, and everything the two page classes share (the rows of the sheet, the lone-chart width, the week, the zones and the board) in `ProfessionPage` and `ProfessionCharts`. Reads `CraftingDashboard` |
+| `/market/farming` | Public (Market Atlas; comp `market-farming.html`). Where to farm: sources ranked by the gold an hour of players' own loot, over the last 30 days. Head, the two-page market nav (Farming, Crafting), the filters as one form with no script (`ruleset`, `server`, `level`, `faction`, `kind`, `sort`), the table (rank, source with its kind, gold an hour, windows, hours, sessions, characters; each source links its creature, object or zone page) and the AHledger credit line. A source is listed only from its minimum sample. Reads `FarmingBoard`, as `/public/market/farming` |
+| `/market/crafting` | Public (Market Atlas; comp `market-crafting.html`). Every recipe the site knows: its output with icon, cost of the reagents, value of the output, profit, margin, units sold a day and a 7 day sparkline of the output's price, sortable by profit, margin and volume (`?sort=`); an uncosted recipe shows "–" and sorts last. A signed-in account adds the filter "Recipes my characters know" (`?scope=mine`): private, `noindex`, no canonical, `Cache-Control: private, no-store`, through the same controller and view. The AHledger credit and scan time sit under the table. Reads `CraftingMatrix`, as `/public/market/crafting` |
 | `/rulesets`, `/rulesets/{slug}` | The same dashboard per ruleset, and rulesets side by side |
 | `/hardcore-deaths` | Public. Hardcore deaths by the level the character died at and by day (the last 90 days). Rows are the server's death notices (`hardcore_deaths`); a death counts once however many uploaders saw it, by name (the notice text when it names none), level and minute. Rows of flagged sessions are left out. A notice names the dead character, never a page's owner, so the page shows counts only and no names |
 | `/leaderboards` | Fastest to a level, fewest deaths, most quests, most quests completed, hardcore survivors, per ruleset |
