@@ -19,6 +19,13 @@ enum CardFont: string
      */
     public function path(): string
     {
+        static $paths = [];
+
+        return $paths[$this->value] ??= $this->locate();
+    }
+
+    private function locate(): string
+    {
         $source = self::PACKAGE.$this->value.'.woff2';
         $manifest = public_path('build/manifest.json');
         $built = is_file($manifest) ? json_decode((string) file_get_contents($manifest), true) : null;

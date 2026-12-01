@@ -106,12 +106,19 @@ final class Canvas
         if ($this->width($text, $size, $font) <= $limit) {
             return $text;
         }
-        $cut = mb_strlen($text);
-        while ($cut > 1 && $this->width(rtrim(mb_substr($text, 0, $cut)).'…', $size, $font) > $limit) {
-            $cut--;
+        $fits = 1;
+        $over = mb_strlen($text);
+        while ($fits < $over) {
+            $cut = intdiv($fits + $over + 1, 2);
+            if ($this->width(rtrim(mb_substr($text, 0, $cut)).'…', $size, $font) <= $limit) {
+                $fits = $cut;
+
+                continue;
+            }
+            $over = $cut - 1;
         }
 
-        return rtrim(mb_substr($text, 0, $cut)).'…';
+        return rtrim(mb_substr($text, 0, $fits)).'…';
     }
 
     /**
