@@ -1238,11 +1238,14 @@ of those rows in epoch seconds, widened by one second on each side, since `at` i
 (the second the session row was written, the same value as its `updated_at`). The next decode deletes only from the
 tables listed and bounds each delete by its span, so TimescaleDB reads the chunks that cover the span and no others;
 the distance measure and the plausibility flip of `counted` do the same. The spans are unknown, and the decode deletes
-from every table over all time, when the session has no row in `sessions` (its first decode), when `fact_spans` is
-null (a row written before the column existed) or when its `written` is not the row's `updated_at`: code from before
-the column, which a rollback can bring back, writes a session's fact rows and its `updated_at` again and leaves the
-spans as they were. An empty `tables` is a session with no fact rows. The spans hold every fact row of a session
-because the rows are inserted only in the transaction that writes its session row.
+from every table over all time, when `fact_spans` is null (a row written before the column existed) or when its
+`written` is not the row's `updated_at`: code from before the column, which a rollback can bring back, writes a
+session's fact rows and its `updated_at` again and leaves the spans as they were. An empty `tables` is a session with
+no fact rows. A session with no row in `sessions` has no fact rows, so its first decode deletes nothing: the fact rows
+of a session are inserted only in the transaction that writes its session row, and the row is deleted only after them
+(the removal of a character and the link of two characters delete the fact rows first). Fact rows put there by hand
+without a session row are outside this and stay until the session row is written, its `fact_spans` set to null and
+the session decoded again.
 
 | Table | From | Group | Row |
 | --- | --- | --- | --- |

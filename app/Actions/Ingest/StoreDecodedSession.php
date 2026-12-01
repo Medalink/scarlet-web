@@ -5,7 +5,6 @@ namespace App\Actions\Ingest;
 use App\Models\Part;
 use App\Support\Database\PartIds;
 use App\Support\DecodedSession;
-use App\Support\FactSpans;
 use App\Support\SessionRows;
 use Illuminate\Support\Facades\DB;
 
@@ -58,7 +57,9 @@ class StoreDecodedSession
             $this->reconciles->handle([$characterId]);
 
             $stored = $this->sessionRows->stored($characterId, $sessionStart);
-            $this->deleteFacts->handle($characterId, $sessionStart, $stored->spans ?? FactSpans::unknown());
+            if ($stored !== null) {
+                $this->deleteFacts->handle($characterId, $sessionStart, $stored->spans);
+            }
 
             $range = $this->union($stored?->range, $this->replace($characterId, $sessionStart, $ruleset?->id, $decoded, $stored->namesCounted ?? false));
             $this->joins->handle($characterId);
