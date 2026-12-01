@@ -1,3 +1,4 @@
+import { LODE } from "../support.mjs";
 import { withMarketPrices, utcDay } from "../market-seed.mjs";
 import { ALL, expectAbsent, expectShown, read, signedIn } from "./earnings.mjs";
 
@@ -5,6 +6,7 @@ const COPPER_ORE = 2770;
 const SMALLFISH = 6291;
 const LIGHT_LEATHER = 2318;
 const LINEN_CLOTH = 2589;
+const LINEN_HAUL = "2026-11-29";
 const EMBER_ORE = 90101;
 const FROST_ORE = 90102;
 const SHARPENING_STONE = 2862;
@@ -31,10 +33,18 @@ const FIXTURE = {
   items: [],
 };
 
-const SINCE_FIVE_DAYS = { prices: [price(COPPER_ORE, -5, 100), price(COPPER_ORE, -1, 5000), price(SMALLFISH, -5, 200), price(SMALLFISH, -1, 150)], items: [] };
+const RECORD_START = "2026-11-22";
+const SINCE_FIRST_SESSION = {
+  prices: [
+    price(COPPER_ORE, on(RECORD_START), 100), price(COPPER_ORE, -1, 5000),
+    price(SMALLFISH, on(RECORD_START), 200), price(SMALLFISH, -1, 150),
+    price(EMBER_ORE, on("2026-11-29"), 400),
+  ],
+  items: [],
+};
 
-function dayText(offset) {
-  return new Date(`${utcDay(offset)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+function dayText(date) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function expectInOrder(route, page, from, phrases) {
@@ -146,17 +156,19 @@ export async function placesShowTheirRankMoveAtBothBases(ctx) {
   });
 }
 
-/** An item's detail pairs both prices, at the time first, and what was sold stays the same at both bases while what is held follows the basis. */
+/** An item's detail pairs both prices, at the time first, and what was sold stays the same at both bases while what is held follows the basis. The chart keeps 30 days, so Quiet-Walker's Linen Cloth haul of 2026-11-29 carries the "Days you gathered it" key only while today is within 30 days of it. */
 export async function itemDetailPairsTheBasesAndKeepsSoldMoney(ctx) {
   const jar = await signedIn(ctx);
 
   await withMarketPrices(FIXTURE, async () => {
+    const hauled = Date.parse(`${LINEN_HAUL}T00:00:00Z`) >= Date.parse(`${utcDay(-29)}T00:00:00Z`);
     const then = await read(ctx, jar, `${ALL}&item=${LINEN_CLOTH}&prices=then`);
     expectShown("an item at the time", then, [
       "Each, at the time 60 c Each, current 1 s Price change ▲ 67% Worth, at the time 12 s Worth, current 20 s",
       "Sold at auction 10 · 47 s 50 c", "Sold to vendors 5 · 1 s 25 c", "Held 8 · 4 s 80 c ▲ 67% now 8 s",
-      "Days you gathered it", "Your average, 60 c", "Now, 1 s",
+      ...(hauled ? ["Days you gathered it"] : []), "Your average, 60 c", "Now, 1 s",
     ]);
+    if (!hauled) expectAbsent("an item at the time, past the chart", then, ["Days you gathered it"]);
     const now = await read(ctx, jar, `${ALL}&item=${LINEN_CLOTH}&prices=now`);
     expectShown("an item at current prices", now, [
       "Each, at the time 60 c Each, current 1 s Price change ▲ 67% Worth, at the time 12 s Worth, current 20 s",
@@ -169,18 +181,18 @@ export async function itemDetailPairsTheBasesAndKeepsSoldMoney(ctx) {
   });
 }
 
-/** Where the market record starts later than a haul, the page says so and prices that haul at the first price on record; a period with no such haul says nothing. */
+/** Where the market record starts later than a haul, the page says so and prices that haul at the first price on record; a haul from after the record starts says nothing. The record is seeded at 2026-11-22, the day after Echo-Witness's fixture session, so the copper read holds on any day, and Lode-Runner (Ember Ore, 2026-11-29) is the character whose hauls are all after it. */
 export async function pricesBeforeTheRecordUseTheFirstOne(ctx) {
   const jar = await signedIn(ctx);
 
-  await withMarketPrices(SINCE_FIVE_DAYS, async () => {
-    const start = dayText(-5);
+  await withMarketPrices(SINCE_FIRST_SESSION, async () => {
+    const start = dayText(RECORD_START);
     const then = await read(ctx, jar, `${MINING}&prices=then&item=${COPPER_ORE}`);
     expectShown("a haul before the record", then, [`Prices on record start ${start}. Earlier hauls use the first price on record.`, `4 from before ${start} use the first price on record.`, "Each, at the time 1 s"]);
     const now = await read(ctx, jar, `${MINING}&prices=now&item=${COPPER_ORE}`);
     expectShown("current prices before the record, the chart key", now, [`4 from before ${start} use the first price on record.`]);
     expectAbsent("current prices before the record", now, ["Prices on record start"]);
-    const week = await read(ctx, jar, `${ALL.replace("days=all", "days=7")}&tab=mining&prices=then&item=${COPPER_ORE}`);
-    expectAbsent("a period after the record starts", week, ["Prices on record start", "use the first price on record"]);
+    const after = await read(ctx, jar, `${MINING}&prices=then&character=${LODE}&item=${EMBER_ORE}`);
+    expectAbsent("a haul from after the record starts", after, ["Prices on record start", "use the first price on record"]);
   });
 }
