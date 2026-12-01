@@ -294,3 +294,11 @@ export function failOn(problems, total, noun) {
 export function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+/** The address of the image a page names for its link preview: a path and query on the site, or null when it names none. */
+export function previewOf(html) {
+  const found = /<meta property="og:image" content="([^"]*)">/.exec(html);
+  if (found === null) return null;
+  const url = new URL(found[1].replaceAll("&amp;", "&"), "http://e2e.invalid");
+  return url.pathname + url.search;
+}

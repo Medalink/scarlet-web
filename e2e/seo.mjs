@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Asks a running site what a search engine and a link preview would ask: robots.txt, the sitemap files, the head of
-// the pages they list, the pages that must stay out of search results, the share image, the preview cards the pages name and the JSON answers.
+// the pages they list, the pages that must stay out of search results, the share image, the preview cards the pages name
+// (one spelling of each card's key, a malformed ?v=) and the JSON answers. What a private character or a hidden session
+// shows is in the lane (e2e/checks/class-page.mjs and session.mjs), which has characters to hide.
 //
 //   node e2e/seo.mjs [base URL, default http://127.0.0.1:8470] [pages read per sitemap file, default 15]
 //
@@ -57,6 +59,22 @@ async function shareImage(path, html) {
   const png = card.status === 200 && card.body.subarray(1, 4).toString('latin1') === 'PNG';
   expect(png && card.body.readUInt32BE(16) === 1200 && card.body.readUInt32BE(20) === 630, `${og}: not a 1200 by 630 PNG (status ${card.status})`);
   expect(/max-age=604800/.test(card.headers.get('cache-control') ?? ''), `${og}: Cache-Control ${card.headers.get('cache-control')}`);
+  await cardKeys(address.pathname);
+}
+
+const keysChecked = new Set();
+
+async function cardKeys(pathname) {
+  const [, kind, key] = /^\/cards\/([a-z]+)\/(.+)\.png$/.exec(pathname);
+  if (keysChecked.has(kind)) return;
+  keysChecked.add(kind);
+  const stale = await get(`${pathname}?v=not-a-stamp`);
+  expect(stale.status === 200 && !/max-age=604800/.test(stale.headers.get('cache-control') ?? ''), `${pathname}?v=not-a-stamp: status ${stale.status}, Cache-Control ${stale.headers.get('cache-control')}, not the current card for a minute`);
+  const name = decodeURIComponent(key);
+  const alias = /^\d+$/.test(name) ? '0' + name : name.toUpperCase() === name ? name.toLowerCase() : name.toUpperCase();
+  if (alias === name) return;
+  const other = await get(`/cards/${kind}/${encodeURIComponent(alias)}.png`);
+  expect(other.status === 404, `/cards/${kind}/${alias}.png: ${other.status} for another spelling of ${name}, not 404`);
 }
 
 async function hidden(path) {

@@ -1,4 +1,4 @@
-import { CLASS_CHARACTERS, Jar, LEDGER, Skip, WARLOCK, expectJson, expectStatus, sleep } from "../support.mjs";
+import { CLASS_CHARACTERS, Jar, LEDGER, Skip, WARLOCK, expectJson, expectStatus, previewOf, sleep } from "../support.mjs";
 import * as druid from "../druid-expected.mjs";
 import * as hunter from "../hunter-expected.mjs";
 import * as mage from "../mage-expected.mjs";
@@ -161,13 +161,18 @@ export async function hiddenCharacterHidesItsClassPage(ctx) {
     }
   };
   const owner = (route) => ctx.http.request(route, { jar, headers: { Accept: "text/html" } });
+  const card = previewOf(expectStatus(await ctx.http.page(character), 200, character).text);
+  if (card === null || !card.startsWith(`/cards/character/`)) throw new Error(`${character} should name its own card while public, named ${card}`);
+  expectStatus(await ctx.http.request(card), 200, `${card} while ${WARLOCK} is public`);
   try {
     await setPublic(false);
     const problems = [];
-    for (const route of [classPage, character, CHARACTER_MAP, CHARACTER_TRAILS]) {
+    for (const route of [classPage, character, CHARACTER_MAP, CHARACTER_TRAILS, card]) {
       const visitor = await ctx.http.page(route);
       if (visitor.status !== 404) problems.push(`${route} answered a visitor ${visitor.status}`);
     }
+    const ownCard = previewOf((await owner(character)).text);
+    if (ownCard !== "/share.png") problems.push(`${character} seen by its owner names ${ownCard}, not share.png`);
     expectStatus(await ctx.http.request("/map", { headers: { Accept: "text/html" } }), 200, "GET /map as an anonymous visitor");
     const anonymous = await ctx.http.request(CHARACTER_MAP, { headers: { Accept: "text/html" } });
     if (anonymous.status !== 404) problems.push(`${CHARACTER_MAP} answered an anonymous visitor ${anonymous.status} after /map was cached`);

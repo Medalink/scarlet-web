@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Jar, NAME, SHOWN, expectJson, expectStatus, sleep } from "../support.mjs";
+import { Jar, NAME, SHOWN, expectJson, expectStatus, previewOf, sleep } from "../support.mjs";
 import { browserOf } from "./browser.mjs";
 import { browserFor, linkedInstall } from "./owner.mjs";
 import { ERROR_PAGE, heading, signIn } from "./pages.mjs";
@@ -147,10 +147,16 @@ export async function sessionSwitchHidesThePage(ctx) {
     await tab.evaluate(`(() => { const box = document.querySelector('${SWITCH}'); if (box.checked !== ${on}) box.click(); })()`);
     await visitorSees(on ? 200 : 404);
   };
+  const card = previewOf(expectStatus(await ctx.http.page(route), 200, route).text);
+  if (card === null || !card.startsWith("/cards/session/")) throw new Error(`${route} should name its own card while the sessions are shown, named ${card}`);
+  expectStatus(await ctx.http.request(card), 200, `${card} while the sessions are shown`);
   try {
     await setSessions(false);
     const own = await ctx.http.request(route, { jar, headers: { Accept: "text/html" } });
     if (own.status !== 200) throw new Error(`${route} answered its owner ${own.status} with the switch off`);
+    if (previewOf(own.text) !== "/share.png") throw new Error(`${route} seen by its owner with the switch off names ${previewOf(own.text)}, not share.png`);
+    const visitorCard = await ctx.http.request(card);
+    if (visitorCard.status !== 404) throw new Error(`${card} answered a visitor ${visitorCard.status} with the session pages off`);
     expectStatus(await ctx.http.page(`/c/${NAME}`), 200, `/c/${NAME} with the session pages off`);
   } finally {
     await setSessions(true);
