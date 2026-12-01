@@ -1865,6 +1865,85 @@ from the browser.
 | Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
 | Addresses that called the API | no | no | Kept 30 days for the operator's `/admin/api` page, then deleted (Admin) |
 | The app build and system an install last sent | no | no | The install's User-Agent, for the operator's `/admin/clients` page (Admin) |
+| A Discord webhook URL | no | masked, never the token | Stored encrypted; the owner opts in per webhook and per event (Discord webhooks) |
+
+## Discord webhooks
+
+A player can opt in to have milestones of their public characters posted to a Discord channel through a webhook URL
+they paste on `/account`. Discord is the one outside service the site posts to; the owner allowed it as an exception
+on 2026-11-30: opt-in only, events that are public by the site's own rules only. Nothing is posted until the player
+adds a webhook, and a player who never does is not touched.
+
+**The Discord section of `/account`** (`#discord`, the `account.discord-webhooks` Livewire component, under Sign-in
+methods and Linked installs). Two slots, Personal and Guild, each holding one webhook. An empty slot shows a URL field
+and the four event toggles with an Add button. A filled slot shows the URL masked (`discord.com/api/webhooks/{id}/`
+and bullets, never a character of the token), the toggles, a Save button, Send test and Remove. A URL typed into a
+filled slot replaces the stored one; left empty it keeps it. The toggles are **Level 40, 50 and 60**, **Legendary and
+Scarlet feats**, **Dungeon personal bests** and **Hardcore deaths**, all off until the player turns them on. A webhook
+that Discord answered with 401 or 404 is disabled, shown as "Disabled: Discord no longer accepts this webhook (404)",
+posts nothing, and is enabled again by saving a new URL. Remove deletes the row and its ledger.
+
+**The URL.** `https://discord.com/api/webhooks/{id}/{token}` or the same on `discordapp.com`: https, no port, no user
+info, no query, an all-digit id and a token of letters, digits, `_` and `-`. Anything else is refused with "Paste a
+Discord webhook URL." and nothing is stored. In the local environment only, `scarlet.discord.local_origin`
+(`SCARLET_DISCORD_LOCAL_ORIGIN`) names one more http origin that a development capture server answers on; it is `null`
+and ignored anywhere else. `discord_webhooks.url` uses Laravel's `encrypted` cast and is `$hidden`; the page, the
+component state after a save, the logs and failed-job rows never hold it. A failed request is rethrown without the
+HTTP client's message, since it names the URL. Saving, testing and removing act on the signed-in account's own row.
+
+**Tables.** `discord_webhooks(account_id, scope, url, events, disabled_at, disabled_status)`, unique on
+`(account_id, scope)`; `scope` is `personal` or `guild` (`WebhookScope`), `events` a list of `DiscordEvent` values
+(`level`, `feat`, `dungeon`, `hardcore-death`). `discord_posts(discord_webhook_id, fact_key, claimed_at, posted_at)`,
+unique on `(discord_webhook_id, fact_key)`, cascading from the webhook: the ledger that makes a post once only.
+
+**Facts and identity.** A fact is something a decode found, named by a stable `fact_key` of its character:
+
+| Event | Fact | `fact_key` | Detected |
+| --- | --- | --- | --- |
+| `level` | a counted `level_ups` row with `ding` into level 40, 50 or 60 | `level:{n}` | `AnnounceSessionFacts`, after a session is stored |
+| `feat` | a feat held at tier 4 (Legendary) or 5 (Scarlet), higher than the tier it held before | `feat:{key}:{tier}` | `RecordFeatTiers`, which already writes `feat_events` |
+| `dungeon` | a finished, counted run that killed as many bosses as the character's most and beat its own earlier best at the instance, merged across `continues_previous` pieces as `MergedRuns` joins them | `dungeon:{instance}:{start epoch}` | `AnnounceSessionFacts` |
+| `hardcore-death` | a counted `deaths` row of a session filed under the Hardcore ruleset | `death:{at epoch}` | `AnnounceSessionFacts` |
+
+The player sees the tier names the site shows (Uncommon to Scarlet); "Gold and Scarlet" in the request means the top
+two. A run whose last piece ended with the session (`left_by_session_end`) is not final: its time grows when the next
+session decodes, so it is judged once the run has ended. A first run at an instance has nothing to beat and is no
+personal best. A fact older than `scarlet.discord.max_age_hours` (72), by its session start, is never announced, and
+a backfill decode (`IngestSession::$backfill`) announces nothing, so a re-decode of old sessions posts no history. A
+re-decode of a recent session finds the same facts and posts none of them again, since the ledger holds the keys.
+
+**Events and jobs.** Past-tense events (`LevelMilestoneReached`, `FeatTierReached`, `DungeonBestSet`,
+`HardcoreCharacterDied`, all implementing `App\Contracts\DiscordFact`) are dispatched after the store has committed.
+Nothing is dispatched for an account with no enabled webhook, checked by one indexed read before any fact is looked
+for. One queued listener, `QueueDiscordPosts`, reads the character's account's enabled webhooks that subscribe to the
+event and dispatches one `PostToDiscord` job for each (webhook id, character id, event, fact key and the fact's
+scalars). Both are bounded (`scarlet.discord.*`: timeout, tries, memory) and run on the `default` queue.
+
+**`PostToDiscord`.** It is unique by webhook and fact key. It re-reads the character at the moment of posting and
+posts only when the character is public (`is_public`), plausible (`plausibility` ok), has a linked account and, for an
+economy feat, shows its economy; otherwise it ends and posts nothing. It then inserts the ledger row if missing and
+claims it: `claimed_at` is set by an update that matches only an unclaimed, unposted row, so a retry, a duplicate
+delivery and a re-decode find the claim taken and stop. The post answers:
+
+| Answer | What happens |
+| --- | --- |
+| 2xx | `posted_at` is set; the job ends |
+| 429 | the claim is released and the job is released for the `retry-after` seconds (at most 600); each release spends one of the tries, which are sized for it |
+| 401, 404 | the webhook is disabled with the status and its other pending jobs end; the claim stays |
+| other 4xx | the claim stays and the job ends; the payload, not the webhook, is wrong |
+| 5xx, or no connection made | the claim is released and the job retries with a backoff |
+| a timeout after the connection was made | the claim stays: Discord may have posted, so the fact is not sent again. A rare post is lost, never doubled |
+
+The request timeout is 5 seconds and the connect timeout 3. Discord blocks an address that keeps sending requests to
+dead webhooks, so a disabled webhook is never called again, and Send test is limited to one every 10 seconds for an
+account.
+
+**The post.** One embed in Scarlet's accent colour (`#ff2d55`), with `allowed_mentions` empty: a title of the
+character's name as stored and the fact ("Name-Surname reached level 50"), its public page as the link
+(`/c/Name-Surname`), the facts the page shows as fields (level; feat and tier; dungeon, time, the time it beat, bosses
+and deaths; level and zone of a death) and the fact's time as the embed timestamp. No class, guild, gold, killer or
+other player is named. Send test posts a titled test embed with the same colour and no fact, through the same send
+Action.
 
 ## Admin
 
@@ -2013,7 +2092,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/download` | Public. The newest build of the Windows app: the installer as the main button, the addon zip, `SHA256SUMS.txt` and the GitHub releases page. The build is read server side from the GitHub releases of `Medalink/scarlet-app` (the newest stable release with an installer, else the newest pre-release; drafts and `beta-channel` are skipped). When a pre-release with an installer is ahead of the stable release in semver order (`1.1.8-beta.1` is ahead of `1.1.7`, `1.1.8` is ahead of `1.1.8-beta.1`), a "Beta <version>" block under the stable links gives its installer and addon zip; the cached value carries it as `beta`, and a cached value without `beta` reads as no beta. `ClientVersions` keeps reading the stable `version` and cached for 10 minutes, so a page view never reaches GitHub. When GitHub does not answer, the last good answer is shown, and before there is one a link to the releases page. The landing page and the header link to it |
 | `/release-notes` | Public. The running build (version, build number, commit, lines, files, and the lines added and removed by the last commit, this build and all time), a rail of released versions, and one release with its changes grouped by area. Filters by New, Improved or Fixed are query parameters (`?v=0.1.0&only=fixed`), so the page needs no script. The footer of every page shows `v<version>.<build>` and links here |
 | `/login`, `/link` | Sign in, link the app |
-| `/account` | Account: one card per character (name in its class colour, level, race, class, the ruleset of its latest session, public or private, sessions, time played, last upload) with a Privacy button, the sign-in methods (link, unlink while another remains), the linked installs (revoke), then the dashboard: latest session, the week, feats, play time, gold, comparison, feats within reach, places and when the account plays. A card reads no part sizes or counts, which sum every part of the account and belong to Storage; its newest upload is one `(character_id, created_at)` probe per character. `/account/settings` is a permanent redirect to it |
+| `/account` | Account: one card per character (name in its class colour, level, race, class, the ruleset of its latest session, public or private, sessions, time played, last upload) with a Privacy button, the sign-in methods (link, unlink while another remains), the linked installs (revoke), then the dashboard: latest session, the week, feats, play time, gold, comparison, feats within reach, places and when the account plays. A card reads no part sizes or counts, which sum every part of the account and belong to Storage; its newest upload is one `(character_id, created_at)` probe per character. A Discord section holds the two webhooks (Discord webhooks). `/account/settings` is a permanent redirect to it |
 | `/account/privacy` | Privacy: one row per character with the state of its three switches and the Privacy button, and one switch per sharing group of the app (what the app sends next; turning one off stores a refusal, and "Remove from server" deletes what is stored for every character after a confirmation) |
 | `/account/api-keys` | API keys: a line linking Battle.net until the account has it, then the keys with their expiry and the form with a 30, 60 or 90 day choice |
 | `/account/storage`, `/account/storage/history` | Storage: parts, size before compression, characters, sessions and installs, size by character, by sharing group and by install, the uploads of the last 24 hours with a link to the full history (every upload, `SCARLET_HISTORY_PAGE` to a page, 50 by default, newest first, read without a count by a keyset cursor on `(minute, character id)`, `?before=` and `?after=`, so a page costs what the first costs and a leftover `?page` is ignored), requests by day (Sent is the size of the requests' bodies), and Delete everything you uploaded. One upload is the parts of one character stored in the same minute. `parts` is read once grouped by character and group (`ShowStorage`), `part_claims` once grouped by install (`ShowInstallStorage`, shown as Parts each install lists, where a part two installs list counts for both), and the lists by `(character_id, created_at)` (`ListUploads`) |

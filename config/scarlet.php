@@ -74,6 +74,7 @@ return [
         'backfill' => 'backfill',
         'rollups' => 'rollups',
         'armory' => 'armory',
+        'discord' => 'default',
     ],
     'ingest' => [
         'timeout' => 240,
@@ -162,6 +163,19 @@ return [
         'timeout' => 120,
         'tries' => 2,
         'memory_mb' => 256,
+    ],
+    // Discord webhooks a player opted in to (docs/DESIGN.md, Discord webhooks). A fact older than `max_age_hours`
+    // by its session start is never announced. `local_origin` lets a local environment post to a capture server.
+    'discord' => [
+        'timeout' => 30,
+        'tries' => 12,
+        'memory_mb' => 128,
+        'max_age_hours' => 72,
+        'request_seconds' => 5,
+        'connect_seconds' => 3,
+        'retry_after_cap_seconds' => 600,
+        'test_throttle_seconds' => 10,
+        'local_origin' => env('SCARLET_DISCORD_LOCAL_ORIGIN'),
     ],
 
     'seed' => [
