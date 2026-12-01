@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 
 class QuestRecord
 {
+    /** The event of a quest accepted (quest_events.event). */
+    public const string ACCEPTED = 'accepted';
+
     /** The event of a quest turned in (quest_events.event). */
     public const string TURNED_IN = 'turned_in';
 

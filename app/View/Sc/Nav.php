@@ -12,6 +12,7 @@ final class Nav
         'map' => ['Map', '/map'],
         'dungeons' => ['Dungeons', '/dungeons'],
         'loot' => ['Loot', '/loot'],
+        'atlas' => ['Atlas', '/atlas'],
         'professions' => ['Professions', '/professions'],
         'talents' => ['Talents', '/talents'],
         'camps' => ['Camps', '/camps'],

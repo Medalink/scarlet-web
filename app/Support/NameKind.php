@@ -17,6 +17,22 @@ enum NameKind: string
     case TalentTab = 'talenttab';
     case Object = 'object';
 
+    /**
+     * The name of each id with the most votes, for the ids that have one.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    public function namesOf(array $ids): array
+    {
+        $names = [];
+        foreach (DB::table('names')->where('kind', $this->value)->whereIn('id', $ids)->orderByDesc('votes')->orderBy('name')->get(['id', 'name']) as $row) {
+            $names[(int) $row->id] ??= (string) $row->name;
+        }
+
+        return $names;
+    }
+
     /** The name of this kind with the most votes for the id in `$idColumn`, to join with `leftJoinLateral` once per row of the outer query. */
     public function topName(string $idColumn): Builder
     {
