@@ -17,6 +17,8 @@ const PAGES = [
   { path: "/developers", shows: heading("API") },
   { path: "/download", shows: heading("Scarlet for Windows") },
   { path: "/leaderboards", shows: heading("Leaderboards") },
+  { path: `/compare?a=${NAME}&b=Nobody-Here`, shows: heading("Compare") },
+  { path: "/compare?class_a=warlock&class_b=mage", shows: heading("Warlock and Mage") },
   { path: "/leaderboards/most-quests", shows: heading("Most quests turned in") },
   { path: "/leaderboards/feat-score", shows: heading("Highest feat score") },
   { path: "/feats", shows: heading("241 feats, five tiers each") },
