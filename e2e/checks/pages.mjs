@@ -7,7 +7,7 @@ export const ERROR_PAGE = /Server Error|Whoops|Stack Trace|Illuminate\\|laravel-
 export const heading = (text) => new RegExp(`<h1[^>]*>\\s*${text}`);
 
 const PAGES = [
-  { path: "/", shows: heading("(?:[\\d,]+ )?WoW Forever characters?, recorded by their players") },
+  { path: "/", shows: heading("Record everything you do in WoW Forever") },
   { path: "/stats", shows: heading("(?:[\\d,]+ hours of WoW Forever|All characters)") },
   { path: "/loot", shows: heading("Loot") },
   { path: "/loot?view=groups", shows: heading("Loot rules and group size") },

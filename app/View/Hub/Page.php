@@ -6,7 +6,7 @@ use App\View\Format;
 use App\View\Pages\StatsPage;
 use App\View\Sc\ClassColor;
 
-/** The data of / (design/final/hub-web.html) from the bundle of App\Actions\Public\ShowHub. */
+/** The live hub data of / from the bundle of App\Actions\Public\ShowHub. */
 final class Page
 {
     private const int LEVELS = 60;
@@ -28,7 +28,6 @@ final class Page
         $curve = self::curve($b['curve']);
 
         return [
-            'headline' => ($characters === null ? 'WoW Forever characters' : Format::number((int) $characters).' WoW Forever '.((int) $characters === 1 ? 'character' : 'characters')).', recorded by their players',
             'tiles' => array_values(array_filter([
                 $totals['played_seconds'] === null ? null : ['label' => 'Hours recorded', 'value' => Format::number(round($totals['played_seconds'] / 3600)), 'unit' => null, 'sub' => null],
                 $totals['kills'] === null ? null : ['label' => 'Kills', 'value' => self::short((float) $totals['kills'])[0], 'unit' => self::short((float) $totals['kills'])[1], 'sub' => null],
@@ -40,7 +39,6 @@ final class Page
             'deaths' => self::deaths($b['deaths'], $b['played']),
             'classes' => self::classes($b['roster']['classes']),
             'classTotal' => max(1, array_sum(array_column($b['roster']['classes'], 'characters'))),
-            'directory' => self::directory($b),
             'fastest' => self::podium($b['fastest']),
             'clean' => self::podium($b['clean']),
             'heat' => self::heat($b['weekdays']),
@@ -109,22 +107,6 @@ final class Page
         usort($classes, fn (array $a, array $b): int => [$b['characters'], $a['class']] <=> [$a['characters'], $b['class']]);
 
         return array_map(fn (array $row): array => [Format::className($row['class']), (int) $row['characters'], Format::number($row['characters']).' · '.Format::percent($row['characters'] / $total)], $classes);
-    }
-
-    /**
-     * @param  array<string, mixed>  $b
-     * @return list<array<string, mixed>>
-     */
-    private static function directory(array $b): array
-    {
-        $lead = $b['fastest'][0] ?? null;
-        $feats = $b['feats'];
-
-        return array_values(array_filter([
-            $b['rulesets'] > 1 ? ['name' => 'Stats', 'href' => '/stats', 'fact' => Format::count($b['rulesets'], 'ruleset').' compared'] : null,
-            $feats['kinds'] > 0 ? ['name' => 'Feats', 'href' => '/feats', 'fact' => Format::count($feats['kinds'], 'feat').($feats['week'] > 0 ? ', '.Format::count($feats['week'], 'tier').' earned this week' : '')] : null,
-            $b['boards'] > 0 ? ['name' => 'Leaderboards', 'href' => '/leaderboards', 'fact' => Format::count($b['boards'], 'board').($lead === null ? '' : ', fastest to 60: '.$lead['value'])] : null,
-        ]));
     }
 
     /**
