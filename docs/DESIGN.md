@@ -1934,7 +1934,9 @@ delivery and a re-decode find the claim taken and stop. The post answers:
 | 5xx, or no connection made | the claim is released and the job retries with a backoff |
 | a timeout after the connection was made | the claim stays: Discord may have posted, so the fact is not sent again. A rare post is lost, never doubled |
 
-The request timeout is 5 seconds and the connect timeout 3. Discord blocks an address that keeps sending requests to
+A job has 12 tries, so a webhook that limits or fails for a while is retried for hours, not for ever. Requests send the
+User-Agent `scarlet.discord.user_agent` and follow no redirect. The request timeout is 5 seconds and the connect
+timeout 3. Discord blocks an address that keeps sending requests to
 dead webhooks, so a disabled webhook is never called again, and Send test is limited to one every 10 seconds for an
 account.
 
@@ -1944,6 +1946,12 @@ character's name as stored and the fact ("Name-Surname reached level 50"), its p
 and deaths; level and zone of a death) and the fact's time as the embed timestamp. No class, guild, gold, killer or
 other player is named. Send test posts a titled test embed with the same colour and no fact, through the same send
 Action.
+
+**Proof.** `node e2e/discord.mjs --url <base> --tools <tools container>` runs a capture server
+(`e2e/discord-capture.mjs`) in the development tools container, points the webhook at it through
+`SCARLET_DISCORD_LOCAL_ORIGIN`, uploads four characters (one private), and checks the five embeds that arrive, that a
+second decode posts nothing, the ledger, and that a 404 disables a webhook on `/account`. A token holding `gone`
+answers 404, `denied` 401 and `limited` 429 once.
 
 ## Admin
 
