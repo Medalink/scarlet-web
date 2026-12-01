@@ -4,46 +4,39 @@ namespace App\Support\Card;
 
 use App\Actions\Public\ItemMarketPrices;
 use App\Models\Market;
-use App\Support\NameKind;
+use App\Support\ItemIdentity;
 use App\View\Format;
-use App\View\ItemTypes;
-use Illuminate\Support\Facades\DB;
+use App\View\Pages\RecordPages;
 
 /** The card of /items/{id}: the name in its quality colour, the facts line and the AHledger price, as the page shows them. The stored tooltip is on no page and never on a card. Key: the item id. */
 final class ItemFace implements CardFace
 {
     private const int PRICE_LEFT = 744;
 
-    private const array BINDS = [1 => 'Binds when picked up.', 2 => 'Binds when equipped.', 3 => 'Binds when used.', 4 => 'Quest item.'];
-
     public function __construct(private readonly ItemMarketPrices $market) {}
 
     public function stamp(string $key): ?string
     {
         $id = $this->id($key);
-        if ($id === null) {
-            return null;
-        }
-        $item = DB::table('items')->where('item_id', $id)->first(['updated_at']);
-        $name = $this->name($id);
-        if ($item === null && $name === null) {
+        $known = $id === null ? null : ItemIdentity::find($id);
+        if ($id === null || $known === null) {
             return null;
         }
         $prices = array_map(fn (array $row): string => implode(',', [$row['market'], $row['scanned_at'], $row['median'], $row['min_buyout'], $row['quantity']]), $this->market->handle($id));
 
-        return substr(md5(implode('|', [$name, $item?->updated_at, ...$prices])), 0, 12);
+        return substr(md5(implode('|', [$known['name'], $known['item']['updated_at'] ?? '', ...$prices])), 0, 12);
     }
 
     public function paint(string $key, Canvas $canvas): void
     {
         $id = $this->id($key);
-        $name = $id === null ? null : $this->name($id);
-        $item = $id === null ? null : DB::table('items')->where('item_id', $id)->first();
-        if ($id === null || ($item === null && $name === null)) {
+        $known = $id === null ? null : ItemIdentity::find($id);
+        if ($id === null || $known === null) {
             return;
         }
-        $name ??= 'Item '.$id;
-        $quality = $item === null || $item->quality === null ? 1 : (int) $item->quality;
+        $name = $known['name'];
+        $item = $known['item'];
+        $quality = $item === null || $item['quality'] === null ? 1 : (int) $item['quality'];
         CardSheet::draw($canvas, 'Item');
 
         $width = CardSheet::RIGHT - CardSheet::LEFT;
@@ -51,7 +44,7 @@ final class ItemFace implements CardFace
 
         $prices = $this->market->handle($id);
         $textWidth = $prices === [] ? $width : self::PRICE_LEFT - 48 - CardSheet::LEFT;
-        foreach ($canvas->wrap($item === null ? '' : $this->facts((array) $item), 32, CardFont::Body, $textWidth, 5) as $at => $line) {
+        foreach ($canvas->wrap($item === null ? '' : $this->facts($item), 32, CardFont::Body, $textWidth, 5) as $at => $line) {
             $canvas->text($line, CardSheet::LEFT, 332 + $at * 46, 32, CardFont::Body, CardColor::TEXT);
         }
         if ($prices !== []) {
@@ -78,29 +71,12 @@ final class ItemFace implements CardFace
     /** @param  array<string, mixed>  $item */
     private function facts(array $item): string
     {
-        $class = $item['class_id'] === null ? null : (int) $item['class_id'];
-        $subclass = $item['subclass_id'] === null ? null : (int) $item['subclass_id'];
-        $slot = $item['equip_loc'] === null ? null : (string) $item['equip_loc'];
-        $parts = [trim(((int) $item['item_level'] > 0 ? 'Item level '.(int) $item['item_level'].' ' : '').ItemTypes::describe($class, $subclass, $slot)).'.'];
-        if ((int) $item['required_level'] > 0) {
-            $parts[] = 'Requires level '.(int) $item['required_level'].'.';
-        }
-        $bind = self::BINDS[(int) $item['bind_type']] ?? null;
-        if ($bind !== null) {
-            $parts[] = $bind;
-        }
+        $parts = RecordPages::itemFacts($item);
         if ((int) $item['sell_price'] > 0) {
             $parts[] = 'Sells for '.Format::moneyText((int) $item['sell_price']).'.';
         }
 
         return implode(' ', $parts);
-    }
-
-    private function name(int $id): ?string
-    {
-        $name = DB::table('names')->where('kind', NameKind::Item->value)->where('id', $id)->orderByDesc('votes')->orderBy('name')->value('name');
-
-        return is_string($name) ? $name : null;
     }
 
     private function id(string $key): ?int

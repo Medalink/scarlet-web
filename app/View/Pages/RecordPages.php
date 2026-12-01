@@ -124,6 +124,26 @@ final class RecordPages
     }
 
     /**
+     * The sentences under an item's name: its level and type, the level it needs and how it binds. The item page and the item card both show them.
+     *
+     * @param  array<string, mixed>  $item  an `items` row
+     * @return list<string>
+     */
+    public static function itemFacts(array $item): array
+    {
+        $facts = [trim(($item['item_level'] ? 'Item level '.$item['item_level'].' ' : '').ItemTypes::describe($item['class_id'], $item['subclass_id'], $item['equip_loc'])).'.'];
+        if ($item['required_level']) {
+            $facts[] = 'Requires level '.$item['required_level'].'.';
+        }
+        $bind = self::BINDS[(int) $item['bind_type']] ?? null;
+        if ($bind !== null) {
+            $facts[] = $bind;
+        }
+
+        return $facts;
+    }
+
+    /**
      * @param  array<string, mixed>  $r  the answer of ItemRecord
      * @return array<string, mixed>
      */
@@ -141,17 +161,7 @@ final class RecordPages
         $gathered = $r['gathered'];
         $topShare = max(0.0001, (float) max([0.0, ...array_filter(array_column($gathered, 'rate'))]));
 
-        $facts = [];
-        if ($item !== null) {
-            $facts[] = trim(($item['item_level'] ? 'Item level '.$item['item_level'].' ' : '').ItemTypes::describe($item['class_id'], $item['subclass_id'], $item['equip_loc'])).'.';
-            if ($item['required_level']) {
-                $facts[] = 'Requires level '.$item['required_level'].'.';
-            }
-            $bind = self::BINDS[(int) $item['bind_type']] ?? null;
-            if ($bind !== null) {
-                $facts[] = $bind;
-            }
-        }
+        $facts = $item === null ? [] : self::itemFacts($item);
         $first = $r['first_at'] === null ? null : Dates::moment((string) $r['first_at']);
         /** @var list<array{market: string, label: string, scanned_at: string, median: int, min_buyout: int, quantity: int, sold_per_day: float|null}> $marketPrices */
         $marketPrices = $r['market_prices'];

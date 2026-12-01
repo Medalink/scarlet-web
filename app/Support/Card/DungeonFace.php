@@ -4,8 +4,8 @@ namespace App\Support\Card;
 
 use App\Actions\Rollups\DungeonRuns;
 use App\Support\DungeonMaps;
+use App\Support\DungeonZones;
 use App\View\Format;
-use Illuminate\Support\Facades\DB;
 
 /** The card of /dungeons/{instance}: the figures the page leads with, over every ruleset and server, as the page shows them with no filter. Key: the instance id. */
 final class DungeonFace implements CardFace
@@ -15,23 +15,23 @@ final class DungeonFace implements CardFace
     public function stamp(string $key): ?string
     {
         $instance = $this->id($key);
-        if ($instance === null || ! $this->known($instance)) {
+        if ($instance === null || ! DungeonZones::known($instance, DungeonZones::ids($instance))) {
             return null;
         }
         $runs = $this->runs->handle(null, $instance)[0] ?? null;
 
-        return substr(md5(json_encode([$this->facts($instance), $runs]) ?: ''), 0, 12);
+        return substr(md5(json_encode([DungeonMaps::instance($instance), $runs]) ?: ''), 0, 12);
     }
 
     public function paint(string $key, Canvas $canvas): void
     {
         $instance = $this->id($key);
-        if ($instance === null || ! $this->known($instance)) {
+        if ($instance === null || ! DungeonZones::known($instance, DungeonZones::ids($instance))) {
             return;
         }
         $facts = DungeonMaps::instance($instance);
         $runs = $this->runs->handle(null, $instance)[0] ?? null;
-        $name = (string) ($facts['name'] ?? $runs['name'] ?? DB::table('zones')->where('instance_id', $instance)->orderBy('id')->value('name') ?? 'Instance '.$instance);
+        $name = DungeonZones::name($instance, $facts, $runs);
         CardSheet::draw($canvas, ($facts['raid'] ?? false) ? 'Raid' : 'Dungeon');
 
         $width = CardSheet::RIGHT - CardSheet::LEFT;
@@ -58,22 +58,6 @@ final class DungeonFace implements CardFace
             $canvas->text($label, $x, 478, 24, CardFont::Body, CardColor::MUTED);
             $canvas->text($canvas->fit($value, 72, CardFont::Display, $column - 16), $x, 546, 72, CardFont::Display, CardColor::FG, 800);
         }
-    }
-
-    /** @return array<string, mixed>|null */
-    private function facts(int $instance): ?array
-    {
-        return DungeonMaps::instance($instance);
-    }
-
-    private function known(int $instance): bool
-    {
-        if (DungeonMaps::instance($instance) !== null) {
-            return true;
-        }
-        $zones = DB::table('zones')->where('instance_id', $instance)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
-
-        return DB::table('zones')->whereIn('id', [-$instance, ...$zones])->exists() || DB::table('dungeon_runs')->where('instance_id', $instance)->exists();
     }
 
     private function id(string $key): ?int

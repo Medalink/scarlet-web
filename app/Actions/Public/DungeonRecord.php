@@ -5,6 +5,7 @@ namespace App\Actions\Public;
 use App\Actions\Rollups\DungeonRuns;
 use App\Actions\Rollups\LootItems;
 use App\Support\DungeonMaps;
+use App\Support\DungeonZones;
 use App\Support\KillerKind;
 use App\Support\KillerRows;
 use App\Support\LootFilter;
@@ -44,19 +45,19 @@ class DungeonRecord
     {
         $scope = $this->resolveScope->handle($ruleset, $server);
         $facts = DungeonMaps::instance($instance);
-        $zones = $this->zoneIds($instance);
-        if ($scope === null || ($facts === null && ! $this->recorded($instance, $zones))) {
+        $zones = DungeonZones::ids($instance);
+        if ($scope === null || ! DungeonZones::known($instance, $zones)) {
             return null;
         }
         $ids = $scope->ids;
         $runs = $this->runs->handle($ids, $instance)[0] ?? null;
-        $name = $facts['name'] ?? $runs['name'] ?? DB::table('zones')->where('instance_id', $instance)->orderBy('id')->value('name') ?? 'Instance '.$instance;
+        $name = DungeonZones::name($instance, $facts, $runs);
 
         return [
             'scope' => $scope,
             'rulesets' => $this->rulesets->handle(),
             'instance' => $instance,
-            'name' => (string) $name,
+            'name' => $name,
             'raid' => $facts['raid'] ?? false,
             'levels' => $facts['levels'] ?? null,
             'wings' => $facts['wings'] ?? [],
@@ -72,20 +73,6 @@ class DungeonRecord
             'floors' => $this->floors($instance, $zones),
             'places' => $this->places->handle($instance),
         ];
-    }
-
-    /** @param  list<int>  $zones */
-    private function recorded(int $instance, array $zones): bool
-    {
-        return DB::table('zones')->whereIn('id', $zones)->exists() || DB::table('dungeon_runs')->where('instance_id', $instance)->exists();
-    }
-
-    /** @return non-empty-list<int> the negative instance id and the ids of the zones recorded under the instance */
-    private function zoneIds(int $instance): array
-    {
-        $own = DB::table('zones')->where('instance_id', $instance)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
-
-        return array_values(array_unique([-$instance, ...$own]));
     }
 
     /**

@@ -6,9 +6,8 @@ use App\Actions\Rollups\ItemGathers;
 use App\Actions\Rollups\ItemSources;
 use App\Actions\Rollups\SourceRates;
 use App\Support\CountedLoot;
+use App\Support\ItemIdentity;
 use App\Support\LootRead;
-use App\Support\NameKind;
-use Illuminate\Support\Facades\DB;
 
 class ItemRecord
 {
@@ -40,9 +39,8 @@ class ItemRecord
      */
     public function handle(int $id, ?string $rule = null): ?array
     {
-        $name = DB::table('names')->where('kind', NameKind::Item->value)->where('id', $id)->orderByDesc('votes')->orderBy('name')->value('name');
-        $item = DB::table('items')->where('item_id', $id)->first();
-        if (! is_string($name) && $item === null) {
+        $known = ItemIdentity::find($id);
+        if ($known === null) {
             return null;
         }
         $sources = $this->sources->handle($id, 50);
@@ -55,8 +53,8 @@ class ItemRecord
 
         return [
             'id' => $id,
-            'name' => is_string($name) ? $name : 'Item '.$id,
-            'item' => $item === null ? null : (array) $item,
+            'name' => $known['name'],
+            'item' => $known['item'],
             'sources' => $sources,
             'by_source' => $this->sourceRates->handle($id, $rule),
             'prices' => $this->prices->handle($id),
