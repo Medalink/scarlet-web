@@ -1,4 +1,4 @@
-<x-layouts.sc :title="$d['title'].': WoW Forever levelling stats'" current="stats" description="How characters level in WoW Forever: time to each level, deaths, dungeons, skills and where people play." :canonical="$canonical">
+<x-layouts.sc :title="$d['title'].': WoW Forever levelling stats'" current="stats" description="How characters level in WoW Forever: time to each level, deaths, dungeons, skills and where people play." :canonical="$canonical" :card="$card">
 <div class="wrap pb-20">
   <x-page-head :title="$d['headline'] ?? $d['title']" wrap>
     <x-slot:sub>{{ $d['sub'] }}</x-slot:sub>

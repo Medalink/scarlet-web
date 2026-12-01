@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Account\ChooseScope;
+use App\Actions\Cards\CardAddress;
 use App\Actions\Public\Character\SessionTotals;
 use App\Actions\Public\HardcoreDeaths;
 use App\Actions\Public\StatsDashboard;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ScopeRequest;
 use App\Models\Character;
 use App\Models\RulesetKind;
+use App\Support\Card\CardKind;
 use App\Support\PageScope;
 use App\Support\Server;
 use App\Support\WorldLayer;
@@ -27,7 +29,7 @@ use Illuminate\Http\RedirectResponse;
 /** The stats dashboard: every ruleset at /stats, one ruleset at /stats/{slug}. Both are public. */
 class StatsController extends Controller
 {
-    public function __invoke(ScopeRequest $request, StatsDashboard $dashboard, TalentSpecs $talents, ChooseScope $chooseScope, SessionTotals $sessions, HardcoreDeaths $deaths, ?string $slug = null): View|RedirectResponse
+    public function __invoke(ScopeRequest $request, StatsDashboard $dashboard, TalentSpecs $talents, ChooseScope $chooseScope, SessionTotals $sessions, HardcoreDeaths $deaths, CardAddress $card, ?string $slug = null): View|RedirectResponse
     {
         $asked = $slug ?? $request->rulesetSlug();
         $answer = $dashboard->handle($asked, $request->serverFilter());
@@ -59,6 +61,7 @@ class StatsController extends Controller
 
         return view('pages.stats', [
             'deaths' => $hardcore ? HardcoreDeathsPage::data($deaths->handle()) : null,
+            'card' => $hardcore ? $card->handle(CardKind::Hardcore, $scope->ruleset->slug()) : null,
             'scope' => $switch,
             'path' => $scope->ruleset === null ? '/stats' : '/stats/'.$scope->ruleset->slug(),
             'd' => $page,

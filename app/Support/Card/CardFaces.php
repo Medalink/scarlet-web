@@ -13,6 +13,7 @@ final class CardFaces
             CardKind::Item => app(ItemFace::class),
             CardKind::Dungeon => app(DungeonFace::class),
             CardKind::Feat => app(FeatFace::class),
+            CardKind::Hardcore => app(HardcoreFace::class),
         };
     }
 }
