@@ -11,7 +11,8 @@
  * row, level row, session row and character row (without the columns that hold the time of the decode) is read before
  * and after, and the run fails when it moved. It prints, per round, the wall time of every decode summed,
  * and for the last round the split: the `scarlet-part` runs, the SQL statements grouped by their text, and the rest,
- * which is PHP. With `--recompress` every round starts with the chunks older than `scarlet.storage.compress_after`
+ * which is PHP, and a least-squares fit of a decode's time against its session's lines: the part every decode pays and
+ * the part that grows with the session. With `--recompress` every round starts with the chunks older than `scarlet.storage.compress_after`
  * compressed, as the compression policy leaves them in production, so each round decodes into compressed chunks; the
  * compression runs outside the timed part.
  */
@@ -128,6 +129,7 @@ DB::listen(function (QueryExecuted $query) use (&$statements, &$listening): void
 $before = $digest();
 $walls = [];
 $perDecode = [];
+$byLines = [];
 $failed = 0;
 
 $compress = function (): void {
@@ -146,6 +148,7 @@ for ($round = 1; $round <= $rounds; $round++) {
     $statements = [];
     $tool->runs = [];
     $perDecode = [];
+    $byLines = [];
     $listening = true;
     $roundFrom = hrtime(true);
     foreach ($keys as $key) {
@@ -157,6 +160,7 @@ for ($round = 1; $round <= $rounds; $round++) {
             fwrite(STDERR, "decode of {$key->character_id}:{$key->session_start} failed: {$e->getMessage()}\n");
         }
         $perDecode[] = (hrtime(true) - $from) / 1e6;
+        $byLines[] = [(int) $key->lines, end($perDecode)];
     }
     $listening = false;
     $walls[] = (hrtime(true) - $roundFrom) / 1e6;
@@ -164,6 +168,17 @@ for ($round = 1; $round <= $rounds; $round++) {
 }
 
 $after = $digest();
+$count = max(1, count($byLines));
+$meanLines = array_sum(array_column($byLines, 0)) / $count;
+$meanMs = array_sum(array_column($byLines, 1)) / $count;
+$covariance = 0.0;
+$variance = 0.0;
+foreach ($byLines as [$lines, $ms]) {
+    $covariance += ($lines - $meanLines) * ($ms - $meanMs);
+    $variance += ($lines - $meanLines) ** 2;
+}
+$perThousandLines = $variance > 0.0 ? 1000 * $covariance / $variance : 0.0;
+$fixedMs = $meanMs - $perThousandLines * $meanLines / 1000;
 sort($perDecode);
 $sorted = $walls;
 sort($sorted);
@@ -183,6 +198,8 @@ $report = [
     'last_round' => [
         'p50_ms' => round($perDecode[intdiv(count($perDecode), 2)] ?? 0, 2),
         'p95_ms' => round($perDecode[(int) floor(count($perDecode) * 0.95)] ?? 0, 2),
+        'fixed_ms' => round($fixedMs, 2),
+        'ms_per_thousand_lines' => round($perThousandLines, 2),
         'tool_ms' => round($toolMs, 1),
         'tool_runs' => $tool->runs,
         'sql_ms' => round($sqlMs, 1),
@@ -195,6 +212,7 @@ $report = [
 
 printf("\nmedian round %.0f ms, %.2f ms a decode (%d sessions, %d parts, %d lines)\n", $report['median_round_ms'], $report['median_decode_ms'], $report['sessions'], $report['parts'], $report['lines']);
 printf("last round: p50 %.1f ms, p95 %.1f ms a decode\n", $report['last_round']['p50_ms'], $report['last_round']['p95_ms']);
+printf("  fit over the sessions' lines: %.1f ms a decode fixed, %.1f ms for every 1,000 lines\n", $fixedMs, $perThousandLines);
 printf('  scarlet-part %7.0f ms (%4.1f%%)', $toolMs, 100 * $toolMs / $wall);
 foreach ($tool->runs as $mode => $run) {
     printf('  %s %d runs %.0f ms', $mode, $run['runs'], $run['ms']);
