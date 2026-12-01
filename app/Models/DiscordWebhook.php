@@ -49,6 +49,15 @@ class DiscordWebhook extends Model
         return $query->whereNull('disabled_at');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWanting(Builder $query, DiscordEvent $event): Builder
+    {
+        return $query->whereJsonContains('events', $event->value);
+    }
+
     /** The limiter key of Send test, one for each account. */
     public static function testKey(int $accountId): string
     {
