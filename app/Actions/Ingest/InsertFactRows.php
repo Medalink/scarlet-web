@@ -4,6 +4,7 @@ namespace App\Actions\Ingest;
 
 use App\Support\Database\Conflict;
 use App\Support\DecodedSession;
+use App\Support\FactSpans;
 use App\Support\FactTable;
 use App\Support\WorldPlacement;
 use Illuminate\Database\QueryException;
@@ -25,11 +26,11 @@ class InsertFactRows
      * The tables go in FactTable declaration order, the order DeleteFactRows walks, so concurrent
      * decodes of different sessions take every table's lock in the same order and cannot deadlock.
      *
-     * @return int rows inserted
+     * @return FactSpans the `at` span of every row sent, also one a failing insert skipped: a wider span is safe
      */
-    public function handle(int $characterId, int $sessionStart, int $rulesetId, bool $counted, DecodedSession $decoded): int
+    public function handle(int $characterId, int $sessionStart, int $rulesetId, bool $counted, DecodedSession $decoded): FactSpans
     {
-        $inserted = 0;
+        $spans = FactSpans::none();
 
         foreach (FactTable::cases() as $table) {
             if (! $decoded->hasRows($table)) {
@@ -43,6 +44,7 @@ class InsertFactRows
             $batch = [];
 
             foreach ($rows as $row) {
+                $spans->note($table, (int) $row['at']);
                 $out = [
                     'at' => FactTable::instant((int) $row['at']),
                     'character_id' => $characterId,
@@ -73,16 +75,16 @@ class InsertFactRows
                 $batch[] = $out;
 
                 if (count($batch) >= intdiv(self::MAX_BINDINGS, $width)) {
-                    $inserted += $this->flush($table, $batch);
+                    $this->flush($table, $batch);
                     $batch = [];
                 }
             }
             if ($batch !== []) {
-                $inserted += $this->flush($table, $batch);
+                $this->flush($table, $batch);
             }
         }
 
-        return $inserted;
+        return $spans;
     }
 
     /**
@@ -93,21 +95,17 @@ class InsertFactRows
      *
      * @param  list<array<string, mixed>>  $batch
      */
-    private function flush(FactTable $table, array $batch): int
+    private function flush(FactTable $table, array $batch): void
     {
         try {
             DB::transaction(fn (): bool => DB::table($table->value)->insert($batch));
-
-            return count($batch);
         } catch (QueryException $e) {
             if (Conflict::lost($e)) {
                 throw $e;
             }
-            $inserted = 0;
             foreach ($batch as $row) {
                 try {
                     DB::transaction(fn (): bool => DB::table($table->value)->insert($row));
-                    $inserted++;
                 } catch (QueryException $e) {
                     if (Conflict::lost($e)) {
                         throw $e;
@@ -115,8 +113,6 @@ class InsertFactRows
                     Log::warning('Fact row skipped.', ['table' => $table->value, 'error' => $e->getMessage()]);
                 }
             }
-
-            return $inserted;
         }
     }
 }

@@ -88,8 +88,8 @@ class StoreDecodedSession
         }
 
         $counted = ($decoded->summary['flags'] ?? []) === [];
-        $this->insertRows->handle($characterId, $sessionStart, $rulesetId, $counted, $decoded);
-        $span = $this->sessionRows->write($characterId, $sessionStart, $rulesetId, $counted, $decoded->summary);
+        $spans = $this->insertRows->handle($characterId, $sessionStart, $rulesetId, $counted, $decoded);
+        $span = $this->sessionRows->write($characterId, $sessionStart, $rulesetId, $counted, $decoded->summary, $spans);
         $this->distance->handle($characterId, $sessionStart);
         if (! $counted) {
             return $span;

@@ -1232,7 +1232,11 @@ holds the installs that listed each part (rows go with the part or the install).
 **2. Decoded facts, TimescaleDB hypertables.** One decode of a session reads all of its parts, merges them by time,
 carries the context forward the way FORMAT.md describes (zone, level, instance, group, loot rule) and writes rows.
 Decoding a session first deletes that session's rows, so it can run any number of times. Every fact row carries
-`at, character_id, session_start, ruleset_id, level, zone_id`.
+`at, character_id, session_start, ruleset_id, level, zone_id`. Every decode also writes `sessions.fact_spans`, a jsonb
+object with `tables` (for each table the decode wrote rows to, the first and last `at` of those rows in epoch seconds,
+widened by a second on each side) and `written` (the second the session row was written, the same value as its
+`updated_at`). Nothing reads it yet: the decode that deletes by it ships after every release that writes a session
+row also writes the spans.
 
 | Table | From | Group | Row |
 | --- | --- | --- | --- |

@@ -34,13 +34,16 @@ class SessionRows
     ];
 
     /**
-     * Write the session row from the decoder's summary (docs/ROWS.md, `sessions`).
+     * Write the session row from the decoder's summary (docs/ROWS.md, `sessions`), with where the decode put its fact rows
+     * (`fact_spans`) and the second of this write in both `updated_at` and the spans, so a row written again without
+     * them is told apart (`FactSpans`).
      *
      * @param  array<string, mixed>  $summary
      * @return array{from: int, until: int} the span of the session in epoch seconds
      */
-    public function write(int $characterId, int $sessionStart, int $rulesetId, bool $counted, array $summary): array
+    public function write(int $characterId, int $sessionStart, int $rulesetId, bool $counted, array $summary, FactSpans $spans): array
     {
+        $writtenAt = now()->getTimestamp();
         $row = [
             'character_id' => $characterId,
             'session_start' => $sessionStart,
@@ -51,9 +54,10 @@ class SessionRows
             'flags' => json_encode($summary['flags'] ?? [], JSON_THROW_ON_ERROR),
             'counted' => $counted,
             'extra' => json_encode(self::extra($summary), JSON_THROW_ON_ERROR),
+            'fact_spans' => $spans->toColumn($writtenAt),
             'decoded_at' => now(),
             'created_at' => now(),
-            'updated_at' => now(),
+            'updated_at' => FactTable::instant($writtenAt * 1000),
         ];
         foreach (self::COLUMNS as $column) {
             $row[$column] = $summary[$column] ?? null;
