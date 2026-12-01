@@ -166,7 +166,8 @@ return [
     ],
     'discord' => [
         'timeout' => 30,
-        'tries' => 12,
+        'tries' => 100,
+        'retry_hours' => 6,
         'memory_mb' => 128,
         'max_age_hours' => 72,
         'user_agent' => 'scarletweb.io milestones (https://scarletweb.io)',

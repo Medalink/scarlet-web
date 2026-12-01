@@ -1936,13 +1936,18 @@ delivery and a re-decode find the claim taken and stop. The post answers:
 | Answer | What happens |
 | --- | --- |
 | 2xx | `posted_at` is set; the job ends |
-| 429 | the claim is released and the job is released for the `retry-after` seconds (at most 600); each release spends one of the tries, which are sized for it |
+| 429 | the claim is released and the job is released for the `retry-after` seconds (at most 600); each release spends one try (below) |
 | 401, 404 | the webhook is disabled with the status and its other pending jobs end; the claim stays |
 | other 4xx | the claim stays and the job ends; the payload, not the webhook, is wrong |
 | 5xx, or no connection made | the claim is released and the job retries with a backoff |
 | a timeout after the connection was made | the claim stays: Discord may have posted, so the fact is not sent again. A rare post is lost, never doubled |
 
-A job has 12 tries, so a webhook that limits or fails for a while is retried for hours, not for ever. Requests send the
+A job is retried until `retryUntil()` (`scarlet.discord.retry_hours`, 6 hours from the dispatch) or until `tries`
+(`scarlet.discord.tries`, 100) releases are spent, whichever comes first. The tries are a ceiling for short waits: a
+429 that asks for one second spends one. After an exception the job backs off 30, 120 and then 600 seconds. When
+the window or the tries run out, the job deletes itself with one warning (webhook id and fact key, never the URL) and
+writes no `failed_jobs` row; its claim was already released, so a later decode of the same recent session may offer
+the fact again, within the 72 hour limit. Requests send the
 User-Agent `scarlet.discord.user_agent` and follow no redirect. The request timeout is 5 seconds and the connect
 timeout 3. Discord blocks an address that keeps sending requests to
 dead webhooks, so a disabled webhook is never called again, and Send test is limited to one every 10 seconds for an
