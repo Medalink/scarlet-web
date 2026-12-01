@@ -105,7 +105,7 @@ is in no group or in two, and the app, the decoder and the settings page all rea
 | `build` | Character build and gear | Stats, gear, talents, spells, action bars, pets |
 | `social` | Social and the players you meet | Groups, guild, friends, players seen, chat counts |
 | `collections` | Collections, achievements, Legacy and reputation | Legacy Challenges and points, mounts, pets, reputation, statistics |
-| `client` | Game client and addons loaded | Client checks, addon list, UI errors, screenshots, loading screens |
+| `client` | Game client and addons loaded | Client checks, addon list, UI errors, screenshots, pinned moments and their notes, loading screens |
 | `addons` | Other addons | The whole addon stream of ADDONS.md, every integration |
 | `imports` | Imported history from other addons | Gold balances, sales, purchases, returned auctions and other income and expense read from other addons' saved variables; owner-only, never in a board |
 | `fishing` | The Fishing Log | Records, journal, fishing sessions, bounties and the spot leaderboards the companion read from The Fishing Log's saved variables; other anglers as pseudonyms |
