@@ -51,11 +51,12 @@ import * as errors from "./checks/errors.mjs";
 import * as remember from "./checks/remember.mjs";
 import * as figures from "./checks/figures.mjs";
 import * as renames from "./checks/renames.mjs";
+import * as pulse from "./checks/pulse.mjs";
 import * as runs from "./checks/runs.mjs";
 import * as bands from "./checks/bands.mjs";
 import * as plausibility from "./checks/plausibility.mjs";
 
-const LANES = ["upload", "api", "pages", "browser", "owner", "renames"];
+const LANES = ["upload", "api", "pages", "browser", "owner", "renames", "pulse"];
 const SERVER_CONNECTIONS = 3;
 const INSTALL_LABEL = "scarlet-web e2e install";
 const STRANGER_LABEL = "scarlet-web e2e stranger install";
@@ -198,6 +199,7 @@ const REGISTRY = [
   { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", serial: "remember", run: remember.signOutEndsTheRememberedSignIn },
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
+  { lane: "pulse", name: "a session two hours ago lights Azeroth today on the front page (counts only for a hardcore death) and the 24-hour traffic of /map/traffic, and the world map, not a character's own, carries the Timelapse control", independent: true, run: pulse.theWorldLooksLive },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
   { lane: "removal", name: "removal answers and empties the status", run: removal.removalAnswersAndEmptiesStatus },
   { lane: "removal", name: "the stranger install's upload is removed too", run: removal.strangerIsRemoved },
@@ -262,7 +264,7 @@ const ctx = {
 
 const EOL = "\n";
 const indented = (message) => String(message).split(EOL).map((line) => `  ${line}`).join(EOL);
-const STAGES = [["keys"], ["upload", "api", "pages", "browser", "renames"], ["owner"], ["removal"]];
+const STAGES = [["keys"], ["upload", "api", "pages", "browser", "renames", "pulse"], ["owner"], ["removal"]];
 const AT_ONCE = { owner: 3 };
 const uploaded = Promise.withResolvers();
 let failed = 0;
