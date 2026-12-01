@@ -7,6 +7,8 @@ use App\Support\BoardQuery;
 use App\Support\BoardRows;
 use App\Support\PageScope;
 use App\Support\Server;
+use App\Support\Spotlight;
+use Carbon\CarbonImmutable;
 
 class LeaderboardHall
 {
@@ -15,13 +17,14 @@ class LeaderboardHall
         private readonly ListRulesets $rulesets,
         private readonly BoardQuery $boards,
         private readonly BoardRows $rows,
+        private readonly WeeklySpotlights $week,
     ) {}
 
     /**
-     * Every board with the row that leads it and the number of public characters on it, for one ruleset or server.
+     * Every board with the row that leads it and the number of public characters on it, for one ruleset or server, and the spotlights of the week.
      * Null when the ruleset is not known.
      *
-     * @return array{scope: PageScope, boards: list<array{board: Board, lead: array<string, mixed>|null, total: int}>}|null
+     * @return array{scope: PageScope, boards: list<array{board: Board, lead: array<string, mixed>|null, total: int}>, week: array{from: CarbonImmutable, to: CarbonImmutable, spotlights: list<array{spotlight: Spotlight, rows: list<array{name: string, class: string, value: int|float, note: string|null}>}>}}|null
      */
     public function handle(?string $ruleset, Server $server): ?array
     {
@@ -43,6 +46,7 @@ class LeaderboardHall
                     'total' => $lead === null ? 0 : (int) $lead->total,
                 ];
             }, Board::cases()),
+            'week' => $this->week->handle($scope),
         ];
     }
 }
