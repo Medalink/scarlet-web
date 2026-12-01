@@ -3456,27 +3456,12 @@ no pixel of the game's art in them) stitched together and cut into the same 256 
 the map zooms and pans without ever changing sheet. The app's terrain tool draws 53 of the 55 sheets from the game's
 terrain heights (shaded relief, contour lines, water, building shapes); Ironforge and Undercity are older traced plans.
 Only `<uiMapID>.webp` is a sheet: the app's `<uiMapID>-around.webp` files show the land around a map and are not read.
-`tools/map-tiles/sheets.mjs` builds the pyramid into `public/map-sheets`, which is committed (1,048 tiles, 7.9 MiB): the
-world's sheet is the base, the two continent sheets (Kalimdor, Eastern Kingdoms) are laid on it whole at their
-rectangles and the whole world is lightly blurred (sigma 2.5 px), because the continents enlarged about 6.5 times at
-level 6 show as blocks beside a zone; the sea outside them is blurred a second time. Then each zone's whole rectangle is laid, faded towards the rectangle's edge, so land inside a rectangle that the
-zone's mask does not claim is still a zone drawing. Land in no rectangle stays the blurred continent drawing (10.0 % of
-the land at level 6, down from 13.2 %; the strip north of Stormwind lies between the Dun Morogh and Elwynn Forest
-rectangles). Each of the 44 zone sheets is then laid at its rectangle, cut to the zone's own land from OpenMap's `MapZoneLand` mask, once 7 world units past the shore so the
-coast is the zone's drawing and once on the land alone, both faded out towards the sheet's edge. The app draws every
-sheet's neighbouring land at full strength, so two zones that meet carry nearly the same tone at the border and the
-1.2 world unit fade between their land masks leaves no visible step. Orgrimmar, Stormwind City, Ironforge, Thunder
-Bluff and Undercity are laid over their zones the same way, cut by OpenMap's `MapCityMask` and without the shore pass,
-so a path through a city runs between its buildings; Darnassus has no such mask and keeps its zone's drawing. Zephras
-Isle is cut by `MapCore`, and because the world's sheet does not draw it, it is laid on every level with its whole faded rectangle. Where no
-continent is, the world's sheet is blurred, because its lines enlarged eight times are smears. A zone drawn as a
-thumbnail is noise, so levels 0 to 3 are the world's sheet alone, level 4 is half zones, and levels 5 and 6 are the
-zones. A tile that is the bare sheet is left out and the manifest's `ground` colour
+`tools/map-tiles/sheets.mjs` builds the pyramid into `public/map-sheets`, which is committed (1,025 tiles, 10.1 MiB). The deepest level (6, 16032 by 10688 px, 16 px a world unit, about 2.8 yards a pixel) is one drawing of the whole world, made by the app's terrain tool in one run (`node tools/terrain/sheets.mjs <files dir> <out dir> 947 --width 16032 --format png`, about 70 s and 10 GB of memory). The drawing holds both continents and Teldrassil, each continent with one tone range, so a line is as sharp at every point and no seam shows where two zones meet. It is not committed. The drawing's open sea inside a continent's frame differs by a few levels from the sea outside it, so every pixel within 3 levels of the sheet's ground colour is set to that colour. Ironforge and Undercity (older traced plans inside a model, laid over their zones by OpenMap's `MapCityMask`) and Zephras Isle (apart from both continents, cut by `MapCore`, laid with its whole faded rectangle and then, like a zone before, past its shore and on its land) are not in the drawing, and are laid on it from their own sheets, the zone's edge faded over 1.2 world units; Darnassus and the other cities are in the drawing. Each level above 6 is that picture scaled down and mixed with the app's world sheet (uiMap 947, a small sheet) by share: levels 0 to 3 are the world's sheet alone, level 4 is half and half, levels 5 and 6 are the drawing. Zephras Isle is laid on every level, since the world's sheet does not draw it. A tile that is the bare sheet is left out and the manifest's `ground` colour
 fills it. `manifest.json` is the tile manifest plus `places`: each zone's rectangle and its names (the client's area,
 town and flight point names, from the app's label tables) in world coordinates. Names are lettered as the app letters
 them, towns with a dot and areas in spaced capitals: a zone's towns once it is 380 px wide on screen, all its names
 from 1000 px. The viewer fades each tile level into the next over the first 0.45 of a level, so the change from the
-world's drawing to the zones' is a dissolve. Heat and lines are drawn over the whole world, unmasked. The Game look
+world's sheet to the finer drawing is a dissolve. Heat and lines are drawn over the whole world, unmasked. The Game look
 keeps the game's tile pyramid. The world map page lists the 12 zones with the most recorded play, busiest first, with
 the world on top and the opened zone added when it is not among them: a row moves the map to that zone,
 `/map?zone=<uiMapID>` opens on it, and the highlighted row, the zone page link, the address, the ruleset links and the

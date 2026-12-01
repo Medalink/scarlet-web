@@ -1,26 +1,25 @@
 // Builds public/map-sheets: the Survey look's tile pyramid, made from the Scarlet app's dark survey sheets.
 //
-//   node sheets.mjs <scarlet-app checkout>/app/maps-dark <OpenMap folder> <labels folder> [--out <folder>]
+//   node sheets.mjs <scarlet-app checkout>/app/maps-dark <OpenMap folder> <labels folder> <world drawing> [--out <folder>]
 //
-// The world's sheet (uiMap 947) is the base. The two continents' sheets (1414, 1415) are laid on it whole at their
-// rectangles (docs/map-rects.tsv), so land that no zone's sheet covers is a continent drawing, not the blurred world.
-// The whole world is then lightly blurred (CONTINENT_SOFTEN), since the continents are enlarged about 6.5 times at the
-// nearest level and show as blocks beside a zone; the sea outside them, already blurred, is blurred a second time. Then every zone's whole rectangle is laid, faded towards its edge, so land inside a
-// rectangle that the zone's mask does not claim is a zone drawing and not a continent one.
-// Each zone's sheet is laid on that at the zone's rectangle, cut to the zone's own land (OpenMap's MapZoneLand/<uiMapID>.tga): first every zone well past
-// its shore, so the coast is the zone's drawing, then every zone's land alone, so no zone paints its flat neighbour
-// tone over the land next door; both fade out towards the sheet's edge. Where no continent is, the world's sheet is
-// blurred, because its own lines, enlarged eight times, are thick smears beside a zone's. Each level is that world scaled down, mixed
-// with the world's sheet by ZONES_AT: the zones' drawing is noise when a zone is a thumbnail, so the far levels are
-// the world's sheet alone. A zone OpenMap has no MapZoneLand for but does have a MapCore for (Zephras Isle, its own
-// continent, placed by rects.mjs's AWAY) is cut to that, and since the world's sheet does not draw it, it is laid on
-// the far levels too, its whole faded rectangle included. A city OpenMap has a MapCityMask for is cut to that and laid over its zone, without the pass
-// that reaches past the shore. The levels are cut into 256 px tiles, as build.mjs does for the game's art. Writes <out>/<version>/survey/<z>/<x>/<y>.webp and <out>/manifest.json: the tile
-// manifest build.mjs writes (so the viewer reads both the same way), plus `ground`, the colour of a tile that was
-// left out because it is the bare sheet, and `places`, each zone's rectangle and its names from
-// <labels folder>/<uiMapID>.labels.json (written by the app's tools/map-labels.mjs) as [name, kind, u, v] in world
-// coordinates. Only `<uiMapID>.webp` files are sheets; the app's `<uiMapID>-around.webp` files are another picture. The sheets are drawn by the app's tools/terrain/sheets.mjs (Ironforge and Undercity by tools/render-dark.mjs) and copy no pixel of the game's art, so the
-// tiles are committed.
+// The deepest level (6) is the world drawing: one picture of the whole world, WORLD * PX_PER_UNIT px, drawn by the
+// app's tools/terrain/sheets.mjs in one run (`node tools/terrain/sheets.mjs <files dir> <out dir> 947 --width 16032
+// --format png`, about 70 s and 10 GB of memory). Both continents and Teldrassil are in it, each continent with one
+// tone range, so no zone seams show. The drawing's open sea is a hair different inside each continent's frame than
+// outside it; every pixel within FLAT_WITHIN of the sheet's ground colour is set to that colour, so no frame edge
+// shows. Two kinds of map are not in the drawing and are laid on it from their own sheets, cut to OpenMap's masks:
+// Ironforge (1455) and Undercity (1458), older traced plans inside a model, cut by MapCityMask and laid over their
+// zones, and a zone that lies apart from both continents (Zephras Isle, placed by rects.mjs's AWAY), cut by MapCore
+// and laid with its whole faded rectangle; it is laid on the far levels too, since the world's sheet does not draw it.
+// Each other level is that picture scaled down, mixed with the app's world sheet (uiMap 947, small) by ZONES_AT: the
+// drawing is noise when it is a thumbnail, so the far levels are the world's sheet alone. The levels are cut into
+// 256 px tiles, as build.mjs does for the game's art. Writes <out>/<version>/survey/<z>/<x>/<y>.webp and
+// <out>/manifest.json: the tile manifest build.mjs writes (so the viewer reads both the same way), plus `ground`, the
+// colour of a tile that was left out because it is the bare sheet, and `places`, each zone's rectangle and its names
+// from <labels folder>/<uiMapID>.labels.json (written by the app's tools/map-labels.mjs) as [name, kind, u, v] in
+// world coordinates. Only `<uiMapID>.webp` files are sheets; the app's `<uiMapID>-around.webp` files are another
+// picture. The drawing is made from terrain heights with our own marks and copies no pixel of the game's art, so the
+// tiles are committed; the drawing itself is not.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -30,7 +29,7 @@ import sharp from 'sharp';
 import { TILE, zoomCount } from './pyramid.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const RECIPE = 'sheet-tiles-8';
+const RECIPE = 'sheet-tiles-9';
 const WORLD_MAP = 947;
 const WORLD = { width: 1002, height: 668 };
 const PX_PER_UNIT = 16;
@@ -38,21 +37,19 @@ const LOOK = 'survey';
 const SHORE = { units: 7, clear: 0.01, solid: 0.2 };
 const LAND = { units: 1.2, clear: 0.25, solid: 0.75 };
 const EDGE_FADE = 0.09;
-const UNDER_ZONES_BLUR = 7;
-const CONTINENT_SOFTEN = 2.5;
 const ZONES_AT = { 6: 1, 5: 1, 4: 0.5 };
 const APART_PX_PER_UNIT = 2;
-const CONTINENTS = [1414, 1415];
 const WHOLE = { width: 1, height: 1, alpha: Buffer.from([255]) };
+const OWN_SHEET_CITIES = [1455, 1458];
 const MASKS = [{ folder: 'MapZoneLand' }, { folder: 'MapCore', apart: true }, { folder: 'MapCityMask', city: true }];
 const FLAT_WITHIN = 3;
 const ENCODE = { quality: 80, effort: 5, smartSubsample: true };
 
-const [sheetsDir, addon, labelsDir] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const [sheetsDir, addon, labelsDir, drawingFile] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const outFlag = process.argv.indexOf('--out');
 const out = outFlag > 0 ? resolve(process.argv[outFlag + 1]) : resolve(here, '..', '..', 'public', 'map-sheets');
-if (!sheetsDir || !addon || !labelsDir) {
-    console.error('usage: node sheets.mjs <scarlet-app checkout>/app/maps-dark <OpenMap folder> <labels folder> [--out <folder>]');
+if (!sheetsDir || !addon || !labelsDir || !drawingFile) {
+    console.error('usage: node sheets.mjs <scarlet-app checkout>/app/maps-dark <OpenMap folder> <labels folder> <world drawing> [--out <folder>]');
     process.exit(2);
 }
 
@@ -218,45 +215,58 @@ async function main() {
         rects.set(Number(id), rect.map(Number));
     }
 
-    const hash = createHash('sha1').update(JSON.stringify({ RECIPE, WORLD, PX_PER_UNIT, SHORE, LAND, EDGE_FADE, UNDER_ZONES_BLUR, CONTINENT_SOFTEN, ZONES_AT, APART_PX_PER_UNIT, FLAT_WITHIN, ENCODE }));
+    const hash = createHash('sha1').update(JSON.stringify({ RECIPE, WORLD, PX_PER_UNIT, SHORE, LAND, EDGE_FADE, ZONES_AT, APART_PX_PER_UNIT, FLAT_WITHIN, OWN_SHEET_CITIES, ENCODE }));
     const worldSheet = readFileSync(join(sheetsDir, `${WORLD_MAP}.webp`));
-    hash.update(worldSheet);
+    hash.update(worldSheet).update(readFileSync(drawingFile));
     const zones = [];
     for (const name of readdirSync(sheetsDir).filter((f) => /^\d+\.webp$/.test(f)).sort((a, b) => parseInt(a, 10) - parseInt(b, 10))) {
         const id = parseInt(name, 10);
         const rect = rects.get(id);
         const mask = MASKS.map((kind) => ({ ...kind, file: join(addon, 'Media', 'Textures', 'Forever', kind.folder, `${id}.tga`) })).find((kind) => existsSync(kind.file));
-        const continent = CONTINENTS.includes(id);
-        if (!rect || !(mask || continent)) {
+        if (!rect || !mask) {
             continue;
         }
-        const sheet = readFileSync(join(sheetsDir, name));
-        const names = continent ? [] : placeNames(id, rect);
-        hash.update(`${id}:${rect.join(',')}:`).update(sheet).update(mask ? readFileSync(mask.file) : '').update(JSON.stringify(names));
-        zones.push({ id, rect, sheet, land: mask ? landAlpha(mask.file) : null, continent, apart: mask?.apart === true, city: mask?.city === true, names });
+        const city = mask.city === true && OWN_SHEET_CITIES.includes(id);
+        const laid = mask.apart === true || city;
+        const names = placeNames(id, rect);
+        hash.update(`${id}:${rect.join(',')}:`).update(JSON.stringify(names));
+        const zone = { id, rect, names, laid, apart: mask.apart === true, city };
+        if (laid) {
+            const sheet = readFileSync(join(sheetsDir, name));
+            hash.update(sheet).update(readFileSync(mask.file));
+            Object.assign(zone, { sheet, land: landAlpha(mask.file) });
+        }
+        zones.push(zone);
     }
     zones.sort((a, b) => (b.rect[2] - b.rect[0]) * (b.rect[3] - b.rect[1]) - (a.rect[2] - a.rect[0]) * (a.rect[3] - a.rect[1]));
     const version = hash.digest('hex').slice(0, 10);
 
     const plain = (w, h) => sharp(worldSheet).resize(w, h, { fit: 'fill', kernel: 'cubic' }).removeAlpha().raw().toBuffer();
-    const blurred = await sharp(worldSheet).blur(UNDER_ZONES_BLUR).png().toBuffer();
-    const world = await sharp(blurred).resize(width, height, { fit: 'fill', kernel: 'cubic' }).removeAlpha().raw().toBuffer();
+    const drawing = sharp(drawingFile, { limitInputPixels: false });
+    const drawn = await drawing.metadata();
+    if (drawn.width !== width || drawn.height !== height) {
+        throw new Error(`${drawingFile}: ${drawn.width} x ${drawn.height} px, expected ${width} x ${height}`);
+    }
+    const world = await drawing.removeAlpha().raw().toBuffer();
     const corner = await sharp(worldSheet).extract({ left: 0, top: 0, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
     const ground = [corner[0], corner[1], corner[2]];
-    for (const zone of zones.filter((z) => z.continent)) {
-        await lay(world, zone, LAND);
-    }
-    const softened = await sharp(Buffer.from(world), { raw: { width, height, channels: 3 } }).blur(CONTINENT_SOFTEN).raw().toBuffer();
-    softened.copy(world);
-    for (const zone of zones.filter((z) => !z.continent && !z.city)) {
+    const laid = zones.filter((z) => z.laid);
+    for (const zone of laid.filter((z) => z.apart)) {
         await lay(world, zone, LAND, true);
     }
     for (const edge of [SHORE, LAND]) {
-        for (const zone of zones.filter((z) => !z.continent && (edge === LAND || !z.city))) {
+        for (const zone of laid.filter((z) => edge === LAND || !z.city)) {
             await lay(world, zone, edge);
         }
     }
-    console.log(`${zones.length} zone sheets laid on ${width} x ${height} px (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    for (let p = 0; p < world.length; p += 3) {
+        if (Math.abs(world[p] - ground[0]) <= FLAT_WITHIN && Math.abs(world[p + 1] - ground[1]) <= FLAT_WITHIN && Math.abs(world[p + 2] - ground[2]) <= FLAT_WITHIN) {
+            world[p] = ground[0];
+            world[p + 1] = ground[1];
+            world[p + 2] = ground[2];
+        }
+    }
+    console.log(`${laid.length} sheets laid on ${width} x ${height} px (${((Date.now() - started) / 1000).toFixed(1)} s)`);
 
     rmSync(out, { recursive: true, force: true });
     const maxZoom = zoomCount(width, height);
@@ -315,7 +325,7 @@ async function main() {
         ground: `#${ground.map((c) => c.toString(16).padStart(2, '0')).join('')}`,
         levels: levels.reverse(),
         tiles,
-        places: zones.filter((zone) => !zone.continent).map((zone) => ({ id: zone.id, rect: zone.rect, names: zone.names })).sort((a, b) => a.id - b.id),
+        places: zones.map((zone) => ({ id: zone.id, rect: zone.rect, names: zone.names })).sort((a, b) => a.id - b.id),
     };
     writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
     console.log(`${written} tiles, ${(folderBytes(join(out, version)) / 1048576).toFixed(1)} MiB, ${zones.reduce((n, zone) => n + zone.names.length, 0)} names, version ${version}, in ${((Date.now() - started) / 1000).toFixed(1)} s`);

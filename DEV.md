@@ -283,20 +283,27 @@ the file into `map_rects`; it can run again at any time. `node check-rects.mjs <
 ## Map sheets
 
 The Survey look's tiles are in git, under `public/map-sheets` (docs/DESIGN.md, Maps, Sheets). To remake them after
-the app's sheets, OpenMap's land masks, the label tables or `docs/map-rects.tsv` change:
+the app's sheets, the world drawing, OpenMap's land masks, the label tables or `docs/map-rects.tsv` change:
 
 ```sh
-cd tools/map-tiles
+cd <scarlet-app checkout>
+node --max-old-space-size=24000 tools/terrain/sheets.mjs <files dir> <out dir> 947 --width 16032 --format png
+
+cd <scarlet-web checkout>/tools/map-tiles
 pnpm install --frozen-lockfile
-node sheets.mjs <scarlet-app checkout>/app/maps-dark "<WoW folder>/_forever_/Interface/AddOns/OpenMap" <folder of <uiMapID>.labels.json>
+node sheets.mjs <scarlet-app checkout>/app/maps-dark "<WoW folder>/_forever_/Interface/AddOns/OpenMap" <folder of <uiMapID>.labels.json> <out dir>/<world drawing>.png
 ```
 
-It takes about 25 seconds and 1.7 GB of memory, and replaces the folder (`--out <folder>` writes elsewhere): the tiles
-are under a version, a hash of everything that went in, so a new build is a new set of addresses, and two builds of the
-same input are byte-identical. The sheets folder holds `<uiMapID>.webp` (the sheets) and `<uiMapID>-around.webp` (the
-land around a map); only the first kind is read. The label tables are the files the app's `tools/map-labels.mjs`
-writes next to its maps. Change `RECIPE` in `sheets.mjs` whenever a change to the tool alters the tiles without
-changing a constant it hashes. The result is 1,048 tiles, 7.9 MiB.
+The first command is the app's terrain tool drawing the whole world as one PNG (16032 by 10688 px, 64 MB; about 70 s
+and 10 GB of memory; `<files dir>` is the folder of the game's own files). The drawing is the deepest level and is not
+committed. The second builds the pyramid in about 12 s and under 1 GB of memory, and replaces the folder (`--out
+<folder>` writes elsewhere): the tiles are under a version, a hash of everything that went in, the drawing's bytes
+included, so a new build is a new set of addresses, and two builds of the same input are byte-identical. The sheets
+folder holds `<uiMapID>.webp` (the sheets) and `<uiMapID>-around.webp` (the land around a map); only the first kind is
+read, and of those only the world's sheet, Ironforge, Undercity and Zephras Isle, since every other zone is in the
+drawing. The label tables are the files the app's `tools/map-labels.mjs` writes next to its maps. Change `RECIPE` in
+`sheets.mjs` whenever a change to the tool alters the tiles without changing a constant it hashes. The result is 1,025
+tiles, 10.1 MiB.
 
 ## Map detail files
 
