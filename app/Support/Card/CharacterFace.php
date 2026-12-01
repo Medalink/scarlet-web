@@ -17,10 +17,10 @@ final class CharacterFace implements CardFace
     {
         $character = $this->find($key);
 
-        return $character === null ? null : new CardSubject($character->name, substr(md5(implode('|', [
+        return $character === null ? null : new CardSubject($character->name, CardStamp::of(
             $character->name, $character->class, $character->race, $character->level, $character->played_seconds, $character->recorded_seconds,
             $character->played_known, $character->sessions_decoded, $character->updated_at?->getTimestamp(),
-        ])), 0, 12), $character);
+        ), $character);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 class ItemMarketPrices
 {
     /** A market whose newest row for the item is older than this is left out. */
-    private const int FRESH_DAYS = 7;
+    public const int FRESH_DAYS = 7;
 
     /**
      * An item's latest AHledger prices on each enabled market (docs/DESIGN.md, Imported market prices): the newest day

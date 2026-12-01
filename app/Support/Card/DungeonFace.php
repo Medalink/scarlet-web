@@ -18,9 +18,8 @@ final class DungeonFace implements CardFace
         if ($instance === null || ! DungeonZones::known($instance, DungeonZones::ids($instance))) {
             return null;
         }
-        $runs = $this->runs->handle(null, $instance)[0] ?? null;
 
-        return new CardSubject((string) $instance, substr(md5(json_encode([DungeonMaps::instance($instance), $runs]) ?: ''), 0, 12), $instance);
+        return new CardSubject((string) $instance, CardStamp::of(DungeonMaps::instance($instance), CardStamp::refresh()), $instance);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void

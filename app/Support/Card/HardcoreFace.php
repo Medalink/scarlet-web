@@ -23,7 +23,7 @@ final class HardcoreFace implements CardFace
             return null;
         }
 
-        return new CardSubject($key, substr(md5(json_encode($this->deaths->handle()) ?: ''), 0, 12), $key);
+        return new CardSubject($key, CardStamp::of($key, CardStamp::refresh()), $key);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void

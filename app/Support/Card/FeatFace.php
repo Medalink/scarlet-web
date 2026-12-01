@@ -2,7 +2,8 @@
 
 namespace App\Support\Card;
 
-use App\Actions\Feats\ShowFeatCatalog;
+use App\Actions\Feats\ExportCatalog;
+use App\Actions\Feats\ReadFeatShares;
 use App\Support\Feat;
 use App\Support\FeatText;
 use App\View\Pages\FeatsPage;
@@ -10,13 +11,13 @@ use App\View\Pages\FeatsPage;
 /** The card of /feats/{key}: the feat's name, what it counts and its five tiers with the share of characters at each, as the page's ladder shows them. No character is named. Key: the feat key. */
 final class FeatFace implements CardFace
 {
-    public function __construct(private readonly ShowFeatCatalog $catalog) {}
+    public function __construct(private readonly ExportCatalog $catalog, private readonly ReadFeatShares $shares) {}
 
     public function open(string $key): ?CardSubject
     {
         $entry = $this->entry($key);
 
-        return $entry === null ? null : new CardSubject($key, substr(md5(json_encode($entry) ?: ''), 0, 12), $entry);
+        return $entry === null ? null : new CardSubject($key, CardStamp::of($entry), $entry);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void
@@ -64,7 +65,7 @@ final class FeatFace implements CardFace
     {
         foreach ($this->catalog->handle()['feats'] as $entry) {
             if ($entry['key'] === $key) {
-                return $entry;
+                return $entry + ['shares' => $this->shares->handle([$key])[$key] ?? null];
             }
         }
 

@@ -3,6 +3,7 @@
 namespace App\Support\Card;
 
 use App\Actions\Public\ItemMarketPrices;
+use App\Actions\Public\ItemMarketScan;
 use App\Models\Market;
 use App\Support\ItemIdentity;
 use App\View\Format;
@@ -13,7 +14,7 @@ final class ItemFace implements CardFace
 {
     private const int PRICE_LEFT = 744;
 
-    public function __construct(private readonly ItemMarketPrices $market) {}
+    public function __construct(private readonly ItemMarketPrices $market, private readonly ItemMarketScan $scan) {}
 
     public function open(string $key): ?CardSubject
     {
@@ -22,9 +23,8 @@ final class ItemFace implements CardFace
         if ($id === null || $known === null) {
             return null;
         }
-        $prices = array_map(fn (array $row): string => implode(',', [$row['market'], $row['scanned_at'], $row['median'], $row['min_buyout'], $row['quantity']]), $this->market->handle($id));
 
-        return new CardSubject((string) $id, substr(md5(implode('|', [$known['name'], $known['item']['updated_at'] ?? '', ...$prices])), 0, 12), ['id' => $id] + $known);
+        return new CardSubject((string) $id, CardStamp::of($known['name'], $known['item']['updated_at'] ?? null, $this->scan->handle($id)), ['id' => $id] + $known);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void

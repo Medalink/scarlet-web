@@ -2127,11 +2127,17 @@ always drawn for a visitor. A card carries no game art, icon or model: it is typ
 A card is served at `/cards/{kind}/{key}.png?v={stamp}`, with `kind` one of `character`, `session`, `item`, `dungeon`,
 `feat` and `hardcore`, and `key` the character's name, the session's `{start}-{name}`, the item or instance id, the feat
 key or the ruleset's slug. Only that canonical key has a card (a name in other letters, an id with leading zeros or a
-session address inside a run is a 404), so an entity has one file. The stamp is read from the entity cheaply (its `updated_at` and the counts the card draws on,
-never the card's own queries), so the page can name the card without drawing it. The request checks the entity's
-visibility again, draws the card with GD and FreeType when no file exists for the entity's stamp, keeps it in
+session address inside a run is a 404), so an entity has one file. The stamp is read from a few indexed columns of the
+entity, never from the aggregates the card draws: a character's row, the pieces of a session, an item's `updated_at`,
+top name and newest AHledger scan (`ItemMarketScan`), a feat's catalog row and its `feat_shares` rows.
+The dungeon and hardcore cards draw on the 15-minute continuous aggregates and the death table, which have no cheap
+probe, so their stamp is the quarter hour (`CardStamp::refresh`): such a card is drawn at most once in 15 minutes,
+and the page naming it runs none of the card's queries. The stamp lets the page name the card without drawing it. The
+request checks the entity's visibility again and runs under the pages' statement timeout (`scarlet.timeout`). It
+draws the card with GD and FreeType when no file exists for the entity's stamp, keeps it in
 `storage/framework/cards/{kind}/` and deletes the entity's earlier file, so a card is built once per version of its
-entity and rebuilt when the entity changes. The answer is `public, max-age=604800, s-maxage=60` when `v` is the current
+entity and rebuilt when the entity changes; a request that finds its file deleted by such a rebuild draws it again. A
+card whose entity goes private or is removed while it is drawn answers 404 and is not kept. The answer is `public, max-age=604800, s-maxage=60` when `v` is the current
 stamp (a stamped address never changes content, and the shared lifetime matches the pages', so a character who goes
 private is not served from a shared cache for longer than their page) and `public, max-age=60` when it is not. The
 route has no session and sets no cookie (`scarlet.art`) and runs under the pages' rate limit. The fonts are the site's
