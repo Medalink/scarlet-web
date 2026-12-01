@@ -63,7 +63,7 @@ final class Page
             'head' => $head,
             'claim' => $character->account_id === null && ! $r['owner'],
             'sections' => $sections,
-            'overview' => Overview::data($bundle['rates'], $bundle['class'], $r, $summary, $first),
+            'overview' => Overview::data($bundle['rates'], $bundle['peers'], $bundle['class'], $r, $summary, $first),
             'goals' => Goals::data($bundle['goals'], $character),
             'feats' => $feats,
             'sessions' => $sessions,

@@ -35,4 +35,14 @@
     @endif
   </div>
 </div>
+@if ($o['peers'])
+  <div class="mt-10">
+    <h2 class="sc-h" style="font-size:34px">{{ $o['peers']['heading'] }}</h2>
+    <x-sc.tiles class="mt-4" :cols="count($o['peers']['cells'])">
+      @foreach ($o['peers']['cells'] as $cell)
+        <x-sc.tile :label="$cell['label']" :value="$cell['value']" :unit="$cell['unit']" :sub="$cell['sub']" />
+      @endforeach
+    </x-sc.tiles>
+  </div>
+@endif
 </section>

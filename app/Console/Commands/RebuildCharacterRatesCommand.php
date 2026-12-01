@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('characters:rates')]
-#[Description('Rebuilds character_rates_bracket, the percentiles of kills, XP, deaths, quests, miles and jumps an hour by ruleset, class and ten-level bracket that a character page compares against')]
+#[Description('Rebuilds character_rates_bracket, the percentiles of kills, XP, deaths, quests, miles, jumps, crafts and gathers an hour and hours a level by ruleset, class and ten-level bracket that a character page compares against')]
 class RebuildCharacterRatesCommand extends Command
 {
     public function handle(RebuildCharacterRates $rebuild): int

@@ -3,6 +3,7 @@
 namespace App\View\Character;
 
 use App\Support\ClassPage\ClassPage;
+use App\Support\PeerFigure;
 use App\View\Format;
 use App\View\Pages\CharacterStandings;
 use App\View\Sc\Compare;
@@ -18,16 +19,40 @@ final class Overview
 
     /**
      * @param  array{rows: list<array{0: string, 1: array<string, float|int|string>, 2: string, 3: int}>, bracket: array{0: int, 1: int}, n: int, class: string, sentence: string|null}|null  $rates
+     * @param  array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null  $peers
      * @param  array<string, mixed>  $r
      * @param  array<string, mixed>  $feats  the summary of BuildCharacterFeats
      * @return array<string, mixed>
      */
-    public static function data(?array $rates, ?ClassPage $class, array $r, array $feats, string $first): array
+    public static function data(?array $rates, ?array $peers, ?ClassPage $class, array $r, array $feats, string $first): array
     {
         return [
             'compare' => self::compare($rates, $class, $first),
+            'peers' => self::peers($peers),
             'standings' => self::standings($r['standings'], $feats),
             'curve' => self::curve($r['pace'], $r['character']->level, $r['ruleset']['name'] ?? null, $first),
+        ];
+    }
+
+    /**
+     * @param  array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null  $peers
+     * @return array{heading: string, cells: list<array{label: string, value: string, unit: string, sub: string}>}|null
+     */
+    private static function peers(?array $peers): ?array
+    {
+        if ($peers === null) {
+            return null;
+        }
+        $class = mb_strtolower(Format::className($peers['class'])).'s';
+
+        return [
+            'heading' => 'Compared with '.$class.($peers['ruleset'] === null ? '' : ' on '.$peers['ruleset']).', levels '.$peers['bracket'][0].' to '.$peers['bracket'][1],
+            'cells' => array_map(fn (array $cell): array => [
+                'label' => $cell['figure']->label(),
+                'value' => Format::number($cell['value'], $cell['value'] < 10 ? $cell['figure']->decimals() : 0),
+                'unit' => $cell['figure']->unit(),
+                'sub' => $cell['figure']->better().' '.$cell['percent'].'% of '.Format::number($cell['n']).' '.$class.($cell['figure']->peers() === '' ? '' : ' '.$cell['figure']->peers()),
+            ], $peers['cells']),
         ];
     }
 
