@@ -2195,9 +2195,10 @@ who may not see the character.
 
 A **dungeon run** is one run of one character: the `dungeon_runs` pieces joined along `continues_previous`
 (`App\Support\MergedRuns`; the 30 minute rejoin rule), counted rows only. Its address is `/c/{name}/runs/{at}` with
-`at` the epoch second of its first piece's `at`. Level and zone are the first piece's. Time is the pieces' `inside_ms`
-added; bosses are the distinct encounters of the run's `boss_kills` rows (a boss killed again after a rejoin counts
-once, at its first kill); deaths are the pieces' added up. `run_token` is the last non-null token among the pieces.
+`at` the epoch second of its first piece's `at`. Level is the first piece's; zone is the one most pieces carry. Time is
+the pieces' `inside_ms` added; bosses and deaths are the pieces' `bosses` and `deaths` added, as the dungeon page counts
+them, so a boss killed again after a rejoin counts twice there, while the splits list each encounter once, at its
+first kill. `run_token` is the last non-null token among the pieces.
 
 **Percentile strip, "vs server".** The run's clear time against the counted runs of the same instance and ruleset
 that killed at least as many bosses as this run, by characters whose level at entry is in the same bracket of 5

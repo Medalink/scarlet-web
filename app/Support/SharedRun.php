@@ -38,7 +38,7 @@ final class SharedRun
             }
         }
 
-        return $ids;
+        return array_values(array_unique($ids));
     }
 
     /**

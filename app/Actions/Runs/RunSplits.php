@@ -22,9 +22,10 @@ class RunSplits
         $kills = DB::table('boss_kills')
             ->where('character_id', $run['character_id'])->where('instance_id', $run['instance_id'])->where('ruleset_id', $run['ruleset_id'])->where('counted', true)
             ->whereBetween('at', [$run['at'], $run['end_at']])
-            ->groupBy('encounter_id', 'name')
+            ->groupBy('encounter_id')
+            ->groupByRaw('case when encounter_id is null then name end')
             ->orderByRaw('min(at)')
-            ->selectRaw('encounter_id, name, min(at) as at')
+            ->selectRaw('encounter_id, min(name) as name, min(at) as at')
             ->get();
         $ids = array_values(array_unique(array_map(fn (mixed $id): int => (int) $id, array_filter($kills->pluck('encounter_id')->all()))));
         $server = $ids === [] ? [] : $this->server($run, $ids);
