@@ -17,7 +17,7 @@ final class CharacterFace implements CardFace
     {
         $character = $this->find($key);
 
-        return $character === null ? null : new CardSubject($key, substr(md5(implode('|', [
+        return $character === null ? null : new CardSubject($character->name, substr(md5(implode('|', [
             $character->name, $character->class, $character->race, $character->level, $character->played_seconds, $character->recorded_seconds,
             $character->played_known, $character->sessions_decoded, $character->updated_at?->getTimestamp(),
         ])), 0, 12), $character);

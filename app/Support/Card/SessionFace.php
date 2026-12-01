@@ -35,7 +35,7 @@ final class SessionFace implements CardFace
         $rows = DB::table('sessions')->where('character_id', $character->id)->whereIn('session_start', $starts)
             ->selectRaw('count(*) as pieces, max(updated_at) as touched, max(decoded_at) as decoded, sum(played_ms) as played')->first();
 
-        return new CardSubject($key, substr(md5(implode('|', [
+        return new CardSubject($starts[0].'-'.$character->name, substr(md5(implode('|', [
             $character->name, $starts[0], $rows?->pieces, $rows?->touched, $rows?->decoded, $rows?->played, $character->show_economy ? 1 : 0, $character->updated_at?->getTimestamp(),
         ])), 0, 12), $found);
     }

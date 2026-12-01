@@ -20,7 +20,7 @@ final class DungeonFace implements CardFace
         }
         $runs = $this->runs->handle(null, $instance)[0] ?? null;
 
-        return new CardSubject($key, substr(md5(json_encode([DungeonMaps::instance($instance), $runs]) ?: ''), 0, 12), $instance);
+        return new CardSubject((string) $instance, substr(md5(json_encode([DungeonMaps::instance($instance), $runs]) ?: ''), 0, 12), $instance);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void

@@ -38,6 +38,6 @@ final class CardStore
 
     private function name(string $key): string
     {
-        return substr(sha1(mb_strtolower($key)), 0, 20);
+        return substr(sha1($key), 0, 20);
     }
 }

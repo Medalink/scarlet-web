@@ -24,7 +24,7 @@ final class ItemFace implements CardFace
         }
         $prices = array_map(fn (array $row): string => implode(',', [$row['market'], $row['scanned_at'], $row['median'], $row['min_buyout'], $row['quantity']]), $this->market->handle($id));
 
-        return new CardSubject($key, substr(md5(implode('|', [$known['name'], $known['item']['updated_at'] ?? '', ...$prices])), 0, 12), ['id' => $id] + $known);
+        return new CardSubject((string) $id, substr(md5(implode('|', [$known['name'], $known['item']['updated_at'] ?? '', ...$prices])), 0, 12), ['id' => $id] + $known);
     }
 
     public function paint(CardSubject $subject, Canvas $canvas): void
