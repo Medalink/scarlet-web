@@ -21,7 +21,7 @@ class HardcoreOdds
         $reached = $rows[0]['reached'] ?? 0;
         $least = (int) config('scarlet.min_characters');
         if ($reached < $least) {
-            return ['odds' => null, 'reached' => $reached, 'reason' => 'Fewer than '.Format::number($least).' characters have reached level '.$level.', too few to work out odds.'];
+            return ['odds' => null, 'reached' => $reached, 'reason' => 'Fewer than '.Format::count($least, 'character').' have reached level '.$level.', too few to work out odds.'];
         }
 
         $odds = 1.0;

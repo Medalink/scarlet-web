@@ -8,7 +8,7 @@
     <x-slot:sub>Where hardcore characters died, from the characters players upload.</x-slot:sub>
     <x-slot:filters><x-seg label="Class" :items="$classItems" /></x-slot:filters>
   </x-page-head>
-  <x-sc.section-nav class="mt-8" :sections="['danger-cliff' => 'Danger Cliff', 'odds' => 'Will I make 60?', 'notices' => 'Death notices']" />
+  <x-sc.section-nav class="mt-8" :sections="['danger-cliff' => 'Danger Cliff', 'odds' => 'Will I make 60?', 'fallen' => 'The fallen', 'notices' => 'Death notices']" />
   <x-sheet>
     <h2 class="sect" id="danger-cliff">Danger Cliff</h2>
     <x-module span="w8" :first="true" id="h-cliff" :heading="'Share of '.$noun.' that died at each level'">
@@ -54,6 +54,25 @@
       <x-note>{{ \App\View\Pages\HardcoreOddsPage::NO_KILLERS }}</x-note>
       @else
       <x-note>Choose a level to see what killed {{ $noun }} at it.</x-note>
+      @endif
+    </x-module>
+
+    <h2 class="sect" id="fallen">The fallen</h2>
+    <x-module span="w12" :first="true" :last="true" id="h-fallen" heading="Newest deaths of public characters">
+      @if ($fallen)
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach ($fallen as $card)
+        <a class="sc-tile" href="{{ $card['href'] }}" style="--cls:{{ $card['color'] }}">
+          <span class="sc-label">{{ $card['date'] }}</span>
+          <b class="font-semibold" style="color:var(--cls)">{{ $card['name'] }}</b>
+          <span class="sc-sub">{{ $card['who'] }}</span>
+          @if ($card['where'])<span class="sc-sub">{{ $card['where'] }}</span>@endif
+          @if ($card['killer'])<span class="sc-sub">{{ $card['killer'] }}</span>@endif
+        </a>
+        @endforeach
+      </div>
+      @else
+      <x-note>{{ \App\View\Pages\HardcoreFallenPage::EMPTY }}</x-note>
       @endif
     </x-module>
 
