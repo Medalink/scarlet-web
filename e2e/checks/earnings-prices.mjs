@@ -17,14 +17,16 @@ const ROOTS = ["/map", "/professions", "/professions?scope=mine"];
 
 const price = (item, day, median) => ({ item, day, market: 0, median, median7d: null });
 
+const on = (date) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${utcDay(0)}T00:00:00Z`)) / 86_400_000);
+
 const FIXTURE = {
   prices: [
-    price(COPPER_ORE, -10, 100), price(COPPER_ORE, -9, 120), price(COPPER_ORE, -1, 5000),
-    price(SMALLFISH, -9, 200), price(SMALLFISH, -1, 150),
-    price(LIGHT_LEATHER, -3, 150), price(LIGHT_LEATHER, -1, 200),
-    price(LINEN_CLOTH, -1, 60), price(LINEN_CLOTH, 0, 100),
+    price(COPPER_ORE, on("2026-11-20"), 100), price(COPPER_ORE, on("2026-11-21"), 120), price(COPPER_ORE, -1, 5000),
+    price(SMALLFISH, on("2026-11-21"), 200), price(SMALLFISH, -1, 150),
+    price(LIGHT_LEATHER, on("2026-11-27"), 150), price(LIGHT_LEATHER, -1, 200),
+    price(LINEN_CLOTH, on("2026-11-29"), 60), price(LINEN_CLOTH, 0, 100),
     price(EMBER_ORE, -1, 400), price(FROST_ORE, -1, 100),
-    price(SHARPENING_STONE, -10, 50), price(SHARPENING_STONE, -1, 80),
+    price(SHARPENING_STONE, on("2026-11-20"), 50), price(SHARPENING_STONE, -1, 80),
   ],
   items: [],
 };
