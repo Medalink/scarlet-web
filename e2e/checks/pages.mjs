@@ -31,6 +31,7 @@ const PAGES = [
   { path: "/feats", shows: heading("241 feats, five tiers each") },
   { path: "/feats/slayer", shows: heading("Slayer") },
   { path: "/talents", shows: heading("Talents") },
+  { path: "/talents/specs", shows: heading("Spec reality check") },
   { path: "/stats/compare", shows: heading("Rulesets compared") },
   { path: "/stats/unidentified", shows: heading("(?:[\\d,]+ hours of WoW Forever, )?Not identified") },
   { path: "/professions", shows: heading("Professions") },

@@ -48,6 +48,7 @@ final class SitePages
             $pages[] = self::page($board->title(), '/leaderboards/'.$board->value, 'Leaderboard of public characters', []);
         }
         $pages[] = self::page('Talents', '/talents', 'The specs characters play', ['talent', 'specs', 'builds']);
+        $pages[] = self::page('Spec reality check', '/talents/specs', 'How each spec levels, dies and fights', ['talent', 'specs', 'reality', 'dps', 'deaths']);
         $listed = [];
         foreach ($specs as $spec) {
             $path = '/talents/'.$spec['class_slug'].'/'.$spec['slug'];

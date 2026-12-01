@@ -4,17 +4,20 @@ namespace App\Http\Controllers\Web;
 
 use App\Actions\Public\ListRulesets;
 use App\Actions\Public\ResolveScope;
+use App\Actions\Public\SpecReality;
 use App\Actions\Public\TalentSpec;
 use App\Actions\Public\TalentSpecs;
 use App\Actions\Public\TalentSplits;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ScopeRequest;
 use App\Http\Requests\Web\TalentSpecRequest;
+use App\Support\LevelBracket;
 use App\View\Pages\Filters;
+use App\View\Pages\SpecRealityPage;
 use App\View\Pages\TalentSpecPage;
 use Illuminate\Contracts\View\View;
 
-/** The talent pages: every spec with its characters at /talents, one spec at /talents/{class}/{spec}. Both are public. */
+/** The talent pages: every spec with its characters at /talents, what each spec's characters did at /talents/specs, one spec at /talents/{class}/{spec}. All are public. */
 class TalentsController extends Controller
 {
     public function index(ScopeRequest $request, ResolveScope $scopes, TalentSpecs $specs, TalentSplits $splits, ListRulesets $rulesets): View
@@ -25,6 +28,19 @@ class TalentsController extends Controller
         return view('pages.talents', [
             'd' => TalentSpecPage::index($specs->handle($scope), $splits->handle($scope)),
             'filters' => Filters::onPage($scope, $rulesets->handle(), '/talents'),
+            'reality' => TalentSpecPage::link(SpecRealityPage::PATH, $scope),
+        ]);
+    }
+
+    public function specs(TalentSpecRequest $request, ResolveScope $scopes, SpecReality $reality, ListRulesets $rulesets): View
+    {
+        $scope = $scopes->handle($request->rulesetSlug(), $request->serverFilter());
+        abort_if($scope === null, 404);
+        $bracket = $request->bracket();
+
+        return view('pages.talent-specs', [
+            'd' => SpecRealityPage::data($reality->handle($scope, $bracket), $bracket, $scope),
+            'filters' => Filters::onPage($scope, $rulesets->handle(), SpecRealityPage::PATH, $bracket === LevelBracket::All ? [] : ['level' => $bracket->value]),
         ]);
     }
 

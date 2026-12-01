@@ -4,8 +4,8 @@ namespace App\Actions\Public;
 
 use App\Support\LevelBracket;
 use App\Support\PageScope;
+use App\Support\TalentBuildSpans;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 class TalentOutcomes
@@ -35,9 +35,7 @@ class TalentOutcomes
             ->orderByDesc('characters')->orderBy('i.build_hash')->limit(self::BUILDS)->get();
         $hashes = array_values(array_map(fn (\stdClass $build): string => (string) $build->build_hash, $builds->all()));
 
-        $levels = $this->under($held, 'level_ups', $hashes, $from, $to, 'e.reached')
-            ->where('e.ding', true)
-            ->join('character_levels as cl', fn (JoinClause $join) => $join->on('cl.character_id', '=', 'e.character_id')->whereRaw('cl.level = e.reached - 1')->where('cl.completed', true)->where('cl.xp_off_spent', false))
+        $levels = TalentBuildSpans::timedLevelUps($held, $from, $to)->whereIn('i.build_hash', $hashes)->groupBy('i.build_hash')
             ->selectRaw('i.build_hash, count(*) as n, percentile_cont(0.5) within group (order by cl.seconds) as median_s')->get()->keyBy('build_hash');
         $deaths = $this->under($held, 'deaths', $hashes, $from, $to, 'e.level')
             ->selectRaw('i.build_hash, count(*) as n')->get()->keyBy('build_hash');
@@ -64,11 +62,7 @@ class TalentOutcomes
      */
     private function held(PageScope $scope, string $classSlug, array $tabs, int $from, int $to): Builder
     {
-        $all = DB::table('talent_snapshots as s')->where('s.counted', true)
-            ->when($scope->ids !== null, fn ($query) => $query->whereIn('s.ruleset_id', (array) $scope->ids))
-            ->selectRaw('s.character_id, s.at, s.level, s.build_hash, s.tab_points, s.spec_tab_id, lead(s.at) over (partition by s.character_id order by s.at) as until');
-
-        return DB::query()->fromSub($all, 'i')->join('characters as c', 'c.id', '=', 'i.character_id')
+        return DB::query()->fromSub(TalentBuildSpans::snapshots($scope), 'i')->join('characters as c', 'c.id', '=', 'i.character_id')
             ->whereRaw('lower(c.class) = ?', [$classSlug])->whereIn('i.spec_tab_id', $tabs)->whereBetween('i.level', [$from, $to])
             ->selectRaw('i.character_id, i.at, i.until, i.build_hash, i.tab_points');
     }
@@ -80,11 +74,6 @@ class TalentOutcomes
      */
     private function under(Builder $held, string $table, array $hashes, int $from, int $to, string $levelColumn): Builder
     {
-        return DB::query()->fromSub($held, 'i')->whereIn('i.build_hash', $hashes)
-            ->join($table.' as e', function (JoinClause $join): void {
-                $join->on('e.character_id', '=', 'i.character_id')->on('e.at', '>=', 'i.at')
-                    ->where(fn ($until) => $until->whereNull('i.until')->orWhereColumn('e.at', '<', 'i.until'));
-            })
-            ->where('e.counted', true)->whereBetween($levelColumn, [$from, $to])->groupBy('i.build_hash');
+        return TalentBuildSpans::events($held, $table, $from, $to, $levelColumn)->whereIn('i.build_hash', $hashes)->groupBy('i.build_hash');
     }
 }
