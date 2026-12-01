@@ -11,6 +11,7 @@ VS	1	npc		id
 VG	4	npc		id	
 TB	1	npc		id	
 TC	1	npc		id	
+PN	5	npc		id	the pinned target; p for a player is skipped
 NW	3	npc	field 1 is 1	id	open event only
 NP	2	npc	field 1 is n	id	kind n is a creature
 LO	2	npc	field 1 is c	id	source kind c is a creature
