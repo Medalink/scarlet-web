@@ -1891,7 +1891,7 @@ page("market-farming.html", "Where to farm in WoW Forever: gold an hour from pla
           ${farmRow(6, "Saltpetal", "object.html", "Object", "Thornwall", "15 to 35", gold(0, 61), false, 247, "5.0", 8, "Saltpetal")}
         </tbody></table></div>
       <p class="pager"><a href="#">Next 25</a></p>
-      <p class="note">A window is one character's first read of a corpse or object, solo, counted. Hours are the seconds since the character's previous window, at most 120 each. Gold an hour is each item's worth, in full up to what the market sells in a day and at the vendor price beyond that; capped marks a row where that applied. A source is listed from 10 windows, 10 minutes, 3 sessions and 3 characters.</p>
+      <p class="note">A window is one character's first read of a corpse or object, or any strike of an herb or a vein, solo, counted. Hours are the seconds since the character's previous window, at most 120 each. Gold an hour is each item's worth, in full up to what the market sells in a day and at the vendor price beyond that; capped marks a row where that applied. A source is listed from 10 windows, 10 minutes, 3 sessions and 3 characters.</p>
     </section>
   </div>
 </div>`);

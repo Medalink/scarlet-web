@@ -23,11 +23,15 @@ class FarmingSources
     /** A source is ranked from this many sessions (a character and a session start). */
     public const int MIN_SESSIONS = 3;
 
+    /** The key of the totals over every kind of source. */
+    public const string ALL = 'all';
+
     /**
-     * The solo first reads of the last 30 UTC days that the filters leave, with the seconds each is credited. The lag
-     * runs over every solo window of a character's session before a filter drops any, so a filtered window keeps the
-     * time it took. A window is a loot, skin, herb or ore read of a creature or object, or a fishing read, counted,
-     * not personal loot and not a group's (group size 0 or 1). Raw SQL for the window function and the named reads.
+     * The solo reads of the last 30 UTC days that the filters leave, with the seconds each is credited. The lag runs over
+     * every solo window of a character's session before a filter drops any, so a filtered window keeps the time it took. A
+     * window is a loot, skin, herb or ore read of a creature or object, or a fishing read, counted, not personal loot and not
+     * a group's (group size 0 or 1). Its first read of a corpse or object counts, and so does every strike of an herb or a
+     * vein (`first_read` is false for the second). Raw SQL for the window function and the named reads.
      */
     private const string WINDOWS = <<<'SQL'
         with p as (
@@ -36,7 +40,7 @@ class FarmingSources
             select o.character_id, o.session_start, o.at, o.ruleset_id, o.level, o.zone_id, o.source_kind, o.source_id, o.read,
                    case when lag(o.at) over walk is null then null else least(:window_seconds, extract(epoch from o.at - lag(o.at) over walk)) end as secs
             from loot_opens o
-            where o.at >= (select since from p) and o.counted and o.first_read is not false
+            where o.at >= (select since from p) and o.counted and (o.first_read is not false or o.read in ('herb', 'ore'))
               and o.loot_rule <> 'personal' and (o.group_size is null or o.group_size <= 1)
               and (o.read = 'fish' or (o.read in ('loot', 'skin', 'herb', 'ore') and o.source_kind in ('c', 'g') and o.source_id is not null and o.source_id <> :bobber))
             window walk as (partition by o.character_id, o.session_start order by o.at)
@@ -51,9 +55,10 @@ class FarmingSources
         SQL;
 
     /**
-     * Each source with its windows, credited seconds, sessions and characters, the levels of its looters, the zone with most of
-     * its windows and the items its windows held, one row for each source and item. A source under the minimums is left out.
-     * A window counts for its creature, object or fishing zone and, unless it is fishing, for its zone.
+     * Each source of every kind with its windows, credited seconds, sessions and characters, the levels of its looters, the zone
+     * with most of its windows and the items its windows held, one row for each source and item. A source under the minimums is
+     * left out. A window counts for its creature, object or fishing zone and, unless it is fishing, for its zone. The totals of
+     * every kind and of all of them are worked out from the same windows.
      */
     private const string SOURCES = <<<'SQL'
         , s as materialized (
@@ -63,7 +68,7 @@ class FarmingSources
                 (case when w.read = 'fish' then 'fishing' when w.source_kind = 'c' then 'creature' else 'object' end, case when w.read = 'fish' then w.zone_id else w.source_id end),
                 (case when w.read = 'fish' then null else 'zone' end, w.zone_id)
             ) as k(kind, id)
-            where k.kind is not null and k.id is not null and k.kind = coalesce(cast(:kind as text), k.kind)
+            where k.kind is not null and k.id is not null
         ), src as materialized (
             select kind, id, count(*) as windows, sum(s) as seconds, count(distinct (character_id, session_start)) as sessions,
                    count(distinct character_id) as characters, min(level) as level_min, max(level) as level_max,
@@ -78,31 +83,53 @@ class FarmingSources
             join src on src.kind = s.kind and src.id = s.id
             join loot_drops d on d.character_id = s.character_id and d.session_start = s.session_start and d.at = s.at
                 and d.source_kind is not distinct from s.source_kind and d.source_id is not distinct from s.source_id
-            where d.at >= (select since from p) and d.counted and d.via = 'window' and d.first_read is not false
+            where d.at >= (select since from p) and d.counted and d.via = 'window' and (d.first_read is not false or s.read in ('herb', 'ore'))
             group by s.kind, s.id, d.item_id
+        ), tot as (
+            select 'all' as kind, count(*) as windows, coalesce(sum(s), 0) as seconds, count(distinct character_id) as characters,
+                   to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD') as first_at, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD') as last_at
+            from w
+            union all
+            select kind, count(*), coalesce(sum(s), 0), count(distinct character_id),
+                   to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD'), to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD')
+            from s
+            group by kind
         )
-        select src.*, qty.item_id, qty.quantity
-        from src
-        left join qty on qty.kind = src.kind and qty.id = src.id
         SQL;
 
-    /** The windows the filters leave, over every source: how many, the seconds credited, the characters and the first and last at. */
-    private const string TOTALS = <<<'SQL'
-        select count(*) as windows, coalesce(sum(s), 0) as seconds, count(distinct character_id) as characters, min(at) as first_at, max(at) as last_at
-        from w
+    /** The sources with their items, and the totals of each kind and of all of them, in one statement: one scan of the windows serves both. */
+    private const string READ = <<<'SQL'
+        select 'source' as part, src.kind, src.id, src.windows, src.seconds, src.sessions, src.characters, src.level_min, src.level_max, src.zone_id,
+               qty.item_id, qty.quantity, cast(null as text) as first_at, cast(null as text) as last_at
+        from src
+        left join qty on qty.kind = src.kind and qty.id = src.id
+        union all
+        select 'total', tot.kind, null, tot.windows, tot.seconds, null, tot.characters, null, null, null, null, null, tot.first_at, tot.last_at
+        from tot
         SQL;
 
     /**
-     * The sources of a filter that clear the minimums, one entry for each with its items, and the windows the filters
-     * leave over every source: how many, the seconds credited, the characters and the first and last at.
+     * The sources of every kind that clear the minimums, one entry for each with its items, and the windows the filters leave for each
+     * kind and for all of them (`ALL`): how many, the seconds credited, the characters and the first and last UTC day. A total made by
+     * fewer than `max(1, scarlet.min_characters)` characters is null, as is the total of a kind with no window.
      *
-     * @return array{sources: list<array{kind: string, id: int, windows: int, seconds: float, sessions: int, characters: int, level_min: int|null, level_max: int|null, zone_id: int|null, items: array<int, int>}>, totals: array{windows: int, seconds: float, characters: int, first_at: string|null, last_at: string|null}}
+     * @return array{sources: list<array{kind: string, id: int, windows: int, seconds: float, sessions: int, characters: int, level_min: int|null, level_max: int|null, zone_id: int|null, items: array<int, int>}>, totals: array<string, array{windows: int, seconds: float, characters: int, first_at: string, last_at: string}|null>}
      */
     public function handle(FarmingFilter $filter): array
     {
-        $reading = $this->reading($filter);
+        $minimum = max(1, (int) config('scarlet.min_characters'));
+        $bindings = [...$this->reading($filter), 'min_windows' => self::MIN_WINDOWS, 'min_seconds' => self::MIN_SECONDS, 'min_sessions' => self::MIN_SESSIONS, 'min_characters' => $minimum];
         $sources = [];
-        foreach (DB::select(self::WINDOWS.self::SOURCES, [...$reading, 'kind' => $filter->kind?->value, 'min_windows' => self::MIN_WINDOWS, 'min_seconds' => self::MIN_SECONDS, 'min_sessions' => self::MIN_SESSIONS, 'min_characters' => max(1, (int) config('scarlet.min_characters'))]) as $row) {
+        $totals = [];
+        foreach (DB::select(self::WINDOWS.self::SOURCES.self::READ, $bindings) as $row) {
+            if ($row->part === 'total') {
+                $totals[(string) $row->kind] = (int) $row->characters < $minimum || $row->first_at === null || $row->last_at === null ? null : [
+                    'windows' => (int) $row->windows, 'seconds' => (float) $row->seconds, 'characters' => (int) $row->characters,
+                    'first_at' => (string) $row->first_at, 'last_at' => (string) $row->last_at,
+                ];
+
+                continue;
+            }
             $key = $row->kind.':'.$row->id;
             $sources[$key] ??= [
                 'kind' => (string) $row->kind, 'id' => (int) $row->id, 'windows' => (int) $row->windows, 'seconds' => (float) $row->seconds,
@@ -115,15 +142,7 @@ class FarmingSources
             }
         }
 
-        $total = DB::selectOne(self::WINDOWS.self::TOTALS, $reading);
-
-        return [
-            'sources' => array_values($sources),
-            'totals' => [
-                'windows' => (int) ($total->windows ?? 0), 'seconds' => (float) ($total->seconds ?? 0), 'characters' => (int) ($total->characters ?? 0),
-                'first_at' => $total->first_at ?? null, 'last_at' => $total->last_at ?? null,
-            ],
-        ];
+        return ['sources' => array_values($sources), 'totals' => $totals];
     }
 
     /** @return array<string, int|string|null> */

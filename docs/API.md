@@ -1033,7 +1033,7 @@ Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1
 
 #### `GET /public/market/farming`
 
-Creatures, objects, zones and fishing spots ranked by the gold an hour players made from solo loot over the last 30 days. A window is one character's first read of a corpse or object, solo, counted; the hours of a window are the seconds since the character's previous window in the session, at most 120, and the first window of a session counts none. Items are worth the AHledger US auction house median or the vendor price when that is higher (the rule of `/public/items/{id}`), in full up to what the market sells in a day and at the vendor price beyond that. Credit AHledger when you show it.
+Creatures, objects, zones and fishing spots ranked by the gold an hour players made from solo loot over the last 30 days. A window is one character's first read of a corpse or object, solo, counted (every strike of an herb or a vein counts); the hours of a window are the seconds since the character's previous window in the session, at most 120, and the first window of a session counts none. Items are worth the AHledger US auction house median or the vendor price when that is higher (the rule of `/public/items/{id}`), in full up to what the market sells in a day and at the vendor price beyond that. Credit AHledger when you show it.
 
 | Parameter | In | Type | Meaning |
 | --- | --- | --- | --- |
@@ -1046,7 +1046,7 @@ Creatures, objects, zones and fishing spots ranked by the gold an hour players m
 | `cursor` | query | string | The `next_cursor` of the previous page. |
 | `limit` | query | integer | Rows per page, 1 to 100. Default 25. |
 
-`data`: a list of `kind`, `id`, `name`, `path`, `zone` (`id`, `name`, `path`, or `null`), `level_min` and `level_max` (the levels of the looting characters), `copper_per_hour`, `capped` (true when an item's worth was held to the vendor price beyond what the market sells in a day), `windows`, `hours`, `sessions`, `characters` and `top` (`item_id`, `name`, `path` of the item that gave the most, or `null`). A source is listed from `meta.minimums`: `windows`, `seconds`, `sessions` and `characters`. `meta`: the filters as read, `ranked` (sources that meet the minimums), `windows`, `hours`, `characters`, `first_at` and `last_at` (what the filters read), `days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.
+`data`: a list of `kind`, `id`, `name`, `path`, `zone` (`id`, `name`, `path`, or `null`), `level_min` and `level_max` (the levels of the looting characters), `copper_per_hour`, `capped` (true when an item's worth was held to the vendor price beyond what the market sells in a day), `windows`, `hours`, `sessions`, `characters` and `top` (`item_id`, `name`, `path` of the item that gave the most, or `null`). A source is listed from `meta.minimums`: `windows`, `seconds`, `sessions` and `characters`. `meta`: the filters as read, `ranked` (sources that meet the minimums), `windows`, `hours`, `characters`, `first_at` and `last_at` (the windows of the `kind` the filters read; `first_at` and `last_at` are UTC days, and all five are `null` while fewer than `minimums.characters` characters made them), `days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.
 
 Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/market/farming?kind=creature`
 

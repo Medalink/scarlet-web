@@ -24,7 +24,7 @@
       @if ($d['rows'])
       <x-table :rows="$d['rows']" :columns="$d['columns']" style="margin-top:1.1rem" />
       @if ($d['prev'] || $d['next'])<p class="pager">@if ($d['prev'])<a href="{{ $d['prev'] }}">Previous {{ $d['step'] }}</a>@endif <span class="mut">{{ $d['range'] }}</span> @if ($d['next'])<a href="{{ $d['next'] }}">Next {{ $d['step'] }}</a>@endif</p>@endif
-      <p class="note">A window is one character's first read of a corpse or object, solo, counted. Hours are the seconds since the character's previous window, at most {{ $d['window'] }} each. Gold an hour is each item's worth, in full up to what the market sells in a day and at the vendor price beyond that; capped marks a row where that applied. {{ $d['minimums'] }} Last {{ $d['reach'] }} days.</p>
+      <p class="note">A window is one character's first read of a corpse or object, or any strike of an herb or a vein, solo, counted. Hours are the seconds since the character's previous window, at most {{ $d['window'] }} each. Gold an hour is each item's worth, in full up to what the market sells in a day and at the vendor price beyond that; capped marks a row where that applied. {{ $d['minimums'] }} Last {{ $d['reach'] }} days.</p>
       @else
       <x-note>{{ $d['empty'] }} {{ $d['minimums'] }}</x-note>
       @endif

@@ -20,7 +20,7 @@ final class FarmingPage
     public const string PATH = '/market/farming';
 
     /**
-     * @param  array{rows: list<array<string, mixed>>, more: bool, ranked: int, totals: array{windows: int, seconds: float, characters: int, first_at: string|null, last_at: string|null}, scanned_at: string|null}  $board
+     * @param  array{rows: list<array<string, mixed>>, more: bool, ranked: int, totals: array{windows: int, seconds: float, characters: int, first_at: string, last_at: string}|null, scanned_at: string|null}  $board
      * @param  list<array{id: int, slug: string, label: string, kind: string|null}>  $rulesets
      * @return array<string, mixed>
      */
@@ -33,7 +33,7 @@ final class FarmingPage
 
         return [
             'sub' => self::sub($totals),
-            'figures' => $totals['windows'] === 0 ? [] : [
+            'figures' => $totals === null ? [] : [
                 ['label' => 'Sources ranked', 'value' => Format::number($board['ranked'])],
                 ['label' => 'Windows', 'value' => Format::number($totals['windows'])],
                 ['label' => 'Hours', 'value' => Format::number($totals['seconds'] / 3600)],
@@ -51,7 +51,7 @@ final class FarmingPage
             'next' => $board['more'] ? self::url([...$params, 'cursor' => Cursor::encode($offset + $limit), 'limit' => $limit === Cursor::DEFAULT_LIMIT ? null : (string) $limit]) : null,
             'step' => $limit,
             'range' => $shown === 0 ? '' : ($offset + 1).' to '.($offset + $shown).' of '.Format::number($board['ranked']),
-            'empty' => $totals['windows'] === 0 ? 'No solo loot is recorded for these filters yet.' : 'No source has the windows, time, sessions and characters to be ranked under these filters yet.',
+            'empty' => $totals === null ? 'No solo loot is recorded for these filters yet.' : 'No source has the windows, time, sessions and characters to be ranked under these filters yet.',
             'credit' => MarketCredit::line($board['scanned_at']),
             'minimums' => 'A source is listed from '.FarmingSources::MIN_WINDOWS.' windows, '.intdiv(FarmingSources::MIN_SECONDS, 60).' minutes, '.FarmingSources::MIN_SESSIONS.' sessions and '.max(1, (int) config('scarlet.min_characters')).' '.(max(1, (int) config('scarlet.min_characters')) === 1 ? 'character' : 'characters').'.',
             'reach' => FarmingSources::DAYS,
@@ -86,14 +86,14 @@ final class FarmingPage
     }
 
     /**
-     * `6,840 solo windows by 41 characters, Nov 2 to Dec 1.`
+     * `6,840 solo windows by 41 characters, Nov 2 to Dec 1.`     *
      *
-     * @param  array{windows: int, seconds: float, characters: int, first_at: string|null, last_at: string|null}  $totals
+     * @param  array{windows: int, seconds: float, characters: int, first_at: string, last_at: string}|null  $totals
      */
-    private static function sub(array $totals): string|HtmlString
+    private static function sub(?array $totals): string|HtmlString
     {
         $lead = 'Sources ranked by the gold an hour players made from them';
-        if ($totals['windows'] === 0 || $totals['first_at'] === null || $totals['last_at'] === null) {
+        if ($totals === null) {
             return $lead.'. No solo loot is recorded yet.';
         }
 

@@ -364,7 +364,9 @@ days, read straight from the fact rows (`loot_opens`, `loot_drops`) by `FarmingB
 filter. The rollups cannot give it: they carry no time, no ruleset and no character level.
 
 - **Unit.** A window is one character's first read of one corpse or object (`first_read is not false`, counted, the
-  source known) whose loot rule is not personal loot and whose group size is 0 or 1. Group windows are left out: a group
+  source known) whose loot rule is not personal loot and whose group size is 0 or 1. A herb or ore read keeps its later
+  strikes too (`again`, docs/ROWS.md: a second strike on one vein reads as `first_read` false), since each strike is time
+  spent and loot made. Group windows are left out: a group
   corpse has one first read while every member spent the time, so a rate over them would only measure who looted. The
   reads are `loot`, `skin`, `herb`, `ore` and, for fishing, `fish`; `bag` and `other` are not farmed.
 - **Time.** A window is credited the seconds since the same character's previous window of the same session, at most 120.
@@ -395,10 +397,17 @@ filter. The rollups cannot give it: they carry no time, no ruleset and no charac
 - **Rows.** A creature or object row names its zone (the zone most of its windows were in); a zone or fishing row is
   its zone and names none. The level column is headed Looter level: the lowest and highest level of the characters
   who made the windows, not the level of the source. Pages continue by an opaque `cursor`.
-- **Cache.** The ranked rows of a filter are kept for `scarlet.farming_cache_seconds` (10 minutes;
-  `SCARLET_FARMING_CACHE_SECONDS`, 0 in the e2e lane).
+- **Totals.** The page's figures (Windows, Hours, Characters) and the dates of its sentence count the windows of the
+  sources of the `kind` asked for (all four when none), under the other filters. They are shown only when at least
+  `max(1, scarlet.min_characters)` characters made them, as a source is; under that they are left out (null in the API)
+  and the page says no solo loot is recorded. The first and last day are UTC days, never an instant.
+- **Cache.** The ranked rows of a filter (every kind, with the totals of each kind, read in one statement) are kept for
+  `scarlet.farming_cache_seconds` (10 minutes; `SCARLET_FARMING_CACHE_SECONDS`, 0 in the e2e lane), under a key of the
+  ruleset, server, level and faction; `kind`, order and page only slice it. A cold or expired filter is built by one
+  request under a lock and the others wait for it and read what it kept.
 - **API.** `/public/market/farming` with the same query parameters, `data` as the rows and `meta` as the filters, the
-  minimums, `scanned_at` and the credit.
+  minimums, `scanned_at` and the credit. The origin's answer cache and the signed-out page cache both key on `faction`
+  and `limit` with the other parameters, so one filter never serves another's body, and a bad value is a 422 every time.
 
 **Crafting, `/market/crafting`.** Every row of `recipes` that has an output, one row each, read by `CraftingMatrix`.
 

@@ -12,7 +12,7 @@ const [GOLD, CAPPED, BLIND] = [900000201, 900000202, 900000204];
 const ZONE = 900000301;
 const FISH_ZONE = 900000302;
 const BOBBER = 35591;
-const [AMBER, BOULDER, BRACKEN, CINDER, DRIFT, EMBER, FLINT, GRAVEL, HEATH] = [101, 102, 103, 104, 105, 106, 107, 108, 109].map((n) => FIRST_ID + n);
+const [AMBER, BOULDER, BRACKEN, CINDER, DRIFT, EMBER, FLINT, GRAVEL, HEATH, VEIN, AGAIN] = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111].map((n) => FIRST_ID + n);
 
 const GOLD_COPPER = 1000;
 const CAPPED_COPPER = 5000;
@@ -42,6 +42,8 @@ const SOURCES = [
   { name: "fishing spot", kind: "g", id: BOBBER, read: "fish", zone: FISH_ZONE, characters: ALLIANCE, levels: [12, 12, 12], item: GOLD },
   { name: "creature with 9 windows", kind: "c", id: DRIFT, read: "loot", zone: ZONE, characters: ALLIANCE, levels: [12, 12, 12], item: GOLD, windows: 3 },
   { name: "creature looted in a group", kind: "c", id: EMBER, read: "loot", zone: ZONE, characters: ALLIANCE, levels: [12, 12, 12], item: GOLD, group: 3 },
+  { name: "vein struck again and again", kind: "g", id: VEIN, read: "ore", zone: ZONE, characters: ALLIANCE, levels: [12, 12, 12], item: GOLD, again: true },
+  { name: "corpse read again", kind: "c", id: AGAIN, read: "loot", zone: ZONE, characters: ALLIANCE, levels: [12, 12, 12], item: GOLD, again: true },
   { name: "creature of 2 sessions", kind: "c", id: FLINT, read: "loot", zone: ZONE, characters: [ALLIANCE_ONE, ALLIANCE_TWO], levels: [12, 12], item: GOLD, windows: 12 },
 ];
 
@@ -55,11 +57,12 @@ function windowStatements() {
     const from = `from (values ${sessions}) as c(id, level, n) cross join generate_series(0, ${(source.windows ?? SESSION_WINDOWS) - 1}) as g(i)`;
     const common = `to_timestamp(${first} + c.n * 3 + g.i * 60), c.id, ${first} + c.n, 1, c.level, ${source.zone}, true`;
     const group = source.group ?? 1;
+    const first_read = source.again ? "false" : "true";
     return (
       `insert into loot_opens (at, character_id, session_start, ruleset_id, level, zone_id, counted, source_kind, source_id, first_read, has_items, loot_rule, group_size, read, item_rows) ` +
-      `select ${common}, ${quote(source.kind)}, ${source.id}, true, true, 'freeforall', ${group}, ${quote(source.read)}, 1 ${from};` +
+      `select ${common}, ${quote(source.kind)}, ${source.id}, ${first_read}, true, 'freeforall', ${group}, ${quote(source.read)}, 1 ${from};` +
       `insert into loot_drops (at, character_id, session_start, ruleset_id, level, zone_id, counted, via, source_kind, source_id, first_read, item_id, quantity, loot_rule, group_size, read) ` +
-      `select ${common}, 'window', ${quote(source.kind)}, ${source.id}, true, ${source.item}, 1, 'freeforall', ${group}, ${quote(source.read)} ${from};`
+      `select ${common}, 'window', ${quote(source.kind)}, ${source.id}, ${first_read}, ${source.item}, 1, 'freeforall', ${group}, ${quote(source.read)} ${from};`
     );
   });
 }
@@ -103,9 +106,9 @@ function expectedRate(item) {
 
 const keyOf = (row) => `${row.kind}:${row.id}`;
 const MINE = new Set([
-  `creature:${AMBER}`, `creature:${BOULDER}`, `creature:${BRACKEN}`, `creature:${CINDER}`, `object:${GRAVEL}`, `fishing:${FISH_ZONE}`, `zone:${ZONE}`,
+  `creature:${AMBER}`, `creature:${BOULDER}`, `creature:${BRACKEN}`, `creature:${CINDER}`, `object:${GRAVEL}`, `object:${VEIN}`, `fishing:${FISH_ZONE}`, `zone:${ZONE}`,
 ]);
-const LEFT_OUT = [`creature:${DRIFT}`, `creature:${EMBER}`, `creature:${FLINT}`, `zone:${FISH_ZONE}`];
+const LEFT_OUT = [`creature:${DRIFT}`, `creature:${EMBER}`, `creature:${FLINT}`, `creature:${AGAIN}`, `zone:${FISH_ZONE}`];
 
 async function board(ctx, query = "") {
   const limit = 50 + crypto.randomInt(0, 51);
@@ -160,7 +163,7 @@ export async function farmingBoardRanksTheSeededSources(ctx) {
     check(problems, amber?.path === `/creatures/${AMBER}` && gravel?.path === `/objects/${GRAVEL}` && fishing?.path === `/zones/${FISH_ZONE}` && zone?.path === `/zones/${ZONE}`, "the row paths");
     check(problems, amber?.zone?.id === ZONE && amber?.zone?.path === `/zones/${ZONE}`, `${AMBER} zone ${JSON.stringify(amber?.zone)}`);
     check(problems, amber?.top?.item_id === GOLD && amber?.top?.path === `/items/${GOLD}`, `${AMBER} top ${JSON.stringify(amber?.top)}`);
-    check(problems, zone?.windows === 153 && Math.round(zone.hours * 3600) >= 7900, `the zone counts ${zone?.windows} windows over ${zone?.hours} hours, expected 153 over 2.22 (the group windows and the fishing are not in it)`);
+    check(problems, zone?.windows === 177 && Math.round(zone.hours * 3600) >= 7900, `the zone counts ${zone?.windows} windows over ${zone?.hours} hours, expected 177 over 2.5 (the group windows, the corpse read again and the fishing are not in it)`);
     check(problems, meta.credit?.name === "AHledger" && /^https:\/\//.test(meta.credit?.url ?? ""), `credit ${JSON.stringify(meta.credit)}`);
     check(problems, meta.minimums?.windows === 10 && meta.minimums?.seconds === 600 && meta.minimums?.sessions === 3, `minimums ${JSON.stringify(meta.minimums)}`);
     check(problems, meta.days === 30 && meta.sort === "rate" && meta.ranked >= MINE.size, `meta ${JSON.stringify(meta)}`);
@@ -200,7 +203,7 @@ export async function farmingFiltersAndSortsFollowTheAddress(ctx) {
     const byWindows = (await board(ctx, "sort=windows")).rows;
     const windows = byWindows.map((row) => row.windows);
     check(problems, windows.every((count, at) => at === 0 || windows[at - 1] >= count), `sort=windows: ${windows}`);
-    check(problems, byWindows.map(keyOf).indexOf(`zone:${ZONE}`) < byWindows.map(keyOf).indexOf(`creature:${AMBER}`), "sort=windows puts the zone of 153 windows above a creature of 24");
+    check(problems, byWindows.map(keyOf).indexOf(`zone:${ZONE}`) < byWindows.map(keyOf).indexOf(`creature:${AMBER}`), "sort=windows puts the zone of 177 windows above a creature of 24");
     const byHours = (await board(ctx, "sort=hours")).rows.map((row) => row.hours);
     check(problems, byHours.every((hours, at) => at === 0 || byHours[at - 1] >= hours), `sort=hours: ${byHours}`);
 
@@ -218,6 +221,83 @@ export async function farmingFiltersAndSortsFollowTheAddress(ctx) {
     expectError(await ctx.http.api(`${API}?ruleset=no-such-ruleset`), 404, "not_found", "an unknown ruleset");
     expectError(await ctx.http.api(`${API}?sort=profit`), 422, "invalid_request", "an unknown sort");
     expectError(await ctx.http.api(`${API}?level=15-25`), 422, "invalid_request", "an unknown level bracket");
+  });
+}
+
+/**
+ * The origin's answer cache and the page cache key on faction and limit: two factions asked in a row at one limit answer
+ * their own rows and their own `meta.faction`, a bad faction is 422 every time, the totals are those of the kind asked for
+ * and omitted when no window is behind them, and `first_at` and `last_at` are UTC days. A vein struck again still counts.
+ */
+export async function farmingAnswersFollowFactionLimitAndKind(ctx) {
+  await withFarming(async () => {
+    const limit = 50 + crypto.randomInt(0, 51);
+    const ask = async (query) => {
+      const route = `${API}?limit=${limit}&${query}`;
+      const json = expectJson(expectStatus(await ctx.http.api(route), 200, `GET ${route}`), route);
+      return { keys: json.data.map(keyOf), meta: json.meta };
+    };
+    const problems = [];
+
+    for (const [faction, own, other] of [["alliance", AMBER, CINDER], ["horde", CINDER, AMBER], ["alliance", AMBER, CINDER], ["horde", CINDER, AMBER]]) {
+      const { keys, meta } = await ask(`faction=${faction}`);
+      check(problems, meta.faction === faction, `faction=${faction} answers meta.faction ${meta.faction}`);
+      check(problems, keys.includes(`creature:${own}`) && !keys.includes(`creature:${other}`), `faction=${faction} answers ${keys.filter((key) => MINE.has(key))}`);
+    }
+    for (let again = 0; again < 2; again++) {
+      expectError(await ctx.http.api(`${API}?limit=${limit}&faction=bogus`), 422, "invalid_request", `faction=bogus, ask ${again + 1}`);
+      const { meta } = await ask("faction=alliance");
+      check(problems, meta.faction === "alliance", `faction=alliance after a bad faction answers meta.faction ${meta.faction}`);
+    }
+
+    const everything = (await ask("")).meta;
+    const objects = (await ask("kind=object")).meta;
+    const fishing = (await ask("kind=fishing")).meta;
+    const seeded = 24 * 8 + 24 + 9 + 24 + 24 + 24;
+    check(problems, everything.windows >= seeded && everything.characters >= 6, `the totals of every kind are ${everything.windows} windows by ${everything.characters} characters`);
+    check(problems, objects.windows >= 48 && objects.windows < everything.windows, `kind=object totals ${objects.windows} windows, every kind ${everything.windows}`);
+    check(problems, fishing.windows >= 24 && fishing.windows < everything.windows, `kind=fishing totals ${fishing.windows} windows, every kind ${everything.windows}`);
+    check(problems, objects.hours > 0 && objects.hours < everything.hours, `kind=object totals ${objects.hours} hours, every kind ${everything.hours}`);
+
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const seededAt = Date.now() - 2 * 86400 * 1000;
+    const earliest = new Date(seededAt).toISOString().slice(0, 10);
+    const latest = new Date(seededAt + 20 * 60 * 1000).toISOString().slice(0, 10);
+    check(problems, day.test(everything.first_at ?? "") && day.test(everything.last_at ?? ""), `first_at ${everything.first_at}, last_at ${everything.last_at} are not days`);
+    check(problems, everything.first_at <= latest && everything.last_at >= earliest, `the seeded days ${earliest} to ${latest} are not within ${everything.first_at} to ${everything.last_at}`);
+
+    const empty = (await ask("level=60")).meta;
+    for (const field of ["windows", "hours", "characters", "first_at", "last_at"]) {
+      check(problems, empty[field] === null, `level=60 has no window but ${field} is ${empty[field]}`);
+    }
+    const none = (await ask("level=60&kind=fishing")).meta;
+    check(problems, none.windows === null && none.first_at === null, `level=60 kind=fishing totals ${none.windows}`);
+    failWith(problems, `${API}?limit=${limit}`);
+
+    const vein = (await ask("kind=object")).keys;
+    check(problems, vein.includes(`object:${VEIN}`), `the vein struck again (first_read false) is not ranked: ${vein.filter((key) => MINE.has(key))}`);
+    const corpse = (await ask("kind=creature")).keys;
+    check(problems, !corpse.includes(`creature:${AGAIN}`), `the corpse read again is ranked`);
+    failWith(problems, `${API}?kind=object`);
+  });
+}
+
+/** The signed-out page answers its own faction and limit, however many were asked before it. */
+export async function farmingPageFollowsFactionAndLimit(ctx) {
+  await withFarming(async () => {
+    const problems = [];
+    const page = async (query) => expectStatus(await ctx.http.page(`${FARMING}?${query}`), 200, `GET ${FARMING}?${query}`).text;
+    for (const [faction, own, other] of [["alliance", AMBER, CINDER], ["horde", CINDER, AMBER], ["alliance", AMBER, CINDER]]) {
+      const html = await page(`faction=${faction}&limit=100`);
+      check(problems, html.includes(`href="/creatures/${own}"`) && !html.includes(`href="/creatures/${other}"`), `faction=${faction} page lists ${own} ${html.includes(`href="/creatures/${own}"`)} and ${other} ${html.includes(`href="/creatures/${other}"`)}`);
+    }
+    const one = await page("limit=1");
+    const hundred = await page("limit=100");
+    check(problems, /1 to 1 of \d+/.test(one) && />Next 1</.test(one), "limit=1 does not page by 1");
+    check(problems, !/ to \d+ of \d+/.test(hundred) && !/>Next \d+</.test(hundred), "limit=100 pages by the limit of limit=1");
+    const empty = await page("level=60");
+    check(problems, /No solo loot is recorded/.test(empty) && !empty.includes("Sources ranked<"), "level=60 page keeps its totals");
+    failWith(problems, `GET ${FARMING}`);
   });
 }
 

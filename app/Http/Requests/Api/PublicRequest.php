@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Support\Cursor;
 use App\Support\Exceptions\ApiException;
+use App\Support\FarmingFaction;
 use App\Support\HeatGrid;
 use App\Support\LootFilter;
 use App\Support\LootRule;
@@ -43,6 +44,7 @@ class PublicRequest extends FormRequest
             'limit' => ['nullable', 'integer', 'min:1', 'max:'.Cursor::MAX_LIMIT],
             'q' => ['nullable', 'string', 'min:2', 'max:80', 'regex:/^\P{Cc}*\z/u'],
             'kind' => ['nullable', 'string', 'max:16'],
+            'faction' => ['nullable', Rule::enum(FarmingFaction::class)],
             'view' => ['nullable', Rule::enum(LootView::class)->except(LootView::Items)],
             'zone' => ['nullable', 'integer', 'between:-100000,1000000'],
             'min' => ['nullable', 'integer', 'between:-1,80'],

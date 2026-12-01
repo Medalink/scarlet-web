@@ -25,14 +25,13 @@ final readonly class FarmingFilter
         return $ids === null ? null : array_map('intval', (array) $ids);
     }
 
-    /** What decides the rows that are read: everything but the order. */
+    /** What decides the windows that are read: the rulesets, the level and the faction, never the kind or the order. */
     public function reading(): string
     {
         return implode('|', [
             implode(',', $this->rulesets() ?? ['all']),
             $this->level->value ?? '',
             $this->faction->value ?? '',
-            $this->kind->value ?? '',
         ]);
     }
 

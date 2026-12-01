@@ -12,9 +12,17 @@ use App\Support\NameKind;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @phpstan-type Totals array{windows: int, seconds: float, characters: int, first_at: string, last_at: string}
+ * @phpstan-type Board array{rows: list<array<string, mixed>>, totals: array<string, Totals|null>, scanned_at: string|null}
+ */
 class FarmingBoard
 {
     private const int CHUNK = 5000;
+
+    private const int LOCK_SECONDS = 120;
+
+    private const int WAIT_SECONDS = 60;
 
     public function __construct(
         private readonly FarmingSources $sources,
@@ -26,24 +34,53 @@ class FarmingBoard
     /**
      * One page of the farming board (docs/DESIGN.md, Market Atlas): the sources whose players' solo loot made the most gold an
      * hour over the last 30 UTC days, each valued by `ItemValues` and capped by what the market sells, with the names of the page
-     * and the totals of the windows read. The ranked rows of a filter are kept for `scarlet.farming_cache_seconds` (10 minutes), whatever the order or the page.
+     * and the totals of the windows of the kind asked for, null under the character minimum. The ranked rows of a filter, every kind
+     * of them, are kept for `scarlet.farming_cache_seconds` (10 minutes), whatever the kind, the order or the page, and a cold
+     * filter is built by one request while the others wait for it.
      *
-     * @return array{rows: list<array<string, mixed>>, more: bool, ranked: int, totals: array{windows: int, seconds: float, characters: int, first_at: string|null, last_at: string|null}, scanned_at: string|null}
+     * @return array{rows: list<array<string, mixed>>, more: bool, ranked: int, totals: Totals|null, scanned_at: string|null}
      */
     public function handle(FarmingFilter $filter, int $offset, int $limit): array
     {
-        /** @var array{rows: list<array<string, mixed>>, totals: array{windows: int, seconds: float, characters: int, first_at: string|null, last_at: string|null}, scanned_at: string|null} $board */
-        $board = Cache::remember(self::key($filter), (int) config('scarlet.farming_cache_seconds'), fn (): array => $this->rank($filter));
-        $rows = self::sorted($board['rows'], $filter->sort);
+        $board = $this->kept($filter);
+        $kind = $filter->kind?->value;
+        $rows = array_values(array_filter($board['rows'], fn (array $row): bool => $kind === null || $row['kind'] === $kind));
+        $rows = self::sorted($rows, $filter->sort);
         $page = array_slice($rows, $offset, $limit + 1);
 
         return [
             'rows' => $this->named(array_slice($page, 0, $limit)),
             'more' => count($page) > $limit,
             'ranked' => count($rows),
-            'totals' => $board['totals'],
+            'totals' => $board['totals'][$kind ?? FarmingSources::ALL] ?? null,
             'scanned_at' => $board['scanned_at'],
         ];
+    }
+
+    /** @return Board */
+    private function kept(FarmingFilter $filter): array
+    {
+        $key = self::key($filter);
+
+        return self::stored($key) ?? Cache::lock(self::lockKey($filter), self::LOCK_SECONDS)->block(self::WAIT_SECONDS, function () use ($key, $filter): array {
+            $kept = self::stored($key);
+            if ($kept !== null) {
+                return $kept;
+            }
+            $board = $this->rank($filter);
+            Cache::put($key, $board, (int) config('scarlet.farming_cache_seconds'));
+
+            return $board;
+        });
+    }
+
+    /** @return Board|null */
+    private static function stored(string $key): ?array
+    {
+        /** @var Board|null $board */
+        $board = Cache::get($key);
+
+        return $board;
     }
 
     private static function key(FarmingFilter $filter): string
@@ -51,9 +88,12 @@ class FarmingBoard
         return 'market-farming:'.$filter->reading();
     }
 
-    /**
-     * @return array{rows: list<array<string, mixed>>, totals: array{windows: int, seconds: float, characters: int, first_at: string|null, last_at: string|null}, scanned_at: string|null}
-     */
+    private static function lockKey(FarmingFilter $filter): string
+    {
+        return 'market-farming-build:'.$filter->reading();
+    }
+
+    /** @return Board */
     private function rank(FarmingFilter $filter): array
     {
         $read = $this->sources->handle($filter);
