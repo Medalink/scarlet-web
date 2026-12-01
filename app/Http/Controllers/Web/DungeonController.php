@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Cards\CardAddress;
 use App\Actions\Public\DungeonIndex;
 use App\Actions\Public\DungeonPlaceLayers;
 use App\Actions\Public\DungeonRecord;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RecordRequest;
+use App\Support\Card\CardKind;
 use App\Support\DungeonMaps;
 use App\View\Pages\DungeonPages;
 use Illuminate\Contracts\View\View;
@@ -23,12 +25,12 @@ class DungeonController extends Controller
         return view('pages.dungeons', ['d' => DungeonPages::index($answer)]);
     }
 
-    public function show(RecordRequest $request, DungeonRecord $record, int $instance): View
+    public function show(RecordRequest $request, DungeonRecord $record, CardAddress $card, int $instance): View
     {
         $answer = $record->handle($instance, $request->rulesetSlug(), $request->serverFilter());
         abort_if($answer === null, 404);
 
-        return view('pages.dungeon', ['d' => DungeonPages::show($answer)]);
+        return view('pages.dungeon', ['d' => DungeonPages::show($answer), 'card' => $card->handle(CardKind::Dungeon, (string) $instance)]);
     }
 
     public function places(DungeonPlaceLayers $layers, int $instance): JsonResponse

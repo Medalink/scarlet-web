@@ -1,4 +1,4 @@
-<x-layouts.sc :styles="['resources/css/dungeons.css']" :title="$d['name'].': runs, clear times, bosses and loot'" :description="$d['sub'].' Clear times, bosses, loot and kill places in '.$d['name'].' in WoW Forever.'" current="dungeons">
+<x-layouts.sc :styles="['resources/css/dungeons.css']" :title="$d['name'].': runs, clear times, bosses and loot'" :description="$d['sub'].' Clear times, bosses, loot and kill places in '.$d['name'].' in WoW Forever.'" current="dungeons" :card="$card">
 <div class="wrap">
   <x-page-head :title="$d['name']" :rule="false">
     <x-slot:sub>{{ $d['sub'] }} <a href="/dungeons">All dungeons</a></x-slot:sub>
