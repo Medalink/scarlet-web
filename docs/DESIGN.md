@@ -2022,6 +2022,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/account/sessions` | Private, signed in only: the account's sessions as band cards, newest first, the app's Sessions view (Session bands; comp `account-sessions.html`). `h1` is `Sessions`; a `Sessions` tab sits after `Account` in the account nav. `?character=Name-Surname` narrows the list to one of the account's own characters, a 404 for any other name and for a character of another install; `?before={start}` is the cursor, the first piece's start of the oldest run shown, and `Show more` follows it. The picker lists `All characters` and each own character that has sessions. Declared with `cache.headers:private;no_store`, noindex, not in the sitemap. One `ListAccountSessions` Action reads it |
 | `/account/characters` | Redirects to `/account`, where the account's characters, play time by day, gold, level times, imported history and the addons' account totals (Addon counts > Reading) are drawn. Alts exist only there and in the owner bar of `/c/{name}`, which links the account's other characters. No public page, board, rollup or API response groups, dedupes or weights by account: each character is its own player there, and `characters.account_id` and `first_install_id` are hidden from the model's serialization |
 | `/dungeons`, `/dungeons/{instance}` | Public. **Index:** every dungeon and raid of the catalog on the `maps` disk (`App\Support\DungeonMaps::catalog()`), and any instance with counted runs that the catalog lacks, as cards ordered by the lowest level, dungeons first and raids after under their own heading. A card holds the name, the level range, runs, characters, median clear time and deaths a run, and the first floor's picture in the dark look; an instance with fewer than `min_characters` characters shows "Too few characters" in place of the figures. **Page:** `{instance}` is the instance map id (`/dungeons/90`). The head names it with its level range and its wings; the tiles are runs, characters, median clear time with the middle half, bosses a run and deaths a run. The tiles are a tally: Runs and Characters count up to their full values once when the page opens, and the other tiles stay as text. Wipes are not stored (a failed encounter leaves no row), so no wipe rate is shown. Clear time is spread over bins of 5 minutes for a dungeon and 15 for a raid, the last bin holding every longer run, and runs a day over the last 56 days, both read from the merged runs (`App\Support\MergedRuns`). Bosses are listed in game order (the catalog's order), each with kills, the characters who killed it, the kill rate (kills a run, 100% at most) and a link to `/encounters/{id}`, with the loot of each boss (`BossDrops`) in a collapsed row under it. The dungeon's loot is the loot index's item table narrowed to the zone `-{instance}` (`/loot?zone=-{instance}`), the creatures are the creatures met in that zone, and the deaths are the top killers of that zone, all under the ruleset and server filters of `/zones/{id}`. The Map section is the floor picker, the floor pictures, the numbered boss pins and the Kill places layer (Maps, Dungeon maps). Every read keeps the `min_characters` rule. A dungeon with no catalog entry and no run is 404 |
+| `/cards/{kind}/{key}.png` | Public. The preview card of a character, session, item, dungeon, feat or hardcore ruleset (Search engines and link previews): a 1200 by 630 PNG, 404 for anything the page itself would not show a signed-out visitor |
 | `/zones/-{instance}` | Redirects (301) to `/dungeons/{instance}`, with the query kept. `/zones/{id}` with a positive uiMap id is the zone page as before |
 
 ### Session bands
@@ -2100,8 +2101,43 @@ character's sessions list, the hub and the design system use, is not this card a
 
 Every page's head carries a title ending in ` | Scarlet` (pages that name themselves, like the landing page and the
 sign-in page, leave it off), a meta description, a canonical link, and Open Graph and Twitter tags with one share
-image, `public/share.png`, 1200 by 630. A link shared in Discord, Slack, X, Facebook, iMessage or WhatsApp shows the
-page's title, description and that image. The landing page also carries a `WebSite` JSON-LD block.
+image, 1200 by 630: `public/share.png`, or the page's own card (below). A link shared in Discord, Slack, X, Facebook,
+iMessage or WhatsApp shows the page's title, description and that image. The landing page also carries a `WebSite`
+JSON-LD block.
+
+**Preview cards.** Six kinds of page carry a card of their own in `og:image` and `twitter:image` (1200 by 630 PNG),
+and every other page keeps `share.png`:
+
+| Page | Card |
+| --- | --- |
+| `/c/{name}` | The name in its class colour, level, race and class, time played, kills, quests and deaths. |
+| `/c/{name}/sessions/{start}` | The session's title and figures, and its route drawn from the session's path points on a plain dark sheet. |
+| `/items/{id}` | The name in its quality colour, the tooltip lines the site stores, and the AHledger price the page shows, credited as the page credits it. |
+| `/dungeons/{instance}` | The dungeon's name and the figures its page leads with. |
+| `/feats/{key}` | The feat's name, what it counts and its tier thresholds. |
+| `/stats/{slug}` of the hardcore ruleset | Hardcore deaths by the level the character died at (the Deaths section's counts). |
+
+A card shows only what its page shows a signed-out visitor, and the page names its card only while that holds. A
+character's card needs `is_public`; a session's card also needs `show_sessions`; the economy figures of a character or
+session appear only with `show_economy`, as on the page. An unknown, private or hidden entity has no card: the page
+keeps `share.png`, and its card address answers 404. Nobody who is signed in sees a different card, because a card is
+always drawn for a visitor. A card carries no game art, icon or model: it is type, rules and chart marks, in the site's colours (`--bg`, `--panel`, `--line`, scarlet
+`--accent`) and fonts (Sofia Sans Extra Condensed, Sofia Sans, Martian Mono).
+
+A card is served at `/cards/{kind}/{key}.png?v={stamp}`, with `kind` one of `character`, `session`, `item`, `dungeon`,
+`feat` and `hardcore`, and `key` the character's name, the session's `{start}-{name}`, the item or instance id, the feat
+key or the ruleset's slug. The stamp is read from the entity cheaply (its `updated_at` and the counts the card draws on,
+never the card's own queries), so the page can name the card without drawing it. The request checks the entity's
+visibility again, draws the card with GD and FreeType when no file exists for the entity's stamp, keeps it in
+`storage/framework/cards/{kind}/` and deletes the entity's earlier file, so a card is built once per version of its
+entity and rebuilt when the entity changes. The answer is `public, max-age=604800, s-maxage=60` when `v` is the current
+stamp (a stamped address never changes content, and the shared lifetime matches the pages', so a character who goes
+private is not served from a shared cache for longer than their page) and `public, max-age=60` when it is not. The
+route has no session and sets no cookie (`scarlet.art`) and runs under the pages' rate limit. The fonts are the site's
+own `woff2` files, found through the Vite manifest, since the production image has `public/build` and no
+`node_modules`. GD's FreeType draws a variable font at its default weight only, so heavier text is drawn at twice the
+size with a stroke and scaled down. Both images carry `gd` with FreeType (`docker/dev.Dockerfile`,
+`docker/prod.Dockerfile`).
 
 Search results, the sign-in page, the account pages, the link page and a private character seen by its owner carry
 `<meta name="robots" content="noindex">` and no canonical link. Every other page names itself as canonical: the
