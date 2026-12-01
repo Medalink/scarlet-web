@@ -31,7 +31,7 @@ final readonly class HardcoreCharacterDied implements DiscordFact
 
     public function key(): string
     {
-        return DiscordEvent::HardcoreDeath->factKey($this->diedAt);
+        return DiscordEvent::HardcoreDeath->factKey($this->characterId, $this->diedAt);
     }
 
     public function sessionStart(): int

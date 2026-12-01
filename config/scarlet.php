@@ -164,8 +164,6 @@ return [
         'tries' => 2,
         'memory_mb' => 256,
     ],
-    // Discord webhooks a player opted in to (docs/DESIGN.md, Discord webhooks). A fact older than `max_age_hours`
-    // by its session start is never announced. `local_origin` lets a local environment post to a capture server.
     'discord' => [
         'timeout' => 30,
         'tries' => 12,

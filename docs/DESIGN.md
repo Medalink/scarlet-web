@@ -1896,14 +1896,14 @@ HTTP client's message, since it names the URL. Saving, testing and removing act 
 (`level`, `feat`, `dungeon`, `hardcore-death`). `discord_posts(discord_webhook_id, fact_key, claimed_at, posted_at)`,
 unique on `(discord_webhook_id, fact_key)`, cascading from the webhook: the ledger that makes a post once only.
 
-**Facts and identity.** A fact is something a decode found, named by a stable `fact_key` of its character:
+**Facts and identity.** A fact is something a decode found, named by a stable `fact_key` that starts with its character, `c{character id}:`, since one webhook serves every character of an account:
 
 | Event | Fact | `fact_key` | Detected |
 | --- | --- | --- | --- |
-| `level` | a counted `level_ups` row with `ding` into level 40, 50 or 60 | `level:{n}` | `AnnounceSessionFacts`, after a session is stored |
-| `feat` | a feat held at tier 4 (Legendary) or 5 (Scarlet), higher than the tier it held before | `feat:{key}:{tier}` | `RecordFeatTiers`, which already writes `feat_events` |
-| `dungeon` | a finished, counted run that killed as many bosses as the character's most and beat its own earlier best at the instance, merged across `continues_previous` pieces as `MergedRuns` joins them | `dungeon:{instance}:{start epoch}` | `AnnounceSessionFacts` |
-| `hardcore-death` | a counted `deaths` row of a session filed under the Hardcore ruleset | `death:{at epoch}` | `AnnounceSessionFacts` |
+| `level` | a counted `level_ups` row with `ding` into level 40, 50 or 60 | `c{id}:level:{n}` | `AnnounceSessionFacts`, after a session is stored |
+| `feat` | a feat held at tier 4 (Legendary) or 5 (Scarlet), higher than the tier it held before | `c{id}:feat:{key}:{tier}` | `RecordFeatTiers`, which already writes `feat_events` |
+| `dungeon` | a finished, counted run that killed as many bosses as the character's most and beat its own earlier best at the instance, merged across `continues_previous` pieces as `MergedRuns` joins them | `c{id}:dungeon:{instance}:{start epoch}` | `AnnounceSessionFacts` |
+| `hardcore-death` | a counted `deaths` row of a session filed under the Hardcore ruleset | `c{id}:death:{at epoch}` | `AnnounceSessionFacts` |
 
 The player sees the tier names the site shows (Uncommon to Scarlet); "Gold and Scarlet" in the request means the top
 two. A run whose last piece ended with the session (`left_by_session_end`) is not final: its time grows when the next

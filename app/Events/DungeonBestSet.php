@@ -35,7 +35,7 @@ final readonly class DungeonBestSet implements DiscordFact
 
     public function key(): string
     {
-        return DiscordEvent::Dungeon->factKey($this->instanceId, $this->startedAt);
+        return DiscordEvent::Dungeon->factKey($this->characterId, $this->instanceId, $this->startedAt);
     }
 
     public function sessionStart(): int

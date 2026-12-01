@@ -26,8 +26,8 @@ enum DiscordEvent: string
         };
     }
 
-    /** The `fact_key` of a fact of this kind: its prefix and the parts that name it, joined by colons. */
-    public function factKey(int|string ...$parts): string
+    /** The `fact_key` of a fact of this kind: the character, its prefix and the parts that name it, joined by colons. */
+    public function factKey(int $characterId, int|string ...$parts): string
     {
         $prefix = match ($this) {
             self::Level => 'level',
@@ -36,7 +36,7 @@ enum DiscordEvent: string
             self::HardcoreDeath => 'death',
         };
 
-        return implode(':', [$prefix, ...$parts]);
+        return implode(':', ['c'.$characterId, $prefix, ...$parts]);
     }
 
     /** @return list<string> */

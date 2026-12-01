@@ -30,7 +30,7 @@ final readonly class LevelMilestoneReached implements DiscordFact
 
     public function key(): string
     {
-        return DiscordEvent::Level->factKey($this->level);
+        return DiscordEvent::Level->factKey($this->characterId, $this->level);
     }
 
     public function sessionStart(): int

@@ -85,7 +85,7 @@ class DiscordWebhooks extends Component
     public function render(ShowDiscordWebhooks $show): View
     {
         return view('livewire.account.discord-webhooks', [
-            'slots' => $show->handle($this->account()),
+            'webhooks' => $show->handle($this->account()),
             'choices' => DiscordEvent::cases(),
         ]);
     }

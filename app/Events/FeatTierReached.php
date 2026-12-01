@@ -31,7 +31,7 @@ final readonly class FeatTierReached implements DiscordFact
 
     public function key(): string
     {
-        return DiscordEvent::Feat->factKey($this->feat, $this->tier);
+        return DiscordEvent::Feat->factKey($this->characterId, $this->feat, $this->tier);
     }
 
     public function sessionStart(): ?int
