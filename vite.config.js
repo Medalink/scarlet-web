@@ -18,6 +18,9 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    worker: {
+        format: 'es',
+    },
     resolve: {
         preserveSymlinks: true,
     },

@@ -7,6 +7,24 @@ export const LOOKS = [
     { look: 'game', label: 'Game' },
 ];
 
+const STORAGE_KEY = 'scarlet.map.look';
+
+export function savedLook() {
+    try {
+        return localStorage.getItem(STORAGE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+export function saveLook(look) {
+    try {
+        localStorage.setItem(STORAGE_KEY, look);
+    } catch {
+        return;
+    }
+}
+
 function element(tag, attributes = {}, text = '') {
     const el = document.createElement(tag);
     Object.entries(attributes).forEach(([name, value]) => el.setAttribute(name, value));

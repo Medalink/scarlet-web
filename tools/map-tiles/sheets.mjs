@@ -20,6 +20,11 @@
 // world coordinates. Only `<uiMapID>.webp` files are sheets; the app's `<uiMapID>-around.webp` files are another
 // picture. The drawing is made from terrain heights with our own marks and copies no pixel of the game's art, so the
 // tiles are committed; the drawing itself is not.
+//
+// `--tones <file>` is the file the app's tools/terrain/sheets.mjs writes with its own `--tones <file>` while drawing
+// the world (sheet 947). Its land tone range of each continent frame goes into the manifest as `tones`, keyed by the
+// continent id the detail manifest's `continent` field holds, so the site tones live land as the tiles are toned. It is
+// not part of the version: it changes no tile.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -48,8 +53,10 @@ const ENCODE = { quality: 80, effort: 5, smartSubsample: true };
 const [sheetsDir, addon, labelsDir, drawingFile] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const outFlag = process.argv.indexOf('--out');
 const out = outFlag > 0 ? resolve(process.argv[outFlag + 1]) : resolve(here, '..', '..', 'public', 'map-sheets');
+const tonesFlag = process.argv.indexOf('--tones');
+const tonesFile = tonesFlag > 0 ? resolve(process.argv[tonesFlag + 1]) : null;
 if (!sheetsDir || !addon || !labelsDir || !drawingFile) {
-    console.error('usage: node sheets.mjs <scarlet-app checkout>/app/maps-dark <OpenMap folder> <labels folder> <world drawing> [--out <folder>]');
+    console.error('usage: node sheets.mjs <scarlet-app checkout>/app/maps-dark <OpenMap folder> <labels folder> <world drawing> [--out <folder>] [--tones <file>]');
     process.exit(2);
 }
 
@@ -193,6 +200,28 @@ function folderBytes(dir) {
     return total;
 }
 
+function worldTones(file) {
+    let sheets;
+    try {
+        sheets = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (error) {
+        throw new Error(`${file}: not valid JSON (${error.message})`);
+    }
+    const frames = sheets?.[WORLD_MAP];
+    if (!Array.isArray(frames) || !frames.length) {
+        throw new Error(`${file}: no tones for sheet ${WORLD_MAP}`);
+    }
+    const round = (n) => Math.round(n * 100) / 100;
+    const tones = {};
+    for (const frame of frames) {
+        if (!Number.isFinite(frame.lo) || !Number.isFinite(frame.hi)) {
+            throw new Error(`${file}: frame ${frame.map} has no lo and hi, so it was drawn too far out for a land tone`);
+        }
+        tones[frame.map] = { lo: round(frame.lo), hi: round(frame.hi) };
+    }
+    return tones;
+}
+
 function placeNames(id, [u0, v0, u1, v1]) {
     const file = join(labelsDir, `${id}.labels.json`);
     if (!existsSync(file)) {
@@ -209,6 +238,7 @@ function placeNames(id, [u0, v0, u1, v1]) {
 
 async function main() {
     const started = Date.now();
+    const tones = tonesFile ? worldTones(tonesFile) : null;
     const rects = new Map();
     for (const line of readFileSync(join(here, '..', '..', 'docs', 'map-rects.tsv'), 'utf8').trim().split('\n').slice(1)) {
         const [id, , ...rect] = line.trim().split('\t');
@@ -326,6 +356,7 @@ async function main() {
         levels: levels.reverse(),
         tiles,
         places: zones.map((zone) => ({ id: zone.id, rect: zone.rect, names: zone.names })).sort((a, b) => a.id - b.id),
+        ...(tones ? { tones } : {}),
     };
     writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
     console.log(`${written} tiles, ${(folderBytes(join(out, version)) / 1048576).toFixed(1)} MiB, ${zones.reduce((n, zone) => n + zone.names.length, 0)} names, version ${version}, in ${((Date.now() - started) / 1000).toFixed(1)} s`);

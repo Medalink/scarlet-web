@@ -1,0 +1,11 @@
+{
+    "app": "f8b7f5cf716e52d9e2d27265f30dc67ae7c3b6ea",
+    "files": {
+        "detail.js": "b7693fd0caf8d291393450c93029cae346c70059e68682092b08344c3ec4d896",
+        "live.js": "2bc1bd043349c7d362ff52363c3f609fc142d602ac49b7a5e825350d91770a75",
+        "live-job.js": "06c39c1181aceda0ed9d5b041457ffd87b4d8acacdfabf4ffcec87cb9a924a0a",
+        "live-worker.js": "ef1c7cfa5fe80f23475396856de9901919f42fd6a4b0b3ac5a5d16130c1305f5",
+        "live-prep.js": "335649660a81a38626128e8a045fedf96b144ba50ee0cca2a558c3d7c1d55477",
+        "live-shaders.js": "371ad6586a51ae92c4b67761a674b8da49bbc2c2aceb6e0d51fc0b5afdbf543e"
+    }
+}

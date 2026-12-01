@@ -3458,7 +3458,10 @@ terrain heights (shaded relief, contour lines, water, building shapes); Ironforg
 Only `<uiMapID>.webp` is a sheet: the app's `<uiMapID>-around.webp` files show the land around a map and are not read.
 `tools/map-tiles/sheets.mjs` builds the pyramid into `public/map-sheets`, which is committed (1,025 tiles, 10.1 MiB). The deepest level (6, 16032 by 10688 px, 16 px a world unit, about 2.8 yards a pixel) is one drawing of the whole world, made by the app's terrain tool in one run (`node tools/terrain/sheets.mjs <files dir> <out dir> 947 --width 16032 --format png`, about 70 s and 10 GB of memory). The drawing holds both continents and Teldrassil, each continent with one tone range, so a line is as sharp at every point and no seam shows where two zones meet. It is not committed. The drawing's open sea inside a continent's frame differs by a few levels from the sea outside it, so every pixel within 3 levels of the sheet's ground colour is set to that colour. Ironforge and Undercity (older traced plans inside a model, laid over their zones by OpenMap's `MapCityMask`) and Zephras Isle (apart from both continents, cut by `MapCore`, laid with its whole faded rectangle and then, like a zone before, past its shore and on its land) are not in the drawing, and are laid on it from their own sheets, the zone's edge faded over 1.2 world units; Darnassus and the other cities are in the drawing. Each level above 6 is that picture scaled down and mixed with the app's world sheet (uiMap 947, a small sheet) by share: levels 0 to 3 are the world's sheet alone, level 4 is half and half, levels 5 and 6 are the drawing. Zephras Isle is laid on every level, since the world's sheet does not draw it. A tile that is the bare sheet is left out and the manifest's `ground` colour
 fills it. `manifest.json` is the tile manifest plus `places`: each zone's rectangle and its names (the client's area,
-town and flight point names, from the app's label tables) in world coordinates. Names are lettered as the app letters
+town and flight point names, from the app's label tables) in world coordinates, and `tones`: the land tone range of each
+continent's frame in the drawing, `{ <continent id>: { lo, hi } }` in yards, which the terrain tool writes for the same
+drawing with `--tones <file>`. `tones` is not part of the version, so a change to it alters `manifest.json` and no tile.
+Names are lettered as the app letters
 them, towns with a dot and areas in spaced capitals: a zone's towns once it is 380 px wide on screen, all its names
 from 1000 px. The viewer fades each tile level into the next over the first 0.45 of a level, so the change from the
 world's sheet to the finer drawing is a dissolve. Heat and lines are drawn over the whole world, unmasked. The Game look
@@ -3479,7 +3482,63 @@ game's geometry, so they are map art: out of git, in the art store, served from 
 continent, frame, file } } }`: `file` is the name beside the manifest, `<uiMapID>.<first 16 hex digits of the sha256>.bin`,
 `continent` the game's map id of the land the map lies on and `frame` its rectangle in that land's yards, so a reader
 can lay neighbouring maps beside each other. A map built again gets a new name; the manifest is the only address whose
-bytes change. The site itself does not read the files yet: its Survey look is the tile pyramid above.
+bytes change. The tile pyramid is the Survey look at every zoom up to 16 px a world unit; past that the world map page
+reads these files (Live land, below).
+
+**Live land.** On `/map`, once the Survey look is zoomed in to 30 device px a world unit (the tiles are then magnified nearly twice, the
+most the viewer allowed before; below that the tiles' heavier lines read better than the live ones), the viewer draws the zones in view from their detail files with the app's own WebGL2 renderer, and lets the
+visitor zoom to 256 device px a world unit instead of 32. The renderer is the app's, copied unchanged:
+`resources/js/map/live/` holds `detail.js`, `live.js`, `live-job.js`, `live-worker.js`, `live-prep.js` and
+`live-shaders.js`, and `pin.json` names the app commit they come from and the sha256 of each. `node
+tools/map-tiles/live-sync.mjs <scarlet-app checkout>` copies them and `--check` fails when a copied file differs from its
+pin and, given a checkout, from the checkout's committed file; a copied file is never edited here. Everything else is `resources/js/map/live-land.js`, with its feed in
+`live-feed.js`. `mountMap` imports it dynamically, and only when it is given `detail`, so a page without live land loads
+none of this code (the map chunk is 29.5 kB, and live land a chunk of its own, 26.4 kB, plus the Worker's); an import
+that fails leaves the tiles and throws nothing.
+- **When it starts.** Only when the page asks for it (the `/map` page's spec carries `liveDetail`, and `mountMap` gets
+  `detail`, the detail manifest's address), the look is Survey, the page has the sheet manifest, the view is past the
+  sharpest tiles, the browser has WebGL2 and Workers, and it does not ask to save data (`saveData`, or an
+  effective connection type of `2g` or `slow-2g`). The files download on their own, with no switch: the owner asked for
+  as much detail as possible at any zoom, and a visitor who asked the browser to save data gets the tiles. The save-data
+  rule is read once, when the layer first becomes active: a browser that asks then keeps the tiles for the life of the
+  page, and one whose connection drops to 2g later keeps the layer it has. Every other
+  page, the Game look and a browser that does not qualify keep the tiles and the 32 px cap, and make no request for
+  detail files. The zoom limit rises to 256 once the detail manifest has loaded and the renderer is open, and returns
+  to 32 when the look changes to Game or the layer gives up. It stays at 256 while a lost context's renderer is being
+  reopened, so a loss never snaps a deep zoom back.
+- **What it draws.** A map is one of the `places` that has an entry in the detail manifest; its detail frame is its
+  place's rectangle. Each map in view is fetched one at a time, most visible first, checked against the manifest's size
+  and sha256, decoded and prepared in a Worker, and uploaded to the GPU in slices of about 3 ms so the page keeps
+  moving. It is painted over the tiles in device pixels before the heat, paths, marks and names, and fades in over a
+  quarter of a second; the tiles stay underneath. The tone range is its continent's from `tones`, so two zones of one
+  continent meet without a step; a map whose continent has no range (Zephras Isle) uses its own. Larger maps are
+  painted first, so a smaller zone lies over the land around it. A map's contour lines bend within a few cells of its
+  edge, so after the rectangles each map's inner part, inside that band, is painted again. A place with no detail file
+  (Ironforge and Undercity lie inside their zones' rectangles) is a hole: its rectangle is cut from every map's painted
+  strips, so the tiles show there, with the live land around it. A map with nothing left to paint is not counted by
+  `data-live`.
+- **Memory.** About 128 MB of GPU memory, estimated from each file's sizes before anything is uploaded; maps out of view
+  are freed, oldest first, to make room, and a map too large for the budget is not opened.
+- **Failure.** Each map is absent, wanted, loading, ready or failed. A detail manifest that answers with an error (a `204`
+  included), is not a detail manifest or does not arrive is asked for again after 5 minutes. A file that answers with an
+  error, does not arrive, has a size or sha256 that differs from the manifest, or does not decode is asked for again only
+  while its zone is in view, after 15 s, then 30 s, doubling to 5 minutes; a draw that throws is one failure. One timer
+  always serves the earliest retry among the manifest and the failed maps in view. A map too large for the memory budget is not
+  asked for again. A lost WebGL context frees every map and opens them again on a new context, twice; a third loss
+  stops the layer. A browser with no WebGL2 or no Worker asks for nothing and never raises the zoom limit; one that has Workers but cannot
+  make a module Worker, or whose Worker script fails to load (an `error` event before the Worker ever answered), gives
+  up after its first file: the layer is dead and the limit returns to 32. A Worker that fails after it has answered is
+  made again for the next file. Leaving the page (`destroy`) is final: no new context, download, Worker or timer
+  follows it. In
+  every case the picture is the tiles. The canvas carries `data-live`, the number of maps painted in the last frame, and `data-zoom-limit`, the most device px a world unit the view may show.
+- **Limits.** Land no zone's file covers and the holes (Ironforge, Undercity) stay tiles, and soften past the sharpest tiles. A zone's
+  rectangles overlap its neighbours', and where only one map covers an edge its contour lines still bend there.
+  Phones and integrated GPUs were not measured. The renderer's canvas grows on its first draw; growing it to the page's
+  canvas beforehand was measured in headless Edge at three places (5 runs each, also with a 4x CPU slowdown) and left the
+  longest frame gap where it was (6 to 12 ms, 17 to 40 ms slowed), so it is not done. Switching to the Game look keeps
+  ready maps and the context allocated until the page closes or the layer is destroyed.
+- **Routes.** `/map-tiles/detail/manifest.json` (`204` when the store has none, cached 5 minutes) and
+  `/map-tiles/detail/<file>.bin` (cached a year, immutable), served from the `maps` disk as the tiles are.
 
 **Personal maps.** `/map?character=Name-Surname` and `/account/map` draw one character's trails, or every character of the signed-in account together, on the same viewer, from `/c/{name}/trails` and `/account/map/trails` (`MapTrails`), which the page reads after the first paint: every cell of the finest path grid (1536 columns, no threshold) with its points counted three ways, on foot (`path_points.mode` running, walking or swimming), mounted (mounted or flying) and of no known mode (a session decoded before version 16, or a stretch under a yard), and each flight route (`flights`) once with the times it was flown, as a straight line from where the flight began to where it landed, since a flight records no points on the way. Ends within 0.005 of the world of each other are one flight master, drawn at their mean, so a route flown many times, either way, is one line. A flight that took off in the first 10 s of its session is left out: the player logged in or reloaded in the air, and where the flight began is unknown. A **Travel** switch (All travel, On foot, Mounted) keeps the cells of its modes; All travel counts the unknown ones too. A **Flight paths** switch, on by default, draws the routes as blue lines with a dark casing and a dot at each flight master, over the scarlet paths. Both switches are the page's own and change no request: the address keeps them as `travel=foot|mounted` and `flights=off`. Visibility is the character page's: a character private to the viewer, or unknown, is a 404 on the page and on its trails. `character` is one of the query parameters the page cache keeps, so a visitor's cached answer for one character is never another's or the world's. A signed-in viewer gets a **Whose map** switch on `/map` and on the personal maps: Everyone, All my characters (with more than one), and each of their characters, plus the character on show when it is someone else's; more than four choices become a drop-down. The busiest-zones list and the readout count the subject's own play (`MapZones` over a `CharacterScope`). The character page's map legend links its world map. Everyone's map has no travel or flight switch: the public heat has no mode, and a public flight layer would need its own minimum-characters rule.
 

@@ -33,6 +33,7 @@ import * as map from "./checks/map.mjs";
 import * as own from "./checks/own.mjs";
 import * as earnings from "./checks/earnings.mjs";
 import * as mapPlaces from "./checks/map-places.mjs";
+import * as mapLive from "./checks/map-live.mjs";
 import * as earningsPrices from "./checks/earnings-prices.mjs";
 import * as itemValuesApi from "./checks/item-values-api.mjs";
 import * as intelApi from "./checks/intel-api.mjs";
@@ -154,6 +155,9 @@ const REGISTRY = [
   { lane: "browser", name: "a session page draws the zone's map tiles behind its route", run: session.sessionRouteDrawsMapArt },
   { lane: "browser", name: "a character page draws the world's map tiles behind its route", run: session.characterHeadDrawsMapArt },
   { lane: "browser", name: "the map page draws density without a key, from /map/density, and sends nothing to the public API", run: keys.mapDensityNeedsNoKey },
+  { lane: "browser", name: "the map page draws live land from a detail file after a deep zoom in the Survey look only, and asks for no detail file in the Game look or before the zoom", run: mapLive.deepZoomDrawsLiveLandInSurveyOnly },
+  { lane: "browser", name: "an absent detail manifest, a detail file that answers 500 and one of the wrong size leave the map's tiles and throw nothing", run: mapLive.liveLandFailuresLeaveTheTiles },
+  { lane: "browser", name: "a detail Worker that will not load makes the live land give up after its first file and keeps the tiles", run: mapLive.liveLandGivesUpWhenItsWorkerWillNotLoad },
   { lane: "browser", name: "the key pages run clean at 1280", run: browser.pagesRunClean },
   { lane: "browser", name: "the narrow pages fit at 390", run: browser.narrowPagesFit },
   { lane: "browser", name: "the download page loads the two app screenshots under its button", run: talents.downloadStripLoads },

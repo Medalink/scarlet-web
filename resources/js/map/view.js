@@ -17,6 +17,7 @@ export class View {
         this.cx = this.W / 2;
         this.cy = this.H / 2;
         this.s = 1;
+        this.maxDevicePx = MAX_DEVICE_PX_PER_UNIT;
     }
 
     setWorld(world) {
@@ -40,7 +41,15 @@ export class View {
     }
 
     get maxScale() {
-        return MAX_DEVICE_PX_PER_UNIT / this.dpr;
+        return this.maxDevicePx / this.dpr;
+    }
+
+    /** Sets the most device px per world unit the camera may show (the default without an argument) and holds the scale to it. */
+    setLimit(devicePx = MAX_DEVICE_PX_PER_UNIT) {
+        if (devicePx !== this.maxDevicePx) {
+            this.maxDevicePx = devicePx;
+            this.clamp();
+        }
     }
 
     clamp() {

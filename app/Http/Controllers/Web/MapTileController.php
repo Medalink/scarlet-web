@@ -29,6 +29,33 @@ class MapTileController extends Controller
         ]);
     }
 
+    /** The list of map detail files, answered as `manifest` answers: 204 when the store has none. */
+    public function detailManifest(): Response
+    {
+        $disk = Storage::disk('maps');
+        if (! $disk->exists('detail/manifest.json')) {
+            return response()->noContent();
+        }
+
+        return response((string) $disk->get('detail/manifest.json'), headers: [
+            'Content-Type' => 'application/json',
+            'Cache-Control' => self::MANIFEST_CACHE,
+        ]);
+    }
+
+    /** A detail file's name carries the first 16 hex digits of its sha256, so one URL always holds the same bytes. */
+    public function detail(string $file): StreamedResponse
+    {
+        $disk = Storage::disk('maps');
+        $path = "detail/{$file}";
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, headers: [
+            'Content-Type' => 'application/octet-stream',
+            'Cache-Control' => self::TILE_CACHE,
+        ]);
+    }
+
     /** The version is part of the path, so one URL always holds the same bytes and may be cached for good. */
     public function tile(string $version, MapLook $look, int $z, int $x, int $y): StreamedResponse
     {

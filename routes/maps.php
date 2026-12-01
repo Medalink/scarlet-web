@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/map-tiles/manifest.json', [MapTileController::class, 'manifest'])->name('map-tiles.manifest');
 
+Route::get('/map-tiles/detail/manifest.json', [MapTileController::class, 'detailManifest'])->name('map-tiles.detail-manifest');
+
+Route::get('/map-tiles/detail/{file}', [MapTileController::class, 'detail'])
+    ->where('file', '[0-9]{1,6}\.[0-9a-f]{16}\.bin')
+    ->name('map-tiles.detail');
+
 Route::get('/map-tiles/{version}/{look}/{z}/{x}/{y}.webp', [MapTileController::class, 'tile'])
     ->where(['version' => '[0-9a-f]{10}', 'z' => '[0-9]{1,2}', 'x' => '[0-9]{1,4}', 'y' => '[0-9]{1,4}'])
     ->name('map-tiles.tile');

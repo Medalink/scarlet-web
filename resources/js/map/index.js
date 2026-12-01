@@ -7,6 +7,9 @@
 //   manifestUrl   the tile manifest (required); tiles are read from the same folder, under the manifest's version
 //   sheets        the manifest of the Survey look's own tiles (public/map-sheets, tools/map-tiles/sheets.mjs), with the
 //                 place names; without it the Survey look is read from `manifestUrl` and no place name is drawn
+//   detail        the detail manifest (/map-tiles/detail/manifest.json) of tools/map-tiles/detail.mjs; with `sheets`, the Survey
+//                 look draws the zones in view live past the sharpest tiles and may zoom 8 times deeper (live-land.js,
+//                 imported only when this is given; a failed import leaves the tiles)
 //   layers        { heat, dots, paths, marks }: heat is { source: { layer, levels, ruleset, creature } } read from
 //                 `densityUrl` a level at a time, or { grid: [columns], cells: [i, j, counter, ...] } on a grid of
 //                 columns by two thirds as many rows, or { grid: [columns], remote: url } for those cells read from url
@@ -35,14 +38,13 @@
 //   setGlow       `map.setGlow([{ u0, v0, u1, v1, level }])` lights zone rectangles over the heat, level 0 to 1; [] clears them
 // returns { fit, fitWorld, zoomBy, setLayers, setGlow, setReveal, setLook, look, view, pending, destroy }
 
-import { addLookSwitch, addZoomAndCredit, LOOKS } from './chrome.js';
+import { addLookSwitch, addZoomAndCredit, LOOKS, savedLook, saveLook } from './chrome.js';
 import { attachInput, ZOOM_STEP } from './input.js';
 import { Heat } from './density.js';
 import { drawDots, drawGlow, drawHead, drawMarks, drawPaths, drawPlaceNames, drawZoneNames } from './layers.js';
 import { loadManifest, TileSource } from './tiles.js';
 import { TILE, View } from './view.js';
 
-const STORAGE_KEY = 'scarlet.map.look';
 const DEFAULT_LOOK = 'survey';
 const BACKGROUND = { survey: '#0e0e10', game: '#2b3a42' };
 const LABEL = 'The world map. Drag to move, scroll or press plus and minus to zoom.';
@@ -56,22 +58,6 @@ const ZONE_FILLS = 0.4;
 const CONTINENT_AREA = 0.2;
 const TOWNS_FROM_WIDTH = 380;
 const ALL_NAMES_FROM_WIDTH = 1000;
-
-function savedLook() {
-    try {
-        return localStorage.getItem(STORAGE_KEY);
-    } catch {
-        return null;
-    }
-}
-
-function saveLook(look) {
-    try {
-        localStorage.setItem(STORAGE_KEY, look);
-    } catch {
-        // a private window or blocked storage: the choice lasts for this page only
-    }
-}
 
 const DENSITY_URL = '/map/density';
 
@@ -94,6 +80,8 @@ export function mountMap(canvas, options) {
     }
     const art = { manifest: null, tiles: null };
     const sheets = { manifest: null, tiles: null };
+    let land = null;
+    let closed = false;
     let frame = 0;
     let animation = 0;
     let glide = null;
@@ -331,6 +319,10 @@ export function mountMap(canvas, options) {
 
     function draw() {
         frame = 0;
+        view.setLimit(land?.limit(look));
+        if (land) {
+            canvas.dataset.zoomLimit = String(view.maxDevicePx);
+        }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = source().manifest?.ground ?? BACKGROUND[look];
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -338,6 +330,7 @@ export function mountMap(canvas, options) {
         ctx.imageSmoothingQuality = 'high';
         if (source().tiles) {
             drawTiles(source());
+            land?.paint(ctx, view, look);
         }
         ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
         heat.draw(ctx, view, reveal?.cells);
@@ -457,6 +450,14 @@ export function mountMap(canvas, options) {
                 }
                 sheets.manifest = loaded;
                 sheets.tiles = new TileSource(loaded, { tileBase: options.sheets.replace(/\/[^/]*$/, ''), onLoad: schedule });
+                if (options.detail) {
+                    import('./live-land.js')
+                        .then(({ LiveLand }) => {
+                            land = closed ? null : new LiveLand(options.detail, loaded, { schedule });
+                            schedule();
+                        })
+                        .catch(() => {});
+                }
                 schedule();
             })
             .catch((error) => console.error(error));
@@ -484,12 +485,14 @@ export function mountMap(canvas, options) {
         view: () => ({ u: view.cx / view.W, v: view.cy / view.H, scale: view.s, bounds: view.bounds() }),
         pending: () => (source().tiles ? source().tiles.pending() : 1) + heat.loading,
         destroy: () => {
+            closed = true;
             stop();
             heat.destroy();
             cancelAnimationFrame(frame);
             unbind.forEach((fn) => fn());
             art.tiles?.destroy();
             sheets.tiles?.destroy();
+            land?.destroy();
         },
     };
 }

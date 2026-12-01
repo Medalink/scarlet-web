@@ -287,12 +287,17 @@ the app's sheets, the world drawing, OpenMap's land masks, the label tables or `
 
 ```sh
 cd <scarlet-app checkout>
-node --max-old-space-size=24000 tools/terrain/sheets.mjs <files dir> <out dir> 947 --width 16032 --format png
+node --max-old-space-size=24000 tools/terrain/sheets.mjs <files dir> <out dir> 947 --width 16032 --format png --tones <out dir>/tones.json
 
 cd <scarlet-web checkout>/tools/map-tiles
 pnpm install --frozen-lockfile
-node sheets.mjs <scarlet-app checkout>/app/maps-dark "<WoW folder>/_forever_/Interface/AddOns/OpenMap" <folder of <uiMapID>.labels.json> <out dir>/<world drawing>.png
+node sheets.mjs <scarlet-app checkout>/app/maps-dark "<WoW folder>/_forever_/Interface/AddOns/OpenMap" <folder of <uiMapID>.labels.json> <out dir>/<world drawing>.png --tones <out dir>/tones.json
 ```
+
+`--tones` on the app's tool writes the land tone range of each continent's frame in the drawing, and `sheets.mjs
+--tones` copies it into `manifest.json` as `tones`. The live land (docs/DESIGN.md, Maps, Live land) reads it to tone a
+detail map like the tiles around it. Without `--tones` the manifest has none and each map uses its own range. `tones` is
+not part of the version, so the tiles keep their addresses.
 
 The first command is the app's terrain tool drawing the whole world as one PNG (16032 by 10688 px, 64 MB; about 70 s
 and 10 GB of memory; `<files dir>` is the folder of the game's own files). The drawing is the deepest level and is not
@@ -320,6 +325,25 @@ The first writes `<out folder>/detail/<uiMapID>.<16 hex digits>.bin` and `detail
 writes anything when a file is not the one the manifest lists. It needs no packages. Use an out folder of its own, so
 the publish adds the detail files and nothing else. The files are the game's geometry: never commit them
 (docs/HOSTING.md, Map art).
+
+To see the live land on a local site, copy that `detail/` folder (the manifest and the `.bin` files) into
+`storage/app/maps/`, so the files are at `storage/app/maps/detail/`. The site serves `/map-tiles/detail/manifest.json`
+and `/map-tiles/detail/<file>.bin` from the `maps` disk; with no folder the manifest answers `204` and `/map` keeps the
+tiles. `bin/pnpm build` builds the page's script and the Worker (`public/build`); the local site serves that build, so
+build again after a change to a script. On `/map`, choose the Survey look and zoom in past the sharpest tiles; the
+canvas's `data-live` attribute is the number of maps painted live.
+
+The renderer under `resources/js/map/live/` is copied from the app, never edited here:
+
+```sh
+node tools/map-tiles/live-sync.mjs <scarlet-app checkout>           # copies the six modules and writes pin.json
+node tools/map-tiles/live-sync.mjs --check                          # exits 1 when a copied file differs from its pin
+node tools/map-tiles/live-sync.mjs <scarlet-app checkout> --check   # also exits 1, naming the file, when a copy differs from the checkout's committed one (stale)
+```
+
+Run the first after the app's renderer changes, and commit the copied files with `pin.json`. The end-to-end checks of
+the live land (`e2e/checks/map-live.mjs`) answer the manifest and one file from an invented detail file,
+`e2e/map-detail/1429.bin`, through the browser's request interception; they need WebGL2 and skip without it.
 
 ## Dungeon maps
 

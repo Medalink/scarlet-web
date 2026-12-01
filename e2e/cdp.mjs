@@ -134,11 +134,16 @@ class Tab {
   #loaded;
   #requests = new Map();
   #onRequest;
+  #handlers = new Map();
   problems = [];
 
   constructor(target, onRequest) {
     this.#target = target;
     this.#onRequest = onRequest;
+  }
+
+  on(method, handler) {
+    this.#handlers.set(method, [...(this.#handlers.get(method) ?? []), handler]);
   }
 
   async connect() {
@@ -157,6 +162,7 @@ class Tab {
       return;
     }
     const { method, params } = message;
+    for (const handler of this.#handlers.get(method) ?? []) handler(params);
     if (method === "Runtime.exceptionThrown") {
       this.problems.push("page error: " + (params.exceptionDetails.exception?.description ?? params.exceptionDetails.text));
     } else if (method === "Runtime.consoleAPICalled" && params.type === "error") {

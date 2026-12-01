@@ -10,6 +10,7 @@ import { bindReplay, replayPlan } from '../replay.js';
 
 const MANIFEST = '/map-tiles/manifest.json';
 const SHEETS = '/map-sheets/manifest.json';
+const DETAIL = '/map-tiles/detail/manifest.json';
 
 const maps = new Map();
 
@@ -101,6 +102,7 @@ function mount(canvas) {
         reveal: plan?.at(0),
         manifestUrl: MANIFEST,
         sheets: SHEETS,
+        detail: config.liveDetail ? DETAIL : undefined,
         onZone: (zone) => {
             resting = zone?.name ?? 'World';
             paint(under, resting);
