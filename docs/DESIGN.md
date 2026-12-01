@@ -1923,7 +1923,9 @@ re-decode of a recent session finds the same facts and posts none of them again,
 Nothing is dispatched for an account with no enabled webhook, checked by one indexed read before any fact is looked
 for. One queued listener, `QueueDiscordPosts`, reads the character's account's enabled webhooks that subscribe to the
 event and dispatches one `PostToDiscord` job for each (webhook id, character id, event, fact key and the fact's
-scalars). Both are bounded (`scarlet.discord.*`: timeout, tries, memory) and run on the `default` queue.
+scalars). Both are bounded and run on the queue `scarlet.queues.discord` (`default`). Laravel builds a queued listener
+without its constructor, so the listener holds its limits as literal property defaults (30 seconds, 3 tries, 128 MB) and
+names its queue in `viaQueue()`; the job is built by its constructor, serialized and reads `scarlet.discord.*`.
 
 **`PostToDiscord`.** It is unique by webhook and fact key. It re-reads the character at the moment of posting and
 posts only when the character is public (`is_public`), plausible (`plausibility` ok), has a linked account and, for an

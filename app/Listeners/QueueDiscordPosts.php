@@ -16,20 +16,15 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  */
 class QueueDiscordPosts implements BoundedJob, ShouldQueue
 {
-    public int $timeout;
+    public int $timeout = 30;
 
-    public int $tries;
+    public int $tries = 3;
 
-    public int $memoryMb;
+    public int $memoryMb = 128;
 
-    public string $queue;
-
-    public function __construct()
+    public function viaQueue(): string
     {
-        $this->timeout = (int) config('scarlet.discord.timeout');
-        $this->tries = (int) config('scarlet.discord.tries');
-        $this->memoryMb = (int) config('scarlet.discord.memory_mb');
-        $this->queue = (string) config('scarlet.queues.discord');
+        return (string) config('scarlet.queues.discord');
     }
 
     public function handle(DiscordFact $fact): void
