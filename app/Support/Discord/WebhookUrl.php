@@ -2,12 +2,17 @@
 
 namespace App\Support\Discord;
 
-/** A Discord webhook address: `https://discord.com/api/webhooks/{id}/{token}`. The token never leaves `url()`. */
+/**
+ * A Discord webhook address: `https://discord.com/api/webhooks/{id}/{token}`. A `ptb.` or `canary.` address, which the
+ * Discord clients of those builds copy, is read as the same address on `discord.com`. The token never leaves `url()`.
+ */
 final readonly class WebhookUrl
 {
     public const array HOSTS = ['discord.com', 'discordapp.com'];
 
     public const string PATH = '/api/webhooks/';
+
+    private const string CLIENT_ORIGIN = '#^https://(?:ptb|canary)\.discord\.com(?=/)#';
 
     private const string PATTERN = '#^(?<origin>https://[a-z.]+|http://[a-z0-9.-]+(?::\d+)?)'.self::PATH.'(?<id>\d{15,25})/(?<token>[A-Za-z0-9_-]{20,128})$#';
 
@@ -15,7 +20,8 @@ final readonly class WebhookUrl
 
     public static function parse(string $value): ?self
     {
-        if (! preg_match(self::PATTERN, trim($value), $match)) {
+        $value = preg_replace(self::CLIENT_ORIGIN, 'https://discord.com', trim($value)) ?? '';
+        if (! preg_match(self::PATTERN, $value, $match)) {
             return null;
         }
 

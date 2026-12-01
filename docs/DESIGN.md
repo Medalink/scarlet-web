@@ -1884,7 +1884,8 @@ that Discord answered with 401 or 404 is disabled, shown as "Disabled: Discord n
 posts nothing, and is enabled again by saving a new URL. Remove deletes the row and its ledger.
 
 **The URL.** `https://discord.com/api/webhooks/{id}/{token}` or the same on `discordapp.com`: https, no port, no user
-info, no query, an all-digit id and a token of letters, digits, `_` and `-`. Anything else is refused with "Paste a
+info, no query, an all-digit id and a token of letters, digits, `_` and `-`. An address on `ptb.discord.com` or
+`canary.discord.com` is stored as the same address on `discord.com` and held to the same rules. Anything else is refused with "Paste a
 Discord webhook URL." and nothing is stored. In the local environment only, `scarlet.discord.local_origin`
 (`SCARLET_DISCORD_LOCAL_ORIGIN`) names one more http origin that a development capture server answers on; it is `null`
 and ignored anywhere else. `discord_webhooks.url` uses Laravel's `encrypted` cast and is `$hidden`; the page, the
