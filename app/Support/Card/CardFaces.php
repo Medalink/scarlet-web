@@ -10,6 +10,7 @@ final class CardFaces
         return match ($kind) {
             CardKind::Character => app(CharacterFace::class),
             CardKind::Session => app(SessionFace::class),
+            CardKind::Item => app(ItemFace::class),
         };
     }
 }

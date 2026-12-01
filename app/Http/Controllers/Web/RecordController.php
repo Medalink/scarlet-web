@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Cards\CardAddress;
 use App\Actions\Public\CreatureRecord;
 use App\Actions\Public\EncounterRecord;
 use App\Actions\Public\ItemGroups;
@@ -14,6 +15,7 @@ use App\Actions\Public\ZoneLoot;
 use App\Actions\Public\ZoneRecord;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RecordRequest;
+use App\Support\Card\CardKind;
 use App\Support\GameObjects;
 use App\Support\Profession;
 use App\View\Pages\EncounterPage;
@@ -48,12 +50,15 @@ class RecordController extends Controller
         return view('pages.object', ['d' => ObjectPage::from($answer)]);
     }
 
-    public function item(RecordRequest $request, ItemRecord $record, ItemLoot $loot, ItemGroups $groups, int $id): View
+    public function item(RecordRequest $request, ItemRecord $record, ItemLoot $loot, ItemGroups $groups, CardAddress $card, int $id): View
     {
         $answer = $record->handle($id, $request->lootRule());
         abort_if($answer === null, 404);
 
-        return view('pages.item', ['d' => RecordPages::item($answer), 'loot' => ItemLootModules::from($loot->handle($id)), 'groups' => ItemGroupModules::from($groups->handle($id))]);
+        return view('pages.item', [
+            'd' => RecordPages::item($answer), 'loot' => ItemLootModules::from($loot->handle($id)), 'groups' => ItemGroupModules::from($groups->handle($id)),
+            'card' => $card->handle(CardKind::Item, (string) $id),
+        ]);
     }
 
     public function spell(RecordRequest $request, SpellRecord $record, int $id): View
