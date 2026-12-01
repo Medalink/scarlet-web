@@ -8,7 +8,7 @@
     <x-slot:sub>Where hardcore characters died, from the characters players upload.</x-slot:sub>
     <x-slot:filters><x-seg label="Class" :items="$classItems" /></x-slot:filters>
   </x-page-head>
-  <x-sc.section-nav class="mt-8" :sections="['danger-cliff' => 'Danger Cliff', 'notices' => 'Death notices']" />
+  <x-sc.section-nav class="mt-8" :sections="['danger-cliff' => 'Danger Cliff', 'odds' => 'Will I make 60?', 'notices' => 'Death notices']" />
   <x-sheet>
     <h2 class="sect" id="danger-cliff">Danger Cliff</h2>
     <x-module span="w8" :first="true" id="h-cliff" :heading="'Share of '.$noun.' that died at each level'">
@@ -25,6 +25,35 @@
       <x-rank :rows="$cliff['worst']" plain />
       @else
       <x-note>No {{ $noun }} have died yet.</x-note>
+      @endif
+    </x-module>
+
+    <h2 class="sect" id="odds">Will I make 60?</h2>
+    <x-module :first="true" id="h-odds" heading="Your odds from your level">
+      <form class="flex flex-wrap items-center gap-3" method="get" action="/hardcore-deaths#odds">
+        <select class="sc-select" name="class" aria-label="Class">
+          <option value="">All classes</option>
+          @foreach ($classes as $one)<option value="{{ $one['slug'] }}" @selected($class?->slug() === $one['slug'])>{{ $one['label'] }}</option>@endforeach
+        </select>
+        <label class="sc-field"><input type="number" name="level" min="1" max="{{ \App\Actions\Public\HardcoreLifeTable::LAST }}" value="{{ $level }}" placeholder="Level" aria-label="Level" required></label>
+        <x-btn type="submit">Work out my odds</x-btn>
+      </form>
+      @if ($odds && $odds['percent'])
+      <p class="sc-num mt-4">{{ $odds['percent'] }}</p>
+      <x-note>of {{ $noun }} that reached level {{ $odds['level'] }} went on to level 60. This rests on {{ $odds['reached'] }}.</x-note>
+      @elseif ($odds)
+      <x-note class="mt-4">{{ $odds['reason'] }}</x-note>
+      @else
+      <x-note class="mt-4">Choose a level to see the odds of reaching level 60.</x-note>
+      @endif
+    </x-module>
+    <x-module :last="true" id="h-odds-killers" :heading="$odds ? $odds['killersTitle'] : 'What kills at your level'">
+      @if ($odds && $odds['killers'])
+      <x-rank :rows="$odds['killers']" />
+      @elseif ($odds)
+      <x-note>{{ \App\View\Pages\HardcoreOddsPage::NO_KILLERS }}</x-note>
+      @else
+      <x-note>Choose a level to see what killed {{ $noun }} at it.</x-note>
       @endif
     </x-module>
 
