@@ -1,5 +1,5 @@
 @php($family = $d['family'])
-<x-layouts.sc :title="$d['name'].' feat'" :description="$d['name'].': '.$d['line']" current="feats" :canonical="'/feats/'.$d['key']">
+<x-layouts.sc :title="$d['name'].' feat'" :description="$d['name'].': '.$d['line']" current="feats" :canonical="'/feats/'.$d['key']" :card="$card">
 <div class="wrap pb-20 pt-8">
   <p class="text-[16.5px]"><a href="/feats">Feats</a> <span class="text-muted">· {{ $d['collection'] }}</span></p>
   <div class="mt-4 flex items-center gap-6">

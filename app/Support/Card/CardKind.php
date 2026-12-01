@@ -9,6 +9,7 @@ enum CardKind: string
     case Session = 'session';
     case Item = 'item';
     case Dungeon = 'dungeon';
+    case Feat = 'feat';
 
     /** The address of a card at one stamp: `/cards/character/Name-Surname.png?v=0f3a…`. */
     public function url(string $key, string $stamp): string

@@ -12,6 +12,7 @@ final class CardFaces
             CardKind::Session => app(SessionFace::class),
             CardKind::Item => app(ItemFace::class),
             CardKind::Dungeon => app(DungeonFace::class),
+            CardKind::Feat => app(FeatFace::class),
         };
     }
 }
