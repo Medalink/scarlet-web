@@ -3,7 +3,7 @@
   <section class="mt-10" id="characters">
     <h2 class="sc-h" style="font-size:34px">Characters</h2>
     <livewire:account.characters />
-    <p class="mt-4 text-[16px]"><a href="/stats?scope=compare">Your stats against everyone</a> · <a href="/professions?scope=mine">Your professions</a> · <a href="/camps?scope=mine">Your camps</a> · <a href="/map?scope=mine">Your map</a></p>
+    <p class="mt-4 text-[16px]"><a href="/stats?scope=compare">Your stats against everyone</a> · <a href="/professions?scope=mine">Your professions</a> · <a href="/market/crafting?scope=mine">Your recipes</a> · <a href="/camps?scope=mine">Your camps</a> · <a href="/map?scope=mine">Your map</a></p>
   </section>
 @endif
 

@@ -3,17 +3,11 @@
 namespace App\Http\Requests\Web;
 
 use App\Http\Requests\Concerns\ReadsCraftingFilter;
-use Illuminate\Foundation\Http\FormRequest;
 
-/** The order and page of `/market/crafting`, as query parameters. */
-class CraftingRequest extends FormRequest
+/** The order, page and `?scope=mine` of `/market/crafting`, as query parameters. */
+class CraftingRequest extends ScopeRequest
 {
     use ReadsCraftingFilter;
-
-    public function authorize(): bool
-    {
-        return true;
-    }
 
     /** @return array<string, mixed> */
     public function rules(): array

@@ -21,39 +21,44 @@ final class MarketCraftingPage
      * @param  array{rows: list<array<string, mixed>>, more: bool, total: int, costed: int, profitable: int, best: int|null, scanned_at: string|null}  $matrix
      * @return array<string, mixed>
      */
-    public static function from(CraftingSort $sort, array $matrix, int $offset, int $limit): array
+    public static function from(CraftingSort $sort, array $matrix, int $offset, int $limit, bool $own = false, bool $signedIn = false): array
     {
         $rows = $matrix['rows'];
         $shown = count($rows);
-        $params = self::params($sort, $limit);
+        $params = self::params($sort, $limit, $own);
+        $empty = $own ? 'None of your characters has crafted a recipe yet.' : 'No recipe is recorded yet.';
 
         return [
+            'scopes' => $signedIn ? [
+                ['label' => 'All recipes', 'href' => self::url(self::params($sort, $limit, false)), 'on' => ! $own],
+                ['label' => 'Recipes my characters know', 'href' => self::url(self::params($sort, $limit, true)), 'on' => $own],
+            ] : null,
             'sub' => $matrix['total'] === 0
-                ? 'Output price minus reagent cost for each recipe. No recipe is recorded yet.'
-                : 'Output price minus reagent cost for '.Format::count($matrix['total'], 'recipe').', '.Format::number($matrix['costed']).' costed.',
+                ? 'Output price minus reagent cost for each recipe. '.$empty
+                : 'Output price minus reagent cost for '.Format::count($matrix['total'], 'recipe').($own ? ' your characters know' : '').', '.Format::number($matrix['costed']).' costed.',
             'figures' => $matrix['total'] === 0 ? [] : [
                 ['label' => 'Recipes', 'value' => Format::number($matrix['total'])],
                 ['label' => 'Costed', 'value' => Format::number($matrix['costed'])],
                 ['label' => 'In profit', 'value' => Format::number($matrix['profitable'])],
                 ['label' => 'Best profit', 'value' => $matrix['best'] === null ? self::none() : Format::money($matrix['best'])],
             ],
-            'columns' => self::columns($sort, $limit),
+            'columns' => self::columns($sort, $limit, $own),
             'rows' => array_map(fn (array $row, int $i): array => self::row($row, $offset + $i + 1), $rows, array_keys($rows)),
             'prev' => $offset > 0 ? self::url([...$params, 'cursor' => $offset - $limit > 0 ? Cursor::encode($offset - $limit) : null]) : null,
             'next' => $matrix['more'] ? self::url([...$params, 'cursor' => Cursor::encode($offset + $limit)]) : null,
             'step' => $limit,
             'range' => $shown === 0 ? '' : ($offset + 1).' to '.($offset + $shown).' of '.Format::number($matrix['total']),
             'credit' => MarketCredit::line($matrix['scanned_at']),
-            'empty' => 'No recipe is recorded yet.',
+            'empty' => $empty,
             'days' => CraftingMatrix::TREND_DAYS,
         ];
     }
 
     /** @return list<array<string, mixed>> */
-    private static function columns(CraftingSort $sort, int $limit): array
+    private static function columns(CraftingSort $sort, int $limit, bool $own): array
     {
         $sorted = fn (CraftingSort $by): array => [
-            'label' => $by->label(), 'numeric' => true, 'href' => self::url(self::params($by, $limit)), 'on' => $sort === $by,
+            'label' => $by->label(), 'numeric' => true, 'href' => self::url(self::params($by, $limit, $own)), 'on' => $sort === $by,
         ];
 
         return [
@@ -133,9 +138,10 @@ final class MarketCraftingPage
     }
 
     /** @return array<string, string|null> */
-    private static function params(CraftingSort $sort, int $limit): array
+    private static function params(CraftingSort $sort, int $limit, bool $own): array
     {
         return [
+            'scope' => $own ? 'mine' : null,
             'sort' => $sort === CraftingSort::Profit ? null : $sort->value,
             'limit' => $limit === CraftingMatrix::DEFAULT_LIMIT ? null : (string) $limit,
         ];

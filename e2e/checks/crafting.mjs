@@ -1,8 +1,11 @@
 import crypto from "node:crypto";
 import { runner, withMarketPrices } from "../market-seed.mjs";
-import { expectError, expectJson, expectStatus } from "../support.mjs";
+import { ECHO, expectError, expectJson, expectStatus } from "../support.mjs";
+import { read, signedIn } from "./earnings.mjs";
 
 const CRAFTING = "/market/crafting";
+const PRIVATE_CACHE = "max-age=0, must-revalidate, no-cache, no-store, private";
+const OWN_RECIPES = [2660, 3275, 90141];
 const API = `/api/v1/public${CRAFTING}`;
 const HINT = "the crafting matrix keeps its rows for SCARLET_CRAFTING_CACHE_SECONDS (600 by default): set it to 0 in the server's .env for a lane, see DEV.md";
 
@@ -193,5 +196,36 @@ export async function craftingPageShowsTheMatrix(ctx) {
     const volume = expectStatus(await ctx.http.page(`${CRAFTING}?sort=volume&limit=100&_=${unique()}`), 200, `GET ${CRAFTING}?sort=volume`).text;
     check(problems, volume.indexOf(`href="/spells/${R_LOSS}"`) < volume.indexOf(`href="/spells/${R_PLAIN}"`), "sort=volume lists the recipe of 30 a day below the one of 2");
     failWith(problems, `GET ${CRAFTING} sorted`);
+  });
+}
+
+/** Signed in, ?scope=mine lists only the recipes the account's characters crafted, as a private noindex page whose links keep the scope; a visitor's ?scope=mine is the public page. */
+export async function craftingPageNarrowsToTheOwnRecipes(ctx) {
+  await withCrafting(async () => {
+    const jar = await signedIn(ctx);
+    const route = `${CRAFTING}?scope=mine&limit=100&_=${unique()}`;
+    const mine = await read(ctx, jar, route);
+    const problems = [];
+    for (const id of OWN_RECIPES) check(problems, mine.text.includes(`href="/spells/${id}"`), `${ECHO}'s recipe ${id} is not listed`);
+    for (const id of MINE) check(problems, !mine.text.includes(`href="/spells/${id}"`), `the recipe ${id}, which no character crafted, is listed`);
+    check(problems, mine.text.includes('<meta name="robots" content="noindex">') && !mine.text.includes('rel="canonical"'), "the page is not noindex without a canonical link");
+    check(problems, mine.headers.get("cache-control") === PRIVATE_CACHE, `Cache-Control is ${JSON.stringify(mine.headers.get("cache-control"))}`);
+    check(problems, mine.text.includes("Recipes my characters know") && mine.text.includes('href="/market/crafting?limit=100"'), "the All recipes and Recipes my characters know switch");
+    check(problems, mine.text.includes('href="/market/crafting?scope=mine&amp;sort=margin&amp;limit=100"'), "the Margin heading does not keep scope=mine");
+    check(problems, mine.plain.includes("your characters know"), "the heading line does not say whose recipes");
+    failWith(problems, `GET ${route}`);
+
+    const all = await read(ctx, jar, `${CRAFTING}?limit=100&_=${unique()}`);
+    check(problems, MINE.size === [...MINE].filter((id) => all.text.includes(`href="/spells/${id}"`)).length, "the signed in public page misses a seeded recipe");
+    check(problems, all.text.includes('<link rel="canonical"') && !/noindex/.test(all.text) && all.text.includes("Recipes my characters know"), "the signed in public page is not indexed with the switch");
+    check(problems, all.headers.get("cache-control") !== PRIVATE_CACHE, "the public page is sent private");
+
+    const visitor = expectStatus(await ctx.http.page(`${CRAFTING}?scope=mine&limit=100&_=${unique()}`), 200, `GET ${CRAFTING}?scope=mine as a visitor`);
+    check(problems, MINE.size === [...MINE].filter((id) => visitor.text.includes(`href="/spells/${id}"`)).length, "a visitor's scope=mine page misses a seeded recipe");
+    check(problems, !/noindex/.test(visitor.text) && !visitor.text.includes("Recipes my characters know") && visitor.headers.get("cache-control") !== PRIVATE_CACHE, "a visitor's scope=mine page is not the public page");
+
+    const home = await read(ctx, jar, "/account");
+    check(problems, home.text.includes('href="/market/crafting?scope=mine"'), "the account home has no Your recipes link");
+    failWith(problems, `GET ${CRAFTING} scopes`);
   });
 }
