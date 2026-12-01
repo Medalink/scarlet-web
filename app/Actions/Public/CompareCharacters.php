@@ -31,7 +31,7 @@ class CompareCharacters
         $characters = [$this->find($a), $this->find($b)];
         $sides = array_map(fn (?Character $character): Side => $character === null
             ? new Side(false, '')
-            : new Side(true, Format::characterName($character->name), '/c/'.rawurlencode($character->name), (string) $character->class), $characters);
+            : new Side(true, Format::characterName($character->name), '/c/'.rawurlencode($character->name), (string) $character->class, $character->name), $characters);
         [$first, $second] = $characters;
         if ($first === null || $second === null) {
             return new Comparison(Mode::Characters, $sides, []);

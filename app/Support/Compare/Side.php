@@ -10,5 +10,6 @@ final readonly class Side
         public string $label,
         public ?string $href = null,
         public ?string $class = null,
+        public ?string $name = null,
     ) {}
 }

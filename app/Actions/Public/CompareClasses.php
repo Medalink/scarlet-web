@@ -47,11 +47,16 @@ class CompareClasses
         return new Comparison(Mode::Classes, $sides, array_filter($rows, fn (array $pair): bool => $pair[0] !== [] && $pair[1] !== []));
     }
 
-    /** @return list<array{at: int, value: float}> */
+    /**
+     * The median played time to reach each level. Raw SQL for `percentile_cont` and the distinct-character threshold, which have no Eloquent form;
+     * values are bound. A level reached with experience off is left out, as the level-time rollup and the fastest boards leave it out.
+     *
+     * @return list<array{at: int, value: float}>
+     */
     private function levels(PlayerClass $class, PageScope $scope): array
     {
         $query = DB::table('character_levels as l')->join('characters as c', 'c.id', '=', 'l.character_id')
-            ->where('c.class', $class->value)->where('c.plausibility', Character::PLAUSIBLE)->where('l.counted', true)->whereBetween('l.level', [1, self::TOP_LEVEL])
+            ->where('c.class', $class->value)->where('c.plausibility', Character::PLAUSIBLE)->where('l.counted', true)->where('l.xp_off_reach', false)->whereBetween('l.level', [1, self::TOP_LEVEL])
             ->groupBy('l.level')->orderBy('l.level')
             ->havingRaw('count(distinct l.character_id) >= ?', [(int) config('scarlet.min_characters')])
             ->selectRaw('l.level, percentile_cont(0.5) within group (order by l.before_seconds) as median');

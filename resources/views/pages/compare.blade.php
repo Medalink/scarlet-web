@@ -1,7 +1,7 @@
 @php
     $sides = $comparison?->sides ?? [];
     $names = array_map(fn ($side) => $side->label, $sides);
-    $together = $comparison && ! $byClass && $comparison->bothFound() ? '/account/together?'.http_build_query(['a' => $one, 'b' => $two]) : null;
+    $together = $comparison && ! $byClass && $comparison->bothFound() ? '/account/together?'.http_build_query(['a' => $sides[0]->name, 'b' => $sides[1]->name]) : null;
     $title = $comparison && $comparison->bothFound() ? $names[0].' and '.$names[1] : 'Compare';
 @endphp
 <x-layouts.sc :title="$title.': compare'" current="" description="Two characters or two classes side by side: levelling, experience, gold, feats and dungeon clears." :index="false">
