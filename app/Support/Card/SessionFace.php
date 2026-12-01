@@ -25,7 +25,7 @@ final class SessionFace implements CardFace
 
     public function __construct(private readonly BuildRecap $recap) {}
 
-    public function stamp(string $key): ?string
+    public function open(string $key): ?CardSubject
     {
         $found = $this->find($key);
         if ($found === null) {
@@ -35,21 +35,19 @@ final class SessionFace implements CardFace
         $rows = DB::table('sessions')->where('character_id', $character->id)->whereIn('session_start', $starts)
             ->selectRaw('count(*) as pieces, max(updated_at) as touched, max(decoded_at) as decoded, sum(played_ms) as played')->first();
 
-        return substr(md5(implode('|', [
+        return new CardSubject($key, substr(md5(implode('|', [
             $character->name, $starts[0], $rows?->pieces, $rows?->touched, $rows?->decoded, $rows?->played, $character->show_economy ? 1 : 0, $character->updated_at?->getTimestamp(),
-        ])), 0, 12);
+        ])), 0, 12), $found);
     }
 
-    public function paint(string $key, Canvas $canvas): void
+    public function paint(CardSubject $subject, Canvas $canvas): void
     {
-        $found = $this->find($key);
-        if ($found === null) {
-            return;
-        }
+        /** @var array{0: Character, 1: non-empty-list<int>} $found */
+        $found = $subject->entity;
         [$character, $starts] = $found;
         $recap = $this->recap->handle($character, $starts[0], $character->show_economy);
         if ($recap === null) {
-            return;
+            throw new CardGone;
         }
         $color = ClassColor::of($recap['class']);
         CardSheet::draw($canvas, 'Session');

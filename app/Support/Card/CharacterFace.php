@@ -13,22 +13,20 @@ final class CharacterFace implements CardFace
 {
     public function __construct(private readonly SessionTotals $totals) {}
 
-    public function stamp(string $key): ?string
+    public function open(string $key): ?CardSubject
     {
         $character = $this->find($key);
 
-        return $character === null ? null : substr(md5(implode('|', [
+        return $character === null ? null : new CardSubject($key, substr(md5(implode('|', [
             $character->name, $character->class, $character->race, $character->level, $character->played_seconds, $character->recorded_seconds,
             $character->played_known, $character->sessions_decoded, $character->updated_at?->getTimestamp(),
-        ])), 0, 12);
+        ])), 0, 12), $character);
     }
 
-    public function paint(string $key, Canvas $canvas): void
+    public function paint(CardSubject $subject, Canvas $canvas): void
     {
-        $character = $this->find($key);
-        if ($character === null) {
-            return;
-        }
+        /** @var Character $character */
+        $character = $subject->entity;
         $totals = $this->totals->handle($character->id);
         $color = ClassColor::of($character->class);
         CardSheet::draw($canvas, 'Character');

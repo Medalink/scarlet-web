@@ -12,20 +12,18 @@ final class FeatFace implements CardFace
 {
     public function __construct(private readonly ShowFeatCatalog $catalog) {}
 
-    public function stamp(string $key): ?string
+    public function open(string $key): ?CardSubject
     {
         $entry = $this->entry($key);
 
-        return $entry === null ? null : substr(md5(json_encode($entry) ?: ''), 0, 12);
+        return $entry === null ? null : new CardSubject($key, substr(md5(json_encode($entry) ?: ''), 0, 12), $entry);
     }
 
-    public function paint(string $key, Canvas $canvas): void
+    public function paint(CardSubject $subject, Canvas $canvas): void
     {
-        $entry = $this->entry($key);
-        $feat = Feat::tryFrom($key);
-        if ($entry === null || $feat === null) {
-            return;
-        }
+        /** @var array<string, mixed> $entry */
+        $entry = $subject->entity;
+        $feat = Feat::from((string) $entry['key']);
         CardSheet::draw($canvas, 'Feat');
 
         $width = CardSheet::RIGHT - CardSheet::LEFT;

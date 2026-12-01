@@ -12,8 +12,8 @@ class CardAddress
 
     public function handle(CardKind $kind, string $key): ?string
     {
-        $stamp = $this->faces->of($kind)->stamp($key);
+        $subject = $this->faces->of($kind)->open($key);
 
-        return $stamp === null ? null : $kind->url($key, $stamp);
+        return $subject === null ? null : $kind->url($subject->key, $subject->stamp);
     }
 }

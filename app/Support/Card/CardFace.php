@@ -6,11 +6,15 @@ namespace App\Support\Card;
 interface CardFace
 {
     /**
-     * The version of the entity's card, read without drawing it; null when the entity does not exist or its page does
-     * not show a signed-out visitor what the card would.
+     * The entity of a key and the version of its card, read without drawing it; null when the entity does not exist or
+     * its page does not show a signed-out visitor what the card would.
      */
-    public function stamp(string $key): ?string;
+    public function open(string $key): ?CardSubject;
 
-    /** Draws the card of an entity `stamp()` accepted, from what its page shows a visitor. */
-    public function paint(string $key, Canvas $canvas): void;
+    /**
+     * Draws the card of the entity `open()` resolved, from what its page shows a visitor.
+     *
+     * @throws CardGone when what the card draws on is no longer shown
+     */
+    public function paint(CardSubject $subject, Canvas $canvas): void;
 }

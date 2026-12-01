@@ -4,6 +4,7 @@ namespace App\Actions\Cards;
 
 use App\Support\Card\Canvas;
 use App\Support\Card\CardFaces;
+use App\Support\Card\CardGone;
 use App\Support\Card\CardKind;
 use App\Support\Card\CardStore;
 
@@ -16,17 +17,21 @@ class ShowCard
     public function handle(CardKind $kind, string $key): ?array
     {
         $face = $this->faces->of($kind);
-        $stamp = $face->stamp($key);
-        if ($stamp === null) {
+        $subject = $face->open($key);
+        if ($subject === null) {
             return null;
         }
-        $path = $this->store->path($kind, $key, $stamp);
+        $path = $this->store->path($kind, $subject->key, $subject->stamp);
         if (! is_file($path)) {
             $canvas = new Canvas;
-            $face->paint($key, $canvas);
-            $this->store->keep($kind, $key, $stamp, $canvas->png());
+            try {
+                $face->paint($subject, $canvas);
+            } catch (CardGone) {
+                return null;
+            }
+            $this->store->keep($kind, $subject->key, $subject->stamp, $canvas->png());
         }
 
-        return ['path' => $path, 'stamp' => $stamp];
+        return ['path' => $path, 'stamp' => $subject->stamp];
     }
 }

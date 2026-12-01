@@ -12,7 +12,7 @@ final class DungeonFace implements CardFace
 {
     public function __construct(private readonly DungeonRuns $runs) {}
 
-    public function stamp(string $key): ?string
+    public function open(string $key): ?CardSubject
     {
         $instance = $this->id($key);
         if ($instance === null || ! DungeonZones::known($instance, DungeonZones::ids($instance))) {
@@ -20,15 +20,13 @@ final class DungeonFace implements CardFace
         }
         $runs = $this->runs->handle(null, $instance)[0] ?? null;
 
-        return substr(md5(json_encode([DungeonMaps::instance($instance), $runs]) ?: ''), 0, 12);
+        return new CardSubject($key, substr(md5(json_encode([DungeonMaps::instance($instance), $runs]) ?: ''), 0, 12), $instance);
     }
 
-    public function paint(string $key, Canvas $canvas): void
+    public function paint(CardSubject $subject, Canvas $canvas): void
     {
-        $instance = $this->id($key);
-        if ($instance === null || ! DungeonZones::known($instance, DungeonZones::ids($instance))) {
-            return;
-        }
+        /** @var int $instance */
+        $instance = $subject->entity;
         $facts = DungeonMaps::instance($instance);
         $runs = $this->runs->handle(null, $instance)[0] ?? null;
         $name = DungeonZones::name($instance, $facts, $runs);

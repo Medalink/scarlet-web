@@ -17,20 +17,17 @@ final class HardcoreFace implements CardFace
 
     public function __construct(private readonly HardcoreDeaths $deaths) {}
 
-    public function stamp(string $key): ?string
+    public function open(string $key): ?CardSubject
     {
         if (! $this->known($key)) {
             return null;
         }
 
-        return substr(md5(json_encode($this->deaths->handle()) ?: ''), 0, 12);
+        return new CardSubject($key, substr(md5(json_encode($this->deaths->handle()) ?: ''), 0, 12), $key);
     }
 
-    public function paint(string $key, Canvas $canvas): void
+    public function paint(CardSubject $subject, Canvas $canvas): void
     {
-        if (! $this->known($key)) {
-            return;
-        }
         $deaths = $this->deaths->handle();
         CardSheet::draw($canvas, 'Hardcore');
 

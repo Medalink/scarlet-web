@@ -15,7 +15,7 @@ final class ItemFace implements CardFace
 
     public function __construct(private readonly ItemMarketPrices $market) {}
 
-    public function stamp(string $key): ?string
+    public function open(string $key): ?CardSubject
     {
         $id = $this->id($key);
         $known = $id === null ? null : ItemIdentity::find($id);
@@ -24,16 +24,14 @@ final class ItemFace implements CardFace
         }
         $prices = array_map(fn (array $row): string => implode(',', [$row['market'], $row['scanned_at'], $row['median'], $row['min_buyout'], $row['quantity']]), $this->market->handle($id));
 
-        return substr(md5(implode('|', [$known['name'], $known['item']['updated_at'] ?? '', ...$prices])), 0, 12);
+        return new CardSubject($key, substr(md5(implode('|', [$known['name'], $known['item']['updated_at'] ?? '', ...$prices])), 0, 12), ['id' => $id] + $known);
     }
 
-    public function paint(string $key, Canvas $canvas): void
+    public function paint(CardSubject $subject, Canvas $canvas): void
     {
-        $id = $this->id($key);
-        $known = $id === null ? null : ItemIdentity::find($id);
-        if ($id === null || $known === null) {
-            return;
-        }
+        /** @var array{id: int, name: string, item: array<string, mixed>|null} $known */
+        $known = $subject->entity;
+        $id = $known['id'];
         $name = $known['name'];
         $item = $known['item'];
         $quality = $item === null || $item['quality'] === null ? 1 : (int) $item['quality'];
