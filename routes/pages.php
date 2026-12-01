@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\LegacyRedirectController;
 use App\Http\Controllers\Web\LootController;
 use App\Http\Controllers\Web\MapController;
 use App\Http\Controllers\Web\MapDensityController;
+use App\Http\Controllers\Web\MapTrafficController;
 use App\Http\Controllers\Web\MapTrailsController;
 use App\Http\Controllers\Web\MarketCraftingController;
 use App\Http\Controllers\Web\ProfessionController;
@@ -63,6 +64,7 @@ Route::middleware(RedirectRenamedCharacter::class)->group(function (): void {
 });
 Route::get('/map/trails', MapTrailsController::class);
 Route::get('/map/density', MapDensityController::class);
+Route::get('/map/traffic', MapTrafficController::class);
 Route::get('/creatures/{id}', [RecordController::class, 'creature'])->where('id', RecordId::pattern());
 Route::get('/objects/{id}', [RecordController::class, 'object'])->where('id', RecordId::pattern());
 Route::get('/items/{id}', [RecordController::class, 'item'])->where('id', RecordId::pattern());
