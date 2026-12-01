@@ -18,8 +18,8 @@ class HardcoreLifeTable
      * The life table of the uploaders' hardcore characters (docs/DESIGN.md, Hardcore memorial). A character's top
      * level is the larger of the highest level its counted hardcore sessions ended at and the level of its first
      * counted hardcore death; only that first death counts, at the top level when the row has no level. Private
-     * characters count, as in every rollup. The query is raw SQL because DISTINCT ON, which picks a character's first
-     * death, has no query builder form.
+     * characters count, as in every rollup. `selectRaw` carries DISTINCT ON, which picks a character's first death and has
+     * no query builder form.
      *
      * @return list<array{level: int, reached: int, died: int}> every level from 1 to 59, `reached` the characters whose top level is at least the level and `died` those whose first death was at it
      */

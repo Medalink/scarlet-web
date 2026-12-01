@@ -14,7 +14,7 @@ const SWITCH_MS = 5000;
 
 const CLIFF_LINE = "2 characters of 3 that reached it died here, 66.7%";
 const REASON_NONE_ABOVE = "No character has reached level 32, so odds from level 31 cannot be worked out.";
-const REASON_TOO_FEW = "Fewer than 1 character have reached level 59, too few to work out odds.";
+const REASON_TOO_FEW = "Fewer than 1 character has reached level 59, too few to work out odds.";
 const NO_FALLEN = "No fallen hardcore character has a public page yet.";
 
 const readPage = async (ctx, route, jar) => expectStatus(await ctx.http.page(route, jar ? { jar } : {}), 200, `GET ${route}`);

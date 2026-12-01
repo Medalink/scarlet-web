@@ -2162,9 +2162,10 @@ chosen class's table (all classes while none is chosen). The block shows `S` as 
 characters it rests on. It shows no odds and says why, in these words: `Fewer than N characters have reached level L, too
 few to work out odds.` when `reached_L` is under `min_characters`; `No character has reached level M, so odds from level L
 cannot be worked out.` when a level `M` above `L` has `reached_M = 0`. Under the odds, the five killers of that class
-in levels `L` to `L + 4` (59 at most): the killing blows of the counted deaths in hardcore sessions, grouped by creature (killer id,
-else name) with the count; a creature with a page links `/creatures/{id}`, and a killer that is a player or the world
-is named as the character page names it. With no deaths there it says `No deaths recorded at these levels.`
+in levels `L` to `L + 4` (59 at most): the killing blows of the counted deaths in hardcore sessions, grouped by killer name with
+the count, as the other killer lists are; a killer that fewer than `min_characters` characters died to is left out; a
+creature links `/creatures/{id}` by the recorded creature id of its most deaths, else the id the dictionary gives its
+name, and a killer that is a player or the world is named as the character page names it. With no deaths there it says `No deaths recorded at these levels.`
 
 **Death Replay cards.** The newest 12 public hardcore characters with a first counted hardcore death, by the time of
 that death. A card shows the name in the class colour, the level, class, race, zone, killer and date, and links
