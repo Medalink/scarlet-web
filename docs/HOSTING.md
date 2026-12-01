@@ -770,6 +770,7 @@ and the origin use the same test.
 | --- | --- | --- |
 | `/map-tiles/`, `/item-icons/`, `/spell-icons/`, a scene's `tex/` and `icons/` | nginx from disk, `public, immutable`, no cookie | cached for a year |
 | `/scene-art/<scene>/models.json` and `/dungeon-maps/` | `App\Http\Middleware\PublicArt`: PHP with no session and no cookie; `public, max-age=300` for the models, `public, immutable` for a floor map | cached 5 minutes, or a year |
+| `/cards/` | `App\Http\Controllers\Web\CardController` under `PublicArt`: PHP with no session and no cookie; `public, max-age=604800, s-maxage=60` at the entity's current `?v=` stamp, `public, max-age=60` at any other | cached 1 minute, a stamped address under its own cache key |
 | `/api/v1/public/*` | `App\Http\Middleware\PublicApi`: every answer needs an API key and is `private, max-age=300` (30 for the answers that name characters) | never cached at the edge |
 | The public pages (`routes/pages.php`, `/`, `/demo`) | `App\Http\Middleware\EdgeCacheable`: no session, no cookie, `s-maxage=60` | cached 1 minute |
 
