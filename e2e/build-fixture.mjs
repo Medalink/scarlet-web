@@ -117,7 +117,7 @@ const GROUP_OF = {
   N: "names", IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections", LN: "collections",
   ER: "errors",
-  GP: "social", GM: "social", GL: "social",
+  GP: "social", GM: "social", GL: "social", pn: "social", LD: "loot",
 };
 const GROUP_ORDER = ["core", "movement", "build", "combat", "loot", "professions", "names", "xp", "quests", "economy", "collections", "social", "errors"];
 

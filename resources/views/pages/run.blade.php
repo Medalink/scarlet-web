@@ -55,6 +55,30 @@
       <x-note>No deaths recorded in this run.</x-note>
       @endif
     </x-module>
+    <x-module span="w12" :first="true" :last="true" id="h-shared" heading="Shared run">
+      @if ($d['shared']['others'] === 0)
+      <x-note>No other Scarlet player's upload of this run found.</x-note>
+      @else
+      <x-table :rows="$d['shared']['players']" :columns="[['label' => 'Players in this run']]" style="margin-top:1.1rem" />
+      <x-note>Matched by the run token the addon logs, or by boss kills within 15 seconds of each other. A player with a private page is shown as "A player" and gives only boss kill times.</x-note>
+      @if ($d['shared']['bosses'])
+      <x-table :rows="$d['shared']['bosses']" :columns="[['label' => 'Boss'], ['label' => 'Earliest kill', 'numeric' => true]]" style="margin-top:1.1rem" />
+      <x-note>Time from this run's entering, from the earliest upload of each kill.</x-note>
+      @endif
+      @endif
+    </x-module>
+    @if ($d['shared']['loot'])
+    <x-module span="w12" :first="true" :last="true" id="h-shared-loot" heading="Loot received">
+      <x-table :rows="$d['shared']['loot']" :columns="[['label' => 'Player'], ['label' => 'Item'], ['label' => 'Qty', 'numeric' => true], ['label' => 'Value', 'numeric' => true]]" style="margin-top:1.1rem" />
+      <x-note>@if ($d['shared']['moreLoot'] > 0){{ $d['shared']['moreLoot'] }} more not shown. @endif Players who show gold and trades. @if ($d['shared']['credit'])Values are the median of <a href="{{ App\Models\Market::SITE }}" rel="noopener">{{ App\Models\Market::CREDIT }}</a> auction prices.@endif</x-note>
+    </x-module>
+    @endif
+    @if ($d['shared']['rolls'])
+    <x-module span="w12" :first="true" :last="true" id="h-shared-rolls" heading="Rolls won">
+      <x-table :rows="$d['shared']['rolls']" :columns="[['label' => 'Item'], ['label' => 'Won by'], ['label' => 'Roll']]" style="margin-top:1.1rem" />
+      <x-note>Winners are named only when their own page is public.</x-note>
+    </x-module>
+    @endif
   </x-sheet>
 </div>
 </x-layouts.sc>

@@ -6,13 +6,13 @@ use App\Support\MergedRuns;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-/** The one merged run of a character that began at a second: its instance, ruleset, time inside, bosses, deaths, level at entry and span. */
+/** The one merged run of a character that began at a second: its instance, ruleset, time inside, bosses, deaths, level at entry, span and run token. */
 class FindRun
 {
     /**
      * Null when the character has no counted run beginning at `$at` (epoch seconds).
      *
-     * @return array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int}|null
+     * @return array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int, run_token: string|null}|null
      */
     public function handle(int $characterId, int $at): ?array
     {
@@ -40,6 +40,7 @@ class FindRun
             'seconds' => (float) $run->inside,
             'bosses' => (int) $run->bosses,
             'deaths' => (int) $run->deaths,
+            'run_token' => $run->run_token === null ? null : (string) $run->run_token,
         ];
     }
 }

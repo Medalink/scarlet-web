@@ -1,0 +1,20 @@
+{
+  "character": "Run-Foxtrot",
+  "parts": [
+    {
+      "group": "core",
+      "id": "924ef82d728c9727c91dd6a985db04659703c200230f3846dae49db0cd8cc04b",
+      "lines": 5,
+      "raw_bytes": 290,
+      "session": 1795980010
+    },
+    {
+      "group": "combat",
+      "id": "91fe463e81d57524c278bfd861f876176a93868896476fa872c02fb2ca260c75",
+      "lines": 3,
+      "raw_bytes": 128,
+      "session": 1795980010
+    }
+  ],
+  "set_digest": "03b0be13f359e2030b656971e4237272fd904488b54857eea824b20207aacc3e"
+}

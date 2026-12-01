@@ -1,0 +1,20 @@
+{
+  "character": "Run-Late",
+  "parts": [
+    {
+      "group": "core",
+      "id": "30e27d286320968ce8007cd463978cbea62dee37fcc6f4b8509f8d90d74282f0",
+      "lines": 5,
+      "raw_bytes": 280,
+      "session": 1795803000
+    },
+    {
+      "group": "combat",
+      "id": "f097bc7611acc225e31f02d842b1611511a2238224e57a93df351730fc32a950",
+      "lines": 2,
+      "raw_bytes": 98,
+      "session": 1795803000
+    }
+  ],
+  "set_digest": "c075c15e728c54a90b1f7e0c2126edabb78fcdb5d8238e2b8faa9aa02b702ba0"
+}

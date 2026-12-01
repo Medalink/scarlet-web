@@ -16,12 +16,14 @@ class ShowRun
         private readonly RunSplits $splits,
         private readonly RunFloors $floors,
         private readonly RunDeaths $deaths,
+        private readonly RunShared $shared,
+        private readonly RunSharedLoot $sharedLoot,
     ) {}
 
     /**
      * Null when the character is unknown or not visible to the viewer, and when it has no counted run beginning at `$at`: the three cannot be told apart.
      *
-     * @return array{character: Character, run: array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int}, strip: array{bracket: string|null, runs: int, faster: int|null, fewerDeaths: int|null, reason: string|null}, splits: list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>, floors: list<array{label: string, src: string, width: int, height: int, credit: string|null, pins: list<array{n: int, left: float, top: float, label: string, kills: int}>}>, deaths: list<array{seconds: float, killer: string|null, before: string|null}>}|null
+     * @return array{character: Character, run: array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int, run_token: string|null}, strip: array{bracket: string|null, runs: int, faster: int|null, fewerDeaths: int|null, reason: string|null}, splits: list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>, floors: list<array{label: string, src: string, width: int, height: int, credit: string|null, pins: list<array{n: int, left: float, top: float, label: string, kills: int}>}>, deaths: list<array{seconds: float, killer: string|null, before: string|null}>, shared: array{members: list<array{character_id: int, name: string|null, at: CarbonImmutable, end_at: CarbonImmutable, self: bool, public: bool, economy: bool}>, bosses: list<array{name: string, encounter_id: int|null, seconds: int}>}, loot: array{loot: list<array{member: string, href: string, item_id: int, name: string, quantity: int, copper: int|null}>, moreLoot: int, rolls: list<array{item_id: int, name: string, winner: string, type: string|null, roll: int|null}>, credit: bool}}|null
      */
     public function handle(string $name, int $at, ?int $viewerAccountId): ?array
     {
@@ -35,6 +37,7 @@ class ShowRun
         }
 
         $splits = $this->splits->handle($run);
+        $shared = $this->shared->handle($run);
 
         return [
             'character' => $character,
@@ -43,6 +46,8 @@ class ShowRun
             'splits' => $splits,
             'floors' => $this->floors->handle([...$run, 'name' => $run['name'] ?? 'Instance '.$run['instance_id']]),
             'deaths' => $this->deaths->handle($run, $splits),
+            'shared' => $shared,
+            'loot' => $this->sharedLoot->handle($shared['members']),
         ];
     }
 }

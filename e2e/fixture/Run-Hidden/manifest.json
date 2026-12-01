@@ -10,11 +10,25 @@
     },
     {
       "group": "combat",
-      "id": "b2f5b7c92bed9a5866b2fb2f5a9aa37dd7662b0c00f92b942d5645486a89d9a1",
+      "id": "92862712b3a75216a7da0ad4055cbc4491b22d87c5afdf812eeb5bdf3bf4aa42",
       "lines": 5,
       "raw_bytes": 165,
       "session": 1795800040
+    },
+    {
+      "group": "loot",
+      "id": "ffbb1305b19372e946c0cd4800cdbcbe8ec9b90834141bd2fd299d57c4f28303",
+      "lines": 2,
+      "raw_bytes": 100,
+      "session": 1795800040
+    },
+    {
+      "group": "names",
+      "id": "780450bbc4c8b7821f8e78767b233255eafe4ea7e058b1f3f17c56f78c5436d2",
+      "lines": 2,
+      "raw_bytes": 103,
+      "session": 1795800040
     }
   ],
-  "set_digest": "1dc43a17cf25e45213bd915906af4f343eb4f017bd4a72613c3df9e19e4ae34a"
+  "set_digest": "ba08e9722234e9778b9bd59c2287dee61c570133ac502c5533d52cd687912578"
 }

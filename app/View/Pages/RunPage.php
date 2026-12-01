@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 final class RunPage
 {
     /**
-     * @param  array{character: Character, run: array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int}, strip: array{bracket: string|null, runs: int, faster: int|null, fewerDeaths: int|null, reason: string|null}, splits: list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>, floors: list<array{label: string, src: string, width: int, height: int, credit: string|null, pins: list<array{n: int, left: float, top: float, label: string, kills: int}>}>, deaths: list<array{seconds: float, killer: string|null, before: string|null}>}  $answer
+     * @param  array{character: Character, run: array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int, run_token: string|null}, strip: array{bracket: string|null, runs: int, faster: int|null, fewerDeaths: int|null, reason: string|null}, splits: list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>, floors: list<array{label: string, src: string, width: int, height: int, credit: string|null, pins: list<array{n: int, left: float, top: float, label: string, kills: int}>}>, deaths: list<array{seconds: float, killer: string|null, before: string|null}>, shared: array{members: list<array{character_id: int, name: string|null, at: CarbonImmutable, end_at: CarbonImmutable, self: bool, public: bool, economy: bool}>, bosses: list<array{name: string, encounter_id: int|null, seconds: int}>}, loot: array{loot: list<array{member: string, href: string, item_id: int, name: string, quantity: int, copper: int|null}>, moreLoot: int, rolls: list<array{item_id: int, name: string, winner: string, type: string|null, roll: int|null}>, credit: bool}}  $answer
      * @return array<string, mixed>
      */
     public static function data(array $answer): array
@@ -38,6 +38,41 @@ final class RunPage
             'floors' => $answer['floors'],
             'deaths' => self::deaths($answer['deaths']),
             'deathsHref' => $base.'#h-deaths',
+            'shared' => self::shared($answer['shared'], $answer['loot']),
+        ];
+    }
+
+    /**
+     * @param  array{members: list<array{character_id: int, name: string|null, at: CarbonImmutable, end_at: CarbonImmutable, self: bool, public: bool, economy: bool}>, bosses: list<array{name: string, encounter_id: int|null, seconds: int}>}  $shared
+     * @param  array{loot: list<array{member: string, href: string, item_id: int, name: string, quantity: int, copper: int|null}>, moreLoot: int, rolls: list<array{item_id: int, name: string, winner: string, type: string|null, roll: int|null}>, credit: bool}  $loot
+     * @return array{others: int, players: list<array<string, mixed>>, bosses: list<array<string, mixed>>, loot: list<array<string, mixed>>, moreLoot: int, rolls: list<array<string, mixed>>, credit: bool}
+     */
+    private static function shared(array $shared, array $loot): array
+    {
+        return [
+            'others' => count($shared['members']) - 1,
+            'players' => array_map(fn (array $member): array => ['cells' => [
+                $member['public'] && ! $member['self']
+                    ? ['text' => Format::characterName((string) $member['name']), 'href' => '/c/'.rawurlencode((string) $member['name']).'/runs/'.$member['at']->timestamp]
+                    : ($member['public'] ? Format::characterName((string) $member['name']).' (this page)' : 'A player'),
+            ]], $shared['members']),
+            'bosses' => array_map(fn (array $boss): array => ['cells' => [
+                $boss['encounter_id'] === null ? $boss['name'] : ['text' => $boss['name'], 'href' => '/encounters/'.$boss['encounter_id']],
+                $boss['seconds'] < 0 ? 'before entering' : self::clock($boss['seconds']),
+            ]], $shared['bosses']),
+            'loot' => array_map(fn (array $row): array => ['cells' => [
+                ['text' => Format::characterName($row['member']), 'href' => $row['href']],
+                ['text' => $row['name'], 'href' => '/items/'.$row['item_id']],
+                Format::number($row['quantity']),
+                $row['copper'] === null ? '' : Format::moneyText($row['copper']),
+            ]], $loot['loot']),
+            'moreLoot' => $loot['moreLoot'],
+            'rolls' => array_map(fn (array $row): array => ['cells' => [
+                ['text' => $row['name'], 'href' => '/items/'.$row['item_id']],
+                Format::characterName($row['winner']),
+                trim(($row['type'] ?? '').' '.($row['roll'] ?? '')),
+            ]], $loot['rolls']),
+            'credit' => $loot['credit'],
         ];
     }
 

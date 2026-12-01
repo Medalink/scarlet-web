@@ -14,7 +14,28 @@
       "lines": 4,
       "raw_bytes": 155,
       "session": 1795800020
+    },
+    {
+      "group": "loot",
+      "id": "876a8d0bf4baffe93897c026f752c19386157d04564f69f97bf468c8e69492e3",
+      "lines": 4,
+      "raw_bytes": 159,
+      "session": 1795800020
+    },
+    {
+      "group": "names",
+      "id": "21b2ef76f399d8b78b6ed9a2bfb61864ece326b02393a72a49faa7c3c0578aac",
+      "lines": 4,
+      "raw_bytes": 172,
+      "session": 1795800020
+    },
+    {
+      "group": "social",
+      "id": "43b86f2ca19f45aaf019e49e2a882d36a88f54f203b04312392b11df4ac551b7",
+      "lines": 1,
+      "raw_bytes": 62,
+      "session": 1795800020
     }
   ],
-  "set_digest": "522959fb52ca8a44484d3f41c4ed106d66d95e8c7bd9ea73a69ebe9a5b1191a0"
+  "set_digest": "b74954aaf476e8b00badc25ba681e4aca4a051ca0db567b2adbb604e3717d858"
 }

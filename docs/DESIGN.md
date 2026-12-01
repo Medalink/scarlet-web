@@ -2226,18 +2226,24 @@ stores when a fight began. The killer is named as a visitor would see it. The li
 (`App\Support\SharedRun`), in this order:
 
 1. Same `run_token`, when both runs have one: the addon's own token, which every grouped Scarlet player in the instance
-   converges on.
-2. Else the same instance, entries within 30 minutes of each other, and at least one boss kill of the same encounter
-   within 15 seconds of each other.
+   converges on. Two tokens that differ are two runs: the boss kills are not tried then: a token names one run, which is
+   stronger evidence than kills that happen to be close.
+2. Else, when at least one of the two runs has no token, the same instance, entries within 30 minutes of each other, and
+   at least one boss kill of the same encounter within 15 seconds of each other.
 
-Matching is against the viewed run only, with no chain through a third. `group_mates` is never read. A member whose
+Matching is against the viewed run only, with no chain through a third. `group_mates` is never read. A run with a token
+also finds runs of that token that began more than 30 minutes away (a player who joined late); a boss that run's players
+killed before it entered is listed as "before entering". A member whose
 character is public shows by name and links its run page. A member that is not public is "A player" and gives only its
 boss kill times: no loot, rolls, deaths or name, and its run is not linked, to every viewer, its owner included.
 
 What the section shows: the boss kill times, the earliest of the members' own points of view; the public members' loot
 (item, quantity, and the AHledger value (credited as the item page does) where a price exists), under each member's
 `show_economy` switch; and the roll winners, from the `loot_rolls` rows of public members' uploads, each by the name
-`ResolvePlayerName` gives (a name only when that player's own character is public, else "a player").
+`ResolvePlayerName` gives (a name only when that player's own character is public, else "a player"). A member's loot is
+its own receipts (`loot_drops` with `via = receipt`, the `O` lines) inside its run, summed per item; the table lists the
+20 most valuable and says how many more there are. The same roll seen in several uploads (the same item within 60 seconds,
+the same winner or one side unnamed) is listed once, with its name when any upload resolved it; at most 20 rolls are listed.
 
 ### Session bands
 

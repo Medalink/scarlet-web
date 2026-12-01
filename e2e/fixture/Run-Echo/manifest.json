@@ -1,0 +1,20 @@
+{
+  "character": "Run-Echo",
+  "parts": [
+    {
+      "group": "core",
+      "id": "5d93b7a77e3f76c11c757115476accf727fbaeabb990ac9d54dcfea58e7c8339",
+      "lines": 5,
+      "raw_bytes": 287,
+      "session": 1795980000
+    },
+    {
+      "group": "combat",
+      "id": "c55e57aeb1ad7f6a67447e6ef31fb938ced92ac9be0860285f4c1376ab6cc2a5",
+      "lines": 3,
+      "raw_bytes": 125,
+      "session": 1795980000
+    }
+  ],
+  "set_digest": "98cde009cf9209ab7b310f7bb47575cfe92284620798ccb50b90edd32510419c"
+}

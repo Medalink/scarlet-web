@@ -1,54 +1,92 @@
 import { sessionStart } from "./lines-kit.mjs";
 
 /**
- * Five Warriors of the first install who run dungeons for the run page check (checks/run-page.mjs): three in one
+ * Five Warriors of the first install who run dungeons for the run page checks (checks/run-page.mjs): three in one
  * dungeon with one run token, of which the last is made private by the check, and two in another dungeon who share
- * no token and whose boss kills fall within seconds of each other.
+ * no token and whose boss kills fall within seconds of each other, and one more who joins the token's run in that dungeon forty-nine minutes after the first and kills only its last boss, and two in a third dungeon whose tokens differ although their boss
+ * kills fall within seconds of each other. The three of the first dungeon receive loot and
+ * see the same rolls, the winners named by pseudonyms that their social lines explain.
  */
 export const ALPHA = "Run-Alpha";
 export const BRAVO = "Run-Bravo";
 export const HIDDEN = "Run-Hidden";
+export const LATE = "Run-Late";
 export const CEDAR = "Run-Cedar";
 export const DELTA = "Run-Delta";
+export const ECHO = "Run-Echo";
+export const FOXTROT = "Run-Foxtrot";
 
 export const TOKEN = "k4q7w2m5ab";
 
 export const ARMORY = 189;
 export const DEADMINES = 36;
+export const STOCKADE = 34;
 export const BOSSES = {
   [ARMORY]: [[1001, "Test Boss One"], [1002, "Test Boss Two"], [1003, "Test Boss Three"]],
   [DEADMINES]: [[2001, "Test Boss Four"], [2002, "Test Boss Five"]],
+  [STOCKADE]: [[4001, "Test Boss Six"], [4002, "Test Boss Seven"]],
 };
-export const NAMES = { [ARMORY]: ["Scarlet Monastery", "Armory"], [DEADMINES]: ["The Deadmines", "Gilnid's Cave"] };
+export const NAMES = { [ARMORY]: ["Scarlet Monastery", "Armory"], [DEADMINES]: ["The Deadmines", "Gilnid's Cave"], [STOCKADE]: ["Stormwind Stockade", "The Stockade"] };
 
 const ELWYNN = 1429;
 const FIRST = 1795800000;
 const SECOND = 1795900000;
+const THIRD = 1795980000;
 
 export const KILLER = "Scarlet Defender";
+
+export const SIGNET = [910100001, "Monastery Signet"];
+export const SCRAP = [910100002, "Crimson Scrap"];
+export const TRINKET = [910100003, "Hollow Trinket"];
+export const SWORD = [910100011, "Monastery Greatsword"];
+export const ROBE = [910100012, "Crimson Robe"];
+export const GAUNTLETS = [910100013, "Scarlet Gauntlets"];
+export const WORN = [910100014, "Worn Charm"];
+export const SIGNET_COPPER = 31400;
+export const STRANGER = "~zz";
 
 const ALPHA_PLACES = [[100, 3001, 159000, 158000], [150, 3001, 159050, 158040], [300, 3002, 159500, 159000], [650, 3003, 160200, 157000]];
 
 const THEM = [
-  { character: ALPHA, session: FIRST, level: 37, instance: ARMORY, enter: 60, leave: 2460, kills: [600, 1200, 2100], deaths: [[720, KILLER]], places: ALPHA_PLACES, token: TOKEN },
-  { character: BRAVO, session: FIRST + 20, level: 37, instance: ARMORY, enter: 60, leave: 1860, kills: [480, 900, 1680], deaths: [], token: TOKEN },
-  { character: HIDDEN, session: FIRST + 40, level: 36, instance: ARMORY, enter: 60, leave: 3060, kills: [700, 1300, 2500], deaths: [[100, null]], token: TOKEN },
+  {
+    character: ALPHA, session: FIRST, level: 37, instance: ARMORY, enter: 60, leave: 2460, kills: [600, 1200, 2100], deaths: [[720, KILLER]], places: ALPHA_PLACES, token: TOKEN,
+    loot: [[620, SIGNET, 1]], rolls: [[640, ALPHA, SWORD, 1, 88], [650, STRANGER, ROBE, 2, 51], [660, "~pb", GAUNTLETS, 2, 64], [670, "~ph", WORN, 1, 72]],
+    pseudonyms: [["~pb", BRAVO], ["~ph", HIDDEN]],
+  },
+  {
+    character: BRAVO, session: FIRST + 20, level: 37, instance: ARMORY, enter: 60, leave: 1860, kills: [480, 900, 1680], deaths: [], token: TOKEN,
+    loot: [[500, SCRAP, 3]], rolls: [[641, "~pa", SWORD, 1, 88], [651, "~zq", ROBE, 2, 51], [661, BRAVO, GAUNTLETS, 2, 64]],
+    pseudonyms: [["~pa", ALPHA]],
+  },
+  {
+    character: HIDDEN, session: FIRST + 40, level: 36, instance: ARMORY, enter: 60, leave: 3060, kills: [700, 800, 2500], deaths: [[100, null]], token: TOKEN,
+    loot: [[720, TRINKET, 1]], rolls: [[671, HIDDEN, WORN, 1, 72]],
+  },
+  { character: LATE, session: FIRST + 3000, level: 36, instance: ARMORY, enter: 60, leave: 660, kills: [[300, 2]], deaths: [], token: TOKEN },
   { character: CEDAR, session: SECOND, level: 22, instance: DEADMINES, enter: 60, leave: 1260, kills: [300, 900], deaths: [], token: null },
   { character: DELTA, session: SECOND + 10, level: 22, instance: DEADMINES, enter: 60, leave: 1310, kills: [298, 898], deaths: [], token: null },
+  { character: ECHO, session: THIRD, level: 30, instance: STOCKADE, enter: 60, leave: 1260, kills: [300, 900], deaths: [], token: "m3n5p7q2rs" },
+  { character: FOXTROT, session: THIRD + 10, level: 30, instance: STOCKADE, enter: 60, leave: 1310, kills: [298, 898], deaths: [], token: "t2u3v4w5xy" },
 ];
 
-const lines = ({ level, instance, enter, leave, kills, deaths, places = [], token }) => {
+const lines = ({ level, instance, enter, leave, kills, deaths, places = [], token, loot = [], rolls = [], pseudonyms = [] }) => {
   const [zone, sub] = NAMES[instance];
   return [
     ...sessionStart("WARRIOR", "Human", level),
     [enter * 1000, "Z", "", instance, "party", 1, zone, sub],
     ...(token === null ? [] : [[(enter + 5) * 1000, "RJ", token, instance, "s"]]),
-    ...kills.map((after, at) => [(enter + after) * 1000, "B", ...BOSSES[instance][at]]),
+    ...kills.map((kill, n) => {
+      const [after, boss] = Array.isArray(kill) ? kill : [kill, n];
+      return [(enter + after) * 1000, "B", ...BOSSES[instance][boss]];
+    }),
     ...places.map(([after, npc, x, y]) => [(enter + after) * 1000, "KP", npc, instance, x, y, 0]),
     ...deaths.flatMap(([after, killer]) => [
       [(enter + after) * 1000, "D"],
       ...(killer === null ? [] : [[(enter + after) * 1000, "DR", 100, 500, killer, 0, 1, 20, 0, 800, 0.5, 1, "c", 37, "", "", "", 1, "", "", 0, 0, 0, "", 0]]),
     ]),
+    ...loot.flatMap(([after, [id, name], quantity]) => [[100 + id % 100, "IN", id, name], [(enter + after) * 1000, "O", id, quantity]]),
+    ...rolls.flatMap(([after, who, [id, name], kind, number]) => [[200 + id % 100, "IN", id, name], [(enter + after) * 1000, "LD", "w", who, id, kind, number]]),
+    ...pseudonyms.map(([pseudonym, name]) => [1, "pn", pseudonym, name]),
     [leave * 1000, "Z", ELWYNN, 0, "none", 0, "Elwynn Forest", "Northshire Valley"],
     [(leave + 10) * 1000, "ES"],
   ];
