@@ -335,6 +335,44 @@ market and scan time beside each price.
   columns fit; the map sits under it, beside the deaths chart on a creature page. The creature API returns `drop_value` and
   `skinning.value`, the object API `drop_table.value`.
 
+### The market table
+
+`GET /installs/me/market` (docs/API.md) gives the app the whole market in one compact answer, for `ScarletData/Market.lua`
+(scarlet docs/OVERVIEW.md, Market.lua and World.lua). `ShowInstallMarket` builds it from the rules the site already has and
+adds none: an item's `market_copper` is the value `ItemValues` gives when its `from` is `market` (the median over the
+enabled markets of each one's newest 7 day median of the last 7 days, never under the vendor price), and `0` otherwise;
+`vendor_sell_copper` is `items.sell_price`; `vendor_buy_copper` is the lowest `vendor_prices` ask. `sold_x10` is the
+estimated units sold a day times ten that AHledger gives, summed over the enabled markets' newest row of the last 7 days
+that have one (the rows `ItemMarketPrices` shows one by one), and `null` when no market has a figure: unknown is never
+written as 0. The list holds every item with a market value, a vendor price, a vendor ask or a sold figure above 0.
+`recipes` holds every row of `recipes` with an `output_item_id`, its smallest made quantity (1 when null) and its
+`recipe_reagents`.
+
+The answer is built once for each price pull: it is kept, gzipped (`PackedAnswer`), under a key of the enabled markets'
+scan times, so a new scan builds a new answer and the old one expires. The `ETag` is the hash of the body and an
+`If-None-Match` that matches answers `304`. The credit AHledger's terms ask for is in the answer, as in item-values.
+
+### World lethality
+
+`GET /installs/me/world?levels=` (docs/API.md) gives the app where characters of its level die, for `ScarletData/World.lua`.
+`ShowInstallWorld` reads `deaths` only, by the rule every public death aggregate follows (Sharing groups): a death exists
+in `deaths` only when its uploader shares the `combat` group, and only `counted` rows are read, so a character that
+shares nothing, a session flagged implausible and a re-uploaded session add nothing. The window is the last 7 UTC days,
+today and the 6 before it, by `at`; a death with no level is left out. The bracket is the level divided by 10, rounded
+down, times 10.
+
+- A zone is a `map_id` with its counted deaths of any cause. A cell is the `[cell, n]` of deaths that have a position:
+  `min(19, y / 500) * 20 + min(19, x / 500)` over the position the `DL` line gives (the map coordinate times 10000).
+  Deaths without a position count in the zone and in no cell.
+- `killers` and `npcs` count deaths whose killer is a creature (`killer_kind` `c`) with a `killer_npc_id`. A player
+  killer is never counted, named or listed, and no player name is in the answer. `spell` of an npc is the spell of its
+  most frequent killing blow in the bracket, ties to the lower id, 0 when no death of it has a spell.
+- Minimums: a zone needs 3 deaths, a cell 3, a killer 2 in its zone, an npc 2 in its bracket, and each group needs
+  `min_characters` distinct characters (the rule of the public aggregates), so no cell or killer shows what one player did.
+  What is under a minimum is left out; the zone's `deaths` is still its whole count.
+- At most 8 cells (most deaths, then lowest cell) and 5 killers (most, then lowest id) are kept for each zone, and the
+  zones come most deaths first. The answer for each set of brackets is kept for 15 minutes.
+
 ### Your professions
 
 `/professions?scope=mine`, signed in only, is the player's earnings page: what the account's characters gathered and
@@ -1835,7 +1873,8 @@ Versioned by path: `/api/v1`. A breaking change is `/api/v2`; fields are only ev
   `POST /upload/sync`, `POST /upload/manifest`, `POST /upload/parts`, `GET /upload/status`,
   `PUT|DELETE /upload/groups/{key}`, `DELETE /upload`, and the reads of the app: `GET /installs/me/feats`,
   `GET /installs/me/class-page/{character?}`, `GET /installs/me/item-values`,
-  `GET /installs/me/item-values/{item}/days` and `GET /installs/me/item-values/days` (Your professions).
+  `GET /installs/me/item-values/{item}/days` and `GET /installs/me/item-values/days` (Your professions),
+  `GET /installs/me/market` (The market table) and `GET /installs/me/world` (World lethality).
 - **Public**, read-only JSON, an API key on every request (Accounts, API keys): `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its
   series (`/levels`, `/xp`, `/deaths`, `/dungeons`, `/professions`, `/gold`, `/activity`), `/public/leaderboards/{board}`,
   `/public/camps`, `/public/professions/{slug}`, `/public/search?q=`, `/public/characters/{name}` and its series and sessions, `/public/feats` and `/public/feats/{key}`, `/public/creatures/{id}`, `/public/items/{id}`,

@@ -36,8 +36,9 @@ line. From then on the server refuses that install's signatures without one (`si
 signature cannot stand in for the five-line one.
 
 - `METHOD` is upper case. `path` is the request path as sent, from the leading `/`, with no host and no query string
-  (`/api/v1/upload/sync`). Only `GET /installs/me/item-values` and `GET /installs/me/item-values/days` take a query
-  string, and the signature does not cover it: sign `/api/v1/installs/me/item-values` and send `?ids=` after it. The
+  (`/api/v1/upload/sync`). Only `GET /installs/me/item-values`, `GET /installs/me/item-values/days` and `GET
+  /installs/me/world` take a query string, and the signature does not cover it: sign `/api/v1/installs/me/item-values`
+  and send `?ids=` after it. The
   signature is the same for every query of one path in one second, so a second read in the same second is refused as
   `replayed_request` (below): give each read its own second.
 - The body hash is over the bytes on the wire: the compressed frame for `/manifest` and `/parts`. A request without a
@@ -270,6 +271,62 @@ day. Days before `first` are left out. An item with no value on any day is left 
 A haul or craft before an item's `first` uses the value of `first`: the first price on record. Ask with a `from` at
 or before the earliest haul or craft to hold it. A day that is over does not change, so keep what was read and ask again from the newest
 day held; that day is answered again and replaces the held one, which covers a scan that arrived after midnight.
+
+### `GET /installs/me/market`
+
+The whole compact market table, for the app to write `ScarletData/Market.lua` from (docs/DESIGN.md, The market table).
+No query string.
+
+```json
+{"scanned_at": "2026-11-29T14:06:00Z",
+ "credit": {"name": "AHledger", "url": "https://ahledger.com"},
+ "items": [[2770, 55, 420, 12, 10], [2934, 0, null, 3, 0]],
+ "recipes": [[2549, 2580, 1, [[2770, 2], [2880, 1]]]]}
+```
+
+An `items` row is `[item_id, market_copper, sold_x10, vendor_sell_copper, vendor_buy_copper]`:
+
+- `market_copper` is what `GET /installs/me/item-values` answers with `from: "market"`, the same rule and the same
+  code, and `0` when the item has no market value (a vendor figure, a quest item or no price).
+- `sold_x10` is the units sold a day times ten, summed over the enabled markets' newest row of the last 7 days that
+  have a figure. It is `null` when no market has one: `null` means AHledger does not know, never `0`.
+- `vendor_sell_copper` is what a vendor pays for one item (`items.sell_price`), `0` when the site has none.
+- `vendor_buy_copper` is the lowest copper a vendor asked for one unit (`vendor_buy` of item-values), `0` when none.
+
+Every item with any figure other than `null` and `0` is listed, in item id order. A `recipes` row is
+`[recipe_spell_id, output_item_id, made_per_craft, [[reagent_item_id, count], ...]]` for every recipe the site knows
+with an output item, in spell id order; `made_per_craft` is the recipe's smallest made quantity, `1` when the site has
+none. `scanned_at` is the newest scan among the enabled markets, `null` with none. The credit must be shown where the
+figures are.
+
+The answer is built once for each price pull and kept, so every install gets the same bytes. It carries an `ETag` and
+`Cache-Control: private, no-cache`; send the tag back as `If-None-Match` and an unchanged table is `304` with no body.
+The signature of a `304` is checked like any other: give each read its own second. Size on the development database
+(7,692 items from 40 markets' price pull, 4 recipes: the lane's fixtures are the only recipes it holds): 164,466 bytes as
+JSON, 56,663 bytes gzipped. An item row is about 21 bytes of JSON; each recipe adds about 20 plus 10 for each reagent.
+
+### `GET /installs/me/world?levels=`
+
+Where and by what characters of the same level die, for the app to write `ScarletData/World.lua` from (docs/DESIGN.md,
+World lethality). `levels` is a comma list of 1 to 7 brackets, each a multiple of 10 from 0 to 60 (`0,10,40`); a
+character's bracket is its level divided by 10, rounded down, times 10. `422 invalid_request` for none, more than 7, a
+repeated bracket, or a value that is not one of 0, 10, 20, 30, 40, 50 and 60. The brackets come back lowest first.
+
+```json
+{"days": 7,
+ "brackets": [{"bracket": 10,
+   "zones": [{"map": 1429, "deaths": 42, "cells": [[211, 9], [212, 4]], "killers": [[116, 12], [474, 5]]}],
+   "npcs": [{"npc": 116, "n": 12, "spell": 133}]}]}
+```
+
+Counts are player deaths of the last 7 UTC days (today and the 6 before it), by the level at death. `map` is the
+uiMapID. A `cells` pair is `[cell, n]`, cell = row * 20 + column on a 20 by 20 grid over the map, 500 of its 0 to 10000
+coordinates a cell, hottest first, 8 at most. `killers` is `[npc_id, n]` of creatures only, most first, 5 at most.
+`npcs` lists each creature that killed players of the bracket, with `spell` the spell id of its most frequent killing
+blow, `0` when unknown. A zone needs 3 deaths, a cell 3, a killer or npc 2, and each of them needs
+`min_characters` characters; what is under a minimum is left out, and a bracket with no zone has `zones: []`. No player
+name and no player killer is in the answer. It is kept for 15 minutes for each set of brackets, so a repeated read
+costs no query. `304` and `ETag` work as they do for the market table.
 
 ### `GET /installs/me/class-page/{character?}`
 

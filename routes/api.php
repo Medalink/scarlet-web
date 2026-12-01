@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Upload\InstallClassPageController;
 use App\Http\Controllers\Api\V1\Upload\InstallController;
 use App\Http\Controllers\Api\V1\Upload\InstallFeatController;
+use App\Http\Controllers\Api\V1\Upload\InstallIntelController;
 use App\Http\Controllers\Api\V1\Upload\InstallItemValueController;
 use App\Http\Controllers\Api\V1\Upload\UploadController;
 use App\Http\Middleware\PublicApi;
@@ -36,6 +37,8 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
         Route::get('installs/me/item-values', [InstallItemValueController::class, 'index']);
         Route::get('installs/me/item-values/days', [InstallItemValueController::class, 'range']);
         Route::get('installs/me/item-values/{item}/days', [InstallItemValueController::class, 'days']);
+        Route::get('installs/me/market', [InstallIntelController::class, 'market']);
+        Route::get('installs/me/world', [InstallIntelController::class, 'world']);
         Route::get('installs/me/class-page/{character?}', [InstallClassPageController::class, 'show'])->where('character', ClassPageRequest::NAME_PATTERN);
 
         Route::prefix('upload')->group(function (): void {

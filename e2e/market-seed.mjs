@@ -30,7 +30,7 @@ function command() {
   throw new Skip("no psql: set E2E_PSQL to the command that runs psql against the site's database");
 }
 
-function runner() {
+export function runner() {
   const given = command();
   const env = { ...process.env, PGPASSWORD: process.env.DB_PASSWORD ?? process.env.PGPASSWORD ?? "" };
   return (statement) => execFileSync(given[0], [...given.slice(1), "-v", "ON_ERROR_STOP=1", "-c", statement], { encoding: "utf8", env, maxBuffer: 16 << 20 });
@@ -42,7 +42,8 @@ const quoted = (value) => `'${String(value).replace(/[^0-9A-Za-z.\-]/g, "")}'`;
 
 /**
  * Seed, run and clean up. `prices` is a list of `{ item, day, market, median, median7d }` where `day` is an offset
- * from today in days (negative for the past), `market` is 0 or 1 and `median7d` may be null. `items` is a list of
+ * from today in days (negative for the past), `market` is 0 or 1 and `median7d` and `sold` (units sold a day times ten)
+ * may be null or left out. `items` is a list of
  * `{ item, sell, bind, quality }` rows of the item table, for the vendor and bind rules; an item with no row is worth its
  * market price alone.
  */
@@ -59,12 +60,12 @@ export async function withMarketPrices({ prices, items = [] }, body) {
     const markets = MARKETS.map((id) => `(${quoted(id)}, 'era', 'alliance', 'us', ${quoted(id)}, true, ${scan})`).join(", ");
     const itemRows = items.map((item) => `(${number(item.item)}, ${number(item.sell)}, ${number(item.bind)}, ${number(item.quality)})`).join(", ");
     const priceRows = prices
-      .map((price) => `(${quoted(utcDay(price.day))}, ${quoted(MARKETS[price.market])}, ${number(price.item)}, now(), ${number(price.median)}, ${number(price.median)}, ${number(price.median)}, ${number(price.median7d)}, 1)`)
+      .map((price) => `(${quoted(utcDay(price.day))}, ${quoted(MARKETS[price.market])}, ${number(price.item)}, now(), ${number(price.median)}, ${number(price.median)}, ${number(price.median)}, ${number(price.median7d)}, 1, ${number(price.sold)})`)
       .join(", ");
     run(
       `insert into markets (id, ruleset, faction, region, label, enabled, scanned_at) values ${markets};` +
         (items.length === 0 ? "" : `insert into items (item_id, sell_price, bind_type, quality) values ${itemRows};`) +
-        (prices.length === 0 ? "" : `insert into market_price_days (day, market_id, item_id, scanned_at, low, min_buyout, median, median_7d, quantity) values ${priceRows};`),
+        (prices.length === 0 ? "" : `insert into market_price_days (day, market_id, item_id, scanned_at, low, min_buyout, median, median_7d, quantity, sold_x10) values ${priceRows};`),
     );
     return await body();
   } finally {

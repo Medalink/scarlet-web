@@ -87,6 +87,14 @@ export class InstallClient {
     return this.request("GET", `/api/v1/installs/me/item-values/days?${query}`, options);
   }
 
+  market(options) {
+    return this.request("GET", "/api/v1/installs/me/market", options);
+  }
+
+  world(levels, options) {
+    return this.request("GET", `/api/v1/installs/me/world?levels=${levels}`, options);
+  }
+
   featsSeen(character, feats) {
     return this.request("POST", "/api/v1/installs/me/feats/seen", { body: JSON.stringify({ character, feats }) });
   }
@@ -113,9 +121,9 @@ export class InstallClient {
     return this.request("DELETE", "/api/v1/upload");
   }
 
-  /** One request: `sign: false` sends it unsigned, `corrupt: true` signs it wrong on purpose. */
-  async request(method, path, { body = null, type = JSON_TYPE, sign = true, corrupt = false } = {}) {
-    const headers = { "User-Agent": AGENT };
+  /** One request: `sign: false` sends it unsigned, `corrupt: true` signs it wrong on purpose, `headers` adds headers. */
+  async request(method, path, { body = null, type = JSON_TYPE, sign = true, corrupt = false, headers: extra = {} } = {}) {
+    const headers = { "User-Agent": AGENT, ...extra };
     if (body !== null) headers["Content-Type"] = type;
     if (sign) {
       if (this.#installId === null) throw new Error(`register before signing ${method} ${path}`);
