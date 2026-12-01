@@ -33,6 +33,7 @@ class ShowHub
         private readonly Leaderboard $boards,
         private readonly ListRulesets $rulesets,
         private readonly ShowFeatCatalog $catalog,
+        private readonly WorldPulse $pulse,
     ) {}
 
     /**
@@ -66,6 +67,7 @@ class ShowHub
             'clean' => $this->podium(Board::HighestWithoutDying),
             'boards' => count(Board::cases()),
             'rulesets' => count($this->rulesets->handle()),
+            'pulse' => $this->pulse->handle(),
             'feats' => ['kinds' => count($this->catalog->handle()['feats']), 'tiers' => (int) ($feats->total ?? 0), 'week' => (int) ($feats->week ?? 0)],
         ];
     }

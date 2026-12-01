@@ -35,6 +35,7 @@ final class Page
                 $characters === null ? null : ['label' => 'Characters at level '.self::LEVELS, 'value' => Format::number($cap), 'unit' => null, 'sub' => $characters > 0 ? Format::percent($cap / $characters).' of all' : null],
                 $b['feats']['tiers'] > 0 ? ['label' => 'Feat tiers earned', 'value' => Format::number($b['feats']['tiers']), 'unit' => null, 'sub' => $b['feats']['week'] === $b['feats']['tiers'] ? null : Format::number($b['feats']['week']).' this week'] : null,
             ])),
+            'pulse' => Pulse::data($b['pulse']),
             'curve' => $curve,
             'deaths' => self::deaths($b['deaths'], $b['played']),
             'classes' => self::classes($b['roster']['classes']),

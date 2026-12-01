@@ -24,6 +24,34 @@
     </section>
   @endif
 
+  <section class="mt-16" data-pulse>
+    <div class="flex flex-wrap items-baseline gap-4">
+      <h2 class="sc-h" style="font-size:36.5px">Azeroth today</h2>
+      <div class="sc-seg ml-auto" role="group" aria-label="Window">
+        @foreach ($d['pulse'] as $window)
+          <button type="button" data-pulse-window="{{ $window['key'] }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $window['label'] }}</button>
+        @endforeach
+      </div>
+    </div>
+    @foreach ($d['pulse'] as $window)
+      <div class="sc-grid mt-4" style="--cols:3" data-pulse-panel="{{ $window['key'] }}" @if (! $loop->first) hidden @endif>
+        @foreach ($window['facts'] as $fact)
+          <x-sc.tile :label="$fact['label']">
+            @if ($fact['empty'])
+              <span class="sc-note">{{ $fact['empty'] }}</span>
+            @else
+              <a href="{{ $fact['href'] }}" class="sc-h" style="font-size:24px">{{ $fact['name'] }}</a>
+              <span class="sc-sub">{{ $fact['sub'] }}</span>
+              @if ($fact['note'])<span class="sc-sub">{{ $fact['note'] }}</span>@endif
+              @if ($fact['time'])<time class="sc-sub" datetime="{{ $fact['time']['iso'] }}">{{ $fact['time']['text'] }}</time>@endif
+              @if ($fact['credit'])<a href="{{ $fact['credit'] }}" class="sc-sub" rel="noopener">{{ App\Models\Market::CREDIT }}</a>@endif
+            @endif
+          </x-sc.tile>
+        @endforeach
+      </div>
+    @endforeach
+  </section>
+
   @if ($d['curve'] || $d['deaths'])
     <section class="mt-16 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       @if ($d['curve'])
