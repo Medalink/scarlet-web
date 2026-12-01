@@ -34,7 +34,7 @@ final class MarketCraftingPage
                 ['label' => 'Recipes my characters know', 'href' => self::url(self::params($sort, $limit, true)), 'on' => $own],
             ] : null,
             'sub' => $matrix['total'] === 0
-                ? 'Output price minus reagent cost for each recipe. '.$empty
+                ? 'Output price minus reagent cost for each recipe.'
                 : 'Output price minus reagent cost for '.Format::count($matrix['total'], 'recipe').($own ? ' your characters know' : '').', '.Format::number($matrix['costed']).' costed.',
             'figures' => $matrix['total'] === 0 ? [] : [
                 ['label' => 'Recipes', 'value' => Format::number($matrix['total'])],
