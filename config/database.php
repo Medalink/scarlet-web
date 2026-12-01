@@ -1,5 +1,7 @@
 <?php
 
+use Pdo\Pgsql;
+
 return [
 
     /*
@@ -25,6 +27,7 @@ return [
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             'sslrootcert' => env('DB_SSLROOTCERT'),
+            'options' => [Pgsql::ATTR_DISABLE_PREPARES => true],
         ],
 
     ],
