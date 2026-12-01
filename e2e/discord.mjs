@@ -3,7 +3,9 @@
  * (e2e/discord-capture.mjs) runs in the dev tools container and the app is told to allow it as a webhook address. The
  * lane signs in, links an install, adds a personal webhook on /account in a headless browser, then uploads invented
  * characters whose sessions hold a level 40 ding, a level 50 ding that also earns a Legendary Summit, a faster second
- * run of a dungeon and a hardcore death, and one character made private first. It reads what the stand-in received.
+ * run of a dungeon and a hardcore death, and one character made private first. Two more characters must post nothing:
+ * one played two hours ago, before the webhook's `created_at` (backdated one hour), and one whose first sync holds a
+ * level 50 earned five days ago. It reads what the stand-in received.
  *
  *   SCARLET_DISCORD_LOCAL_ORIGIN=http://<tools container>:8791 on the server, then
  *   node e2e/discord.mjs --url http://127.0.0.1:8540 --tools <tools container> [--db <database>]
@@ -35,6 +37,7 @@ const GUILD_URL = `${ORIGIN}/api/webhooks/${ID}/${GUILD_TOKEN}`;
 const SESSION_WAIT_MS = 60_000;
 
 const HOUR = 3_600;
+const DAY = 24 * HOUR;
 const now = Math.floor(Date.now() / 1000);
 const DEADMINES = 36;
 const open = [60_000, "Z", "", DEADMINES, "party", 1, "The Deadmines", ""];
@@ -52,7 +55,13 @@ const CHARACTERS = {
     { start: now - 2 * HOUR, lines: [...begin("ROGUE", "Dwarf", 38), [60_000, "ES"]] },
     { start: now - 300, lines: [...begin("ROGUE", "Dwarf", 39), [30_000, "L", 40], [120_000, "ES"]], later: true },
   ],
+  "Old-Echo": [{ start: now - 2 * HOUR, lines: [...begin("MAGE", "Gnome", 49), [30_000, "L", 50], [120_000, "ES"]] }],
+  "Dusk-Warden": [
+    { start: now - 5 * DAY, lines: [...begin("ROGUE", "Dwarf", 49), [30_000, "L", 50], [120_000, "ES"]] },
+    { start: now - 120, lines: [...begin("ROGUE", "Dwarf", 50), [60_000, "ES"]] },
+  ],
 };
+const BEFORE_OPT_IN = ["Old-Echo", "Dusk-Warden"];
 
 const GROUP_OF = { S: "core", Z: "core", ES: "core", L: "core", GR: "core", B: "combat", D: "combat", K: "combat" };
 const GROUP_ORDER = ["core", "combat"];
@@ -116,6 +125,15 @@ async function settled(count, what) {
   }
 }
 
+async function legendaryCounted(names) {
+  const list = names.map((name) => `'${name}'`).join(",");
+  const deadline = Date.now() + SESSION_WAIT_MS;
+  while (Number(tinker(`echo DB::table('feat_events')->join('characters', 'characters.id', '=', 'feat_events.character_id')->whereIn('characters.name', [${list}])->where('feat_events.tier', '>=', 4)->distinct()->count('characters.id');`)) < names.length) {
+    if (Date.now() > deadline) throw new Error(`no Legendary tier was counted for ${names.join(", ")} within ${SESSION_WAIT_MS / 1000}s`);
+    await sleep(1000);
+  }
+}
+
 async function addWebhook(tab, scope, url) {
   await tab.evaluate(`(() => {
     const form = document.querySelector("#discord-${scope}");
@@ -149,6 +167,7 @@ async function main() {
     await tab.until(`document.querySelector("#discord-personal") !== null`, 10_000, "/account has no Discord section");
 
     await addWebhook(tab, "personal", PERSONAL_URL);
+    tinker(`DB::table('discord_webhooks')->where('scope', 'personal')->update(['created_at' => now()->subHour()]);`);
     const shown = await tab.evaluate(`document.querySelector("#discord-personal").textContent`);
     check("the saved address is shown with its token hidden", shown.includes(`/api/webhooks/${ID}/`) && !shown.includes(PERSONAL_TOKEN), shown.replace(/\s+/g, " ").slice(0, 200));
     const page = await tab.evaluate("document.documentElement.outerHTML");
@@ -164,9 +183,11 @@ async function main() {
     await upload(client, "Hidden-Veil", CHARACTERS["Hidden-Veil"].filter((session) => !session.later));
     await decoded(client, ["Hidden-Veil"]);
     console.log(`private: ${tinker(`echo DB::table('characters')->where('name','Hidden-Veil')->update(['is_public'=>false]);`)} character`);
-    for (const name of ["Hidden-Veil", "Ember-Keeper", "Ash-Walker", "Cinder-Vow"]) await upload(client, name, CHARACTERS[name]);
-    await decoded(client, ["Hidden-Veil", "Ember-Keeper", "Ash-Walker", "Cinder-Vow"]);
+    const names = ["Hidden-Veil", "Ember-Keeper", "Ash-Walker", "Cinder-Vow", ...BEFORE_OPT_IN];
+    for (const name of names) await upload(client, name, CHARACTERS[name]);
+    await decoded(client, names);
     await settled(6, "level 40, level 50, Summit, dungeon best and hardcore death");
+    await legendaryCounted(BEFORE_OPT_IN);
     await sleep(8000);
 
     const posts = received().slice(1);
@@ -178,6 +199,8 @@ async function main() {
     check("Ember-Keeper posts level 40 and a Deadmines best that beat 840 s with 270 s", level40 !== undefined && dungeon !== undefined && fieldsOf(dungeon).Time !== undefined, JSON.stringify(dungeon?.body));
     check("Ash-Walker posts level 50 and a Legendary Summit", titled("Ash-Walker").length === 2 && titled("Ash-Walker").some((post) => /Legendary/.test(JSON.stringify(post.body))), JSON.stringify(titled("Ash-Walker").map((post) => post.body)));
     check("Cinder-Vow posts a hardcore death", titled("Cinder-Vow").length === 1 && /died|death/i.test(embedOf(titled("Cinder-Vow")[0]).title), JSON.stringify(titled("Cinder-Vow").map((post) => post.body)));
+    check("Old-Echo played before the webhook was added: its level 50 and Legendary tier post nothing", titled("Old-Echo").length === 0, JSON.stringify(titled("Old-Echo").map((post) => post.body)));
+    check("Dusk-Warden's first sync holds a Legendary tier earned five days ago: no feat posts", titled("Dusk-Warden").length === 0, JSON.stringify(titled("Dusk-Warden").map((post) => post.body)));
     check("every embed links to the public page of its character", posts.every((post) => embedOf(post).url.includes(`/c/${embedOf(post).title.match(/[A-Z][a-z]+-[A-Z][a-z]+/)?.[0]}`)), posts.map((post) => embedOf(post).url).join(" "));
 
     const before = received().length;

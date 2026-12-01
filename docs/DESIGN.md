@@ -1966,8 +1966,10 @@ Action.
 
 **Proof.** `node e2e/discord.mjs --url <base> --tools <tools container>` runs a capture server
 (`e2e/discord-capture.mjs`) in the development tools container, points the webhook at it through
-`SCARLET_DISCORD_LOCAL_ORIGIN`, uploads four characters (one private), and checks the five embeds that arrive, that a
-second decode posts nothing, the ledger, and that a 404 disables a webhook on `/account`. A token holding `gone`
+`SCARLET_DISCORD_LOCAL_ORIGIN`, backdates the webhook's `created_at` by an hour, uploads six characters (one private,
+one that played before the webhook was created, one whose first sync holds a Legendary tier earned five days ago), and
+checks the five embeds that arrive and that the last three characters post nothing, that a second decode posts nothing,
+the ledger, and that a 404 disables a webhook on `/account`. A token holding `gone`
 answers 404, `denied` 401 and `limited` 429 once.
 
 ## Admin
