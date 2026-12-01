@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Asks a running site what a search engine and a link preview would ask: robots.txt, the sitemap files, the head of
-// the pages they list, the pages that must stay out of search results, the share image and the JSON answers.
+// the pages they list, the pages that must stay out of search results, the share image, the preview cards the pages name and the JSON answers.
 //
 //   node e2e/seo.mjs [base URL, default http://127.0.0.1:8470] [pages read per sitemap file, default 15]
 //
@@ -43,6 +43,20 @@ async function indexed(path, canonicalPath = path) {
     const found = meta(page.html, key);
     expect(found.length === 1 && found[0] !== '' && !found[0].includes('&amp;#'), `${path}: ${key} ${found.length === 1 ? `is "${found[0]}"` : `appears ${found.length} times`}`);
   }
+  await shareImage(path, page.html);
+}
+
+async function shareImage(path, html) {
+  const [og] = meta(html, 'og:image');
+  const [twitter] = tags(html, /<meta name="twitter:image" content="([^"]*)">/g);
+  expect(og === twitter, `${path}: og:image ${og} and twitter:image ${twitter} differ`);
+  const address = og ? new URL(og) : null;
+  if (address === null || address.pathname === '/share.png') return;
+  expect(/^\/cards\/[a-z]+\/[^/]+\.png$/.test(address.pathname) && /^[0-9a-f]{12}$/.test(address.searchParams.get('v') ?? ''), `${path}: og:image ${og} is neither share.png nor a card address`);
+  const card = await get(address.pathname + address.search);
+  const png = card.status === 200 && card.body.subarray(1, 4).toString('latin1') === 'PNG';
+  expect(png && card.body.readUInt32BE(16) === 1200 && card.body.readUInt32BE(20) === 630, `${og}: not a 1200 by 630 PNG (status ${card.status})`);
+  expect(/max-age=604800/.test(card.headers.get('cache-control') ?? ''), `${og}: Cache-Control ${card.headers.get('cache-control')}`);
 }
 
 async function hidden(path) {
@@ -90,6 +104,8 @@ await indexed('/professions/fishing?server=pvp&x=1', '/professions/fishing');
 await hidden('/search?q=wolf');
 await hidden('/login');
 await image('/share.png', 1200, 630);
+expect((await get('/cards/character/Name-Surname.png')).status === 404, '/cards/character/Name-Surname.png: not 404 for an unknown character');
+expect((await get('/cards/nothing/Name-Surname.png')).status === 404, '/cards/nothing/Name-Surname.png: not 404 for an unknown kind');
 await image('/apple-touch-icon.png', 180, 180);
 const api = await get('/api/v1/public/stats');
 expect(api.headers.get('x-robots-tag') === 'noindex', `/api/v1/public/stats: X-Robots-Tag ${api.headers.get('x-robots-tag')}`);

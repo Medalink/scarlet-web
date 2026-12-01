@@ -2154,7 +2154,8 @@ The JSON answers the pages fetch (`/api/v1/public/*` and a character's heat endp
 `X-Robots-Tag: noindex` instead of a robots.txt rule, so a crawler following a URL into them does not index them.
 
 `tools/share-image/build` draws the share image and the touch icon from `share.html` and `icon.html`.
-`node e2e/seo.mjs <base URL>` asks a running site for all of the above and prints what is missing.
+`node e2e/seo.mjs <base URL>` asks a running site for all of the above, including that every card a page names is a
+1200 by 630 PNG with the long cache header, and prints what is missing.
 
 ### Art and game layer
 
