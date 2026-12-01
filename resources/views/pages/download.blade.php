@@ -15,6 +15,10 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
       <p class="dl-meta">The newest version could not be looked up just now.</p>
       @endif
       <p class="dl-links">@if ($app['zip'])<a href="{{ $app['zip'] }}">Addon zip</a>@endif @if ($app['sums'])<a href="{{ $app['sums'] }}">SHA256SUMS.txt</a>@endif <a href="{{ $app['releases'] }}">All releases on GitHub</a></p>
+      @if ($app['beta'])
+      <p class="dl-meta mt-4">Beta {{ $app['beta']['version'] }}@if ($app['beta']['date']) · {{ \App\View\Dates::day($app['beta']['date']) }}@endif</p>
+      <p class="dl-links"><a href="{{ $app['beta']['installer'] }}">Installer</a> @if ($app['beta']['zip'])<a href="{{ $app['beta']['zip'] }}">Addon zip</a>@endif</p>
+      @endif
     </div>
     @if ($app['zip'])<p class="mt-4 max-w-[72ch] text-muted">The addon zip holds the addon alone: unzip the <code>Scarlet</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</p>@endif
     <div class="dl-shots mt-8">

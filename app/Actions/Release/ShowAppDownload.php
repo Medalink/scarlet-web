@@ -7,19 +7,20 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
+/** @phpstan-import-type Download from AppDownload */
 class ShowAppDownload
 {
     /**
-     * The newest build of the Scarlet desktop app and its files, read from the GitHub releases of the app. The answer
+     * The newest stable build of the Scarlet desktop app and its files, with the newer beta as `beta` when there is
+     * one, read from the GitHub releases of the app. A cached answer from before `beta` existed reads as no beta. The answer
      * is cached for `scarlet.app_download.fresh_seconds`, so page views never reach GitHub. When GitHub does not
      * answer, the last good answer is shown, and before there is one the link to the releases page.
      *
-     * @return array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}
+     * @return Download
      */
     public function handle(): array
     {
-        /** @var array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}|null $fresh */
-        $fresh = Cache::get(AppDownload::freshKey());
+        $fresh = $this->cached(AppDownload::freshKey());
         if ($fresh !== null) {
             return $fresh;
         }
@@ -34,13 +35,23 @@ class ShowAppDownload
             Cache::put(AppDownload::waitKey(), true, (int) config('scarlet.app_download.retry_seconds'));
         }
 
-        /** @var array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}|null $lastGood */
-        $lastGood = Cache::get(AppDownload::lastGoodKey());
-
-        return $lastGood ?? AppDownload::fallback();
+        return $this->cached(AppDownload::lastGoodKey()) ?? AppDownload::fallback();
     }
 
-    /** @return array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}|null */
+    /** @return Download|null */
+    private function cached(string $key): ?array
+    {
+        /** @var array<string, mixed>|null $value */
+        $value = Cache::get($key);
+        if ($value === null) {
+            return null;
+        }
+
+        /** @var Download */
+        return ['beta' => null, ...$value];
+    }
+
+    /** @return Download|null */
     private function fetch(): ?array
     {
         try {

@@ -3,8 +3,11 @@
 namespace App\Support;
 
 /**
- * The newest downloadable build of the Scarlet desktop app, picked from the GitHub releases of the app, and the cache
- * keys that hold it. Every release so far is a pre-release, so GitHub's "latest release" address cannot be used.
+ * The downloadable builds of the Scarlet desktop app, picked from the GitHub releases of the app, and the cache keys
+ * that hold them: the newest stable build and the newest beta that is ahead of it.
+ *
+ * @phpstan-type Build array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}
+ * @phpstan-type Download array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string, beta: Build|null}
  */
 final class AppDownload
 {
@@ -36,23 +39,25 @@ final class AppDownload
     /**
      * What the pages show when GitHub has not been reachable yet: the releases page and no files.
      *
-     * @return array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}
+     * @return Download
      */
     public static function fallback(): array
     {
-        return ['version' => null, 'prerelease' => false, 'date' => null, 'installer' => null, 'installer_size' => null, 'zip' => null, 'sums' => null, 'releases' => self::releasesUrl()];
+        return ['version' => null, 'prerelease' => false, 'date' => null, 'installer' => null, 'installer_size' => null, 'zip' => null, 'sums' => null, 'releases' => self::releasesUrl(), 'beta' => null];
     }
 
     /**
-     * The newest release that has an installer: the newest stable one when there is any, else the newest
-     * pre-release. GitHub lists releases newest first. Drafts and the feed release are skipped.
+     * The newest stable release that has an installer, with the newest pre-release that is ahead of it as `beta`
+     * (semver order: 1.1.8-beta.1 is ahead of 1.1.7, 1.1.8 is ahead of 1.1.8-beta.1). With no stable release the
+     * newest pre-release is the main entry and `beta` is null. Drafts and the feed release are skipped.
      *
      * @param  array<mixed>  $releases  the decoded `GET /repos/{repo}/releases`
-     * @return array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}|null
+     * @return Download|null
      */
     public static function newest(array $releases): ?array
     {
-        $best = null;
+        $stable = null;
+        $beta = null;
         foreach ($releases as $release) {
             if (! is_array($release) || ($release['draft'] ?? false) === true || ($release['tag_name'] ?? null) === self::FEED_TAG) {
                 continue;
@@ -61,18 +66,34 @@ final class AppDownload
             if ($found === null) {
                 continue;
             }
-            if (! $found['prerelease']) {
-                return $found;
+            if ($found['prerelease']) {
+                $beta = self::ahead($found, $beta) ? $found : $beta;
+
+                continue;
             }
-            $best ??= $found;
+            if (self::ahead($found, $stable)) {
+                $stable = $found;
+            }
+        }
+        if ($stable === null) {
+            return $beta === null ? null : [...$beta, 'beta' => null];
         }
 
-        return $best;
+        return [...$stable, 'beta' => $beta !== null && self::ahead($beta, $stable) ? $beta : null];
+    }
+
+    /**
+     * @param  Build  $build
+     * @param  Build|null  $other
+     */
+    private static function ahead(array $build, ?array $other): bool
+    {
+        return $other === null || version_compare((string) $build['version'], (string) $other['version'], '>');
     }
 
     /**
      * @param  array<mixed>  $release
-     * @return array{version: string|null, prerelease: bool, date: string|null, installer: string|null, installer_size: int|null, zip: string|null, sums: string|null, releases: string}|null
+     * @return Build|null
      */
     private static function describe(array $release): ?array
     {
