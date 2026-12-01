@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Cards\CardAddress;
 use App\Actions\Sessions\ShowSession;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\CharacterRequest;
+use App\Support\Card\CardKind;
 use App\View\Pages\SessionPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
  */
 class CharacterSessionController extends Controller
 {
-    public function __invoke(CharacterRequest $request, ShowSession $show, string $name, int $start): View|RedirectResponse
+    public function __invoke(CharacterRequest $request, ShowSession $show, CardAddress $card, string $name, int $start): View|RedirectResponse
     {
         $answer = $show->handle($name, $start, $request->asVisitor() ? null : $request->viewerAccountId());
         abort_if($answer === null, 404);
@@ -25,6 +27,6 @@ class CharacterSessionController extends Controller
             return redirect($answer['recap']['links']['page'].($query === null ? '' : '?'.$query));
         }
 
-        return view('pages.session', ['d' => SessionPage::data($answer)]);
+        return view('pages.session', ['d' => SessionPage::data($answer), 'card' => $card->handle(CardKind::Session, $start.'-'.$answer['character']->name)]);
     }
 }

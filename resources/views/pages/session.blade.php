@@ -4,7 +4,7 @@
     $hasRoute = App\View\Sc\RecapView::route($recap) !== null;
     $shown = fn (array $rows): bool => $rows !== [];
 @endphp
-<x-layouts.sc :title="$d['title'].' · '.$d['name'].' · Scarlet'" :description="$d['name'].', '.$d['line'].': '.$played.' played, '.App\View\Dates::text($recap['start']).'.'" :canonical="$d['href'].'/sessions/'.$recap['start']" :index="false">
+<x-layouts.sc :title="$d['title'].' · '.$d['name'].' · Scarlet'" :description="$d['name'].', '.$d['line'].': '.$played.' played, '.App\View\Dates::text($recap['start']).'.'" :canonical="$d['href'].'/sessions/'.$recap['start']" :index="false" :card="$card">
 <div class="wrap pb-20 pt-8" style="--cls:{{ $d['color'] }}">
   <div class="flex flex-wrap items-start gap-6">
     <div class="min-w-0">

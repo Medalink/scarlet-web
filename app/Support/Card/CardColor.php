@@ -25,6 +25,8 @@ final class CardColor
 
     public const string SOFT = '#ff6b8e';
 
+    public const string FLIGHT = '#9a7df2';
+
     public const string GOLD = '#d9b25f';
 
     public const string SILVER = '#c3c7cf';
