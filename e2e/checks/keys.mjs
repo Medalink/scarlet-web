@@ -151,6 +151,8 @@ export async function answersArePrivateAndPreflightIsAnswered(ctx) {
   if (!answer.headers.get("x-ratelimit-limit")) throw new Error("a public API answer should carry X-RateLimit-Limit");
   const again = await ctx.http.api(route, { headers: { "If-None-Match": answer.headers.get("etag") } });
   if (again.status !== 304 || !/\bprivate\b/.test(again.headers.get("cache-control") ?? "")) throw new Error(`the same read with its ETag should be a private 304, saw ${again.status} ${again.headers.get("cache-control")}`);
+  const weak = await ctx.http.api(route, { headers: { "If-None-Match": `W/${answer.headers.get("etag").replace(/^W\//, "")}` } });
+  if (weak.status !== 304) throw new Error(`the same read with its weak ETag, as a compressing proxy sends it back, should be a 304, saw ${weak.status}`);
 
   const preflight = await ctx.http.request("/api/v1/public/stats", {
     method: "OPTIONS",

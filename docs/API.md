@@ -301,6 +301,7 @@ figures are.
 
 The answer is built once for each price pull and kept, so every install gets the same bytes. It carries an `ETag` and
 `Cache-Control: private, no-cache`; send the tag back as `If-None-Match` and an unchanged table is `304` with no body.
+A weak tag (`W/"…"`, which a proxy that compresses the body turns the tag into) and a list of tags match as well.
 The signature of a `304` is checked like any other: give each read its own second. Size on the development database
 (7,692 items from 40 markets' price pull, 4 recipes: the lane's fixtures are the only recipes it holds): 164,466 bytes as
 JSON, 56,663 bytes gzipped. An item row is about 21 bytes of JSON; each recipe adds about 20 plus 10 for each reagent.
@@ -323,10 +324,10 @@ Counts are player deaths of the last 7 UTC days (today and the 6 before it), by 
 uiMapID. A `cells` pair is `[cell, n]`, cell = row * 20 + column on a 20 by 20 grid over the map, 500 of its 0 to 10000
 coordinates a cell, hottest first, 8 at most. `killers` is `[npc_id, n]` of creatures only, most first, 5 at most.
 `npcs` lists each creature that killed players of the bracket, with `spell` the spell id of its most frequent killing
-blow, `0` when unknown. A zone needs 3 deaths, a cell 3, a killer or npc 2, and each of them needs
-`min_characters` characters; what is under a minimum is left out, and a bracket with no zone has `zones: []`. No player
-name and no player killer is in the answer. It is kept for 15 minutes for each set of brackets, so a repeated read
-costs no query. `304` and `ETag` work as they do for the market table.
+blow, melee included, `0` when melee is the most frequent or none has a spell. A zone needs 3 distinct characters
+that died there, a cell 3, a killer or npc 2, or `min_characters` when that is more; what is under a minimum is
+left out, and a bracket with no zone has `zones: []`. No player
+name and no player killer is in the answer. Each bracket is kept for 15 minutes, so a repeated read costs no query. `304` and `ETag` work as they do for the market table.
 
 ### `GET /installs/me/class-page/{character?}`
 

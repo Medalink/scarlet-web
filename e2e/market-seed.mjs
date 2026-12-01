@@ -6,9 +6,14 @@
  * psql comes from E2E_PSQL, a JSON array of the command that runs psql against the site's database (unaligned output):
  * on Windows `["<git>/bin/bash.exe", "<repo>/bin/psql", "-d", "<database>", "-At"]`. Without it the DB_ settings that
  * e2e/boot.mjs hands to its command are used. With neither, `Skip`.
+ *
+ * artisan comes from E2E_ARTISAN, a JSON array of the command that runs artisan against the same site (on Windows
+ * `["<git>/bin/bash.exe", "<repo>/bin/artisan"]`), else `php artisan` with the DB_ settings. A check that reads a kept
+ * answer built from the seeded rows (the market table) forgets it through `cache:forget`.
  */
 
 import { execFileSync } from "node:child_process";
+import path from "node:path";
 import { Skip } from "./support.mjs";
 
 export const MARKET_PREFIX = "e2e.";
@@ -34,6 +39,15 @@ export function runner() {
   const given = command();
   const env = { ...process.env, PGPASSWORD: process.env.DB_PASSWORD ?? process.env.PGPASSWORD ?? "" };
   return (statement) => execFileSync(given[0], [...given.slice(1), "-v", "ON_ERROR_STOP=1", "-c", statement], { encoding: "utf8", env, maxBuffer: 16 << 20 });
+}
+
+const REPO = path.resolve(import.meta.dirname, "..");
+
+/** Run `php artisan <args>` (or E2E_ARTISAN's command) against the site under test. */
+export function artisan(...args) {
+  const given = process.env.E2E_ARTISAN ? JSON.parse(process.env.E2E_ARTISAN) : process.env.DB_HOST ? ["php", "artisan"] : null;
+  if (given === null) throw new Skip("no artisan: set E2E_ARTISAN to the command that runs artisan against the site");
+  return execFileSync(given[0], [...given.slice(1), ...args], { encoding: "utf8", env: process.env, cwd: REPO });
 }
 
 let seeded = 0;

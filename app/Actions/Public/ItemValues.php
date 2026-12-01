@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 class ItemValues
 {
     /** A market's newest row older than this is left out. */
-    private const int FRESH_DAYS = 7;
+    public const int FRESH_DAYS = 7;
 
     /**
      * What one item is worth, in copper and where the figure comes from, for each of `$ids` that has one, and the newest

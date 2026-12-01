@@ -2,6 +2,7 @@
 
 namespace App\Actions\Prices;
 
+use App\Actions\Earnings\BuildInstallMarket;
 use App\Models\Market;
 use App\Support\PriceTable;
 use Illuminate\Http\Client\ConnectionException;
@@ -24,13 +25,16 @@ class PullMarketPrices
 
     private const int RETRY_PAUSE_MS = 3000;
 
+    public function __construct(private readonly BuildInstallMarket $market) {}
+
     /**
      * Bring AHledger's prices up to date, gently: one call for the market list, then one conditional GET of each enabled
      * market's price table, a second apart. An unchanged table answers 304 and costs nothing; a new scan is folded
      * into that day's rows in one transaction with the market's scan time. A market the list no longer names is
      * disabled. The market list is tried three times, 3 seconds apart, when the host is unreachable or answers 429 or a
      * server error, and a list that still cannot be read is logged with its reason. A 429, a server error or an
-     * unreachable host ends the run, and the next run tries again.
+     * unreachable host ends the run, and the next run tries again. A run that stored a scan builds the install market
+     * table once at its end (`BuildInstallMarket`).
      *
      * @return array<string, string> the status of each market this run asked for, by market id
      */
@@ -56,6 +60,9 @@ class PullMarketPrices
             if ($left !== '' && (int) $left < self::RESERVE_CALLS) {
                 break;
             }
+        }
+        if (in_array(Market::STATUS_STORED, $statuses, true)) {
+            $this->market->handle();
         }
 
         return $statuses;

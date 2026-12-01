@@ -13,7 +13,9 @@ class ShowInstallWorld
 {
     private const int DAYS = 7;
 
-    private const int KEPT_SECONDS = 900;
+    private const int FRESH_SECONDS = 900;
+
+    private const int STALE_SECONDS = 900;
 
     private const int MIN_ZONE = 3;
 
@@ -31,28 +33,29 @@ class ShowInstallWorld
 
     /**
      * Community lethality of the level brackets as the JSON body the app reads (docs/DESIGN.md, World lethality):
-     * counted player deaths of the last 7 UTC days that are over each minimum, by zone, cell and creature killer. Kept
-     * for 15 minutes for each set of brackets.
+     * counted player deaths of the last 7 UTC days that are over each minimum, by zone, cell and creature killer. Each
+     * bracket is kept for 15 minutes, then served for up to 15 more while one request builds it again.
      *
      * @param  list<int>  $brackets  lowest first, each a multiple of 10 from 0 to 60
      */
     public function handle(array $brackets): string
     {
-        /** @var string */
-        return Cache::remember(self::key($brackets), self::KEPT_SECONDS, function () use ($brackets): string {
-            $read = $this->read($brackets);
-
-            return json_encode([
-                'days' => self::DAYS,
-                'brackets' => array_map(fn (int $bracket): array => self::bracket($bracket, $read), $brackets),
-            ], JSON_THROW_ON_ERROR);
-        });
+        return json_encode([
+            'days' => self::DAYS,
+            'brackets' => array_map($this->kept(...), $brackets),
+        ], JSON_THROW_ON_ERROR);
     }
 
-    /** @param  list<int>  $brackets */
-    private static function key(array $brackets): string
+    /** @return array{bracket: int, zones: list<array<string, mixed>>, npcs: list<array{npc: int, n: int, spell: int}>} */
+    private function kept(int $bracket): array
     {
-        return 'world-lethality:'.implode(',', $brackets);
+        /** @var array{bracket: int, zones: list<array<string, mixed>>, npcs: list<array{npc: int, n: int, spell: int}>} */
+        return Cache::flexible(self::key($bracket), [self::FRESH_SECONDS, self::STALE_SECONDS], fn (): array => self::bracket($bracket, $this->read([$bracket])));
+    }
+
+    private static function key(int $bracket): string
+    {
+        return 'world-lethality:'.$bracket;
     }
 
     /**
@@ -99,7 +102,7 @@ class ShowInstallWorld
     /**
      * Every group over its minimum for all the brackets, in a few grouped reads of `deaths`: the zone's deaths, the
      * cells that have a position, the creatures that killed in a zone, the creatures that killed in the bracket and
-     * the spell of each creature's most frequent killing blow.
+     * the spell of each creature's most frequent killing blow, a blow with no spell (melee) counted as spell 0.
      *
      * @param  list<int>  $brackets
      * @return array{zones: array<int, array<int, int>>, cells: array<int, array<int, array<int, int>>>, killers: array<int, array<int, array<int, int>>>, npcs: array<int, array<int, int>>, spells: array<int, array<int, int>>}
@@ -121,12 +124,11 @@ class ShowInstallWorld
         foreach ($this->groups($brackets, 'killer_npc_id', 'killer_npc_id', self::MIN_KILLER, $byCreature) as $row) {
             $npcs[(int) $row->bracket][(int) $row->killer_npc_id] = (int) $row->n;
         }
-        $known = fn (Builder $query): Builder => $byCreature($query)->where('spell_id', '>', 0);
         $best = [];
-        foreach ($this->groups($brackets, 'killer_npc_id, spell_id', 'killer_npc_id, spell_id', 1, $known) as $row) {
+        foreach ($this->groups($brackets, 'killer_npc_id, coalesce(spell_id, 0) as spell', 'killer_npc_id, coalesce(spell_id, 0)', 1, $byCreature) as $row) {
             $key = (int) $row->bracket.':'.(int) $row->killer_npc_id;
             if (! isset($best[$key]) || (int) $row->n > $best[$key][0]) {
-                $best[$key] = [(int) $row->n, (int) $row->spell_id];
+                $best[$key] = [(int) $row->n, (int) $row->spell];
             }
         }
         foreach ($best as $key => [, $spell]) {
@@ -139,9 +141,9 @@ class ShowInstallWorld
 
     /**
      * Counted deaths with a level and a map in the last 7 UTC days, grouped by bracket and `$group`, of the groups of at
-     * least `$least` deaths by at least `scarlet.min_characters` characters, ordered so that a tie always falls the same
-     * way (the lowest spell first). `$columns` and `$group` are literal SQL of this class: raw because the bracket and
-     * the cell are arithmetic on columns.
+     * least `$least` characters (and `scarlet.min_characters` when that is more), each with its count of deaths, ordered
+     * so that a tie always falls the same way (the lowest spell first). `$columns` and `$group` are literal SQL of this
+     * class: raw because the bracket, the cell and the spell are expressions of columns.
      *
      * @param  list<int>  $brackets
      * @param  literal-string  $columns
@@ -162,7 +164,7 @@ class ShowInstallWorld
         return $query
             ->selectRaw(self::BRACKET.' as bracket')->selectRaw($columns)->selectRaw('count(*) as n')
             ->groupByRaw(self::BRACKET)->groupByRaw($group)
-            ->havingRaw('count(*) >= ? and count(distinct character_id) >= ?', [$least, (int) config('scarlet.min_characters')])
+            ->havingRaw('count(distinct character_id) >= greatest(?::int, ?::int)', [$least, (int) config('scarlet.min_characters')])
             ->orderByRaw(self::BRACKET)->orderByRaw($group)
             ->get();
     }

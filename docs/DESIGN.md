@@ -347,9 +347,11 @@ written as 0. The list holds every item with a market value, a vendor price, a v
 `recipes` holds every row of `recipes` with an `output_item_id`, its smallest made quantity (1 when null) and its
 `recipe_reagents`.
 
-The answer is built once for each price pull: it is kept, gzipped (`PackedAnswer`), under a key of the enabled markets'
-scan times, so a new scan builds a new answer and the old one expires. The `ETag` is the hash of the body and an
-`If-None-Match` that matches answers `304`. The credit AHledger's terms ask for is in the answer, as in item-values.
+The answer is built once for each price pull: `prices:pull` builds it (`BuildInstallMarket`) at the end of a run that
+stored a scan and keeps it, gzipped (`PackedAnswer`), under one key for a day, in place of the one before. A request only
+reads it. With none kept (the first read after a deploy, or after it expired) one request builds it under a lock and the
+others wait for it. The `ETag` is the hash of the body and an `If-None-Match` that matches answers `304`; the match is the
+weak one, so the `W/"…"` tag a compressing proxy sends back matches too, and so does a list of tags. The credit AHledger's terms ask for is in the answer, as in item-values.
 
 ### Market Atlas
 
@@ -430,12 +432,15 @@ down, times 10.
   Deaths without a position count in the zone and in no cell.
 - `killers` and `npcs` count deaths whose killer is a creature (`killer_kind` `c`) with a `killer_npc_id`. A player
   killer is never counted, named or listed, and no player name is in the answer. `spell` of an npc is the spell of its
-  most frequent killing blow in the bracket, ties to the lower id, 0 when no death of it has a spell.
-- Minimums: a zone needs 3 deaths, a cell 3, a killer 2 in its zone, an npc 2 in its bracket, and each group needs
-  `min_characters` distinct characters (the rule of the public aggregates), so no cell or killer shows what one player did.
-  What is under a minimum is left out; the zone's `deaths` is still its whole count.
+  most frequent killing blow in the bracket among the blows that pass the minimum, melee (a blow with no spell) counted
+  as spell 0, ties to the lower id, so 0 when melee is the most frequent or no blow has a spell.
+- Minimums count distinct characters, not deaths: a zone needs 3 characters who died in it, a cell 3, a killer 2 in its
+  zone and an npc 2 in its bracket, or `min_characters` when that is more (the rule of the public aggregates), so no
+  cell or killer shows what one player did. What is under a minimum is left out; the `deaths` of a zone and the `n` of
+  a killer or npc are still their whole counts of deaths.
 - At most 8 cells (most deaths, then lowest cell) and 5 killers (most, then lowest id) are kept for each zone, and the
-  zones come most deaths first. The answer for each set of brackets is kept for 15 minutes.
+  zones come most deaths first. Each bracket is kept for 15 minutes and then served for up to 15 more while one request
+  builds it again; an answer is the kept brackets joined.
 
 ### Your professions
 

@@ -199,12 +199,9 @@ class PublicApi
         }
 
         $maxAge = self::maxAge($endpoint);
-        $etag = '"'.md5((string) $response->getContent()).'"';
-        $response->headers->set('ETag', $etag);
+        $response->setEtag(md5((string) $response->getContent()));
         $response->headers->set('Cache-Control', 'private, max-age='.$maxAge);
-        if ($request->headers->get('If-None-Match') === $etag) {
-            $response->setNotModified();
-        }
+        $response->isNotModified($request);
 
         return $response;
     }

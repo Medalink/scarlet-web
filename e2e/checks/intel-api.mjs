@@ -1,8 +1,9 @@
-import { runner, withMarketPrices } from "../market-seed.mjs";
+import { artisan, runner, withMarketPrices } from "../market-seed.mjs";
 import { expectError, expectJson, expectStatus } from "../support.mjs";
 
 const MARKET = "GET /api/v1/installs/me/market";
 const WORLD = "GET /api/v1/installs/me/world";
+const MARKET_KEY = "market-table";
 
 const [GOLDEN, THIN, VENDORED, VENDOR_ONLY, NOTHING] = [900000011, 900000012, 900000013, 900000014, 900000015];
 const [CRAFT, CRAFT_PLAIN, CRAFT_NO_OUTPUT] = [900000021, 900000022, 900000023];
@@ -41,9 +42,20 @@ async function withKitchen(body) {
 /**
  * The market table the app writes `Market.lua` from: every item with a figure as `[item, market, sold x10, vendor
  * sell, vendor buy]` with the item-values rule for `market`, a sold figure summed over the markets and `null` when no
- * market has one, and every recipe that has an output item. A second read with the tag is a 304.
+ * market has one, and every recipe that has an output item. A second read with the tag, or with its weak form, is a
+ * 304. A price pull builds and keeps the table and the seeded rows make none, so the check forgets the kept table
+ * around its reads and the first read builds it.
  */
 export async function installReadsTheMarketTable(ctx) {
+  artisan("cache:forget", MARKET_KEY);
+  try {
+    await readMarketTable(ctx);
+  } finally {
+    artisan("cache:forget", MARKET_KEY);
+  }
+}
+
+async function readMarketTable(ctx) {
   await withMarketPrices(MARKET_FIXTURE, () =>
     withKitchen(async () => {
       const first = expectStatus(await ctx.client.market(), 200, MARKET);
@@ -82,18 +94,21 @@ export async function installReadsTheMarketTable(ctx) {
       if (problems.length > 0) throw new Error(`${MARKET}: ${problems.join("; ")}, saw ${first.text.slice(0, 600)}`);
 
       const tag = first.headers.get("etag");
-      if (!/^"[0-9a-f]{32}"$/.test(tag ?? "")) throw new Error(`${MARKET}: ETag ${JSON.stringify(tag)}`);
+      if (!/^(W\/)?"[0-9a-f]{32}"$/.test(tag ?? "")) throw new Error(`${MARKET}: ETag ${JSON.stringify(tag)}`);
       const again = expectStatus(await ctx.client.market({ headers: { "If-None-Match": tag } }), 304, `${MARKET} with its ETag`);
       if (again.text !== "") throw new Error(`${MARKET}: a 304 carried a body`);
       if (again.headers.get("etag") !== tag) throw new Error(`${MARKET}: the 304 carried ETag ${again.headers.get("etag")}, expected ${tag}`);
+      const weak = tag.startsWith("W/") ? tag : `W/${tag}`;
+      expectStatus(await ctx.client.market({ headers: { "If-None-Match": `"0", ${weak}` } }), 304, `${MARKET} with the weak tag a compressing proxy sends`);
       const other = expectStatus(await ctx.client.market({ headers: { "If-None-Match": '"0"' } }), 200, `${MARKET} with another tag`);
       if (other.text !== first.text) throw new Error(`${MARKET}: two reads of one price pull differ`);
     }),
   );
 }
 
-const MAPS = { busy: 900000001, thin: 900000002, old: 900000003 };
-const [WOLF, SPIDER] = [900000116, 900000474];
+const MAPS = { busy: 900000001, thin: 900000002, old: 900000003, melee: 900000004, solo: 900000005 };
+const [WOLF, SPIDER, BRUTE, HERMIT] = [900000116, 900000474, 900000476, 900000477];
+const WORLD_KEYS = [10, 20].map((bracket) => `world-lethality:${bracket}`);
 const SPELL = 133;
 
 function death({ who, level, map, x, y, killer = null, player = false, spell = null, counted = true, age = 0 }) {
@@ -111,6 +126,9 @@ const DEATHS = [
   ...[1, 2].map((who) => death({ who, level: 15, map: MAPS.thin, x: 100, y: 100, killer: WOLF, spell: SPELL })),
   ...[1, 2, 3].map((who) => death({ who, level: 15, map: MAPS.old, x: 100, y: 100, killer: WOLF, age: 8 })),
   ...[1, 2, 3].map((who) => death({ who, level: 25, map: MAPS.busy, x: 0, y: 0, killer: SPIDER })),
+  death({ who: 1, level: 15, map: MAPS.melee, x: 100, y: 100, killer: BRUTE, spell: SPELL }),
+  ...[2, 3].map((who) => death({ who, level: 15, map: MAPS.melee, x: 100, y: 100, killer: BRUTE })),
+  ...[0.001, 0.002, 0.003].map((age) => death({ who: 1, level: 15, map: MAPS.solo, x: 100, y: 100, killer: HERMIT, spell: SPELL, age })),
 ];
 
 async function withDeaths(body) {
@@ -130,6 +148,15 @@ async function withDeaths(body) {
  * killer, over the minimums, with no player's name or player killer anywhere in the answer.
  */
 export async function installReadsTheWorld(ctx) {
+  for (const key of WORLD_KEYS) artisan("cache:forget", key);
+  try {
+    await readWorld(ctx);
+  } finally {
+    for (const key of WORLD_KEYS) artisan("cache:forget", key);
+  }
+}
+
+async function readWorld(ctx) {
   await withDeaths(async () => {
     const first = expectStatus(await ctx.client.world("20,10"), 200, `${WORLD}?levels=20,10`);
     const answer = expectJson(first, WORLD);
@@ -143,8 +170,11 @@ export async function installReadsTheWorld(ctx) {
     if (JSON.stringify(busy) !== JSON.stringify(wanted)) problems.push(`zone ${MAPS.busy} of 10: expected ${JSON.stringify(wanted)}, saw ${JSON.stringify(busy)}`);
     if (ours(ten, MAPS.thin)) problems.push("a zone of 2 deaths is listed");
     if (ours(ten, MAPS.old)) problems.push("deaths older than 7 days are counted");
+    if (ours(ten, MAPS.solo)) problems.push("a zone of 3 deaths by one character is listed");
+    const melee = ours(ten, MAPS.melee);
+    if (JSON.stringify(melee) !== JSON.stringify({ map: MAPS.melee, deaths: 3, cells: [[0, 3]], killers: [[BRUTE, 3]] })) problems.push(`zone ${MAPS.melee} of 10: saw ${JSON.stringify(melee)}`);
     const npcs = (ten?.npcs ?? []).filter((entry) => entry.npc > 900000000);
-    if (JSON.stringify(npcs) !== JSON.stringify([{ npc: WOLF, n: 5, spell: SPELL }])) problems.push(`npcs of 10: saw ${JSON.stringify(npcs)}`);
+    if (JSON.stringify(npcs) !== JSON.stringify([{ npc: WOLF, n: 5, spell: SPELL }, { npc: BRUTE, n: 3, spell: 0 }])) problems.push(`npcs of 10 (a creature of one character is left out, a creature that mostly hit with melee has spell 0): saw ${JSON.stringify(npcs)}`);
     const upper = { map: MAPS.busy, deaths: 3, cells: [[0, 3]], killers: [[SPIDER, 3]] };
     if (JSON.stringify(ours(twenty, MAPS.busy)) !== JSON.stringify(upper)) problems.push(`zone ${MAPS.busy} of 20: expected ${JSON.stringify(upper)}, saw ${JSON.stringify(ours(twenty, MAPS.busy))}`);
     const upperNpcs = (twenty?.npcs ?? []).filter((entry) => entry.npc > 900000000);
