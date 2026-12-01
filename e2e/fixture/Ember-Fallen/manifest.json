@@ -1,0 +1,41 @@
+{
+  "character": "Ember-Fallen",
+  "parts": [
+    {
+      "group": "core",
+      "id": "59bed0dc59bfd886c7142e4cbe1f5c043165f8c49ff35c92fbbbd646e6ed9146",
+      "lines": 5,
+      "raw_bytes": 205,
+      "session": 1796040000
+    },
+    {
+      "group": "build",
+      "id": "257dd56d0659932bfe76e46cfe072048d1c544553fe69b328f0ab4abefe25e0a",
+      "lines": 42,
+      "raw_bytes": 2325,
+      "session": 1796040000
+    },
+    {
+      "group": "combat",
+      "id": "e8b2daf0aa8cdc3cfc24989dd1d5cb8beb008529bf0a3f09b59bcca0a1aabe80",
+      "lines": 27,
+      "raw_bytes": 715,
+      "session": 1796040000
+    },
+    {
+      "group": "names",
+      "id": "4e2730bf13c8aa5af187f44c3b9c08ff81bff471dd49b548ea7ff0700597fe7e",
+      "lines": 42,
+      "raw_bytes": 1092,
+      "session": 1796040000
+    },
+    {
+      "group": "quests",
+      "id": "da65921927125d4236b9798f9db479809bb072012cd54566496f6699287a2574",
+      "lines": 2,
+      "raw_bytes": 85,
+      "session": 1796040000
+    }
+  ],
+  "set_digest": "00337de7c1b060890278df7e37e5c6b811afbfc8ee830887623a38a48548aac6"
+}

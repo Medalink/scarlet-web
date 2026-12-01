@@ -1,0 +1,13 @@
+{
+  "character": "Stone-Survivor",
+  "parts": [
+    {
+      "group": "core",
+      "id": "0ff5cf102bb1e269fca72e996f70c4250cc4fd1d275d5e944f2893193d942261",
+      "lines": 6,
+      "raw_bytes": 222,
+      "session": 1796020000
+    }
+  ],
+  "set_digest": "0ff5cf102bb1e269fca72e996f70c4250cc4fd1d275d5e944f2893193d942261"
+}

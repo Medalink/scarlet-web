@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { xorDigest } from "./client.mjs";
 import { DRUID_LINES } from "./druid-lines.mjs";
 import { GOALS_SESSIONS } from "./goals-lines.mjs";
+import { HARDCORE_SESSIONS } from "./hardcore-lines.mjs";
 import { UNLEARNED_SESSIONS } from "./unlearned-lines.mjs";
 import { ERROR_SESSIONS, FAULT_READER } from "./errors-lines.mjs";
 import { LEDGER_LINES } from "./ledger-lines.mjs";
@@ -103,15 +104,15 @@ const TRADE_ITEMS = [
 ];
 
 const GROUP_OF = {
-  S: "core", Z: "core", ES: "core", L: "core",
+  S: "core", Z: "core", ES: "core", L: "core", GR: "core",
   P: "movement", W: "movement", T: "movement", MO: "movement", MP: "movement",
   G: "build", TG: "build", TA: "build", TV: "build", TD: "build", PT: "build", PD: "build",
-  C: "combat", CH: "combat", CI: "combat", A: "combat", AR: "combat", TW: "combat", F: "combat", K: "combat", D: "combat",
+  C: "combat", CH: "combat", CI: "combat", A: "combat", AR: "combat", TW: "combat", F: "combat", K: "combat", D: "combat", DL: "combat", DR: "combat",
   R: "combat", U: "combat", SH: "combat", SR: "combat", DM: "combat", DP: "combat", DS: "combat",
   LO: "loot", I: "loot", DI: "loot",
   AU: "economy", AV: "economy", VB: "economy", VS: "economy",
   SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions", RQ: "professions",
-  IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
+  N: "names", IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections", LN: "collections",
   ER: "errors",
   GP: "social", GM: "social", GL: "social",
@@ -307,6 +308,7 @@ const BUILDS = [
   ...RELAY_SESSIONS.map(({ session, lines }) => ({ character: RELAY, session, lines })),
   ...BAND_SESSIONS,
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
+  ...HARDCORE_SESSIONS,
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },
   ...ERROR_SESSIONS.map(({ session, lines }) => ({ character: FAULT_READER, session, lines })),
   ...Object.entries(UNLEARNED_SESSIONS).flatMap(([character, sessions]) => sessions.map(({ session, lines }) => ({ character, session, lines }))),

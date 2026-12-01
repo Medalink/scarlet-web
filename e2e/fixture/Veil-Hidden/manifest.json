@@ -1,0 +1,20 @@
+{
+  "character": "Veil-Hidden",
+  "parts": [
+    {
+      "group": "core",
+      "id": "d96e3da0120aecb4795a17d0c69ad85b75d16d4bdbf4da3b09c07cacbbfa55b1",
+      "lines": 5,
+      "raw_bytes": 206,
+      "session": 1796030000
+    },
+    {
+      "group": "combat",
+      "id": "04a452cb0d36ca545b09c459dc0e17ef019ae0525949487b174e9be1596c6987",
+      "lines": 3,
+      "raw_bytes": 151,
+      "session": 1796030000
+    }
+  ],
+  "set_digest": "ddca6f6b1f3c26e02253d3891a94cfb4744b8d1982bd92401e8ee74de2963c36"
+}

@@ -43,6 +43,7 @@ import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
 import * as session from "./checks/session.mjs";
 import * as goals from "./checks/goals.mjs";
+import * as hardcore from "./checks/hardcore.mjs";
 import * as unlearned from "./checks/unlearned.mjs";
 import * as talents from "./checks/talents.mjs";
 import * as keys from "./checks/keys.mjs";
@@ -201,6 +202,7 @@ const REGISTRY = [
   { lane: "removal", name: "the stranger install's upload is removed too", run: removal.strangerIsRemoved },
   { lane: "removal", name: "the character is no longer served", run: removal.characterIsNoLongerServed },
   { lane: "removal", name: "the owner of a character sees its Highest balance until the economy group is removed, though the opening balance rows stay stored", run: goals.ownerHighestBalanceFollowsEconomy },
+  { lane: "removal", name: "the Hardcore memorial shows the Danger Cliff, the odds form, the newest public fallen and a Death Replay, and a private fallen character's replay is a 404", run: hardcore.hardcoreMemorialShowsTheCliffTheOddsAndTheFallen },
   { lane: "removal", name: "an account with no character sees its profession page in the plain state", run: own.accountWithNoCharacterSeesThePlainState },
   { lane: "removal", name: "an account with no character sees its camps page in the plain state", run: own.accountWithNoCharacterSeesTheCampsPlainState },
   { lane: "removal", name: "the admin reads the errors an upload held on /admin/errors, with their totals, versions and last stack, and no character page, public API answer or account page shows any of their text", run: errors.adminReadsTheErrorsAndNoOneElseDoes },
