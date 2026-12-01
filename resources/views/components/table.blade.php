@@ -1,5 +1,5 @@
 {{-- A data table. columns: [['label', 'numeric' => true, 'class' => 'rk', 'local' => the label's local wording for
-     resources/js/local-time.js]]. rows: [['class' => 'me', 'cells' => [cell, ...]]].
+     resources/js/local-time.js, 'href' => a link that sorts by the column, with 'on' => true on the column the rows are sorted by]]. rows: [['class' => 'me', 'cells' => [cell, ...]]].
      A cell is a string or ['text', 'href', 'class', 'tag' => 'HC', 'bar' => '5.2rem', 'dot' => true or a colour, 'characterClass' => 'WARLOCK' to colour the dot,
      'date' => a date from the Dates helper, drawn as it is,
      'lines' => text lines, the first two shown and the rest in a details,
@@ -11,7 +11,7 @@
      A row with 'detail' => ['summary', 'columns', 'rows'] is followed by a row holding a collapsed table of its own. --}}
 @props(['columns', 'rows', 'style' => null])
 <div class="scroll-x"><table class="data"@if ($style) style="{{ $style }}"@endif>
-<thead><tr>@foreach ($columns as $column)<th @class([($column['numeric'] ?? false) ? 'n' : null])@if (! empty($column['local'])) data-local-label="{{ $column['local'] }}" @endif>@if (! empty($column['hide']))<span class="vh">{{ $column['label'] }}</span>@else{{ $column['label'] ?? '' }}@endif</th>@endforeach</tr></thead>
+<thead><tr>@foreach ($columns as $column)<th @class([($column['numeric'] ?? false) ? 'n' : null])@if (! empty($column['on'])) aria-sort="descending"@endif @if (! empty($column['local'])) data-local-label="{{ $column['local'] }}" @endif>@if (! empty($column['hide']))<span class="vh">{{ $column['label'] }}</span>@elseif (! empty($column['href']))<a href="{{ $column['href'] }}"@if (! empty($column['on'])) aria-current="true"@endif>{{ $column['label'] }}{{ ! empty($column['on']) ? ' ↓' : '' }}</a>@else{{ $column['label'] ?? '' }}@endif</th>@endforeach</tr></thead>
 <tbody>
 @foreach ($rows as $row)
 @if (! empty($row['hair']))

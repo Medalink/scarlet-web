@@ -37,6 +37,7 @@ import * as earningsPrices from "./checks/earnings-prices.mjs";
 import * as itemValuesApi from "./checks/item-values-api.mjs";
 import * as intelApi from "./checks/intel-api.mjs";
 import * as market from "./checks/market.mjs";
+import * as crafting from "./checks/crafting.mjs";
 import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
@@ -93,6 +94,9 @@ const REGISTRY = [
   { lane: "api", name: "the farming board ranks the seeded sources by gold an hour under the value rule, caps an item at what the market sells a day, counts an item with no sold figure at the vendor price, leaves out a source under 10 windows, 10 minutes or 3 sessions and every group window, and credits AHledger", run: market.farmingBoardRanksTheSeededSources },
   { lane: "api", name: "the farming board narrows by kind, faction, level and ruleset, orders by rate, windows and hours, pages by cursor and refuses an unknown ruleset, sort and level", run: market.farmingFiltersAndSortsFollowTheAddress },
   { lane: "api", name: "the farming page links every ranked source, marks a capped one, states the minimums, credits AHledger and follows its filters", run: market.farmingPageShowsTheBoard },
+  { lane: "api", name: "the crafting matrix prices each recipe by the value rule with a vendor ask under the market, leaves a recipe with an unpriced reagent, an unpriced output or no reagents uncosted after every costed one, and credits AHledger", run: crafting.craftingMatrixPricesTheSeededRecipes },
+  { lane: "api", name: "the crafting matrix orders by profit, margin and volume, pages by cursor and refuses an unknown sort and a limit over 100", run: crafting.craftingSortsAndPagesFollowTheAddress },
+  { lane: "api", name: "the crafting page links each recipe, shows – for an uncosted figure, draws the 7 day line and credits AHledger", run: crafting.craftingPageShowsTheMatrix },
   { lane: "api", name: "the market and world requests refuse an unsigned read and a levels that is missing, empty, repeated, off the 10 steps or more than 7 brackets", run: intelApi.intelRefusesWhatIsNotValid },
   { lane: "api", name: "the item price requests refuse an unsigned read, more than 500 ids and an id that is not a positive whole number", run: itemValuesApi.itemValuesRefuseWhatIsNotValid },
   { lane: "api", name: "the item day value request refuses an unsigned read, a from that is not a date, more than 200 ids and an id that is not a positive whole number", run: itemValuesApi.itemDayValuesRefuseWhatIsNotValid },

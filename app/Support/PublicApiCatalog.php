@@ -265,6 +265,16 @@ final class PublicApiCatalog
                 'returns' => '`data`: a list of `kind`, `id`, `name`, `path`, `zone` (`id`, `name`, `path`, or `null`), `level_min` and `level_max` (the levels of the looting characters), `copper_per_hour`, `capped` (true when an item\'s worth was held to the vendor price beyond what the market sells in a day), `windows`, `hours`, `sessions`, `characters` and `top` (`item_id`, `name`, `path` of the item that gave the most, or `null`). A source is listed from `meta.minimums`: `windows`, `seconds`, `sessions` and `characters`. `meta`: the filters as read, `ranked` (sources that meet the minimums), `windows`, `hours`, `characters`, `first_at` and `last_at` (what the filters read), `days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.',
                 'example' => '/market/farming?kind=creature', 'where' => [],
             ],
+            [
+                'name' => 'market-crafting', 'group' => 'Market', 'path' => '/market/crafting', 'action' => [MarketController::class, 'crafting'],
+                'summary' => 'Every recipe with an output: the AHledger median of what it makes (or the vendor price when that is higher) minus its reagents at the lower of market and vendor price, with the margin, the volume sold a day and a 7 day price line. A recipe with an unpriced reagent or output has `null` cost, profit and margin and is listed after the rest. Credit AHledger when you show it.',
+                'params' => [
+                    ['sort', 'query', 'string', '`profit` (default), `margin` or `volume`.'],
+                    'cursor', 'limit',
+                ],
+                'returns' => '`data`: a list of `recipe` and `item` (`id`, `name`, `path`; `item` is what the recipe makes), `quantity` (the least it makes), `worth` (copper, quantity times the item\'s worth, or `null`), `cost` (copper, or `null`), `profit` and `margin` (percent of cost) or `null`, `volume` (units sold a day, or `null`), `trend` (the item\'s median price in copper on each of the last 7 UTC days, today last, `null` for a day without one) and `reagents` (`item_id`, `name`, `path`, `quantity`, `copper` or `null`). `meta`: `sort`, `recipes`, `costed`, `profitable`, `best`, `trend_days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.',
+                'example' => '/market/crafting?sort=margin', 'where' => [],
+            ],
         ];
     }
 

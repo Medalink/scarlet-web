@@ -141,7 +141,8 @@ the default rate limits for repeated runs: `SCARLET_RATE_REGISTRATION_PER_IP=100
 `SCARLET_RATE_PUBLIC_TOKEN=600`. One run makes 3 registrations (the third is the install of a character no account is
 linked to), about 30 public API requests, about 160 page requests and about 40 requests on the `throttle:account`
 routes, which `SCARLET_RATE_ACCOUNT_PER_MINUTE` lifts (`e2e/boot.mjs` sets it). The farming board keeps its ranked rows
-for `SCARLET_FARMING_CACHE_SECONDS` (600 by default); set it to 0 on a server the market checks seed, as `boot.mjs` does.
+for `SCARLET_FARMING_CACHE_SECONDS` and the crafting matrix its rows for `SCARLET_CRAFTING_CACHE_SECONDS` (600 by
+default each); set both to 0 on a server the market checks seed, as `boot.mjs` does.
 
 The profession checks read rollup numbers, which arrive seconds after the upload, and the server keeps a rollup read for
 60 seconds, an empty one too. So the lane waits until Horizon's `/horizon/api/jobs/pending` lists no job on three

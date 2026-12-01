@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1\Public;
 
+use App\Actions\Market\CraftingMatrix;
 use App\Actions\Market\FarmingBoard;
 use App\Actions\Market\FarmingSources;
 use App\Actions\Public\ResolveScope;
+use App\Http\Requests\Api\CraftingRequest;
 use App\Http\Requests\Api\FarmingRequest;
 use App\Models\Market;
 use App\Support\Cursor;
 use Illuminate\Http\JsonResponse;
 
-/** What the market makes of players' play: the gold an hour of sources. Every worth is credited to AHledger. */
+/** What the market makes of players' play: the gold an hour of sources and the profit of recipes. Every worth is credited to AHledger. */
 class MarketController extends PublicController
 {
     public function farming(FarmingRequest $request, ResolveScope $scopes, FarmingBoard $board): JsonResponse
@@ -60,6 +62,40 @@ class MarketController extends PublicController
                 'sessions' => FarmingSources::MIN_SESSIONS,
                 'characters' => max(1, (int) config('scarlet.min_characters')),
             ],
+            'scanned_at' => $page['scanned_at'],
+            'credit' => ['name' => Market::CREDIT, 'url' => Market::SITE],
+        ]);
+    }
+
+    public function crafting(CraftingRequest $request, CraftingMatrix $matrix): JsonResponse
+    {
+        $sort = $request->craftingSort();
+        $offset = $request->offset();
+        $limit = $request->limit();
+        $page = $matrix->handle($sort, $offset, $limit);
+        $rows = array_map(fn (array $row): array => [
+            'recipe' => ['id' => $row['recipe'], 'name' => $row['recipe_name'], 'path' => '/spells/'.$row['recipe']],
+            'item' => ['id' => $row['item'], 'name' => $row['item_name'], 'path' => '/items/'.$row['item']],
+            'quantity' => $row['quantity'],
+            'worth' => $row['worth'],
+            'cost' => $row['cost'],
+            'profit' => $row['profit'],
+            'margin' => $row['margin'],
+            'volume' => $row['volume'],
+            'trend' => $row['trend'],
+            'reagents' => array_map(fn (array $reagent): array => [
+                'item_id' => $reagent['item_id'], 'name' => $reagent['name'], 'path' => '/items/'.$reagent['item_id'],
+                'quantity' => $reagent['quantity'], 'copper' => $reagent['copper'],
+            ], $row['reagents']),
+        ], $page['rows']);
+
+        return $this->respondPage($rows, $page['more'] ? Cursor::encode($offset + $limit) : null, [
+            'sort' => $sort->value,
+            'recipes' => $page['total'],
+            'costed' => $page['costed'],
+            'profitable' => $page['profitable'],
+            'best' => $page['best'],
+            'trend_days' => CraftingMatrix::TREND_DAYS,
             'scanned_at' => $page['scanned_at'],
             'credit' => ['name' => Market::CREDIT, 'url' => Market::SITE],
         ]);

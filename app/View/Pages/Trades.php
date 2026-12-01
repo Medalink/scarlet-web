@@ -11,10 +11,12 @@ final class Trades
 
     public const string FARMING = 'farming';
 
+    public const string CRAFTING = 'crafting';
+
     /**
      * The links of the market pages and back to the professions.
      *
-     * @param  string  $current  `FARMING`
+     * @param  string  $current  `FARMING` or `CRAFTING`
      * @param  string  $query  the query carried to the other market page, `?ruleset=...` or empty
      * @return list<array{label: string, href: string, current: bool}>
      */
@@ -22,6 +24,7 @@ final class Trades
     {
         return [
             ['label' => 'Farming', 'href' => '/market/farming'.$query, 'current' => $current === self::FARMING],
+            ['label' => 'Crafting', 'href' => '/market/crafting'.$query, 'current' => $current === self::CRAFTING],
             ['label' => 'Professions', 'href' => '/professions'.$query, 'current' => false],
         ];
     }

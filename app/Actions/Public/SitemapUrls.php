@@ -38,7 +38,7 @@ class SitemapUrls
      */
     private function pages(): array
     {
-        $paths = ['/', '/stats', '/map', '/loot', '/loot/groups', '/camps', '/professions', '/market/farming'];
+        $paths = ['/', '/stats', '/map', '/loot', '/loot/groups', '/camps', '/professions', '/market/farming', '/market/crafting'];
         foreach (Profession::withPages() as $profession) {
             $paths[] = '/professions/'.$profession->slug();
         }

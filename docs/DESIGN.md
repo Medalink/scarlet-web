@@ -405,8 +405,9 @@ filter. The rollups cannot give it: they carry no time, no ruleset and no charac
 - **Figures.** The output's value (`ItemValues`) times its smallest made quantity, the reagents' cost (each reagent's
   quantity times its `ReagentValues` cost), profit (value minus cost), margin (profit over cost, in percent), the
   output's volume a day (`sold_x10 / 10`, null while unknown) and its 7 day trend: one point a UTC day, the median over the enabled
-  markets of each market's median that day, as `ItemMarketDays` reads it, in one query for every output; a day no market
-  priced is a gap in the line.
+  markets of each market's median that day (`market_price_days`), in one query per 5,000 outputs; a day no market
+  priced is a gap in the line. The whole matrix is kept for `scarlet.crafting_cache_seconds` (10 minutes;
+  `SCARLET_CRAFTING_CACHE_SECONDS`, 0 in the e2e lane), whatever the sort or page, and a sort or page only slices it.
 - **Uncosted.** A recipe with no reagents on record, a reagent with neither a value nor a vendor ask, or an output with
   no value is uncosted: cost, profit and margin show "–", it is never counted as 0, and it sorts after every costed recipe
   under every sort.
@@ -418,8 +419,8 @@ filter. The rollups cannot give it: they carry no time, no ruleset and no charac
   signed-in page is private as `/account/professions` is: noindex, no canonical, `Cache-Control: private, no-store`. The
   public API has no such filter, since it knows keys, not accounts.
 - **API.** `/public/market/crafting` with `sort`, `limit` and `cursor`: `data` rows with the recipe, output, quantity,
-  `value`, `cost`, `profit`, `margin`, `volume`, `trend` and `reagents`, `meta` with `scanned_at`, the credit and
-  `next_cursor`.
+  `worth`, `cost`, `profit`, `margin`, `volume`, `trend` and `reagents`, `meta` with the totals, `scanned_at`, the credit
+  and `next_cursor`.
 
 Both pages sit in the professions nav as a pair, Farming and Crafting, linked from `/professions` and from each other.
 

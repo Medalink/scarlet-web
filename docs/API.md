@@ -1049,3 +1049,17 @@ Creatures, objects, zones and fishing spots ranked by the gold an hour players m
 `data`: a list of `kind`, `id`, `name`, `path`, `zone` (`id`, `name`, `path`, or `null`), `level_min` and `level_max` (the levels of the looting characters), `copper_per_hour`, `capped` (true when an item's worth was held to the vendor price beyond what the market sells in a day), `windows`, `hours`, `sessions`, `characters` and `top` (`item_id`, `name`, `path` of the item that gave the most, or `null`). A source is listed from `meta.minimums`: `windows`, `seconds`, `sessions` and `characters`. `meta`: the filters as read, `ranked` (sources that meet the minimums), `windows`, `hours`, `characters`, `first_at` and `last_at` (what the filters read), `days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.
 
 Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/market/farming?kind=creature`
+
+#### `GET /public/market/crafting`
+
+Every recipe with an output: the AHledger US auction house median of what it makes (or the vendor price when that is higher; the rule of `/public/items/{id}`) minus its reagents, each at the lower of its market and vendor price. A recipe with a reagent or an output that has no price has `null` cost, profit and margin and is listed after every costed recipe, whatever the order. Credit AHledger when you show it.
+
+| Parameter | In | Type | Meaning |
+| --- | --- | --- | --- |
+| `sort` | query | string | `profit` (default), `margin` or `volume`. Ties go to the lower recipe id. |
+| `cursor` | query | string | The `next_cursor` of the previous page. |
+| `limit` | query | integer | Rows per page, 1 to 100. Default 50. |
+
+`data`: a list of `recipe` and `item` (`id`, `name`, `path`; `item` is what the recipe makes), `quantity` (the least it makes), `worth` (copper: quantity times the item's worth, or `null`), `cost` (copper, or `null`), `profit` (copper, or `null`), `margin` (percent of cost, or `null`), `volume` (units sold a day, or `null`), `trend` (the item's median price in copper on each of the last 7 UTC days, today last, `null` for a day without one) and `reagents` (`item_id`, `name`, `path`, `quantity`, `copper` or `null`). `meta`: `sort`, `recipes`, `costed`, `profitable` (profit above zero), `best`, `trend_days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.
+
+Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/market/crafting?sort=margin`

@@ -1916,7 +1916,7 @@ page("market-crafting.html", "What to craft in WoW Forever: profit by recipe", "
     <section class="mod w12 first last" aria-labelledby="h-c">
       <h2 id="h-c">Profit by recipe</h2>
       <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
-        <thead><tr><th class="rk">#</th><th>Recipe</th><th>Profession</th><th class="n">Worth</th><th class="n">Cost</th>${sortTh("Profit", true)}${sortTh("Margin", false)}${sortTh("Sold a day", false)}<th class="n">7 days</th></tr></thead>
+        <thead><tr><th class="rk">#</th><th>Recipe</th><th>Makes</th><th class="n">Worth</th><th class="n">Cost</th>${sortTh("Profit", true)}${sortTh("Margin", false)}${sortTh("Sold a day", false)}<th class="n">7 days</th></tr></thead>
         <tbody>
           ${craftRow(1, "Brackwater Elixir", "Alchemy", gold(21, 40), gold(7, 20), gold(14, 20), "197%", "12.4", trend([1900, 2000, 2100, 2050, 2200, 2140, 2140]))}
           ${craftRow(2, "Grilled Snapper", "Cooking", gold(3, 86), gold(1, 2), gold(2, 84), "278%", "41.0", trend([380, 390, 386, 400, 380, 386, 386]))}
