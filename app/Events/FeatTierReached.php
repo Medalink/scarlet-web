@@ -6,7 +6,10 @@ use App\Contracts\DiscordFact;
 use App\Support\Discord\DiscordEvent;
 use Illuminate\Foundation\Events\Dispatchable;
 
-/** A character's feat reached a tier a webhook can announce (`DiscordEvent::FEAT_TIERS`). */
+/**
+ * A character's feat reached a tier a webhook can announce (`DiscordEvent::FEAT_TIERS`). The session is the oldest one
+ * decoded since the last count, and its start is the fact's time: the tier may have been earned in it or later.
+ */
 final readonly class FeatTierReached implements DiscordFact
 {
     use Dispatchable;
@@ -16,7 +19,6 @@ final readonly class FeatTierReached implements DiscordFact
         public string $feat,
         public int $tier,
         public int $sessionStart,
-        public int $reachedAt,
     ) {}
 
     public function characterId(): int
@@ -41,6 +43,6 @@ final readonly class FeatTierReached implements DiscordFact
 
     public function facts(): array
     {
-        return ['feat' => $this->feat, 'tier' => $this->tier, 'at' => $this->reachedAt];
+        return ['feat' => $this->feat, 'tier' => $this->tier, 'at' => $this->sessionStart];
     }
 }

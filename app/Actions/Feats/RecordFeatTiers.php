@@ -63,7 +63,7 @@ class RecordFeatTiers
             return;
         }
         foreach ($announced as $event) {
-            FeatTierReached::dispatch($event['character_id'], $event['feat'], $event['tier'], (int) $event['session_start'], $event['at']->getTimestamp());
+            FeatTierReached::dispatch($event['character_id'], $event['feat'], $event['tier'], (int) $event['session_start']);
         }
     }
 
