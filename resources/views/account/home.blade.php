@@ -19,6 +19,11 @@
     </div>
   </section>
 
+  <section class="mt-12" id="discord">
+    <h2 class="sc-h" style="font-size:34px">Discord</h2>
+    <livewire:account.discord-webhooks />
+  </section>
+
 @if ($d['empty'])
   <section class="mt-12">
     <x-sc.link-row dot="off" action="Get the app" href="/download">No characters yet. Open Scarlet on your PC and choose Link to my account.</x-sc.link-row>
