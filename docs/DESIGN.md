@@ -3387,17 +3387,26 @@ drawn 32 by 32 cells at a time from the chunks in view, so they stay sharp at ev
 places, not routes, and stay the texture. A replay draws the points walked so far.
 
 **Sheets.** The Survey look is the Scarlet app's drawing, as one continuous world: the app's dark sheets (`app/maps-dark`,
-drawn by its `tools/render-dark.mjs`, no pixel of the game's art in them) stitched together and cut into the same
-256 px tile pyramid the Game look uses, so the map zooms and pans without ever changing sheet. `tools/map-tiles/sheets.mjs`
-builds it into `public/map-sheets`, which is committed (2,959 tiles, 2.8 MiB): the world's sheet is the base, and each
-of the 43 zone sheets is laid on it at its rectangle, cut to the zone's own land from OpenMap's `MapZoneLand` mask, once
-7 world units past the shore so the coast is the zone's drawing and once on the land alone so no zone paints its flat
-neighbour tone over the land next door. Orgrimmar, Ironforge, Thunder Bluff and Undercity are laid over their zones
-the same way, cut by OpenMap's `MapCityMask` and without the shore pass, so a path through a city runs between its
-buildings; Stormwind City and Darnassus have no such mask and keep their zone's drawing. Zephras Isle is cut by
-`MapCore`, and because the world's sheet does not draw it, it is laid on every level. Under the zones the world's sheet is blurred, because its lines enlarged eight
-times are smears. A zone drawn as a thumbnail is noise, so levels 0 to 3 are the world's sheet alone, level 4 is half
-zones, and levels 5 and 6 are the zones. A tile that is the bare sheet is left out and the manifest's `ground` colour
+no pixel of the game's art in them) stitched together and cut into the same 256 px tile pyramid the Game look uses, so
+the map zooms and pans without ever changing sheet. The app's terrain tool draws 53 of the 55 sheets from the game's
+terrain heights (shaded relief, contour lines, water, building shapes); Ironforge and Undercity are older traced plans.
+Only `<uiMapID>.webp` is a sheet: the app's `<uiMapID>-around.webp` files show the land around a map and are not read.
+`tools/map-tiles/sheets.mjs` builds the pyramid into `public/map-sheets`, which is committed (1,048 tiles, 7.9 MiB): the
+world's sheet is the base, the two continent sheets (Kalimdor, Eastern Kingdoms) are laid on it whole at their
+rectangles and the whole world is lightly blurred (sigma 2.5 px), because the continents enlarged about 6.5 times at
+level 6 show as blocks beside a zone; the sea outside them is blurred a second time. Then each zone's whole rectangle is laid, faded towards the rectangle's edge, so land inside a rectangle that the
+zone's mask does not claim is still a zone drawing. Land in no rectangle stays the blurred continent drawing (10.0 % of
+the land at level 6, down from 13.2 %; the strip north of Stormwind lies between the Dun Morogh and Elwynn Forest
+rectangles). Each of the 44 zone sheets is then laid at its rectangle, cut to the zone's own land from OpenMap's `MapZoneLand` mask, once 7 world units past the shore so the
+coast is the zone's drawing and once on the land alone, both faded out towards the sheet's edge. The app draws every
+sheet's neighbouring land at full strength, so two zones that meet carry nearly the same tone at the border and the
+1.2 world unit fade between their land masks leaves no visible step. Orgrimmar, Stormwind City, Ironforge, Thunder
+Bluff and Undercity are laid over their zones the same way, cut by OpenMap's `MapCityMask` and without the shore pass,
+so a path through a city runs between its buildings; Darnassus has no such mask and keeps its zone's drawing. Zephras
+Isle is cut by `MapCore`, and because the world's sheet does not draw it, it is laid on every level with its whole faded rectangle. Where no
+continent is, the world's sheet is blurred, because its lines enlarged eight times are smears. A zone drawn as a
+thumbnail is noise, so levels 0 to 3 are the world's sheet alone, level 4 is half zones, and levels 5 and 6 are the
+zones. A tile that is the bare sheet is left out and the manifest's `ground` colour
 fills it. `manifest.json` is the tile manifest plus `places`: each zone's rectangle and its names (the client's area,
 town and flight point names, from the app's label tables) in world coordinates. Names are lettered as the app letters
 them, towns with a dot and areas in spaced capitals: a zone's towns once it is 380 px wide on screen, all its names

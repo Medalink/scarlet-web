@@ -291,9 +291,12 @@ pnpm install --frozen-lockfile
 node sheets.mjs <scarlet-app checkout>/app/maps-dark "<WoW folder>/_forever_/Interface/AddOns/OpenMap" <folder of <uiMapID>.labels.json>
 ```
 
-It takes about 15 seconds and 1.5 GB of memory, and replaces the folder: the tiles are under a version, a hash of
-everything that went in, so a new build is a new set of addresses. The label tables are the files the app's
-`tools/map-labels.mjs` writes next to its maps.
+It takes about 25 seconds and 1.7 GB of memory, and replaces the folder (`--out <folder>` writes elsewhere): the tiles
+are under a version, a hash of everything that went in, so a new build is a new set of addresses, and two builds of the
+same input are byte-identical. The sheets folder holds `<uiMapID>.webp` (the sheets) and `<uiMapID>-around.webp` (the
+land around a map); only the first kind is read. The label tables are the files the app's `tools/map-labels.mjs`
+writes next to its maps. Change `RECIPE` in `sheets.mjs` whenever a change to the tool alters the tiles without
+changing a constant it hashes. The result is 1,048 tiles, 7.9 MiB.
 
 ## Dungeon maps
 
