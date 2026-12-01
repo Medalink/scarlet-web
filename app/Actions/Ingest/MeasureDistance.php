@@ -2,6 +2,8 @@
 
 namespace App\Actions\Ingest;
 
+use App\Support\FactSpans;
+use App\Support\FactTable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,20 +19,16 @@ class MeasureDistance
     public const float MAX_STEP = 0.05;
 
     /**
-     * Measure one session.
+     * Measure one session. `$spans` are where its fact rows are, when the caller knows them: the read then looks at
+     * the chunks of the `path_points` span and no others.
      */
-    public function handle(int $characterId, int $sessionStart): void
+    public function handle(int $characterId, int $sessionStart, ?FactSpans $spans = null): void
     {
-        DB::update(
-            'update sessions set distance = (
-                select coalesce(sum(step), 0) from (
-                    select sqrt(power(u - lag(u) over w, 2) + power((v - lag(v) over w) * (2.0 / 3.0), 2)) as step
-                    from path_points
-                    where character_id = ? and session_start = ? and u is not null
-                    window w as (order by at)
-                ) steps where step <= ?
-            ) where character_id = ? and session_start = ?',
-            [$characterId, $sessionStart, self::MAX_STEP, $characterId, $sessionStart],
-        );
+        $points = DB::table('path_points')->where('character_id', $characterId)->where('session_start', $sessionStart)->whereNotNull('u');
+        $steps = ($spans ?? FactSpans::unknown())->bound($points, FactTable::PathPoints)
+            ->selectRaw('sqrt(power(u - lag(u) over (order by at), 2) + power((v - lag(v) over (order by at)) * (2.0 / 3.0), 2)) as step');
+        $total = DB::query()->fromSub($steps, 'steps')->where('step', '<=', self::MAX_STEP)->selectRaw('coalesce(sum(step), 0)');
+
+        DB::table('sessions')->where('character_id', $characterId)->where('session_start', $sessionStart)->update(['distance' => $total]);
     }
 }

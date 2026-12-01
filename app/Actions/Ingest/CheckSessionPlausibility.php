@@ -2,7 +2,7 @@
 
 namespace App\Actions\Ingest;
 
-use App\Support\FactTable;
+use App\Support\FactSpans;
 use Illuminate\Support\Facades\DB;
 
 class CheckSessionPlausibility
@@ -33,8 +33,8 @@ class CheckSessionPlausibility
     public function handle(int $characterId): ?array
     {
         $rows = DB::table('sessions')->where('character_id', $characterId)->orderBy('session_start')->orderBy('id')
-            ->selectRaw('session_start, played_ms, flags, counted, distance, counter_start_ms, counter_end_ms')
-            ->selectRaw('(extract(epoch from start_at) * 1000)::bigint as start_ms, (extract(epoch from end_at) * 1000)::bigint as end_ms, (extract(epoch from decoded_at) * 1000)::bigint as decoded_ms')
+            ->selectRaw('session_start, played_ms, flags, counted, distance, counter_start_ms, counter_end_ms, fact_spans')
+            ->selectRaw('(extract(epoch from start_at) * 1000)::bigint as start_ms, (extract(epoch from end_at) * 1000)::bigint as end_ms, (extract(epoch from decoded_at) * 1000)::bigint as decoded_ms, extract(epoch from updated_at)::bigint as written')
             ->get();
 
         $sessions = [];
@@ -50,6 +50,7 @@ class CheckSessionPlausibility
                 'counter_end' => $row->counter_end_ms === null ? null : (int) $row->counter_end_ms,
                 'distance' => $row->distance === null ? null : (float) $row->distance,
                 'counted' => (bool) $row->counted,
+                'spans' => FactSpans::fromColumn($row->fact_spans, (int) $row->written),
                 'stored' => is_array($stored) ? array_values(array_map('strval', $stored)) : [],
             ];
         }
@@ -67,7 +68,7 @@ class CheckSessionPlausibility
                 continue;
             }
 
-            $this->update($characterId, $session['start'], $flags, $counted, $counted !== $session['counted']);
+            $this->update($characterId, $session['start'], $flags, $counted, $counted !== $session['counted'] ? $session['spans'] : null);
             if ($counted !== $session['counted']) {
                 $range = $this->union($range, ['from' => intdiv($session['start_ms'], 1000), 'until' => intdiv($session['end_ms'], 1000) + 1]);
             }
@@ -131,16 +132,20 @@ class CheckSessionPlausibility
         return max(0, $after['start_ms'] - $before['end_ms']) + self::COUNTER_SLACK_MS < $after['counter_start'] - $before['counter_end'];
     }
 
-    /** @param  list<string>  $flags */
-    private function update(int $characterId, int $sessionStart, array $flags, bool $counted, bool $flipped): void
+    /**
+     * @param  list<string>  $flags
+     * @param  FactSpans|null  $flipped  where the fact rows of the session are, when `counted` changed and they follow it
+     */
+    private function update(int $characterId, int $sessionStart, array $flags, bool $counted, ?FactSpans $flipped): void
     {
         DB::table('sessions')->where('character_id', $characterId)->where('session_start', $sessionStart)
             ->update(['flags' => json_encode($flags, JSON_THROW_ON_ERROR), 'counted' => $counted, 'updated_at' => now()]);
-        if (! $flipped) {
+        if ($flipped === null) {
             return;
         }
-        foreach (FactTable::cases() as $table) {
-            DB::table($table->value)->where('character_id', $characterId)->where('session_start', $sessionStart)->update(['counted' => $counted]);
+        foreach ($flipped->tables() as $table) {
+            $rows = DB::table($table->value)->where('character_id', $characterId)->where('session_start', $sessionStart);
+            $flipped->bound($rows, $table)->update(['counted' => $counted]);
         }
     }
 

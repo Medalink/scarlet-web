@@ -18,16 +18,15 @@ class DeleteFactRows
     ];
 
     /**
-     * Delete decoded rows of some characters: those of one sharing group, or of every table; of one
-     * session, or of every session. The rollups learn of it from TimescaleDB's invalidation log. The sales rows of a
-     * character (`SalesInputs::TABLES`, and the rows a rebuild has staged, `SalesInputs::STAGING`) go with every table and with each of the four groups the rule reads, never with
-     * one session: they are built from the character's whole history.
+     * Delete decoded rows of some characters: those of one sharing group, or of every table. The rollups learn of it
+     * from TimescaleDB's invalidation log. The sales rows of a character (`SalesInputs::TABLES`, and the rows a rebuild
+     * has staged, `SalesInputs::STAGING`) go with every table and with each of the four groups the rule reads: they are
+     * built from the character's whole history. One session's rows go through `DeleteSessionFacts`.
      *
      * @param  list<int>  $characterIds
      * @param  string|null  $group  null for every table
-     * @param  int|null  $sessionStart  null for every session
      */
-    public function handle(array $characterIds, ?string $group = null, ?int $sessionStart = null): int
+    public function handle(array $characterIds, ?string $group = null): int
     {
         $deleted = 0;
         $tables = $group === null ? FactTable::cases() : FactTable::inGroup($group);
@@ -38,9 +37,6 @@ class DeleteFactRows
             if ($kinds !== null) {
                 $query->whereIn('kind', $kinds);
             }
-            if ($sessionStart !== null) {
-                $query->where('session_start', $sessionStart);
-            }
             if ($group === SharingGroup::ECONOMY && $table === FactTable::MoneyChanges) {
                 // The opening balance comes from the `S` line, which is core's.
                 $query->where('src', FactTable::MONEY_LINE);
@@ -48,10 +44,10 @@ class DeleteFactRows
             $deleted += $query->delete();
         }
 
-        if ($sessionStart === null && ($group === null || $group === SharingGroup::IMPORTS)) {
+        if ($group === null || $group === SharingGroup::IMPORTS) {
             $deleted += DB::table('imported_records')->whereIn('character_id', $characterIds)->delete();
         }
-        if ($sessionStart === null && ($group === null || in_array($group, SalesInputs::GROUPS, true))) {
+        if ($group === null || in_array($group, SalesInputs::GROUPS, true)) {
             foreach (SalesInputs::TABLES as $table) {
                 $deleted += DB::table($table)->whereIn('character_id', $characterIds)->delete();
             }
@@ -59,7 +55,7 @@ class DeleteFactRows
                 DB::table($table)->whereIn('character_id', $characterIds)->delete();
             }
         }
-        if ($sessionStart === null && ($group === null || $group === SharingGroup::FISHING || $group === SharingGroup::ADDONS)) {
+        if ($group === null || $group === SharingGroup::FISHING || $group === SharingGroup::ADDONS) {
             $query = DB::table('fishing_lines')->whereIn('character_id', $characterIds);
             if ($group === SharingGroup::ADDONS) {
                 $query->where('code', FishingCode::Catch->value);
@@ -69,27 +65,25 @@ class DeleteFactRows
             }
             $deleted += $query->delete();
         }
-        if ($sessionStart === null && ($group === null || $group === SharingGroup::COUNTS)) {
+        if ($group === null || $group === SharingGroup::COUNTS) {
             $deleted += DB::table('addon_claims')->whereIn('character_id', $characterIds)->delete();
             DB::table('addon_days')->whereIn('character_id', $characterIds)->delete();
         }
-        if ($sessionStart === null && ($group === null || $group === SharingGroup::ERRORS)) {
+        if ($group === null || $group === SharingGroup::ERRORS) {
             $deleted += DB::table('addon_errors')->whereIn('character_id', $characterIds)->delete();
         }
-        if ($group === SharingGroup::SOCIAL && $sessionStart === null) {
+        if ($group === SharingGroup::SOCIAL) {
             $deleted += DB::table('pseudonyms')->whereIn('character_id', $characterIds)->delete();
         }
-        if ($sessionStart === null && ($group === null || $group === SharingGroup::BUILD)) {
+        if ($group === null || $group === SharingGroup::BUILD) {
             DB::table('characters')->whereIn('id', $characterIds)->update(['spec_tab_id' => null, 'talent_points' => null, 'build_hash' => null]);
         }
-        if ($sessionStart === null) {
-            foreach (self::BASELINE_COLUMNS as $baselineGroup => $column) {
-                if ($group === null || $group === $baselineGroup) {
-                    DB::table('characters')->whereIn('id', $characterIds)->update([$column => null]);
-                }
+        foreach (self::BASELINE_COLUMNS as $baselineGroup => $column) {
+            if ($group === null || $group === $baselineGroup) {
+                DB::table('characters')->whereIn('id', $characterIds)->update([$column => null]);
             }
         }
-        if ($group === null && $sessionStart === null) {
+        if ($group === null) {
             $deleted += DB::table('character_levels')->whereIn('character_id', $characterIds)->delete();
         }
 

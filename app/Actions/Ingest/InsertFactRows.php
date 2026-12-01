@@ -23,7 +23,7 @@ class InsertFactRows
 
     /**
      * Insert the fact rows of one decoded session, with the columns every fact row carries.
-     * The tables go in FactTable declaration order, the order DeleteFactRows walks, so concurrent
+     * The tables go in FactTable declaration order, the order DeleteSessionFacts walks, so concurrent
      * decodes of different sessions take every table's lock in the same order and cannot deadlock.
      *
      * @return FactSpans the `at` span of every row sent, also one a failing insert skipped: a wider span is safe

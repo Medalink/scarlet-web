@@ -1232,11 +1232,17 @@ holds the installs that listed each part (rows go with the part or the install).
 **2. Decoded facts, TimescaleDB hypertables.** One decode of a session reads all of its parts, merges them by time,
 carries the context forward the way FORMAT.md describes (zone, level, instance, group, loot rule) and writes rows.
 Decoding a session first deletes that session's rows, so it can run any number of times. Every fact row carries
-`at, character_id, session_start, ruleset_id, level, zone_id`. Every decode also writes `sessions.fact_spans`, a jsonb
-object with `tables` (for each table the decode wrote rows to, the first and last `at` of those rows in epoch seconds,
-widened by a second on each side) and `written` (the second the session row was written, the same value as its
-`updated_at`). Nothing reads it yet: the decode that deletes by it ships after every release that writes a session
-row also writes the spans.
+`at, character_id, session_start, ruleset_id, level, zone_id`. The decode does not look at all the tables: the session
+row keeps `fact_spans`, a jsonb object with `tables` (for each table the decode wrote rows to, the first and last `at`
+of those rows in epoch seconds, widened by one second on each side, since `at` is rounded to the second) and `written`
+(the second the session row was written, the same value as its `updated_at`). The next decode deletes only from the
+tables listed and bounds each delete by its span, so TimescaleDB reads the chunks that cover the span and no others;
+the distance measure and the plausibility flip of `counted` do the same. The spans are unknown, and the decode deletes
+from every table over all time, when the session has no row in `sessions` (its first decode), when `fact_spans` is
+null (a row written before the column existed) or when its `written` is not the row's `updated_at`: code from before
+the column, which a rollback can bring back, writes a session's fact rows and its `updated_at` again and leaves the
+spans as they were. An empty `tables` is a session with no fact rows. The spans hold every fact row of a session
+because the rows are inserted only in the transaction that writes its session row.
 
 | Table | From | Group | Row |
 | --- | --- | --- | --- |

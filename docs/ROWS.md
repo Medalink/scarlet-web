@@ -16,7 +16,8 @@ scarlet-part decode <part file>... | --parts-dir <dir> [--session <n>] | --stdin
 - Exit status 0 and all rows written, or non-zero and a message on stderr. A part with a bad header, another session
   or character in the same call, or an unknown group key is an error. A line the decoder does not know is skipped.
 - Decoding is a pure function of the parts given. Run it again on the same parts and the output is byte-identical.
-  The job deletes the session's rows first and inserts the new ones in one transaction.
+  The job deletes the session's rows first (only from the tables `sessions.fact_spans` lists, DESIGN.md "Data model")
+  and inserts the new ones in one transaction.
 - The `sessions` row of a session is its **last** line; a session whose output has no `sessions` row did not finish.
 
 ## Types and units

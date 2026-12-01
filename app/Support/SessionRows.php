@@ -94,20 +94,23 @@ class SessionRows
         PlaySession::query()->where('character_id', $characterId)->where('session_start', $sessionStart)->delete();
     }
 
-    public function namesCounted(int $characterId, int $sessionStart): bool
-    {
-        return (bool) PlaySession::query()->where('character_id', $characterId)->where('session_start', $sessionStart)->value('names_counted');
-    }
-
-    /** @return array{from: int, until: int}|null the span of the stored row in epoch seconds */
-    public function range(int $characterId, int $sessionStart): ?array
+    /** The stored row of a session, read once: its span, whether its names were counted and where its fact rows are. */
+    public function stored(int $characterId, int $sessionStart): ?StoredSession
     {
         $row = DB::table('sessions')
             ->where('character_id', $characterId)
             ->where('session_start', $sessionStart)
-            ->selectRaw('extract(epoch from start_at) as first, extract(epoch from end_at) as last')
+            ->selectRaw('extract(epoch from start_at) as first, extract(epoch from end_at) as last, names_counted, fact_spans, extract(epoch from updated_at)::bigint as written')
             ->first();
 
-        return $row === null ? null : ['from' => (int) floor((float) $row->first), 'until' => (int) ceil((float) $row->last)];
+        if ($row === null) {
+            return null;
+        }
+
+        return new StoredSession(
+            ['from' => (int) floor((float) $row->first), 'until' => (int) ceil((float) $row->last)],
+            (bool) $row->names_counted,
+            FactSpans::fromColumn($row->fact_spans, (int) $row->written),
+        );
     }
 }

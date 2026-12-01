@@ -5,6 +5,7 @@ namespace App\Actions\Ingest;
 use App\Models\Part;
 use App\Support\Database\PartIds;
 use App\Support\DecodedSession;
+use App\Support\FactSpans;
 use App\Support\SessionRows;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +13,7 @@ class StoreDecodedSession
 {
     public function __construct(
         private readonly ResolveRuleset $rulesets,
-        private readonly DeleteFactRows $deleteRows,
+        private readonly DeleteSessionFacts $deleteFacts,
         private readonly InsertFactRows $insertRows,
         private readonly UpsertDictionaries $dictionaries,
         private readonly UpsertReferenceFacts $reference,
@@ -32,7 +33,8 @@ class StoreDecodedSession
     ) {}
 
     /**
-     * Replace one session's rows with a fresh decode, in one short transaction: delete the session's rows,
+     * Replace one session's rows with a fresh decode, in one short transaction: delete the session's rows (from the
+     * tables its stored row lists, none when it has no stored row, since its fact rows are written with that row),
      * insert the new ones, write the session row and, for a counted session, the dictionaries, judge the character's
      * sessions against each other (`CheckSessionPlausibility`), then bring the character's levels,
      * dungeon runs and summary up to date. The parts the decode read are marked decoded, also when they hold nothing
@@ -55,11 +57,10 @@ class StoreDecodedSession
             }
             $this->reconciles->handle([$characterId]);
 
-            $old = $this->sessionRows->range($characterId, $sessionStart);
-            $namesCounted = $this->sessionRows->namesCounted($characterId, $sessionStart);
-            $this->deleteRows->handle([$characterId], null, $sessionStart);
+            $stored = $this->sessionRows->stored($characterId, $sessionStart);
+            $this->deleteFacts->handle($characterId, $sessionStart, $stored->spans ?? FactSpans::unknown());
 
-            $range = $this->union($old, $this->replace($characterId, $sessionStart, $ruleset?->id, $decoded, $namesCounted));
+            $range = $this->union($stored?->range, $this->replace($characterId, $sessionStart, $ruleset?->id, $decoded, $stored->namesCounted ?? false));
             $this->joins->handle($characterId);
             $range = $this->union($range, $this->plausibility->handle($characterId));
             $range = $this->union($range, $this->levels->handle($characterId));
@@ -90,7 +91,7 @@ class StoreDecodedSession
         $counted = ($decoded->summary['flags'] ?? []) === [];
         $spans = $this->insertRows->handle($characterId, $sessionStart, $rulesetId, $counted, $decoded);
         $span = $this->sessionRows->write($characterId, $sessionStart, $rulesetId, $counted, $decoded->summary, $spans);
-        $this->distance->handle($characterId, $sessionStart);
+        $this->distance->handle($characterId, $sessionStart, $spans);
         if (! $counted) {
             return $span;
         }
