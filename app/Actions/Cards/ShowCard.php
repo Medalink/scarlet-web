@@ -13,7 +13,7 @@ class ShowCard
 {
     public function __construct(private readonly CardFaces $faces, private readonly CardStore $store) {}
 
-    /** @return array{path: string, stamp: string}|null null when the page does not show a signed-out visitor what its card would */
+    /** @return array{png: string, stamp: string}|null null when the page does not show a signed-out visitor what its card would */
     public function handle(CardKind $kind, string $key): ?array
     {
         $face = $this->faces->of($kind);
@@ -21,17 +21,18 @@ class ShowCard
         if ($subject === null || $subject->key !== $key) {
             return null;
         }
-        $path = $this->store->path($kind, $subject->key, $subject->stamp);
-        if (! is_file($path)) {
+        $png = $this->store->read($kind, $subject->key, $subject->stamp);
+        if ($png === null) {
             $canvas = new Canvas;
             try {
                 $face->paint($subject, $canvas);
             } catch (CardGone) {
                 return null;
             }
-            $this->store->keep($kind, $subject->key, $subject->stamp, $canvas->png());
+            $png = $canvas->png();
+            $this->store->keep($kind, $subject->key, $subject->stamp, $png);
         }
 
-        return ['path' => $path, 'stamp' => $subject->stamp];
+        return ['png' => $png, 'stamp' => $subject->stamp];
     }
 }

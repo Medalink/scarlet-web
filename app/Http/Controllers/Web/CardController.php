@@ -6,7 +6,7 @@ use App\Actions\Cards\ShowCard;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\CardRequest;
 use App\Support\Card\CardKind;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Illuminate\Http\Response;
 
 /**
  * The preview card of a page, drawn for a signed-out visitor. An address at the entity's current stamp never changes
@@ -18,14 +18,14 @@ class CardController extends Controller
 {
     private const int BROWSER_SECONDS = 604800;
 
-    public function __invoke(CardRequest $request, ShowCard $show, string $kind, string $key): BinaryFileResponse
+    public function __invoke(CardRequest $request, ShowCard $show, string $kind, string $key): Response
     {
         $card = $show->handle(CardKind::from($kind), $key);
         abort_if($card === null, 404);
         $edge = (int) config('scarlet.edge.page_seconds');
         $current = $request->stamp() === $card['stamp'];
 
-        return response()->file($card['path'], [
+        return response($card['png'], 200, [
             'Content-Type' => 'image/png',
             'Cache-Control' => $current ? 'public, max-age='.self::BROWSER_SECONDS.', s-maxage='.$edge : 'public, max-age='.$edge,
         ]);

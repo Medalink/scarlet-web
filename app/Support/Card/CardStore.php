@@ -2,14 +2,21 @@
 
 namespace App\Support\Card;
 
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
+use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /** The cards drawn so far: one PNG for each entity, at the stamp it was drawn for, under `storage/framework/cards`. */
 final class CardStore
 {
-    public function path(CardKind $kind, string $key, string $stamp): string
+    /** The card of an entity at its stamp, or null when none is kept, or a newer one replaced it while it was read. */
+    public function read(CardKind $kind, string $key, string $stamp): ?string
     {
-        return $this->folder($kind).'/'.$this->name($key).'-'.$stamp.'.png';
+        try {
+            return File::get($this->path($kind, $key, $stamp));
+        } catch (FileNotFoundException) {
+            return null;
+        }
     }
 
     /** Writes the card of an entity at its stamp and deletes the cards the entity had before. */
@@ -26,9 +33,14 @@ final class CardStore
         }
         foreach (glob($folder.'/'.$this->name($key).'-*.png') ?: [] as $earlier) {
             if ($earlier !== $path) {
-                unlink($earlier);
+                File::delete($earlier);
             }
         }
+    }
+
+    private function path(CardKind $kind, string $key, string $stamp): string
+    {
+        return $this->folder($kind).'/'.$this->name($key).'-'.$stamp.'.png';
     }
 
     private function folder(CardKind $kind): string
