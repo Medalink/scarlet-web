@@ -54,7 +54,7 @@ class PeerStrip
     private function own(int $characterId, int $rulesetId, int $bracket): array
     {
         $own = [];
-        $sessions = DB::table('sessions')->where('character_id', $characterId)->where('counted', true)->whereBetween('level_start', [$bracket, $bracket + 9]);
+        $sessions = DB::table('sessions')->where('character_id', $characterId)->where('counted', true)->where('ruleset_id', $rulesetId)->whereBetween('level_start', [$bracket, $bracket + 9]);
         $total = (clone $sessions)->selectRaw('coalesce(sum(played_ms), 0) as played, coalesce(sum(deaths), 0) as deaths')->first();
         if ($total !== null && (int) $total->played >= Rates::MIN_PLAYED_MS) {
             $hours = (int) $total->played / 3_600_000;
