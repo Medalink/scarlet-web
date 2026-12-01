@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 final class RunPage
 {
     /**
-     * @param  array{character: Character, run: array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int}, strip: array{bracket: string|null, runs: int, faster: int|null, fewerDeaths: int|null, reason: string|null}, splits: list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>}  $answer
+     * @param  array{character: Character, run: array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, name: string|null, level: int|null, seconds: float, bosses: int, deaths: int}, strip: array{bracket: string|null, runs: int, faster: int|null, fewerDeaths: int|null, reason: string|null}, splits: list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>, floors: list<array{label: string, src: string, width: int, height: int, credit: string|null, pins: list<array{n: int, left: float, top: float, label: string, kills: int}>}>, deaths: list<array{seconds: float, killer: string|null, before: string|null}>}  $answer
      * @return array<string, mixed>
      */
     public static function data(array $answer): array
@@ -35,6 +35,9 @@ final class RunPage
             ],
             'strip' => self::strip($answer['strip'], $run['seconds']),
             'splits' => self::splits($answer['splits']),
+            'floors' => $answer['floors'],
+            'deaths' => self::deaths($answer['deaths']),
+            'deathsHref' => $base.'#h-deaths',
         ];
     }
 
@@ -68,6 +71,19 @@ final class RunPage
             $split['median'] === null ? 'none yet' : self::clock($split['median']),
             $split['top'] === null ? 'none yet' : self::clock($split['top']),
         ]], $splits);
+    }
+
+    /**
+     * @param  list<array{seconds: float, killer: string|null, before: string|null}>  $deaths
+     * @return list<array<string, mixed>>
+     */
+    private static function deaths(array $deaths): array
+    {
+        return array_map(fn (array $death): array => ['cells' => [
+            self::clock($death['seconds']),
+            $death['killer'] ?? 'not recorded',
+            $death['before'] === null ? 'after the last boss' : 'before '.$death['before'],
+        ]], $deaths);
     }
 
     /** Seconds as "4:07" or "1:02:09". */

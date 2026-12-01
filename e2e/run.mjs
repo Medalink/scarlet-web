@@ -140,6 +140,7 @@ const REGISTRY = [
   { lane: "pages", name: "a piece inside a run redirects to the run's first piece, and a number that is no piece is a 404", run: runs.aPieceInsideARunRedirectsToItsFirst },
   { lane: "pages", name: "a run page says where the clear time stands among the runs of its level bracket, and hides the strip when there are none to compare", run: runPage.aRunPageSaysWhereTheClearTimeStands },
   { lane: "pages", name: "a run page splits its bosses as the time from entering against the median and the fastest tenth of the other runs", run: runPage.aRunPageSplitsItsBossesAgainstTheServer },
+  { lane: "pages", name: "a run page lists its deaths with their time, killer and the boss they came before, and says so when it had none", run: runPage.aRunPageListsItsDeaths },
   { lane: "pages", name: "a run page needs a run of the character that began at that second", run: runPage.aRunPageNeedsARunOfTheCharacter },
   { lane: "pages", name: "the character page and the session page link the runs they list", run: runPage.characterAndSessionPagesLinkTheirRuns },
   { lane: "api", name: "the session list holds a run once, and the show of a piece inside it answers with the run", run: runs.theApiListsRunsNotPieces },

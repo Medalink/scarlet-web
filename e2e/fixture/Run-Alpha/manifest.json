@@ -10,11 +10,11 @@
     },
     {
       "group": "combat",
-      "id": "9be52ae3626345ead6d1801d83884e2c4aacc7816a2b89b64d352eb10e890d3f",
-      "lines": 5,
-      "raw_bytes": 164,
+      "id": "6cb702c543e35474f07bcda77f8f76d3eb7cbfb47aa7755dddc8fd9dcfbf4d95",
+      "lines": 10,
+      "raw_bytes": 370,
       "session": 1795800000
     }
   ],
-  "set_digest": "7c6f5093f5eac8cacc27608d2741a4135e21334e55de83ff674089b16b2882d0"
+  "set_digest": "8b3d78b5d46ad954ea8d2d37db469cecfff14b7b45527f14f7bd5a9daa1ec27a"
 }

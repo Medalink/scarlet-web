@@ -2213,12 +2213,14 @@ comparison set's ruleset, measured the same way from each run's own first entry.
 id. The `min_characters` rule applies to each encounter: one with fewer characters shows its time and no comparison.
 
 **Floor progression.** The run's `kill_places` in order, drawn on the instance's floor pictures with the dungeon
-page's map and pins (Dungeon maps, Kill places), numbered by order of kill. A floor with no `yards`, or a run with no
-kill places, has no progression; the page never guesses a position.
+page's map and pins (Dungeon maps, Kill places). Kills in one 10-yard cell are one pin, numbered in the order the run
+first killed there, and the count of kills in it is listed beside the creature. A floor with no `yards` or no pin is
+left out, as is every floor while the pictures are not on the disk; the page never guesses a position.
 
-**Deaths in this run.** Each `deaths` row of the run (decoder `D`) with its time from entry, its killer and, when the
-death fell within the span of one of the run's encounters, the boss fight it fell in. A death links to the character's
-recap where the character page shows one. The page says nothing about wipes: a failed encounter is not stored.
+**Deaths in this run.** Each `deaths` row of the run (decoder `D`) with its time from entry and its killer.
+Each death is listed with the first boss the run killed after it ("before Boss", or "after the last boss"), since no row
+stores when a fight began. The killer is named as a visitor would see it. The list links to the character page's deaths
+(`#h-deaths`). The page says nothing about wipes: a failed encounter is not stored.
 
 **Shared run.** The runs of other characters that are the same run, found by one pure function over rows
 (`App\Support\SharedRun`), in this order:

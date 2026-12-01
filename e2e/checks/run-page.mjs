@@ -1,5 +1,5 @@
 import { Jar, expectStatus, sleep } from "../support.mjs";
-import { ALPHA, BRAVO, CEDAR, DELTA, HIDDEN, entryOf, pageOf } from "../run-lines.mjs";
+import { ALPHA, BRAVO, CEDAR, DELTA, HIDDEN, KILLER, entryOf, pageOf } from "../run-lines.mjs";
 import { browserFor, linkedInstall } from "./owner.mjs";
 import { ERROR_PAGE, signIn } from "./pages.mjs";
 import { textOf } from "./professions.mjs";
@@ -34,6 +34,12 @@ export async function aRunPageSplitsItsBossesAgainstTheServer(ctx) {
   expectPhrases(pageOf(ALPHA), text, ["Boss splits", "Test Boss One", "10:00", "9:50", "8:22", "Test Boss Three", "35:00"]);
   const cedar = await textAt(ctx, pageOf(CEDAR));
   expectPhrases(pageOf(CEDAR), cedar, ["Test Boss Four", "5:00", "4:58", "Test Boss Five", "15:00"]);
+}
+
+/** The deaths of a run are listed with their time from entering, their killer and the boss they came before, and a run with none says so. */
+export async function aRunPageListsItsDeaths(ctx) {
+  expectPhrases(pageOf(ALPHA), await textAt(ctx, pageOf(ALPHA)), ["Deaths in this run", "12:00", KILLER, "before Test Boss Two", "All deaths of Run Alpha"]);
+  expectPhrases(pageOf(BRAVO), await textAt(ctx, pageOf(BRAVO)), ["Deaths in this run", "No deaths recorded in this run."]);
 }
 
 /** A time that is no run's first second, and a character that does not exist, answer 404. */

@@ -18,7 +18,7 @@ class RunStrip
     /**
      * The runs compared are the counted merged runs of the same instance and ruleset that killed at least as many bosses, with a level at
      * entry in the same bracket of {@see self::BRACKET} levels, the run itself left out. `faster` is the share of them that took strictly
-     * longer, `fewerDeaths` the share with strictly more deaths, each rounded down. Both are null, with the reason, when under
+     * longer, `fewerDeaths` the share with strictly more deaths, each rounded down, both from one scan with filtered counts, which the query builder has no form for. Both are null, with the reason, when under
      * `scarlet.min_characters` characters ran them.
      *
      * @param  array{at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, level: int|null, seconds: float, bosses: int, deaths: int}  $run
@@ -35,7 +35,6 @@ class RunStrip
             ->whereBetween('level', [$low, $low + self::BRACKET - 1])
             ->where('bosses', '>=', $run['bosses'])
             ->whereRaw('not (character_id = ? and at = ?)', [$run['character_id'], $run['at']])
-            // A filtered count has no query-builder form: one scan answers both shares.
             ->selectRaw('count(*) as runs, count(distinct character_id) as characters, count(*) filter (where inside > ?) as slower, count(*) filter (where deaths > ?) as more_deaths', [$run['seconds'], $run['deaths']])
             ->first();
         $runs = (int) ($compared->runs ?? 0);

@@ -25,22 +25,30 @@ const ELWYNN = 1429;
 const FIRST = 1795800000;
 const SECOND = 1795900000;
 
+export const KILLER = "Scarlet Defender";
+
+const ALPHA_PLACES = [[100, 3001, 159000, 158000], [150, 3001, 159050, 158040], [300, 3002, 159500, 159000], [650, 3003, 160200, 157000]];
+
 const THEM = [
-  { character: ALPHA, session: FIRST, level: 37, instance: ARMORY, enter: 60, leave: 2460, kills: [600, 1200, 2100], deaths: [720], token: TOKEN },
+  { character: ALPHA, session: FIRST, level: 37, instance: ARMORY, enter: 60, leave: 2460, kills: [600, 1200, 2100], deaths: [[720, KILLER]], places: ALPHA_PLACES, token: TOKEN },
   { character: BRAVO, session: FIRST + 20, level: 37, instance: ARMORY, enter: 60, leave: 1860, kills: [480, 900, 1680], deaths: [], token: TOKEN },
-  { character: HIDDEN, session: FIRST + 40, level: 36, instance: ARMORY, enter: 60, leave: 3060, kills: [700, 1300, 2500], deaths: [100], token: TOKEN },
+  { character: HIDDEN, session: FIRST + 40, level: 36, instance: ARMORY, enter: 60, leave: 3060, kills: [700, 1300, 2500], deaths: [[100, null]], token: TOKEN },
   { character: CEDAR, session: SECOND, level: 22, instance: DEADMINES, enter: 60, leave: 1260, kills: [300, 900], deaths: [], token: null },
   { character: DELTA, session: SECOND + 10, level: 22, instance: DEADMINES, enter: 60, leave: 1310, kills: [298, 898], deaths: [], token: null },
 ];
 
-const lines = ({ level, instance, enter, leave, kills, deaths, token }) => {
+const lines = ({ level, instance, enter, leave, kills, deaths, places = [], token }) => {
   const [zone, sub] = NAMES[instance];
   return [
     ...sessionStart("WARRIOR", "Human", level),
     [enter * 1000, "Z", "", instance, "party", 1, zone, sub],
     ...(token === null ? [] : [[(enter + 5) * 1000, "RJ", token, instance, "s"]]),
     ...kills.map((after, at) => [(enter + after) * 1000, "B", ...BOSSES[instance][at]]),
-    ...deaths.map((after) => [(enter + after) * 1000, "D"]),
+    ...places.map(([after, npc, x, y]) => [(enter + after) * 1000, "KP", npc, instance, x, y, 0]),
+    ...deaths.flatMap(([after, killer]) => [
+      [(enter + after) * 1000, "D"],
+      ...(killer === null ? [] : [[(enter + after) * 1000, "DR", 100, 500, killer, 0, 1, 20, 0, 800, 0.5, 1, "c", 37, "", "", "", 1, "", "", 0, 0, 0, "", 0]]),
+    ]),
     [leave * 1000, "Z", ELWYNN, 0, "none", 0, "Elwynn Forest", "Northshire Valley"],
     [(leave + 10) * 1000, "ES"],
   ];
