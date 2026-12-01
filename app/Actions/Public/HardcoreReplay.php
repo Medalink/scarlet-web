@@ -73,7 +73,7 @@ class HardcoreReplay
     private function hits(int $characterId, int $sessionStart, string $at): array
     {
         $rows = DB::table('death_hits')->where('character_id', $characterId)->where('session_start', $sessionStart)->where('at', $at)
-            ->where('counted', true)->where('pos', '<', self::HITS)->orderByDesc('pos')
+            ->where('counted', true)->where('pos', '<=', self::HITS)->orderByDesc('pos')
             ->get(['pos', 'spell_id', 'amount', 'source', 'environmental', 'environmental_type', 'hp', 'max_hp']);
         $spells = [];
         $wanted = array_values(array_unique(array_filter($rows->pluck('spell_id')->all(), fn (mixed $id): bool => $id !== null && (int) $id > 0)));
@@ -89,7 +89,7 @@ class HardcoreReplay
             'source' => DeathCause::name(null, $row->source, $row->environmental ? ($row->environmental_type ?? DeathCause::WORLD) : null) ?? DeathCause::WORLD,
             'hp' => $row->hp === null ? null : (int) $row->hp,
             'max_hp' => $row->max_hp === null ? null : (int) $row->max_hp,
-            'killing' => (int) $row->pos === 0,
+            'killing' => (int) $row->pos === 1,
         ])->all());
     }
 }

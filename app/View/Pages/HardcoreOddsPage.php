@@ -23,7 +23,7 @@ final class HardcoreOddsPage
         return [
             'level' => $level,
             'percent' => $odds['odds'] === null ? null : Format::number($odds['odds'] * 100, 1).'%',
-            'reached' => Format::count($odds['reached'], 'character').' reached level '.$level,
+            'reached' => Format::count($odds['reached'], 'character').' that reached level '.$level,
             'reason' => $odds['reason'],
             'killersTitle' => 'What killed '.($class === null ? 'hardcore characters' : Format::className($class->value).' hardcore characters').' at '.($killers['from'] === $killers['to'] ? 'level '.$killers['from'] : 'levels '.$killers['from'].' to '.$killers['to']),
             'killers' => array_map(fn (array $row): array => [
