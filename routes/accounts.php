@@ -18,6 +18,7 @@ use App\Http\Controllers\Web\AuthRedirectController;
 use App\Http\Controllers\Web\LegacyRedirectController;
 use App\Http\Controllers\Web\LinkConfirmController;
 use App\Http\Controllers\Web\LinkShowController;
+use App\Http\Controllers\Web\TogetherController;
 use App\Models\IdentityProvider;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,7 @@ Route::get('/account/map/trails', LegacyRedirectController::class)->defaults('to
 Route::middleware(['auth', 'throttle:account'])->group(function (): void {
     Route::get('/account', AccountController::class);
     Route::get('/account/sessions', AccountSessionsController::class)->middleware('cache.headers:private;no_store');
+    Route::get('/account/together', TogetherController::class)->middleware('cache.headers:private;no_store');
     Route::get('/account/privacy', AccountPrivacyController::class);
     Route::get('/account/api-keys', AccountApiKeysController::class);
     Route::get('/account/storage', AccountStorageController::class);
