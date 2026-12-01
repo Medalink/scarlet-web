@@ -1387,7 +1387,7 @@ the session decoded again.
 | `state_times` | `A`, `AR`, `F`, `MO`, `MP`, `PD`, `PT`, `TW`, `G` | combat, movement, build | time spent in a state, by level, and the part of it inside fights: your auras, others' buffs on you, debuffs, auto repeat, totems, fights (combat), mounts and tracking (movement), pets, pet happiness and the weapons held (build). A removed group deletes its own kinds. Came with decoder version 14 |
 | `item_flows` | `I`, `DI`, `C`, `CH`, `AR` | loot | units that went into or out of the bags, by item, direction, where, and for items with no place the spell cast at the time. Came with decoder version 14 |
 | `class_tallies` | `K`, `D`, `F`, `C`, `A`, `TW`, `SR`, `U`, `R`, `SH` | combat | counts of sequences the class pages read: the spell of a kill, what opened a fight, what a seal or a totem came to, shape-shifts, deaths and the spells before them. Came with decoder version 14 |
-| `dungeon_runs` | `Z`, `E`, `B`, `D` | combat | instance, seconds, bosses, deaths, group size (the run rule of OVERVIEW.md). `bosses` counts the distinct bosses of the run's `boss_kills` rows (decoder version 15; before it only `B` lines) |
+| `dungeon_runs` | `Z`, `E`, `B`, `D`, `RJ` | combat | instance, seconds, bosses, deaths, group size (the run rule of OVERVIEW.md). `bosses` counts the distinct bosses of the run's `boss_kills` rows (decoder version 15; before it only `B` lines). `run_token` is the addon's run token from its `RJ` lines, text or null (decoder version 29; null for a session decoded before it, a run with no `RJ` and a token that is not 10 characters of `a-z2-7`) |
 | `boss_kills` | `E`, `B`, `Z` | combat | one boss kill: encounter id, name, the dungeon run it fell in, and whether it came as a `B` line or a won `E` end. One list per session from both lines, each kill once (decoder version 15) |
 | `quest_events` | `Q` | quests | quest, accepted, turned in or abandoned, xp, copper |
 | `money_changes` | `M`, `S` | economy | earned, spent, balance (transfers between own characters count as neither) |
@@ -2112,6 +2112,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/account/together` | Private, signed in only, `noindex`, `cache.headers:private;no_store`, in the `auth` group with `/account/sessions`. `?a=` is one of the account's own characters (any other is a 404) and `?b=` a player's name. Shared time: the seconds, the sessions and the deaths of `a` in the sessions that have a `group_mates` row for `b` (`TimeTogether`; Other players' names). The deaths are those of the whole session, since `group_mates` holds no time spans |
 | `/search` | Characters that are public, creatures, items, objects, zones, quests. An object is a hit when it has a name and a loot window of loot, herbs or ore counted under the character threshold (docs/LOOT.md, phase 3; comp `search.html`): the line is its name, `Object` and how many times it was opened. Its score is the windows. The bobber of a fishing line is not one |
 | `/c/{name}` | A character: overview, levels, sessions, deaths, dungeons, map paths, talents (the latest build of each talent group drawn on its tree, or listed by tab while no layout is stored; the order the points were taken in; respecs; talent facts: characters with the same build at the same level, respec count and gold, the least picked talent among the class and spec, the level of the first build with 31 points in one tree, the longest and median wait to spend a point, and picks refunded within ten minutes, each with its n). A Lifetime chapter, shown when a read is stored, gives the client's own totals of quests completed, titles known and zones explored (the latest `QB`, `KT` and `EB`) and the instance locks that still hold with their reset time (`IS`); a character without those lines shows no chapter. The head's route card redraws the walked cells in the order they were first walked (a day at a time, from the daily heat aggregate) over 2.5 seconds when the page opens, while the Kills, Quests, Deaths and Feats figures and the level rule count up to their full values and the death marks appear at the end (`resources/js/sc/replay.js`); a viewer who prefers reduced motion, a hidden tab and a window resized during the replay get the finished head. Skills lead with the profession ranks over played time, placed from the hours played; play time is the last 21 days and the hour of the week, drawn in the viewer's time zone from the hourly aggregate and in UTC without script. **Compared with the class**, a strip of up to three cells under the overview's comparison, each a place among the plausible characters of the same class and ruleset in the ten levels the character is at, read from `character_rates_bracket`: pace (hours played per level completed, `level_h`, from `character_levels` with at least three completed levels in the bracket), survival (deaths an hour, `deaths_h`) and work (crafts and gathers an hour, `work_h`, peers who crafted or gathered). A cell says "faster than 72% of mages" with the number of characters it comes from, and is left out when that group is under the larger of `min_characters` and 20, or the character has no value; the strip is left out when no cell remains. A character at the cap has no pace cell, since the cap bracket completes no level. The cells are a registry (`App\Support\PeerFigure`) of metric, label, unit and which direction is better. A character with a flagged plausibility shows the strip to its owner only, as with feats. `character_rates_bracket` counts plausible characters only. Public when its owner says so; the owner sees the private parts too. On its class scene, up to one callout from the character's own data fills a prop the class builder leaves unused (Class pages, grounded callouts). |
+| `/c/{name}/runs/{at}` | One dungeon or raid run of a character, set against the server and against the others who ran it with them (Dungeon run pages, below; comp `docs/comps/dungeon.html`). `{at}` is the epoch second of the run's first entry. Visible exactly when the character's page is (public, or the viewer's own), else 404; 404 too for an `{at}` that is no run's first entry. The character page, the session page and the session list link it from each run they list |
 | `/c/{name}/battlegrounds` | The scoreboards of a character's ten latest battlegrounds that have `BO` rows (`battleground_scores`): every player the client read, by faction, with killing blows, honorable kills, deaths, honor, damage and healing, under the zone and the result of the match when the `pvp` group holds its `BM` lines (`battleground_matches`). A match is one uploader's rows that share `match_at`; two uploaders of one match each have their own. Visible exactly when the character's page is. Other players' names follow the privacy rule: the owner sees them, a visitor sees a name (linked to its page) only when that player's own character is public, and every other row says "a player". The character page links it when the character has a match with a scoreboard |
 | `/c/{name}/{class}` | A character's page for its class, with the class's slug (Class pages, above; the comp is `docs/comps/class.html`). Built for all nine classes: a head of the class's own models with a callout on each, six figures, the charts and modules the class is known by (the nine pages, below), a module for each of up to three talents the build holds, what the class does for the party, the character against other characters of its class and level bracket once 20 of them are stored (`class_standings`), and the feats of its class and its build's talent tree. A class with no builder, a slug that is not the character's own class, an unknown character and a character private to the viewer answer 404. Visible exactly when the character's page is. The character page links it, and shows a band of up to five of its figures, read from the row the standings job stored (`class_bands`), once the character has a counted cast |
 | `/talents`, `/talents/{class}/{spec}` | Public. Every spec with the characters that play it, and one spec: pick rate by node (a heat on the real tree when a layout is stored, a table always), the most common order of points, builds by level bracket, and builds and outcomes (the ten most held builds with the level-ups, median time to level, deaths and dungeon runs that happened while each was held, from one snapshot to the next; `?level=10-19` to `60`; `ruleset` and `server` as on `/stats`). Each character counts once, by its latest counted build read inside the bracket, and every figure prints its n. `/stats` carries a Talents block with the most played specs |
@@ -2189,6 +2190,52 @@ character's own gear (`EQ` is not decoded; `inspected_gear` is other players'), 
 
 **Cache.** Both pages are public and edge cached per URL like the other public pages; the replay is 404 for a viewer
 who may not see the character.
+
+### Dungeon run pages
+
+A **dungeon run** is one run of one character: the `dungeon_runs` pieces joined along `continues_previous`
+(`App\Support\MergedRuns`; the 30 minute rejoin rule), counted rows only. Its address is `/c/{name}/runs/{at}` with
+`at` the epoch second of its first piece's `at`. Level and zone are the first piece's. Time is the pieces' `inside_ms`
+added; bosses are the distinct encounters of the run's `boss_kills` rows (a boss killed again after a rejoin counts
+once, at its first kill); deaths are the pieces' added up. `run_token` is the last non-null token among the pieces.
+
+**Percentile strip, "vs server".** The run's clear time against the counted runs of the same instance and ruleset
+that killed at least as many bosses as this run, by characters whose level at entry is in the same bracket of 5
+levels (35 to 39). The run itself is left out. "Faster than N% of level 35-39 runs" with n beside it: N is the
+share of the comparison runs that were strictly slower, rounded down, so a tie never counts as beaten. A second strip
+reads deaths the same way ("fewer deaths than N%": strictly more deaths). The strip is hidden when the comparison set
+holds fewer than `min_characters` distinct characters, and says why in plain words ("Too few characters have run this
+at this level to compare"). Runs and characters are filtered as the dungeon page does (`counted`, rulesets).
+
+**Boss splits.** Each boss kill of the run, as seconds from the run's first entry (the kill's `at` minus the first
+piece's `at`), beside the median and the fastest tenth (10th percentile) of the same encounter's kills in the
+comparison set's ruleset, measured the same way from each run's own first entry. An encounter is compared by encounter
+id. The `min_characters` rule applies to each encounter: one with fewer characters shows its time and no comparison.
+
+**Floor progression.** The run's `kill_places` in order, drawn on the instance's floor pictures with the dungeon
+page's map and pins (Dungeon maps, Kill places), numbered by order of kill. A floor with no `yards`, or a run with no
+kill places, has no progression; the page never guesses a position.
+
+**Deaths in this run.** Each `deaths` row of the run (decoder `D`) with its time from entry, its killer and, when the
+death fell within the span of one of the run's encounters, the boss fight it fell in. A death links to the character's
+recap where the character page shows one. The page says nothing about wipes: a failed encounter is not stored.
+
+**Shared run.** The runs of other characters that are the same run, found by one pure function over rows
+(`App\Support\SharedRun`), in this order:
+
+1. Same `run_token`, when both runs have one: the addon's own token, which every grouped Scarlet player in the instance
+   converges on.
+2. Else the same instance, entries within 30 minutes of each other, and at least one boss kill of the same encounter
+   within 15 seconds of each other.
+
+Matching is against the viewed run only, with no chain through a third. `group_mates` is never read. A member whose
+character is public shows by name and links its run page. A member that is not public is "A player" and gives only its
+boss kill times: no loot, rolls, deaths or name, and its run is not linked, to every viewer, its owner included.
+
+What the section shows: the boss kill times, the earliest of the members' own points of view; the public members' loot
+(item, quantity, and the AHledger value (credited as the item page does) where a price exists), under each member's
+`show_economy` switch; and the roll winners, from the `loot_rolls` rows of public members' uploads, each by the name
+`ResolvePlayerName` gives (a name only when that player's own character is public, else "a player").
 
 ### Session bands
 
