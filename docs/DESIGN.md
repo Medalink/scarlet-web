@@ -1889,8 +1889,9 @@ info, no query, an all-digit id and a token of letters, digits, `_` and `-`. An 
 Discord webhook URL." and nothing is stored. In the local environment only, `scarlet.discord.local_origin`
 (`SCARLET_DISCORD_LOCAL_ORIGIN`) names one more http origin that a development capture server answers on; it is `null`
 and ignored anywhere else. `discord_webhooks.url` uses Laravel's `encrypted` cast and is `$hidden`; the page, the
-component state after a save, the logs and failed-job rows never hold it. A failed request is rethrown without the
-HTTP client's message, since it names the URL. Saving, testing and removing act on the signed-in account's own row.
+component state after a save, the logs and failed-job rows never hold it. A failed request is never rethrown: the
+HTTP client's exception message names the URL, so `SendToDiscord` catches it and returns an outcome (`Unavailable` before
+a connection was made, `Uncertain` after, the answer table below), and the exception and its message are dropped. Saving, testing and removing act on the signed-in account's own row.
 
 **Tables.** `discord_webhooks(account_id, scope, url, events, disabled_at, disabled_status)`, unique on
 `(account_id, scope)`; `scope` is `personal` or `guild` (`WebhookScope`), `events` a list of `DiscordEvent` values
