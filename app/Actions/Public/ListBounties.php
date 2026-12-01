@@ -64,11 +64,11 @@ class ListBounties
     {
         $looted = fn (): Builder => LootRead::Loot->within(DB::table(LootCounted::Windows->value.' as lw'))
             ->where('lw.source_kind', LootSourceKind::Creature->value)->whereColumn('lw.source_id', 'k.npc_id')->select(DB::raw('1'));
-        $killed = DB::table(Rollup::KillsDailyRuleset->value.' as k')->whereNotExists($looted())
-            ->groupBy('k.npc_id')->havingRaw('sum(k.kills) > 0')->selectRaw('k.npc_id, true as killed');
-        $unkilled = DB::table(Rollup::CreatureFactsDaily->value.' as f')
+        $killed = $this->read->shown(DB::table(Rollup::KillsDailyRuleset->value.' as k')->whereNotExists($looted())
+            ->groupBy('k.npc_id')->havingRaw('sum(k.kills) > 0')->selectRaw('k.npc_id, true as killed'));
+        $unkilled = $this->read->shown(DB::table(Rollup::CreatureFactsDaily->value.' as f')
             ->whereNotExists(DB::table(Rollup::KillsDailyRuleset->value.' as k')->whereColumn('k.npc_id', 'f.npc_id')->select(DB::raw('1')))
-            ->groupBy('f.npc_id')->selectRaw('f.npc_id, false as killed');
+            ->groupBy('f.npc_id')->selectRaw('f.npc_id, false as killed'));
         $rows = $this->read->rows(DB::query()->fromSub($killed->unionAll($unkilled), 'b')
             ->joinLateral(NameKind::Npc->topName('b.npc_id'), 'nm')
             ->orderByDesc('b.killed')->orderBy('nm.name')->orderBy('b.npc_id')
@@ -103,7 +103,7 @@ class ListBounties
      */
     private function quests(int $offset): array
     {
-        $open = DB::table(Rollup::QuestsDailyRuleset->value)->groupBy('quest_id')->havingRaw('sum(accepts) > 0 and sum(turn_ins) = 0')->select('quest_id');
+        $open = $this->read->shown(DB::table(Rollup::QuestsDailyRuleset->value)->groupBy('quest_id')->havingRaw('sum(accepts) > 0 and sum(turn_ins) = 0')->select('quest_id'));
         $rows = $this->read->rows(DB::query()->fromSub($open, 'q')->joinLateral(NameKind::Quest->topName('q.quest_id'), 'nm')
             ->orderBy('nm.name')->orderBy('q.quest_id')->offset($offset)->limit(self::PAGE + 1)->select('q.quest_id', 'nm.name'));
 

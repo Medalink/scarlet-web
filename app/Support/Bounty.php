@@ -64,7 +64,7 @@ enum Bounty: string
             self::Creatures => '/creatures/'.$id,
             self::Objects => '/objects/'.$id,
             self::Quests => '/quests/'.$id,
-            self::Dungeons => '/dungeons/'.$id.'/places',
+            self::Dungeons => '/dungeons/'.$id,
         };
     }
 }
