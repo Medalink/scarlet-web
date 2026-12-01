@@ -13,6 +13,7 @@ enum FlowPlace: string
     case Auction = 'a';
     case Profession = 'c';
     case GuildBank = 'g';
+    case Stock = 's';
     case Other = 'o';
     case Destroyed = 'x';
 }

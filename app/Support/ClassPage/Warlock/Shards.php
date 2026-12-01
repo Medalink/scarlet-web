@@ -68,6 +68,7 @@ final readonly class Shards
             new FlowItem('Shadowburn', $in($this->spells->shadowburn), Spells::icon($this->spells->shadowburn)),
         ];
         $left[] = new FlowItem('Other', $this->made() - $left[0]->count - $left[1]->count);
+        $left[] = new FlowItem('Already in the bags', max(0, $this->flow->stock()), $this->icon, Tone::Held);
         $right = [
             new FlowItem('Summoning a demon', $out($this->spells->summons), Spells::icon($this->spells->summons)),
             new FlowItem('Shadowburn', $out($this->spells->shadowburn), Spells::icon($this->spells->shadowburn)),

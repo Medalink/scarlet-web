@@ -12,7 +12,7 @@ const DELETE_ABSORBS_BAG_CHANGE_MS: i64 = 5_000;
 
 const OTHER: char = 'o';
 const DESTROYED: char = 'x';
-const PLACES: &str = "vbmtlacg";
+const PLACES: &str = "vbmtlacgs";
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct Key {

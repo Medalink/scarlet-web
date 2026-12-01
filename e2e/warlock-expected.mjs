@@ -4,7 +4,7 @@
  * value written next to it.
  *
  * Soul shards made are the `I` lines at place `o` that bring a shard in: 14, 12 and 10 Drain Souls and the 2 Shadowburn
- * kills, 38. The 2 shards looted (place `l`) are in the bags but not made, so the bags end at 40 in, 37 out, 3 held.
+ * kills, 38. The 2 shards looted (place `l`) are in the bags but not made, so the bags end at 40 in, 37 out, and with the 2 shards they already held (place `s`) 5 held.
  * The 21 kills with a credit line are 8 with a Shadow Bolt before them, 2 with a Shadowburn, 7 with no cast in the 3
  * seconds before, and 4 by the party: 10 of 21 is 48%, 7 of 21 is 33%, 4 of 21 is 19%.
  */
@@ -36,13 +36,14 @@ export const CALLOUTS = [
 export const SHARDS = [
   ["Drain Soul", "36"],
   ["Shadowburn", "2"],
+  ["Already in the bags", "2"],
   ["Summoning a demon", "4"],
   ["Soul Fire", "3"],
   ["Healthstones", "7"],
   ["Soulstones", "3"],
   ["Ritual of Summoning", "4"],
   ["Destroyed to make room", "11"],
-  ["In the bags now", "3"],
+  ["In the bags now", "5"],
 ];
 
 export const TAPS = [

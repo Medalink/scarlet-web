@@ -301,7 +301,7 @@ Key `item_id`, `dir`, `place`, `spell_id`, `level`. What went into and out of th
 | --- | --- | --- |
 | `item_id` | int | |
 | `dir` | int | `1` into the bags, `-1` out |
-| `place` | string | the `I` line's `where` (`v` vendor, `b` bank, `m` mail, `t` trade, `l` loot, `a` auction house, `c` profession window, `g` guild bank), `o` when it is empty or anything else, and `x` for an item destroyed (`DI`) |
+| `place` | string | the `I` line's `where` (`v` vendor, `b` bank, `m` mail, `t` trade, `l` loot, `a` auction house, `c` profession window, `g` guild bank, `s` the stock the bags already held, which counts toward what they hold and toward nothing made, spent, in or out), `o` when it is empty or anything else, and `x` for an item destroyed (`DI`) |
 | `spell_id` | int or null | for `place` `o` only: the spell of the last `C` or `CH` line in the 1.5 s before the `I` line, else the spell of the `AR` that is running, else null. A soul shard reads as Drain Soul or a summon, conjured water as the conjure or a drink, ammo as Auto Shot. Null without a `combat` part, and a removed `combat` nulls it |
 | `events` | int | the lines |
 | `quantity` | int | the units, always positive |

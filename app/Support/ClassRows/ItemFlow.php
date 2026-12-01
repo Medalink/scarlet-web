@@ -28,16 +28,22 @@ final readonly class ItemFlow
         return $this->sum(FlowDirection::Out, FlowPlace::Other);
     }
 
-    /** Units into the bags in any way, a withdrawal or a trade included. */
+    /** Units into the bags in any way, a withdrawal or a trade included; the stock the bags already held is not. */
     public function in(): int
     {
-        return $this->sum(FlowDirection::In);
+        return $this->sum(FlowDirection::In) - $this->sum(FlowDirection::In, FlowPlace::Stock);
     }
 
-    /** Units out of the bags in any way, destroyed included. */
+    /** Units out of the bags in any way, destroyed included; a correction of the stock is not. */
     public function out(): int
     {
-        return $this->sum(FlowDirection::Out);
+        return $this->sum(FlowDirection::Out) - $this->sum(FlowDirection::Out, FlowPlace::Stock);
+    }
+
+    /** Units the bags already held when the addon began counting them (`FlowPlace::Stock`), with its later corrections. */
+    public function stock(): int
+    {
+        return $this->sum(FlowDirection::In, FlowPlace::Stock) - $this->sum(FlowDirection::Out, FlowPlace::Stock);
     }
 
     public function destroyed(): int
@@ -45,10 +51,10 @@ final readonly class ItemFlow
         return $this->sum(FlowDirection::Out, FlowPlace::Destroyed);
     }
 
-    /** What the bags hold now: every change added up, never below 0. */
+    /** What the bags hold now: the stock and every change added up, never below 0. */
     public function held(): int
     {
-        return max(0, $this->in() - $this->out());
+        return max(0, $this->stock() + $this->in() - $this->out());
     }
 
     /** Units that changed by `dir`, at one place or anywhere. */

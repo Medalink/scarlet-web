@@ -353,6 +353,7 @@ const summon = (cast, castAt, family, name) => [
 export const WARLOCK_LINES = [
   [0, "S", "1.15.8", "WARLOCK", "Human", 50, "Alliance", "0.9.0", 1, "Forever", 1, 11508, 300, 1400, 120, 60],
   [1000, "Z", ELWYNN, 0, "none", 0, "Elwynn Forest", "Northshire Valley"],
+  [1100, "I", SOUL_SHARD, 2, "s"],
   ...SPELL_NAMES.map(([id, name], at) => [100 + at, "SN", id, name]),
   ...ITEM_NAMES.map(([id, name], at) => [200 + at, "IN", id, name]),
   ...DESCRIPTIONS.map(([id, text], at) => [300 + at, "SD", id, text]),
