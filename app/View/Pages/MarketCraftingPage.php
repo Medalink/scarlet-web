@@ -31,11 +31,11 @@ final class MarketCraftingPage
         return [
             'scopes' => $signedIn ? [
                 ['label' => 'All recipes', 'href' => self::url(self::params($sort, $limit, false)), 'on' => ! $own],
-                ['label' => 'Recipes my characters know', 'href' => self::url(self::params($sort, $limit, true)), 'on' => $own],
+                ['label' => 'Recipes my characters crafted', 'href' => self::url(self::params($sort, $limit, true)), 'on' => $own],
             ] : null,
             'sub' => $matrix['total'] === 0
                 ? 'Output price minus reagent cost for each recipe.'
-                : 'Output price minus reagent cost for '.Format::count($matrix['total'], 'recipe').($own ? ' your characters know' : '').', '.Format::number($matrix['costed']).' costed.',
+                : 'Output price minus reagent cost for '.Format::count($matrix['total'], 'recipe').($own ? ' your characters have crafted' : '').', '.Format::number($matrix['costed']).' costed.',
             'figures' => $matrix['total'] === 0 ? [] : [
                 ['label' => 'Recipes', 'value' => Format::number($matrix['total'])],
                 ['label' => 'Costed', 'value' => Format::number($matrix['costed'])],

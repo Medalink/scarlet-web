@@ -1904,7 +1904,7 @@ page("market-crafting.html", "What to craft in WoW Forever: profit by recipe", "
   <section class="pg-head" aria-labelledby="h1">
     <div><h1 id="h1">Crafting</h1><p class="sub">Output price minus reagent cost for 612 recipes, 540 costed.</p></div>
     <div class="filters">
-      <div class="seg" role="group" aria-label="Recipes"><a href="#" aria-current="true">All recipes</a><a href="#">Recipes my characters know</a></div>
+      <div class="seg" role="group" aria-label="Recipes"><a href="#" aria-current="true">All recipes</a><a href="#">Recipes my characters crafted</a></div>
     </div>
   </section>
   ${ATLAS_TABS("Crafting")}
