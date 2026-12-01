@@ -55,6 +55,12 @@ final class FactSpans
         $this->spans[$table->value] = [min($from, $second - 1), max($until, $second + 2)];
     }
 
+    /** Whether the table may hold rows of the session; true when the spans are unknown. */
+    public function has(FactTable $table): bool
+    {
+        return $this->spans === null || isset($this->spans[$table->value]);
+    }
+
     /**
      * The tables that may hold rows of the session, in FactTable declaration order, the order every decode takes its
      * locks in.

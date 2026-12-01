@@ -4,9 +4,12 @@ namespace App\Actions\Ingest;
 
 use App\Support\SessionJoin;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 class RebuildCharacterLevels
 {
+    private const string EXTENT = 'select extract(epoch from min(at)) as first, extract(epoch from max(at)) as last from changed';
+
     /**
      * Rebuild the character's `character_levels` rows (docs/DESIGN.md, "Mid-life characters"): one row for each level
      * whose start Scarlet saw, with the client's played total at that start (`before_seconds`, the time to reach the
@@ -27,12 +30,15 @@ class RebuildCharacterLevels
      */
     public function handle(int $characterId): ?array
     {
-        $before = $this->extent($characterId);
         $tolerance = (int) config('scarlet.continuity_seconds') * 1000;
 
-        DB::delete('delete from character_levels where character_id = ?', [$characterId]);
-        DB::insert(
+        $before = $this->extent(DB::selectOne(
+            'with changed as (delete from character_levels where character_id = ? returning at) '.self::EXTENT,
+            [$characterId],
+        ));
+        $after = $this->extent(DB::selectOne(
             <<<'SQL'
+            with changed as (
             insert into character_levels (at, character_id, session_start, ruleset_id, level, zone_id, counted, reached, seconds, before_seconds, completed, xp_off_reach, xp_off_spent)
             with seen as (
                 select distinct on (d.reached) d.reached as level, d.at as entry_at, d.session_start, d.ruleset_id,
@@ -74,14 +80,14 @@ class RebuildCharacterLevels
                     select 1 from sessions x where x.character_id = ? and x.xp_off and x.session_start <= coalesce(e.next_session, 9223372036854775807)
                 ) as xp_off_spent
             ) done
-            SQL,
+            returning at
+            )
+            SQL.' '.self::EXTENT,
             [
                 $characterId, $characterId, $tolerance, $characterId, $characterId, $characterId,
                 SessionJoin::Unknown->value, ...SessionJoin::BROKEN, $characterId, $characterId,
             ],
-        );
-
-        $after = $this->extent($characterId);
+        ));
         $extents = array_values(array_filter([$before, $after]));
         if ($extents === []) {
             return null;
@@ -91,13 +97,8 @@ class RebuildCharacterLevels
     }
 
     /** @return array{from: int, until: int}|null */
-    private function extent(int $characterId): ?array
+    private function extent(?stdClass $row): ?array
     {
-        $row = DB::table('character_levels')
-            ->where('character_id', $characterId)
-            ->selectRaw('extract(epoch from min(at)) as first, extract(epoch from max(at)) as last')
-            ->first();
-
         return $row === null || $row->first === null ? null : ['from' => (int) floor((float) $row->first), 'until' => (int) ceil((float) $row->last)];
     }
 }

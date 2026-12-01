@@ -5,6 +5,8 @@ namespace App\Actions\Ingest;
 use App\Models\Part;
 use App\Support\Database\PartIds;
 use App\Support\DecodedSession;
+use App\Support\FactSpans;
+use App\Support\FactTable;
 use App\Support\SessionRows;
 use Illuminate\Support\Facades\DB;
 
@@ -61,12 +63,15 @@ class StoreDecodedSession
                 $this->deleteFacts->handle($characterId, $sessionStart, $stored->spans);
             }
 
-            $range = $this->union($stored?->range, $this->replace($characterId, $sessionStart, $ruleset?->id, $decoded, $stored->namesCounted ?? false));
+            [$written, $spans] = $this->replace($characterId, $sessionStart, $ruleset?->id, $decoded, $stored->namesCounted ?? false);
+            $range = $this->union($stored?->range, $written);
             $this->joins->handle($characterId);
             $range = $this->union($range, $this->plausibility->handle($characterId));
             $range = $this->union($range, $this->levels->handle($characterId));
             $range = $this->union($range, $this->moneyLevels->handle($characterId));
-            $this->dungeonJoins->handle($characterId, $sessionStart);
+            if (($stored !== null && $stored->spans->has(FactTable::DungeonRuns)) || $spans?->has(FactTable::DungeonRuns)) {
+                $this->dungeonJoins->handle($characterId, $sessionStart);
+            }
             $this->summaries->handle($characterId);
             $this->talents->handle($characterId);
             $this->baselines->handle($characterId);
@@ -79,14 +84,15 @@ class StoreDecodedSession
     /**
      * Write the decoded rows, or remove the session row when there is nothing to write.
      *
-     * @return array{from: int, until: int}|null the span of the new session row
+     * @return array{0: array{from: int, until: int}|null, 1: FactSpans|null} the span of the new session row, and the
+     *                                                                        spans of the fact rows just written, null when none were
      */
-    private function replace(int $characterId, int $sessionStart, ?int $rulesetId, DecodedSession $decoded, bool $namesCounted): ?array
+    private function replace(int $characterId, int $sessionStart, ?int $rulesetId, DecodedSession $decoded, bool $namesCounted): array
     {
         if ($decoded->summary === null || $rulesetId === null) {
             $this->sessionRows->delete($characterId, $sessionStart);
 
-            return null;
+            return [null, null];
         }
 
         $counted = ($decoded->summary['flags'] ?? []) === [];
@@ -94,13 +100,13 @@ class StoreDecodedSession
         $span = $this->sessionRows->write($characterId, $sessionStart, $rulesetId, $counted, $decoded->summary, $spans);
         $this->distance->handle($characterId, $sessionStart, $spans);
         if (! $counted) {
-            return $span;
+            return [$span, $spans];
         }
         $this->dictionaries->handle($characterId, $decoded, countVotes: ! $namesCounted, sessionStart: $sessionStart);
         $this->reference->handle($characterId, $decoded, $sessionStart);
         $this->layouts->handle($characterId, $decoded, countUpload: ! $namesCounted);
 
-        return $span;
+        return [$span, $spans];
     }
 
     /**

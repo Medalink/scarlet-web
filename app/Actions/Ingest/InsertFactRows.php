@@ -26,9 +26,25 @@ class InsertFactRows
      * The tables go in FactTable declaration order, the order DeleteSessionFacts walks, so concurrent
      * decodes of different sessions take every table's lock in the same order and cannot deadlock.
      *
+     * All tables go in one savepoint. When a statement fails, PostgreSQL rolls back to it and the tables go in again
+     * with a savepoint per batch and per row (`flush`), so a row its columns cannot keep is skipped.
+     *
      * @return FactSpans the `at` span of every row sent, also one a failing insert skipped: a wider span is safe
      */
     public function handle(int $characterId, int $sessionStart, int $rulesetId, bool $counted, DecodedSession $decoded): FactSpans
+    {
+        try {
+            return DB::transaction(fn (): FactSpans => $this->insertTables($characterId, $sessionStart, $rulesetId, $counted, $decoded, false));
+        } catch (QueryException $e) {
+            if (Conflict::lost($e)) {
+                throw $e;
+            }
+        }
+
+        return $this->insertTables($characterId, $sessionStart, $rulesetId, $counted, $decoded, true);
+    }
+
+    private function insertTables(int $characterId, int $sessionStart, int $rulesetId, bool $counted, DecodedSession $decoded, bool $guarded): FactSpans
     {
         $spans = FactSpans::none();
 
@@ -75,12 +91,12 @@ class InsertFactRows
                 $batch[] = $out;
 
                 if (count($batch) >= intdiv(self::MAX_BINDINGS, $width)) {
-                    $this->flush($table, $batch);
+                    $this->flush($table, $batch, $guarded);
                     $batch = [];
                 }
             }
             if ($batch !== []) {
-                $this->flush($table, $batch);
+                $this->flush($table, $batch, $guarded);
             }
         }
 
@@ -88,15 +104,22 @@ class InsertFactRows
     }
 
     /**
-     * Insert the batch in one statement inside a savepoint; when that fails, PostgreSQL rolls back to
+     * Unguarded, insert the batch in one statement and let a failure escape to the caller's savepoint. Guarded,
+     * insert it in one statement inside a savepoint; when that fails, PostgreSQL rolls back to
      * the savepoint (an unprotected failure would leave the session's transaction aborted, 25P02),
      * and the rows go in one by one inside a savepoint each, so a row its columns cannot keep is
      * skipped with a note in the log and the rest of the batch, and the session's transaction, carries on.
      *
      * @param  list<array<string, mixed>>  $batch
      */
-    private function flush(FactTable $table, array $batch): void
+    private function flush(FactTable $table, array $batch, bool $guarded): void
     {
+        if (! $guarded) {
+            DB::table($table->value)->insert($batch);
+
+            return;
+        }
+
         try {
             DB::transaction(fn (): bool => DB::table($table->value)->insert($batch));
         } catch (QueryException $e) {
