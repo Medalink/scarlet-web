@@ -43,7 +43,7 @@ class CharacterRates
         if ($rulesetId === null) {
             return null;
         }
-        $you = $this->own($character->id, $bracket);
+        $you = $this->own($character->id, (int) $rulesetId, $bracket);
         $cuts = DB::table('character_rates_bracket')->where('ruleset_id', $rulesetId)->where('class', $character->class)->where('bracket', $bracket)->get(['metric', 'n', 'cuts'])->keyBy('metric');
         $rows = [];
         $spreads = [];
@@ -100,10 +100,10 @@ class CharacterRates
         return Format::number($you, $you < 10 ? self::METRICS[$best][2] : 0).self::METRICS[$best][1].': more than '.$spreads[$best]['percent'].'% of '.$class.'s who played at levels '.max(1, $bracket).' to '.($bracket + 9);
     }
 
-    /** @return array<string, float> the character's own rates over its counted sessions that began in the bracket */
-    private function own(int $characterId, int $bracket): array
+    /** @return array<string, float> the character's own rates over its counted sessions in the bracket on the compared ruleset */
+    private function own(int $characterId, int $rulesetId, int $bracket): array
     {
-        $sessions = DB::table('sessions')->where('character_id', $characterId)->where('counted', true)->whereBetween('level_start', [$bracket, $bracket + 9]);
+        $sessions = DB::table('sessions')->where('character_id', $characterId)->where('counted', true)->where('ruleset_id', $rulesetId)->whereBetween('level_start', [$bracket, $bracket + 9]);
         $total = (clone $sessions)->selectRaw('coalesce(sum(played_ms), 0) as played, coalesce(sum(kills), 0) as kills, coalesce(sum(xp_total), 0) as xp, coalesce(sum(deaths), 0) as deaths, coalesce(sum(quests_done), 0) as quests')->first();
         if ($total === null || (int) $total->played < Rates::MIN_PLAYED_MS) {
             return [];
