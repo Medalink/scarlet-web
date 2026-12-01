@@ -1,0 +1,20 @@
+{
+  "character": "Run-Hidden",
+  "parts": [
+    {
+      "group": "core",
+      "id": "af318ddee4c87e0a750f6a765c35ec49e9d2db1bbdb359f5116bbca9f4c33aeb",
+      "lines": 5,
+      "raw_bytes": 283,
+      "session": 1795800040
+    },
+    {
+      "group": "combat",
+      "id": "b2f5b7c92bed9a5866b2fb2f5a9aa37dd7662b0c00f92b942d5645486a89d9a1",
+      "lines": 5,
+      "raw_bytes": 165,
+      "session": 1795800040
+    }
+  ],
+  "set_digest": "1dc43a17cf25e45213bd915906af4f343eb4f017bd4a72613c3df9e19e4ae34a"
+}

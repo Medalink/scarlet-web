@@ -71,7 +71,7 @@ final class Page
             'class' => $class,
             'className' => $className,
             'levelling' => $levelling,
-            'combat' => Chapters::combat($r, $first),
+            'combat' => Chapters::combat($r, $first, $base),
             'battlegrounds' => $battlegrounds,
             'loot' => $loot,
             'time' => $time,

@@ -53,6 +53,7 @@ import * as figures from "./checks/figures.mjs";
 import * as renames from "./checks/renames.mjs";
 import * as pulse from "./checks/pulse.mjs";
 import * as runs from "./checks/runs.mjs";
+import * as runPage from "./checks/run-page.mjs";
 import * as bands from "./checks/bands.mjs";
 import * as plausibility from "./checks/plausibility.mjs";
 
@@ -137,6 +138,10 @@ const REGISTRY = [
   { lane: "pages", name: "a session page shows the recap of its fixture session and answers 404 for a session, a character or a start that is not there", run: session.sessionPageShowsTheUpload },
   { lane: "pages", name: "the first piece of a run shows the whole run, and its earlier and later links step between runs", run: runs.aRunsPageShowsTheWholeRun },
   { lane: "pages", name: "a piece inside a run redirects to the run's first piece, and a number that is no piece is a 404", run: runs.aPieceInsideARunRedirectsToItsFirst },
+  { lane: "pages", name: "a run page says where the clear time stands among the runs of its level bracket, and hides the strip when there are none to compare", run: runPage.aRunPageSaysWhereTheClearTimeStands },
+  { lane: "pages", name: "a run page splits its bosses as the time from entering against the median and the fastest tenth of the other runs", run: runPage.aRunPageSplitsItsBossesAgainstTheServer },
+  { lane: "pages", name: "a run page needs a run of the character that began at that second", run: runPage.aRunPageNeedsARunOfTheCharacter },
+  { lane: "pages", name: "the character page and the session page link the runs they list", run: runPage.characterAndSessionPagesLinkTheirRuns },
   { lane: "api", name: "the session list holds a run once, and the show of a piece inside it answers with the run", run: runs.theApiListsRunsNotPieces },
   { lane: "pages", name: "the talent page of a spec draws each tree in the game layout with the pick rate of every talent, a dimmed 0% for one nobody took and one choice node", run: talents.specDrawsItsTrees },
   { lane: "pages", name: "the talents list leads each spec with its most common tree split", run: talents.talentsListLeadsWithTheSplit },
@@ -158,6 +163,7 @@ const REGISTRY = [
   { lane: "owner", name: "the admin ingest chart paints the stacked bars it draws and every key swatch in a colour, and its thin lines hold their width", serial: "aging", run: figures.adminStacksAndKeysArePainted },
   { lane: "owner", name: "the admin opens the admin pages privately, /admin/api counts the upload and a character asked for by name, /admin/clients shows the install clients, and /admin/characters finds the characters", run: admin.adminSeesTheApiCalls },
   { lane: "owner", name: "a character the owner made private has no class page, world map or trails for a visitor, and has them again once public", run: classPage.hiddenCharacterHidesItsClassPage },
+  { lane: "owner", name: "a character the owner made private has no run page for a visitor, and keeps it for its owner", run: runPage.aPrivateCharactersRunPageIsHidden },
   { lane: "owner", name: "the owner turns the session pages off and a visitor gets a 404 while the owner keeps the page", run: session.sessionSwitchHidesThePage },
   { lane: "owner", name: "the four account pages load under one section nav and the old settings address redirects", run: account.accountPagesLoadUnderOneNav },
   { lane: "owner", name: "a character's privacy modal opens, closes with Escape, gives focus back, and its Show economy switch changes the public page", serial: "economy", run: account.privacyModalOpensClosesAndSaves },

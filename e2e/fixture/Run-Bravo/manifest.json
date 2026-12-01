@@ -1,0 +1,20 @@
+{
+  "character": "Run-Bravo",
+  "parts": [
+    {
+      "group": "core",
+      "id": "dd18ea468792548e0d549df90bf8520d700022d65f104b768bd283ae769f1dd3",
+      "lines": 5,
+      "raw_bytes": 282,
+      "session": 1795800020
+    },
+    {
+      "group": "combat",
+      "id": "8f31b3bdd558deca4519a2b8cf15426016d97c5a24c9a1052d4c3d342d8e8c73",
+      "lines": 4,
+      "raw_bytes": 155,
+      "session": 1795800020
+    }
+  ],
+  "set_digest": "522959fb52ca8a44484d3f41c4ed106d66d95e8c7bd9ea73a69ebe9a5b1191a0"
+}

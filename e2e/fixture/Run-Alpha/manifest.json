@@ -1,0 +1,20 @@
+{
+  "character": "Run-Alpha",
+  "parts": [
+    {
+      "group": "core",
+      "id": "e78a7a7097898d201af6e090a4c9ea3f148df4cf3ff50a492a75a70065a18fef",
+      "lines": 5,
+      "raw_bytes": 282,
+      "session": 1795800000
+    },
+    {
+      "group": "combat",
+      "id": "9be52ae3626345ead6d1801d83884e2c4aacc7816a2b89b64d352eb10e890d3f",
+      "lines": 5,
+      "raw_bytes": 164,
+      "session": 1795800000
+    }
+  ],
+  "set_digest": "7c6f5093f5eac8cacc27608d2741a4135e21334e55de83ff674089b16b2882d0"
+}

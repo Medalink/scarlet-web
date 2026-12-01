@@ -20,10 +20,13 @@ final class MergedRuns
      *
      * With `$since`, only the runs that started at or after it: pieces from a day before are read so a run that carries on from before is still joined whole.
      *
+     * With `$character`, only the runs of that character. With `$span`, each row also carries `level` (the character's level at
+     * its first piece) and `end_at` (the last leave, or the last entry plus its time inside): what a run page compares by.
+     *
      * @param  int|list<int>|null  $rulesetId
      * @param  int|list<int>|null  $instance
      */
-    public static function query(int|array|null $rulesetId = null, int|array|null $instance = null, ?CarbonInterface $since = null, ?int $character = null, ?int $session = null): Builder
+    public static function query(int|array|null $rulesetId = null, int|array|null $instance = null, ?CarbonInterface $since = null, ?int $character = null, ?int $session = null, bool $span = false): Builder
     {
         $pieces = DB::table('dungeon_runs')
             ->where('counted', true)
@@ -33,8 +36,9 @@ final class MergedRuns
             ->when(is_int($instance), fn (Builder $query): Builder => $query->where('instance_id', $instance))
             ->when(is_array($instance), fn (Builder $query): Builder => $query->whereIn('instance_id', $instance))
             ->when($character !== null, fn (Builder $query): Builder => $query->where('character_id', $character))
-            ->selectRaw('instance_id, zone_id, name, character_id, at, inside_ms, bosses, deaths')
-            ->when($session !== null, fn (Builder $query): Builder => $query->selectRaw('session_start, run_index, left_by_session_end'))
+            ->selectRaw('instance_id, zone_id, name, character_id, at, inside_ms, bosses, deaths, run_index')
+            ->when($session !== null, fn (Builder $query): Builder => $query->selectRaw('session_start, left_by_session_end'))
+            ->when($span, fn (Builder $query): Builder => $query->selectRaw("level, coalesce(left_at, at + inside_ms * interval '1 millisecond') as end_at"))
             ->selectRaw('sum((not continues_previous)::int) over (partition by character_id, instance_id order by at, run_index) as run');
 
         return DB::query()->fromSub($pieces, 'p')
@@ -44,6 +48,7 @@ final class MergedRuns
             ->selectRaw('mode() within group (order by zone_id) as zone_id, mode() within group (order by name) as name')
             ->when($session !== null, fn (Builder $query): Builder => $query
                 ->selectRaw('bool_or(session_start = ?) as touched', [$session])
-                ->selectRaw('(array_agg(left_by_session_end order by at desc, run_index desc))[1] as open'));
+                ->selectRaw('(array_agg(left_by_session_end order by at desc, run_index desc))[1] as open'))
+            ->when($span, fn (Builder $query): Builder => $query->selectRaw('(array_agg(level order by at, run_index))[1] as level, max(end_at) as end_at'));
     }
 }

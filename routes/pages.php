@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\CampsController;
 use App\Http\Controllers\Web\CharacterPageController;
+use App\Http\Controllers\Web\CharacterRunController;
 use App\Http\Controllers\Web\CharacterSectionRedirectController;
 use App\Http\Controllers\Web\CharacterSessionController;
 use App\Http\Controllers\Web\DevelopersController;
@@ -57,6 +58,7 @@ Route::get('/feats/{key}', FeatController::class)->where('key', '[a-z-]+');
 Route::middleware(RedirectRenamedCharacter::class)->group(function (): void {
     Route::get('/c/{name}', CharacterPageController::class)->where('name', '[^/]+');
     Route::get('/c/{name}/sessions/{start}', CharacterSessionController::class)->where(['name' => '[^/]+', 'start' => '[0-9]+']);
+    Route::get('/c/{name}/runs/{at}', CharacterRunController::class)->where(['name' => '[^/]+', 'at' => '[0-9]+']);
     Route::get('/c/{name}/battlegrounds', CharacterSectionRedirectController::class)->where('name', '[^/]+')->defaults('anchor', 'battlegrounds');
     Route::get('/c/{name}/{class}', CharacterSectionRedirectController::class)->where(['name' => '[^/]+', 'class' => implode('|', array_map(fn (PlayerClass $class): string => $class->slug(), PlayerClass::cases()))])->defaults('anchor', 'class');
     Route::get('/c/{name}/heat', LegacyRedirectController::class)->where('name', '[^/]+')->defaults('to', '/map')->defaults('with', ['character' => '{name}']);

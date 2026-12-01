@@ -32,6 +32,7 @@ import { PRIEST_LINES } from "./priest-lines.mjs";
 import { FROST_STUDY_LINES } from "./frost-lines.mjs";
 import { QUIET_LINES } from "./quiet-lines.mjs";
 import { BAND_SESSIONS } from "./band-lines.mjs";
+import { RUN_SESSIONS } from "./run-lines.mjs";
 import { RELAY, RELAY_SESSIONS } from "./relay-lines.mjs";
 import { ROGUE_LINES } from "./rogue-lines.mjs";
 import { SALES_LINES } from "./sales-lines.mjs";
@@ -110,6 +111,7 @@ const GROUP_OF = {
   C: "combat", CH: "combat", CI: "combat", A: "combat", AR: "combat", TW: "combat", F: "combat", K: "combat", D: "combat", DL: "combat", DR: "combat",
   R: "combat", U: "combat", SH: "combat", SR: "combat", DM: "combat", DP: "combat", DS: "combat",
   LO: "loot", I: "loot", DI: "loot",
+  B: "combat", E: "combat", RJ: "combat",
   AU: "economy", AV: "economy", VB: "economy", VS: "economy",
   SL: "professions", SV: "professions", TS: "professions", CB: "professions", RD: "professions", CR: "professions", CS: "professions", RQ: "professions",
   N: "names", IN: "names", SN: "names", TY: "names", SD: "names", II: "names", IQ: "names", KN: "names", FN: "names",
@@ -307,6 +309,7 @@ const BUILDS = [
   { character: "Lode-Runner", session: 1795960000, lines: LODE_LINES },
   ...RELAY_SESSIONS.map(({ session, lines }) => ({ character: RELAY, session, lines })),
   ...BAND_SESSIONS,
+  ...RUN_SESSIONS,
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   ...HARDCORE_SESSIONS,
   { character: "Ice-Reader", session: 1795910000, lines: FROST_STUDY_LINES },

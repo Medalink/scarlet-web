@@ -1,0 +1,20 @@
+{
+  "character": "Run-Delta",
+  "parts": [
+    {
+      "group": "core",
+      "id": "dba27d34a438e4822f4ac81cad311c322725a615ac37ecf662d2c9dfc79b4ee4",
+      "lines": 5,
+      "raw_bytes": 284,
+      "session": 1795900010
+    },
+    {
+      "group": "combat",
+      "id": "2ae58005ca7485593f95fcf6a80348309857bf3a71c60226caa738cb70c22b30",
+      "lines": 2,
+      "raw_bytes": 101,
+      "session": 1795900010
+    }
+  ],
+  "set_digest": "f147fd316e4c61db10df34ea05325402bf72192fddf1eed0a875f114b75965d4"
+}

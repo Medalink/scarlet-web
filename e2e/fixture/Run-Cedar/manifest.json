@@ -1,0 +1,20 @@
+{
+  "character": "Run-Cedar",
+  "parts": [
+    {
+      "group": "core",
+      "id": "36c61fc8cc235c03bce062f80a9f46390e103f686f0f5bde60996ae5341f1126",
+      "lines": 5,
+      "raw_bytes": 284,
+      "session": 1795900000
+    },
+    {
+      "group": "combat",
+      "id": "8e1f592ec87f512994b99b5fa868cef4e9938eafbaf243f0f1da3331113c1204",
+      "lines": 2,
+      "raw_bytes": 101,
+      "session": 1795900000
+    }
+  ],
+  "set_digest": "b8d946e6045c0d2a2859f9a7a2f788cde783b1c7d5fd182e914359d425230322"
+}

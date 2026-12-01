@@ -15,6 +15,9 @@
       <h3 class="sc-h">Dungeons</h3>
       @if ($c['dungeons'] !== [])<x-sc.bars class="mt-3" :rows="$c['dungeons']" />@else<p class="sc-note mt-3">No dungeon runs recorded.</p>@endif
       @if ($c['dungeonLine'])<p class="mt-4 text-[15.5px]">{{ $c['dungeonLine'] }}</p>@endif
+      @foreach ($c['recentRuns'] as $run)
+        <p class="mt-1 text-[15.5px]"><a href="{{ $run['href'] }}">{{ $run['name'] }}</a> <span class="text-muted">· {{ $run['time'] }} · {{ App\View\Dates::day($run['at']) }}</span></p>
+      @endforeach
     </div>
   </div>
   @if ($d['battlegrounds'] !== [])

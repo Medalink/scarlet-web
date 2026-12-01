@@ -169,5 +169,14 @@
       </div>
     @endif
   </section>
+
+  @if ($shown($d['runs']))
+    <section class="sc-panel mt-4 px-5 py-4">
+      <h2 class="sc-h">Dungeon and raid runs</h2>
+      @foreach ($d['runs'] as $run)
+        <p class="mt-2 text-[16.5px]"><a href="{{ $run['href'] }}">{{ $run['name'] }}</a> <span class="text-muted">· {{ $run['line'] }}</span></p>
+      @endforeach
+    </section>
+  @endif
 </div>
 </x-layouts.sc>

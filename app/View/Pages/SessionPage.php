@@ -16,7 +16,7 @@ final class SessionPage
     ];
 
     /**
-     * @param  array{character: Character, recap: array<string, mixed>, owner: bool, economy: bool}  $answer
+     * @param  array{character: Character, recap: array<string, mixed>, owner: bool, economy: bool, runs: list<array{at: int, name: string, seconds: float, bosses: int, deaths: int}>}  $answer
      * @return array<string, mixed>
      */
     public static function data(array $answer): array
@@ -47,6 +47,11 @@ final class SessionPage
             'distance' => self::distance($counters),
             'own' => self::own($recap['own'] ?? null),
             'ownCount' => $recap['own']['n'] ?? 0,
+            'runs' => array_map(fn (array $run): array => [
+                'href' => $base.'/runs/'.$run['at'],
+                'name' => $run['name'],
+                'line' => Format::duration($run['seconds']).' · '.Format::count($run['bosses'], 'boss', 'bosses').' · '.Format::count($run['deaths'], 'death'),
+            ], $answer['runs']),
             'say' => self::say($recap['compare']['sentence'] ?? null),
             'peers' => self::peers($recap['compare'] ?? null),
             ...SessionBlocks::data($recap, $counters, $hours, $miles),

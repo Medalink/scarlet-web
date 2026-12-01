@@ -7,6 +7,7 @@ use App\Support\ClassPage\Unit;
 use App\View\Dates;
 use App\View\Format;
 use App\View\Pages\BattlegroundsPage;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\HtmlString;
 
 /** The levelling, combat, loot and professions sections of /c/{name}. */
@@ -19,6 +20,8 @@ final class Chapters
     private const int TOP = 5;
 
     private const int LAST_LEVELS = 3;
+
+    private const int RECENT_RUNS = 5;
 
     private const int MEDIAN_FROM = 2;
 
@@ -120,7 +123,7 @@ final class Chapters
      * @param  array<string, mixed>  $r
      * @return array<string, mixed>
      */
-    public static function combat(array $r, string $first): array
+    public static function combat(array $r, string $first, string $base): array
     {
         $deaths = $r['deaths'];
         $killers = array_map(fn (array $row): array => [$row['killer'], $row['deaths']], $deaths['killers']);
@@ -135,6 +138,12 @@ final class Chapters
             'died' => $killers === [] ? $zones : $killers,
             'deathLine' => $deaths['total'] > 0 ? Format::count($deaths['total'], 'death').($zones === [] ? '' : ' · '.$zones[0][1].' in '.$zones[0][0]) : null,
             'dungeons' => array_map(fn (array $row): array => [$row['name'], $row['runs'], Format::count($row['runs'], 'run')], array_slice($r['dungeons'], 0, self::TOP)),
+            'recentRuns' => array_map(fn (array $run): array => [
+                'href' => $base.'/runs/'.CarbonImmutable::parse($run['at'], 'UTC')->timestamp,
+                'name' => $run['name'] ?? 'Instance '.$run['instance_id'],
+                'at' => $run['at'],
+                'time' => Format::duration($run['seconds']),
+            ], array_slice($r['dungeonRuns'], 0, self::RECENT_RUNS)),
             'dungeonLine' => $runs > 0 ? Format::count($runs, 'run').($bosses > 0 ? ' · '.Format::count($bosses, 'boss', 'bosses') : '').($clean > 0 ? ' · '.Format::count($clean, 'run').' with no deaths in the party' : '') : null,
         ];
     }
