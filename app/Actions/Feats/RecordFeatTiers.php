@@ -12,14 +12,15 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Runs the feat count of a character and notes what it changed. A feat that holds a higher tier afterwards than before gets one
- * `feat_events` row (the tier it holds now, the tier it held and the newest session decoded since the last count, null when none was). Only the
+ * `feat_events` row (the tier it holds now, the tier it held and the oldest session decoded since the last count, null when none was). Only the
  * refresh calls it, so a catalog change, which stores counts on its own, writes no event. The feat score is set by `StoreCharacterFeats`.
  */
 class RecordFeatTiers
 {
     /**
      * A tier of `DiscordEvent::FEAT_TIERS` newly held is published as `FeatTierReached` for the webhooks that want it,
-     * except in a backfill recount, which announces nothing. Only the newest session the count saw is looked at for age.
+     * except in a backfill recount, which announces nothing. Age is judged by the oldest session decoded since the last
+     * count, so a first count over old history and a count that saw no new session announce nothing.
      *
      * @param  Closure(): void  $count  stores the counts of the character
      */
@@ -32,7 +33,7 @@ class RecordFeatTiers
 
         $session = DB::table('sessions')->where('character_id', $characterId)
             ->when($countedAt !== null, fn ($query) => $query->where('updated_at', '>', $countedAt))
-            ->orderByDesc('updated_at')->value('session_start');
+            ->min('session_start');
         $now = now();
         $events = [];
         foreach ($after as $key => $tier) {
@@ -55,7 +56,7 @@ class RecordFeatTiers
     private function announce(array $events): void
     {
         foreach ($events as $event) {
-            if (in_array($event['tier'], DiscordEvent::FEAT_TIERS, true) && FactAge::fresh($event['session_start'])) {
+            if ($event['session_start'] !== null && in_array($event['tier'], DiscordEvent::FEAT_TIERS, true) && FactAge::fresh($event['session_start'])) {
                 FeatTierReached::dispatch($event['character_id'], $event['feat'], $event['tier'], $event['session_start'], $event['at']->getTimestamp());
             }
         }

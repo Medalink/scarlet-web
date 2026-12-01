@@ -14,8 +14,8 @@ interface DiscordFact
     /** The identity of the fact among its character's: the same fact found twice has the same key. */
     public function key(): string;
 
-    /** The session the fact was found in; null when the fact belongs to no one session. */
-    public function sessionStart(): ?int;
+    /** The session the fact was found in. */
+    public function sessionStart(): int;
 
     /** @return array<string, int|string|null> what the post shows, as scalars a queued job can carry */
     public function facts(): array;

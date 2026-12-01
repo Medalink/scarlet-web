@@ -1910,6 +1910,9 @@ two. A run whose last piece ended with the session (`left_by_session_end`) is no
 session decodes, so it is judged once the run has ended. A first run at an instance has nothing to beat and is no
 personal best. A fact older than `scarlet.discord.max_age_hours` (72), by its session start, is never announced, and
 a backfill decode (`IngestSession::$backfill`) announces nothing, so a re-decode of old sessions posts no history. A
+feat tier is judged by the oldest session decoded since the character's last feat count: a first count over old history
+announces nothing, nor does a count that saw no new session (the daily refresh), and a fact with no session is never
+announced. A
 re-decode of a recent session finds the same facts and posts none of them again, since the ledger holds the keys.
 
 **Events and jobs.** Past-tense events (`LevelMilestoneReached`, `FeatTierReached`, `DungeonBestSet`,
