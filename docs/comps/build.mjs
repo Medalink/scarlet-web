@@ -1881,7 +1881,7 @@ page("market-farming.html", "Where to farm in WoW Forever: gold an hour from pla
         <button class="btn quiet" type="submit">Apply</button>
       </form>
       <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
-        <thead><tr><th class="rk">#</th><th>Source</th><th>Kind</th><th>Zone</th><th class="n">Level</th><th class="n">Gold an hour</th><th class="n">Windows</th><th class="n">Hours</th><th class="n">Characters</th><th>Top item</th></tr></thead>
+        <thead><tr><th class="rk">#</th><th>Source</th><th>Kind</th><th>Zone</th><th class="n">Looter level</th><th class="n">Gold an hour</th><th class="n">Windows</th><th class="n">Hours</th><th class="n">Characters</th><th>Top item</th></tr></thead>
         <tbody>
           ${farmRow(1, "Marsh Stalker", "creature.html", "Creature", "Saltmarsh Reach", "22 to 24", gold(2, 41), false, 412, "5.8", 9, "Stalker Hide")}
           ${farmRow(2, "Deep Silver Vein", "object.html", "Object", "Hollowmere", "25 to 40", gold(2, 18), true, 188, "3.1", 6, "Deep Silver Ore")}

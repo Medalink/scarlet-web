@@ -8,6 +8,8 @@ return [
 
     'continuity_seconds' => 300,
 
+    'farming_cache_seconds' => (int) env('SCARLET_FARMING_CACHE_SECONDS', 600),
+
     'addon_counts_pages' => (bool) env('ADDON_COUNTS_PAGES', true),
 
     'admins' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('SCARLET_ADMINS', ''))))),

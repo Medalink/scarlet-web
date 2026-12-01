@@ -38,6 +38,7 @@ const SHAPES = [
   ["/quests/{id}", ["id", "name", "totals", "levels", "zones"]],
   ["/spells/{id}", ["id", "name", "facts", "recipe"]],
   ["/encounters/{id}", ["id", "drops"]],
+  ["/market/farming", ["kind", "id", "name", "path", "zone", "level_min", "level_max", "copper_per_hour", "capped", "windows", "hours", "sessions", "characters", "top"]],
   ["/map/heat", ["cells"]],
   ["/map/density", ["level", "columns", "rows", "cells"]],
 ];

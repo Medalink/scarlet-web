@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ProfessionEarningsRequest;
 use App\View\Pages\Filters;
 use App\View\Pages\ProfessionsIndex;
+use App\View\Pages\Trades;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Response;
 
@@ -27,6 +28,7 @@ class ProfessionsController extends Controller
 
         return view('pages.professions', [
             'd' => ProfessionsIndex::data($professions->handle($scope->ids), ''),
+            'market' => Trades::market(''),
             'scope' => $chooseScope->handle($request->viewer(), 'everyone', null, false, []),
             'filters' => Filters::onPage($scope, $rulesets->handle(), '/professions', []),
         ]);

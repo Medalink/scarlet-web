@@ -1028,3 +1028,24 @@ cell's, then the cell's counter. Cells are in index order; a cell that too few c
 
 Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/map/density?layer=paths&level=2`
 
+
+### Market
+
+#### `GET /public/market/farming`
+
+Creatures, objects, zones and fishing spots ranked by the gold an hour players made from solo loot over the last 30 days. A window is one character's first read of a corpse or object, solo, counted; the hours of a window are the seconds since the character's previous window in the session, at most 120, and the first window of a session counts none. Items are worth the AHledger US auction house median or the vendor price when that is higher (the rule of `/public/items/{id}`), in full up to what the market sells in a day and at the vendor price beyond that. Credit AHledger when you show it.
+
+| Parameter | In | Type | Meaning |
+| --- | --- | --- | --- |
+| `ruleset` | query | string | A ruleset slug from `/rulesets`. Leave out for all rulesets. |
+| `server` | query | string | `all`, `pve` or `pvp`: the rulesets of one kind of server. Ignored when `ruleset` is given. |
+| `level` | query | string | The level of the looting character: `10-19`, `20-29`, `30-39`, `40-49`, `50-59` or `60`. Leave out for every level. |
+| `faction` | query | string | `alliance` or `horde`: the faction of the looting character. Leave out for both. |
+| `kind` | query | string | `creature`, `object`, `zone` or `fishing`. Leave out for every kind. A `zone` row covers every window of the zone except fishing; a `fishing` row is one zone's fishing. |
+| `sort` | query | string | `rate` (default), `windows` or `hours`. |
+| `cursor` | query | string | The `next_cursor` of the previous page. |
+| `limit` | query | integer | Rows per page, 1 to 100. Default 25. |
+
+`data`: a list of `kind`, `id`, `name`, `path`, `zone` (`id`, `name`, `path`, or `null`), `level_min` and `level_max` (the levels of the looting characters), `copper_per_hour`, `capped` (true when an item's worth was held to the vendor price beyond what the market sells in a day), `windows`, `hours`, `sessions`, `characters` and `top` (`item_id`, `name`, `path` of the item that gave the most, or `null`). A source is listed from `meta.minimums`: `windows`, `seconds`, `sessions` and `characters`. `meta`: the filters as read, `ranked` (sources that meet the minimums), `windows`, `hours`, `characters`, `first_at` and `last_at` (what the filters read), `days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.
+
+Example: `curl -H "Authorization: Bearer $SCARLET_API_KEY" https://<host>/api/v1/public/market/farming?kind=creature`

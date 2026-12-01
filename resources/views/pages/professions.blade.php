@@ -3,6 +3,7 @@
   <x-page-head :title="$d['title']">
     <x-slot:filters><x-scope-switch :choice="$scope['choice']" path="/professions" :names="$scope['names']" :query="$scope['query']" :compare="false" /><x-scope-filters :filters="$filters" /></x-slot:filters>
   </x-page-head>
+  <x-trades :items="$market" label="Market" />
   @if ($d['groups'] === [])
   <x-note>No characters yet.</x-note>
   @else

@@ -36,6 +36,7 @@ import * as mapPlaces from "./checks/map-places.mjs";
 import * as earningsPrices from "./checks/earnings-prices.mjs";
 import * as itemValuesApi from "./checks/item-values-api.mjs";
 import * as intelApi from "./checks/intel-api.mjs";
+import * as market from "./checks/market.mjs";
 import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
@@ -89,6 +90,9 @@ const REGISTRY = [
   { lane: "owner", name: "the app reads what items were worth on each past UTC day: the median of each market's newest row of the 7 days, the vendor price as floor, no days before the first price on record", serial: true, run: itemValuesApi.installReadsItemDayValues },
   { lane: "owner", name: "the app reads the market table: every item with a figure, the market price by the item value rule, units sold summed over the markets, the vendor prices and every recipe with an output, with a 304 for the same ETag", serial: true, run: intelApi.installReadsTheMarketTable },
   { lane: "owner", name: "the app reads the lethality of its level brackets: counted creature deaths of the last 7 UTC days by zone, cell and killer over the minimums, with no player named", serial: true, run: intelApi.installReadsTheWorld },
+  { lane: "api", name: "the farming board ranks the seeded sources by gold an hour under the value rule, caps an item at what the market sells a day, counts an item with no sold figure at the vendor price, leaves out a source under 10 windows, 10 minutes or 3 sessions and every group window, and credits AHledger", run: market.farmingBoardRanksTheSeededSources },
+  { lane: "api", name: "the farming board narrows by kind, faction, level and ruleset, orders by rate, windows and hours, pages by cursor and refuses an unknown ruleset, sort and level", run: market.farmingFiltersAndSortsFollowTheAddress },
+  { lane: "api", name: "the farming page links every ranked source, marks a capped one, states the minimums, credits AHledger and follows its filters", run: market.farmingPageShowsTheBoard },
   { lane: "api", name: "the market and world requests refuse an unsigned read and a levels that is missing, empty, repeated, off the 10 steps or more than 7 brackets", run: intelApi.intelRefusesWhatIsNotValid },
   { lane: "api", name: "the item price requests refuse an unsigned read, more than 500 ids and an id that is not a positive whole number", run: itemValuesApi.itemValuesRefuseWhatIsNotValid },
   { lane: "api", name: "the item day value request refuses an unsigned read, a from that is not a date, more than 200 ids and an id that is not a positive whole number", run: itemValuesApi.itemDayValuesRefuseWhatIsNotValid },

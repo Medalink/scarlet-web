@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Public\FeatController;
 use App\Http\Controllers\Api\V1\Public\LeaderboardController;
 use App\Http\Controllers\Api\V1\Public\LootController;
 use App\Http\Controllers\Api\V1\Public\MapController;
+use App\Http\Controllers\Api\V1\Public\MarketController;
 use App\Http\Controllers\Api\V1\Public\ProfessionController;
 use App\Http\Controllers\Api\V1\Public\RecordController;
 use App\Http\Controllers\Api\V1\Public\SearchController;
@@ -249,6 +250,20 @@ final class PublicApiCatalog
                 ],
                 'returns' => '`data`: `level`, `columns`, `rows` and `cells`, a flat list of pairs: the cell index (`j * columns + i`) minus the previous cell\'s, then the cell\'s counter.',
                 'example' => '/map/density?layer=paths&level=2', 'where' => [],
+            ],
+            [
+                'name' => 'market-farming', 'group' => 'Market', 'path' => '/market/farming', 'action' => [MarketController::class, 'farming'],
+                'summary' => 'Creatures, objects, zones and fishing spots ranked by the gold an hour players made from solo loot over the last 30 days. Items are worth the AHledger median or the vendor price when that is higher, in full up to what the market sells in a day and at the vendor price beyond that. Credit AHledger when you show it.',
+                'params' => [
+                    'ruleset', 'server',
+                    ['level', 'query', 'string', 'The level of the looting character: `10-19`, `20-29`, `30-39`, `40-49`, `50-59` or `60`. Leave out for every level.'],
+                    ['faction', 'query', 'string', '`alliance` or `horde`: the faction of the looting character. Leave out for both.'],
+                    ['kind', 'query', 'string', '`creature`, `object`, `zone` or `fishing`. Leave out for every kind. A `zone` row covers every window of the zone except fishing; a `fishing` row is one zone\'s fishing.'],
+                    ['sort', 'query', 'string', '`rate` (default), `windows` or `hours`.'],
+                    'cursor', 'limit',
+                ],
+                'returns' => '`data`: a list of `kind`, `id`, `name`, `path`, `zone` (`id`, `name`, `path`, or `null`), `level_min` and `level_max` (the levels of the looting characters), `copper_per_hour`, `capped` (true when an item\'s worth was held to the vendor price beyond what the market sells in a day), `windows`, `hours`, `sessions`, `characters` and `top` (`item_id`, `name`, `path` of the item that gave the most, or `null`). A source is listed from `meta.minimums`: `windows`, `seconds`, `sessions` and `characters`. `meta`: the filters as read, `ranked` (sources that meet the minimums), `windows`, `hours`, `characters`, `first_at` and `last_at` (what the filters read), `days`, `scanned_at` (the newest AHledger scan used), `credit` and `next_cursor`. Answers are kept for 10 minutes.',
+                'example' => '/market/farming?kind=creature', 'where' => [],
             ],
         ];
     }

@@ -392,6 +392,11 @@ filter. The rollups cannot give it: they carry no time, no ruleset and no charac
   sessions (distinct character and session start) and `scarlet.min_characters` characters, all under the filters asked
   for. Under the minimum it is not listed, so one lucky session never tops the board. Each row prints its windows,
   hours, sessions and characters.
+- **Rows.** A creature or object row names its zone (the zone most of its windows were in); a zone or fishing row is
+  its zone and names none. The level column is headed Looter level: the lowest and highest level of the characters
+  who made the windows, not the level of the source. Pages continue by an opaque `cursor`.
+- **Cache.** The ranked rows of a filter are kept for `scarlet.farming_cache_seconds` (10 minutes;
+  `SCARLET_FARMING_CACHE_SECONDS`, 0 in the e2e lane).
 - **API.** `/public/market/farming` with the same query parameters, `data` as the rows and `meta` as the filters, the
   minimums, `scanned_at` and the credit.
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\CharacterSessionController;
 use App\Http\Controllers\Web\DevelopersController;
 use App\Http\Controllers\Web\DownloadController;
 use App\Http\Controllers\Web\DungeonController;
+use App\Http\Controllers\Web\FarmingController;
 use App\Http\Controllers\Web\FeatController;
 use App\Http\Controllers\Web\FeatsController;
 use App\Http\Controllers\Web\HardcoreDeathsController;
@@ -41,6 +42,7 @@ Route::get('/loot/groups', LegacyRedirectController::class)->defaults('to', '/lo
 Route::get('/camps', CampsController::class);
 Route::get('/professions', ProfessionsController::class);
 Route::get('/professions/{slug}', ProfessionController::class)->where('slug', '[a-z-]+');
+Route::get('/market/farming', FarmingController::class);
 Route::get('/search', SearchController::class);
 Route::get('/search/suggest', SearchSuggestController::class);
 Route::get('/developers', DevelopersController::class);
