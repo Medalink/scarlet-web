@@ -2112,7 +2112,7 @@ and every other page keeps `share.png`:
 | --- | --- |
 | `/c/{name}` | The name in its class colour, level, race and class, time played, kills, quests and deaths. |
 | `/c/{name}/sessions/{start}` | The session's title and figures, and its route drawn from the session's path points on a plain dark sheet. |
-| `/items/{id}` | The name in its quality colour, the tooltip lines the site stores, and the AHledger price the page shows, credited as the page credits it. |
+| `/items/{id}` | The name in its quality colour, the facts line the page shows (item level and type, required level, binding, sell price), and the AHledger price the page shows, credited as the page credits it. The stored tooltip is on no page, so it is on no card. |
 | `/dungeons/{instance}` | The dungeon's name and the figures its page leads with. |
 | `/feats/{key}` | The feat's name, what it counts and its tier thresholds. |
 | `/stats/{slug}` of the hardcore ruleset | Hardcore deaths by the level the character died at (the Deaths section's counts). |

@@ -9,11 +9,9 @@ use App\View\Format;
 use App\View\ItemTypes;
 use Illuminate\Support\Facades\DB;
 
-/** The card of /items/{id}: the name in its quality colour, the tooltip lines the site stores and the AHledger price of the item. Key: the item id. */
+/** The card of /items/{id}: the name in its quality colour, the facts line and the AHledger price, as the page shows them. The stored tooltip is on no page and never on a card. Key: the item id. */
 final class ItemFace implements CardFace
 {
-    private const int TOOLTIP_LINES = 6;
-
     private const int PRICE_LEFT = 744;
 
     private const array BINDS = [1 => 'Binds when picked up.', 2 => 'Binds when equipped.', 3 => 'Binds when used.', 4 => 'Quest item.'];
@@ -50,14 +48,11 @@ final class ItemFace implements CardFace
 
         $width = CardSheet::RIGHT - CardSheet::LEFT;
         $canvas->text($canvas->fit($name, 92, CardFont::Display, $width), CardSheet::LEFT, 214, 92, CardFont::Display, CardColor::QUALITY[$quality] ?? CardColor::FG, 800);
-        $facts = $item === null ? '' : $this->facts((array) $item);
-        $canvas->text($canvas->fit($facts, 26, CardFont::Body, $width), CardSheet::LEFT, 262, 26, CardFont::Body, CardColor::MUTED);
 
         $prices = $this->market->handle($id);
         $textWidth = $prices === [] ? $width : self::PRICE_LEFT - 48 - CardSheet::LEFT;
-        $lines = $this->tooltip($item === null ? null : $item->tooltip, $name);
-        foreach (array_slice($lines, 0, self::TOOLTIP_LINES) as $at => $line) {
-            $canvas->text($canvas->fit($line, 28, CardFont::Body, $textWidth), CardSheet::LEFT, 332 + $at * 38, 28, CardFont::Body, CardColor::TEXT);
+        foreach ($canvas->wrap($item === null ? '' : $this->facts((array) $item), 32, CardFont::Body, $textWidth, 5) as $at => $line) {
+            $canvas->text($line, CardSheet::LEFT, 332 + $at * 46, 32, CardFont::Body, CardColor::TEXT);
         }
         if ($prices !== []) {
             $this->price($canvas, $prices[0]);
@@ -99,23 +94,6 @@ final class ItemFace implements CardFace
         }
 
         return implode(' ', $parts);
-    }
-
-    /** @return list<string> the stored lines without colour codes or empty lines, and without the line that repeats the name */
-    private function tooltip(?string $text, string $name): array
-    {
-        if ($text === null) {
-            return [];
-        }
-        $lines = [];
-        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
-            $line = trim((string) preg_replace(['/\|c[0-9a-fA-F]{8}/', '/\|r/', '/\|T[^|]*\|t/', '/[\p{Cc}\p{Cf}]/u'], '', $line));
-            if ($line !== '' && $line !== $name) {
-                $lines[] = $line;
-            }
-        }
-
-        return $lines;
     }
 
     private function name(int $id): ?string
