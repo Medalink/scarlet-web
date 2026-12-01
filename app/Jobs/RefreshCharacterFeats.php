@@ -49,7 +49,7 @@ class RefreshCharacterFeats implements BoundedJob, ShouldBeUniqueUntilProcessing
 
     public function handle(StoreCharacterFeats $store, RecordFeatTiers $tiers, QueueClassStandings $standings): void
     {
-        $tiers->handle($this->characterId, fn () => $store->handle($this->characterId));
+        $tiers->handle($this->characterId, fn () => $store->handle($this->characterId), $this->isBackfill());
         $standings->handle($this->characterId);
     }
 }

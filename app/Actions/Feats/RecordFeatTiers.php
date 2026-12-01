@@ -2,8 +2,12 @@
 
 namespace App\Actions\Feats;
 
+use App\Events\FeatTierReached;
+use App\Support\Discord\DiscordEvent;
+use App\Support\Discord\FactAge;
 use App\Support\Feat;
 use Closure;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,8 +17,13 @@ use Illuminate\Support\Facades\DB;
  */
 class RecordFeatTiers
 {
-    /** @param Closure(): void $count stores the counts of the character */
-    public function handle(int $characterId, Closure $count): void
+    /**
+     * A tier of `DiscordEvent::FEAT_TIERS` newly held is published as `FeatTierReached` for the webhooks that want it,
+     * except in a backfill recount, which announces nothing. Only the newest session the count saw is looked at for age.
+     *
+     * @param  Closure(): void  $count  stores the counts of the character
+     */
+    public function handle(int $characterId, Closure $count, bool $backfill = false): void
     {
         $before = $this->held($characterId);
         $countedAt = DB::table('character_feats')->where('character_id', $characterId)->max('updated_at');
@@ -33,8 +42,22 @@ class RecordFeatTiers
             }
         }
 
-        if ($events !== []) {
-            DB::table('feat_events')->insert($events);
+        if ($events === []) {
+            return;
+        }
+        DB::table('feat_events')->insert($events);
+        if (! $backfill) {
+            $this->announce($events);
+        }
+    }
+
+    /** @param list<array{character_id: int, feat: string, tier: int, from_tier: int, session_start: int|null, at: Carbon}> $events */
+    private function announce(array $events): void
+    {
+        foreach ($events as $event) {
+            if (in_array($event['tier'], DiscordEvent::FEAT_TIERS, true) && FactAge::fresh($event['session_start'])) {
+                FeatTierReached::dispatch($event['character_id'], $event['feat'], $event['tier'], $event['session_start'], $event['at']->getTimestamp());
+            }
         }
     }
 

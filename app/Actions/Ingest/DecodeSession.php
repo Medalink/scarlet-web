@@ -2,6 +2,7 @@
 
 namespace App\Actions\Ingest;
 
+use App\Actions\Discord\AnnounceSessionFacts;
 use App\Jobs\RebuildCharacterSales;
 use App\Jobs\ReconcileCharacterClaims;
 use App\Jobs\RefreshCharacterFeats;
@@ -30,6 +31,7 @@ class DecodeSession
         private readonly StoreAddonClaims $claims,
         private readonly StoreAddonErrors $errors,
         private readonly AddonClaimSiblings $siblings,
+        private readonly AnnounceSessionFacts $announce,
     ) {}
 
     /**
@@ -43,7 +45,8 @@ class DecodeSession
      * whose `counts` day holds no claim is reconciled once to stamp the day. The character's sales and holdings are
      * queued to be built again too, which covers the imported records a decode stores (docs/DESIGN.md, Sales and
      * holdings); the rebuild does nothing when the parts are the ones its rows came from. A backfill decode queues the
-     * feats, sales and reconcile jobs on the backfill queue, so a batch shares one run of each per character.
+     * feats, sales and reconcile jobs on the backfill queue, so a batch shares one run of each per character. A decode
+     * that is not a backfill publishes the facts a webhook may announce (docs/DESIGN.md, Discord webhooks).
      */
     public function handle(int $characterId, int $sessionStart, bool $backfill = false): void
     {
@@ -51,6 +54,9 @@ class DecodeSession
         if ($window !== null) {
             RefreshCharacterFeats::dispatch($characterId, $backfill);
             RefreshRollups::dispatch($window['from'], $window['until']);
+            if (! $backfill) {
+                $this->announce->handle($characterId, $sessionStart);
+            }
         }
         RebuildCharacterSales::dispatch($characterId, $backfill);
         if ($this->siblings->handle($characterId) !== [] || AddonDay::query()->where('character_id', $characterId)->whereNull('reconcile_version')->exists()) {
