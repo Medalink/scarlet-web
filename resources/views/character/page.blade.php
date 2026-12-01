@@ -4,7 +4,7 @@
     $styles = $class['page'] ? ['resources/css/class-section.css'] : [];
     $scripts = $class['art'] ? ['resources/js/scene.js'] : [];
 @endphp
-<x-layouts.sc :title="$d['title']" :description="$d['description']" :canonical="$d['path']" :index="! $d['owner']" :styles="$styles" :scripts="$scripts">
+<x-layouts.sc :title="$d['title']" :description="$d['description']" :canonical="$d['path']" :index="! $d['owner']" :card="$card" :styles="$styles" :scripts="$scripts">
 <div class="wrap pb-20 pt-9" style="--cls:{{ $head['color'] }}">
   @include('character.head')
 

@@ -1,5 +1,6 @@
-@props(['title', 'description' => null, 'entries', 'canonical' => null, 'index' => true, 'brand' => true])
+@props(['title', 'description' => null, 'entries', 'canonical' => null, 'index' => true, 'brand' => true, 'card' => null])
 @php
+    $image = rtrim((string) config('app.url'), '/').($card ?? '/share.png');
     $path = $canonical ?? rtrim(request()->getPathInfo(), '/');
     $path = $path === '' ? '/' : $path;
     $origin = rtrim((string) config('app.url'), '/');
@@ -22,10 +23,11 @@
 <meta property="og:description" content="{{ $description }}">
 @endif
 <meta property="og:url" content="{{ $origin.$path }}">
-<meta property="og:image" content="{{ $origin }}/share.png">
+<meta property="og:image" content="{{ $image }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Scarlet: a record of what you do in WoW Forever">
+<meta property="og:image:alt" content="{{ $card ? $title : 'Scarlet: a record of what you do in WoW Forever' }}">
+<meta name="twitter:image" content="{{ $image }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#141416">
 {{-- Cross-page transitions. Chromium decides at each sheet load whether the page opted in, so the opt-in sits inline

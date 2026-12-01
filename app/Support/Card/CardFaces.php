@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Support\Card;
+
+/** The face of each kind of card. */
+final class CardFaces
+{
+    public function of(CardKind $kind): CardFace
+    {
+        return match ($kind) {
+            CardKind::Character => app(CharacterFace::class),
+        };
+    }
+}
