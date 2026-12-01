@@ -24,3 +24,4 @@ Route::middleware('scarlet.art')->group(__DIR__.'/maps.php');
 require __DIR__.'/accounts.php';
 require __DIR__.'/admin.php';
 Route::middleware(['scarlet.rate:'.RateLimitRequests::PAGE, 'scarlet.timeout', 'scarlet.edge'])->group(__DIR__.'/pages.php');
+Route::middleware(['scarlet.rate:'.RateLimitRequests::PAGE, 'scarlet.timeout', 'scarlet.edge'])->group(__DIR__.'/showcase.php');
