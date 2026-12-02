@@ -96,6 +96,7 @@ is in no group or in two, and the app, the decoder and the settings page all rea
 | `xp` | Experience and levelling | Experience gains and their sources, rested state, AFK, camps |
 | `quests` | Quests | Accepts, turn-ins, objectives, rewards, gossip choices, scenarios |
 | `combat` | Combat, kills and deaths | Kills, deaths and their recap, fights, bosses, casts, auras, damage totals |
+| `combatlog` | Combat log fights | Every fight the game's combat log holds, read by the app: each player in it with their gear, talents and stats, damage, healing, absorbs and damage taken by spell, creatures fought, interrupts and dispels, deaths and aura uptime |
 | `pvp` | PvP and duels | Honor, player kills, battlegrounds, duels |
 | `movement` | Movement and map paths | Path points, distance, flights, mounts, teleports, waypoints |
 | `world` | Creatures and places seen | Creatures and objects you met and the map cell you stood in, NPC windows, vignettes |

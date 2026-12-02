@@ -10,6 +10,7 @@ final class GroupDescriptions
         'xp' => 'Experience gains and where they came from.',
         'quests' => 'Accepts, turn-ins, objectives and rewards.',
         'combat' => 'Kills, deaths, what killed you, fights, bosses and casts.',
+        'combatlog' => "Every fight in the game's combat log: each player's gear, talents, damage, healing, deaths and auras.",
         'pvp' => 'Honor, player kills, battlegrounds and duels.',
         'movement' => 'Where you walked, flew and teleported.',
         'world' => 'Creatures and objects you met and where you stood.',
