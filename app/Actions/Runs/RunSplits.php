@@ -15,7 +15,7 @@ class RunSplits
      * killed in runs of under `scarlet.min_characters` characters.
      *
      * @param  array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int}  $run
-     * @return list<array{encounter_id: int|null, name: string, seconds: float, median: float|null, top: float|null}>
+     * @return list<array{encounter_id: int|null, name: string, seconds: float, fight: float|null, median: float|null, top: float|null}>
      */
     public function handle(array $run): array
     {
@@ -25,15 +25,16 @@ class RunSplits
             ->groupBy('encounter_id')
             ->groupByRaw('case when encounter_id is null then name end')
             ->orderByRaw('min(at)')
-            ->selectRaw('encounter_id, min(name) as name, min(at) as at')
+            ->selectRaw("encounter_id, min(name) filter (where name <> '') as name, min(at) as at, (array_agg(duration_ms order by at))[1] as duration_ms")
             ->get();
         $ids = array_values(array_unique(array_map(fn (mixed $id): int => (int) $id, array_filter($kills->pluck('encounter_id')->all()))));
         $server = $ids === [] ? [] : $this->server($run, $ids);
 
         return array_values($kills->map(fn (object $kill): array => [
             'encounter_id' => $kill->encounter_id === null ? null : (int) $kill->encounter_id,
-            'name' => (string) ($kill->name ?? 'Boss'),
+            'name' => (string) ($kill->name ?? ($kill->encounter_id === null ? 'Boss' : 'Encounter '.$kill->encounter_id)),
             'seconds' => (float) CarbonImmutable::parse((string) $kill->at, 'UTC')->diffInSeconds($run['at'], true),
+            'fight' => $kill->duration_ms === null ? null : (int) $kill->duration_ms / 1000,
             'median' => $server[(int) $kill->encounter_id]['median'] ?? null,
             'top' => $server[(int) $kill->encounter_id]['top'] ?? null,
         ])->all());

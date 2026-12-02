@@ -6,11 +6,12 @@
 //! ROWS.md.
 
 use crate::baselines::{Baselines, Ctx as BaselineCtx};
-use crate::bosses::{Bosses, Seen};
+use crate::bosses::{Bosses, Fights, Seen};
 use crate::build::{at_near, parse_header};
 use crate::camp::{Camp, Known};
 use crate::class::{Class, Now, OPEN_WORLD, place_of};
 use crate::death::Hit;
+use crate::dungeons_ref;
 use crate::group::{GroupBook, Rule};
 use crate::peer::Peers;
 use crate::plausibility::{Plausibility, Totals};
@@ -28,9 +29,10 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 30;
+pub const DECODER_VERSION: u32 = 31;
 
 const HOUR_MS: i64 = 3_600_000;
+const SUBZONE_CHARS: usize = 128;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
 const MAX_HOUR_CUTS: usize = 24 * 7;
 
@@ -132,11 +134,62 @@ struct Run {
     deaths: i64,
     group_size: Option<i64>,
     token: Option<String>,
+    token_at: i64,
     /// Start of the stay in progress.
     stay: i64,
+    stay_level: Option<i64>,
+    stay_zone_id: Option<i64>,
+    stay_deaths: i64,
+    stay_group_size: Option<i64>,
+    prev_left: Option<i64>,
+    visits: Vec<(i64, String)>,
+    killed: BTreeMap<i64, i64>,
     /// The session ended while inside.
     at_end: bool,
 }
+
+impl Run {
+    fn new(head: RunHead, at: i64, here: (Option<i64>, Option<i64>), size: Option<i64>) -> Run {
+        let (level, zone_id) = here;
+        let (inst, name, inst_type, difficulty) = head;
+        Run {
+            inst,
+            name,
+            inst_type,
+            difficulty,
+            entered: at,
+            level,
+            zone_id,
+            left: None,
+            inside_ms: 0,
+            entries: 1,
+            bosses: BTreeSet::new(),
+            deaths: 0,
+            group_size: size,
+            token: None,
+            token_at: 0,
+            stay: at,
+            stay_level: level,
+            stay_zone_id: zone_id,
+            stay_deaths: 0,
+            stay_group_size: size,
+            prev_left: None,
+            visits: Vec::new(),
+            killed: BTreeMap::new(),
+            at_end: false,
+        }
+    }
+
+    fn begin_stay(&mut self, at: i64, here: (Option<i64>, Option<i64>), size: Option<i64>) {
+        self.stay = at;
+        self.stay_level = here.0;
+        self.stay_zone_id = here.1;
+        self.stay_deaths = 0;
+        self.stay_group_size = size;
+    }
+}
+
+type RunHead = (i64, String, String, Option<i64>);
 
 /// Instance id, instance type, difficulty and subzone of a zone's first `Z` line.
 type ZoneInfo = (Option<i64>, String, Option<i64>, String);
@@ -179,6 +232,14 @@ impl InstanceName {
         let v = &mut self.votes[at];
         v.not_stay_first += u32::from(!stay_first);
         v.lines += 1;
+    }
+
+    fn agrees(&self, name: &str) -> bool {
+        self.most_voted() == Some(name)
+            && self
+                .votes
+                .iter()
+                .any(|v| v.name == name && v.not_stay_first > 0)
     }
 
     fn most_voted(&self) -> Option<&str> {
@@ -615,6 +676,7 @@ impl Dec<'_> {
                 self.death_list.push(d);
                 if let Some(r) = self.run_inside.and_then(|i| self.runs.get_mut(i)) {
                     r.deaths += 1;
+                    r.stay_deaths += 1;
                 }
             }
             "DL" => {
@@ -891,15 +953,13 @@ impl Dec<'_> {
                     .opt("cell_y", num(&f, 10));
                 self.w.end();
             }
-            "B" => {
-                let seen = self.seen(t);
-                self.bosses.on_b(seen, &f);
+            "B" | "E" => self.on_boss_line(code, t, &f),
+            "IX" if self.run_inside.is_none() => {
+                self.run_last = None;
+                self.run_left = None;
             }
-            "E" => {
-                let seen = self.seen(t);
-                self.bosses.on_e(seen, &f);
-            }
-            "RJ" => self.on_rj(&f),
+            "IX" => {}
+            "RJ" => self.on_rj(t, &f),
             "TA" | "TG" | "TQ" | "TV" | "TD" => self.on_talent(code, t, &f),
             "TP" => {
                 self.tp_total = num(&f, 0);
@@ -1004,7 +1064,7 @@ impl Dec<'_> {
         }
     }
 
-    fn on_rj(&mut self, f: &[&str]) {
+    fn on_rj(&mut self, t: i64, f: &[&str]) {
         let id = field(f, 0).trim();
         let valid = id.len() == 10 && id.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'));
         let inst = num(f, 1);
@@ -1012,7 +1072,91 @@ impl Dec<'_> {
             && Some(r.inst) == inst
         {
             r.token = valid.then(|| id.to_string());
+            r.token_at = t;
         }
+    }
+
+    fn instance_now(&self) -> Option<i64> {
+        match self.run_inside {
+            Some(i) => Some(self.runs[i].inst),
+            None => self.inst_id.filter(|_| self.dungeon),
+        }
+    }
+
+    fn on_boss_line(&mut self, code: &str, t: i64, f: &[&str]) {
+        let kill = self.bosses.kill_id(code, t, f);
+        if let Some(id) = kill {
+            self.on_kill(t, id);
+        }
+        let seen = self.seen(t);
+        let instance = self.instance_now();
+        match code {
+            "B" => self.bosses.on_b(seen, f),
+            _ => self.bosses.on_e(seen, instance, f),
+        }
+        if let (Some(id), Some(inst)) = (kill, instance) {
+            self.bosses.note_kill(inst, id, t, seen.run);
+        }
+    }
+
+    fn on_kill(&mut self, t: i64, id: i64) {
+        let Some(i) = self.run_inside else { return };
+        let r = &self.runs[i];
+        let again = r.killed.get(&id).is_some_and(|at| *at < r.stay);
+        let wing = dungeons_ref::wing_of_encounter(r.inst, id);
+        let earlier: Vec<Option<&str>> = r
+            .killed
+            .iter()
+            .filter(|(_, at)| **at < r.stay)
+            .map(|(k, _)| dungeons_ref::wing_of_encounter(r.inst, *k))
+            .collect();
+        let elsewhere = dungeons_ref::separate_wings(r.inst)
+            && wing.is_some()
+            && earlier.iter().any(Option::is_some)
+            && !earlier.contains(&wing);
+        if again || elsewhere {
+            self.split_run(i);
+        }
+        if let Some(i) = self.run_inside {
+            self.runs[i].killed.insert(id, t);
+        }
+    }
+
+    fn split_run(&mut self, old: usize) {
+        let from = self.runs[old].stay;
+        if from <= self.runs[old].entered {
+            return;
+        }
+        let r = &mut self.runs[old];
+        let head = (r.inst, r.name.clone(), r.inst_type.clone(), r.difficulty);
+        let mut fresh = Run::new(
+            head,
+            from,
+            (r.stay_level, r.stay_zone_id),
+            r.stay_group_size,
+        );
+        fresh.deaths = r.stay_deaths;
+        fresh.stay_deaths = r.stay_deaths;
+        r.deaths -= r.stay_deaths;
+        r.stay_deaths = 0;
+        r.entries -= 1;
+        r.left = r.prev_left;
+        let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut r.visits)
+            .into_iter()
+            .partition(|(at, _)| *at < from);
+        r.visits = kept;
+        fresh.visits = moved;
+        let (kept, moved): (BTreeMap<_, _>, BTreeMap<_, _>) = std::mem::take(&mut r.killed)
+            .into_iter()
+            .partition(|(_, at)| *at < from);
+        r.killed = kept;
+        fresh.killed = moved;
+        fresh.token = r.token.clone();
+        fresh.token_at = r.token_at;
+        self.runs.push(fresh);
+        let new = self.runs.len() - 1;
+        self.bosses.move_run(old, new, from);
+        self.run_inside = Some(new);
     }
 
     fn on_s(&mut self, t: i64, f: &[&str]) {
@@ -1127,6 +1271,18 @@ impl Dec<'_> {
             return;
         }
         let Some(id) = num(f, 1) else { return };
+        self.enter_run(t, id, name, f);
+        let subzone: String = field(f, 5).chars().take(SUBZONE_CHARS).collect();
+        let agrees = self.inst_names.get(&id).is_some_and(|n| n.agrees(name));
+        if let Some(r) = self.run_inside.and_then(|i| self.runs.get_mut(i))
+            && !subzone.is_empty()
+            && agrees
+        {
+            r.visits.push((t, subzone));
+        }
+    }
+
+    fn enter_run(&mut self, t: i64, id: i64, name: &str, f: &[&str]) {
         if self.run_inside.is_some_and(|i| self.runs[i].inst == id) {
             return;
         }
@@ -1138,34 +1294,19 @@ impl Dec<'_> {
             self.run_last == Some(id) && self.run_left.is_some_and(|l| t - l < RUN_REJOIN_MS);
         self.run_left = None;
         self.run_last = Some(id);
+        let (level, zone_id) = (self.lvl(), self.zone_id);
         if same && let Some(i) = self.runs.iter().rposition(|r| r.inst == id) {
-            self.runs[i].entries += 1;
-            self.runs[i].left = None;
-            self.runs[i].stay = t;
+            let r = &mut self.runs[i];
+            r.entries += 1;
+            r.prev_left = r.left.take();
+            r.begin_stay(t, (level, zone_id), self.group_size);
             self.run_inside = Some(i);
             return;
         }
-        let run = Run {
-            inst: id,
-            name: name.to_string(),
-            inst_type: field(f, 2).to_string(),
-            difficulty: num(f, 3),
-            entered: t,
-            level: self.lvl(),
-            zone_id: self.zone_id,
-            left: None,
-            inside_ms: 0,
-            entries: 1,
-            bosses: BTreeSet::new(),
-            deaths: 0,
-            group_size: self.group_size,
-            token: None,
-            stay: t,
-            at_end: false,
-        };
-        self.runs.push(run);
-        let i = self.runs.len() - 1;
-        self.run_inside = Some(i);
+        let head = (id, name.to_string(), field(f, 2).to_string(), num(f, 3));
+        self.runs
+            .push(Run::new(head, t, (level, zone_id), self.group_size));
+        self.run_inside = Some(self.runs.len() - 1);
     }
 
     fn instance_zone_rows(&mut self) -> BTreeMap<(i64, String), ZoneInfo> {
@@ -1296,6 +1437,9 @@ impl Dec<'_> {
             .opt("group_at", self.group.at())
             .text("corpse_key", key);
         self.w.end();
+        if kind == "c" {
+            self.on_boss_corpse(t, id, key, &items);
+        }
         for (item, qty) in items {
             self.fact("loot_drops", t);
             self.w
@@ -1311,6 +1455,39 @@ impl Dec<'_> {
             self.w
                 .text("read", read.unwrap_or_default())
                 .text("corpse_key", key);
+            self.w.end();
+        }
+    }
+
+    fn on_boss_corpse(&mut self, t: i64, npc: Option<i64>, key: &str, items: &[(i64, i64)]) {
+        if self.prof.gathered().is_some() || self.run_inside.is_none() {
+            return;
+        }
+        let (Some(npc), Some(inst)) = (npc, self.instance_now()) else {
+            return;
+        };
+        let Some(encounter) = self.bosses.boss_of_npc(inst, npc) else {
+            return;
+        };
+        let Some(killed) = self.bosses.corpse_kill(inst, encounter, t, self.run_inside) else {
+            return;
+        };
+        let corpse = if key.is_empty() {
+            format!("@{killed}")
+        } else {
+            key.to_string()
+        };
+        for &(item, qty) in items {
+            if !self.bosses.first_loot(encounter, &corpse, item) {
+                continue;
+            }
+            self.fact("boss_loot", killed);
+            self.w
+                .int("encounter_id", encounter)
+                .int("item_id", item)
+                .int("quantity", qty)
+                .null("who")
+                .null("class_file");
             self.w.end();
         }
     }
@@ -1417,10 +1594,31 @@ impl Dec<'_> {
                 hit.write(&mut self.w, s, d.t, d.level, d.zone_id);
             }
         }
-        let kills = std::mem::take(&mut self.bosses).finish();
+        let Fights { kills, wipes } = std::mem::take(&mut self.bosses).finish();
+        let mut run_wipes = vec![0_i64; self.runs.len()];
+        let mut run_wing: Vec<Option<&'static str>> = vec![None; self.runs.len()];
         for k in &kills {
-            if let Some(r) = k.run().and_then(|i| self.runs.get_mut(i)) {
-                r.bosses.insert(k.boss());
+            if let Some(i) = k.run() {
+                self.runs[i].bosses.insert(k.boss());
+                let inst = self.runs[i].inst;
+                if run_wing[i].is_none() {
+                    run_wing[i] = k
+                        .id()
+                        .and_then(|id| dungeons_ref::wing_of_encounter(inst, id));
+                }
+            }
+        }
+        for wipe in &wipes {
+            if let Some(i) = wipe.run() {
+                run_wipes[i] += 1;
+            }
+        }
+        for (i, r) in self.runs.iter().enumerate() {
+            if run_wing[i].is_none() {
+                run_wing[i] = r
+                    .visits
+                    .iter()
+                    .find_map(|(_, sub)| dungeons_ref::wing_of_subzone(r.inst, sub));
             }
         }
         let mut runs = std::mem::take(&mut self.runs);
@@ -1458,12 +1656,28 @@ impl Dec<'_> {
                 .int("bosses", r.bosses.len() as i64)
                 .int("deaths", r.deaths)
                 .opt("group_size", r.group_size)
-                .text("run_token", r.token.as_deref().unwrap_or_default());
+                .text("run_token", r.token.as_deref().unwrap_or_default())
+                .text("wing", run_wing[i].unwrap_or_default())
+                .int("wipes", run_wipes[i]);
+            let mut seen: Vec<&str> = Vec::new();
+            for (_, sub) in &r.visits {
+                if !seen.contains(&sub.as_str()) {
+                    seen.push(sub);
+                }
+            }
+            if seen.is_empty() {
+                self.w.null("subzones");
+            } else {
+                self.w.strs("subzones", &seen);
+            }
             self.w.end();
         }
         if self.has.combat {
             for k in &kills {
                 k.write(s, k.run().map(|i| runs[i].inst), &mut self.w);
+            }
+            for wipe in &wipes {
+                wipe.write(s, wipe.run().map(|i| runs[i].inst), &mut self.w);
             }
         }
         let zones = self.instance_zone_rows();

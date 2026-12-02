@@ -23,12 +23,17 @@
     </x-module>
     <x-module span="w12" :first="true" :last="true" id="h-b" heading="Bosses">
       @if ($d['bosses'])
-      <x-table :rows="$d['bosses']" :columns="[['label' => 'Boss'], ['label' => 'Kills', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Kill rate', 'numeric' => true], ['label' => 'Loot']]" style="margin-top:1.1rem" />
-      <p class="note">A kill counts once however many players of the group uploaded it. Drop rates are over the kills of every ruleset.</p>
+      <x-table :rows="$d['bosses']" :columns="[['label' => 'Boss'], ['label' => 'Kills', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Kill rate', 'numeric' => true], ['label' => 'Wipes', 'numeric' => true], ['label' => 'Median fight', 'numeric' => true], ['label' => 'Loot']]" style="margin-top:1.1rem" />
+      <p class="note">A kill or wipe counts once however many players of the group uploaded it. Drop rates are over the kills of every ruleset.</p>
       @else
       <x-note>No bosses recorded yet.</x-note>
       @endif
     </x-module>
+    @if ($d['wings'])
+    <x-module span="w12" :first="true" :last="true" id="h-w" heading="Wings">
+      <x-table :rows="$d['wings']" :columns="[['label' => 'Wing'], ['label' => 'Runs', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Median time', 'numeric' => true]]" style="margin-top:1.1rem" />
+    </x-module>
+    @endif
     @if ($d['floors'] || $d['places']['kills'] > 0)
     <x-module span="w12" :first="true" :last="true" class="floors" id="h-map" heading="Map" :data-places="$d['places']['kills'] > 0 ? $d['places']['url'] : null">
       @if (count($d['floors']) > 1)
@@ -46,8 +51,6 @@
         </select>
         <span class="mut" data-places-status aria-live="polite"></span>
       </div>
-      @else
-      <p class="note">Kill places: none recorded yet.</p>
       @endif
       @foreach ($d['floors'] as $n => $floor)
       <figure class="floor" data-floor="{{ $n }}"@if ($n > 0) hidden @endif>
@@ -87,7 +90,7 @@
     </x-module>
     <x-module span="w7" :first="true" id="h-c" heading="Creatures">
       @if ($d['creatures'])
-      <x-table :rows="$d['creatures']" :columns="[['label' => 'Creature'], ['label' => 'Level'], ['label' => 'Kind'], ['label' => 'Kills', 'numeric' => true], ['label' => 'Seen', 'numeric' => true]]" style="margin-top:1.1rem" />
+      <x-table :rows="$d['creatures']" :columns="[['label' => 'Creature'], ['label' => 'Level'], ['label' => 'Kind'], ['label' => 'Kills', 'numeric' => true], ['label' => 'Seen', 'numeric' => true], ['label' => 'Looted', 'numeric' => true]]" style="margin-top:1.1rem" />
       @else
       <x-note>No creatures recorded here yet.</x-note>
       @endif

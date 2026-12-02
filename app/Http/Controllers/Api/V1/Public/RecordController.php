@@ -107,7 +107,7 @@ class RecordController extends PublicController
         return $this->respond([
             'instance' => $answer['instance'], 'name' => $answer['name'], 'raid' => $answer['raid'], 'levels' => $answer['levels'], 'wings' => $answer['wings'],
             'runs' => $answer['runs'], 'series' => $answer['series'], 'bosses' => $answer['bosses'], 'deaths' => $answer['deaths'], 'killers' => $answer['killers'],
-            'creatures' => $answer['creatures'], 'loot' => $answer['loot'], 'floors' => $answer['floors'], 'places' => $answer['places'],
+            'creatures' => $answer['creatures'], 'loot' => $answer['loot'], 'floors' => $answer['floors'], 'places' => $answer['places'], 'wing_runs' => $answer['wingRuns'],
         ], $answer['scope']->describe());
     }
 

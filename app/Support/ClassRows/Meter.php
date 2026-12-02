@@ -11,4 +11,5 @@ enum Meter: string
     case Absorbs = 'a';
     case Interrupts = 'i';
     case Dispels = 'x';
+    case Avoidable = 'v';
 }

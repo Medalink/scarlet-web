@@ -217,7 +217,7 @@ total that is not a number writes nothing.
 
 | Key | Type | |
 | --- | --- | --- |
-| `meter` | string | `d` damage, `h` healing, `t` damage taken, `a` absorbs, `i` interrupts, `x` dispels |
+| `meter` | string | `d` damage, `h` healing, `t` damage taken, `a` absorbs, `i` interrupts, `x` dispels, `v` avoidable damage (decoder version 31) |
 | `place` | string | the instance type in force at the `DM` line: `w` open world (`none`, or no `Z` line yet), `d` dungeon (`party`, `scenario`), `r` raid, `b` battleground or arena (`pvp`, `arena`). The column is null on a row stored before decoder version 14, as are `group_total`, `group_own` and `group_fights`, which a reader treats as 0 |
 | `total` | int | the fights' totals summed |
 | `best` | int | the largest single fight total |
@@ -361,11 +361,26 @@ character's own for these two machines and no others (`state_times` still reads 
 
 Rows with `n` 0 are not written.
 
-### `dungeon_runs` (combat: `Z`, `E`, `B`, `D`, `RJ`, using core's `Z`)
+### `dungeon_runs` (combat: `Z`, `E`, `B`, `D`, `RJ`, `IX`, using core's `Z`)
 
 The runs of this session by the rule of OVERVIEW.md: a `Z` whose instanceType is `party` or `raid` starts a run of its
 `instanceMapID`, unless the last run started was the same instance and was left less than 30 minutes ago (then it is
 the same run: `entries` counts the stays). `at` is the first entry; level and zone are those at that time.
+
+The instance is reset between two runs that the 30 minutes would join, so the decoder (version 31) ends a run and starts
+the next in three cases:
+
+1. An `IX` line (the instance was reset) while outside an instance clears the remembered last run: the next entry starts a run of
+   its own however soon it comes. An `IX` inside an instance (a failed reset) is ignored.
+2. A kill of an encounter the run already killed in an earlier stay starts a new run at that stay. The stay's deaths,
+   subzone visits and kills that fall after the stay's entry move to the new run, which also keeps the run token the old
+   run had (a later `RJ` replaces it).
+3. In a dungeon whose wings are separate lockouts (`separateWings` in the catalog: Scarlet Monastery and Dire Maul), a kill of an
+   encounter of another wing than the encounters killed in earlier stays does the same. Stratholme and Maraudon are
+   walked across their wings in one lockout, so their runs are never split by wing (wings and the flag are in
+   `dungeons_ref.rs`, generated from the catalog by `scripts/dungeons-ref.mjs`).
+
+A death-runback is not a split: a leave and re-entry with no such kill and no `IX` is one run, as before.
 
 | Key | Type | |
 | --- | --- | --- |
@@ -380,8 +395,11 @@ the same run: `entries` counts the stays). `at` is the first entry; level and zo
 | `entries` | int | stays |
 | `bosses` | int | distinct bosses among the `boss_kills` rows of the run, by the kill's encounter id or, when it has none, its name. A run whose kills came only as `E` ends counts them (decoder version 15) |
 | `deaths` | int | `D` lines while inside |
-| `group_size` | int or null | group size at the first entry (`GP`, `LM`) |
+| `group_size` | int or null | group size at the first entry (`GP`, `LM`); a run split from another takes the group size at the entry of the stay it starts at |
 | `run_token` | string or null | the run token of the last `RJ` line (`runID, instanceMapID, from`) written while inside this run whose `instanceMapID` is the run's instance. A runID is 10 characters of `a-z2-7`; any other text is no token. Players of one group in one instance converge on one token, so it names a run across their uploads. A rejoin of the run keeps its token until a later `RJ` replaces it (decoder version 30) |
+| `wing` | string or null | the wing of the run's first kill that belongs to one, else of its first subzone that belongs to one (names from the generated catalog); null when the instance has no wings or nothing placed the run in one (decoder version 31) |
+| `wipes` | int or null | the `boss_wipes` rows of the run, 0 when none; null for a row stored before decoder version 31 (the run page shows "–") |
+| `subzones` | array of strings or null | the subzone names the character stood in while inside, in the order first entered, each once and cut at 128 characters; a `Z` line whose zone name is not the instance's (the outdoor line the client writes first on entering) adds none; null when there were none (decoder version 31) |
 
 **Joining sessions.** The rule needs the previous session, which one decode cannot see, so the job applies it:
 take a character's sessions in order; remember the instance and `left_at` of the last run of the last session that
@@ -389,6 +407,10 @@ had a run. For the first run of the next session: if its `instance_id` equals th
 `left_at` is not null and `at - left_at < 1_800_000` ms, it is the same run, not a new one (it is not counted as
 started, and its time and bosses are added to the earlier run). Runs after the first are as the decoder wrote them.
 The run count of OVERVIEW.md (`r`) is the number of rows left after this.
+
+The job does not read `IX`, a wing or a repeated boss: a run that a reset or a repeated kill would have split inside one
+session is split by the decoder, but a session that starts inside the 30 minutes of the last run of the session before
+it still joins that run (decoder version 31).
 
 ### `boss_kills` (combat: `E`, `B`, using core's `Z`)
 
@@ -409,12 +431,30 @@ encounter id outside 1 to 2,147,483,647 is no id, and a name keeps its first 128
 | Key | Type | |
 | --- | --- | --- |
 | `encounter_id` | int or null | the kill's encounter id; null for a `B` with none and no end to take one from |
-| `name` | string or null | the `B` line's name; null for a kill that has only an `E` end |
+| `name` | string or null | the `B` line's name; else the name of the `E` start line of the encounter nearest before the kill; else the generated catalog's name of the encounter; else an empty string (decoder version 31; before it, null for a kill that had only an `E` end) |
 | `instance_id` | int or null | the `instanceMapID` of the dungeon run the kill fell in; null outside one |
 | `source` | string | `B` when the kill is a `B` line, `E` when it is an end with success `1` |
+| `duration_ms` | int or null | the fight length in ms: the seconds of the kill's `E` end (`E 0 <enc> 1 <secs> ...`) times 1000. Null when the kill has no `E` end, the seconds are not a positive number, or they exceed one day (decoder version 31) |
 
 A run's `bosses` counts the distinct encounter ids (or names) of its kills. The same boss killed twice in a run is two
 rows and one boss. Removing the `combat` group deletes these rows with the others of the group.
+
+### `boss_wipes` (combat: `E`, using core's `Z`)
+
+One row per lost boss fight of the session (decoder version 31), written with a `combat` part like `boss_kills`. A wipe
+is an `E` end with success `0` and an encounter id. Two ends of one encounter less than 1 s apart are one wipe. `at`,
+level and zone are those of the end line. A `B` that rule 1 of `boss_kills` drops as a wipe written as a kill adds no
+second row.
+
+| Key | Type | |
+| --- | --- | --- |
+| `encounter_id` | int | the end's encounter id |
+| `name` | string | the name of the `E` start line of the encounter nearest before the end, else the catalog's name, else an empty string |
+| `instance_id` | int or null | the `instanceMapID` of the dungeon run the wipe fell in; null outside one |
+| `duration_ms` | int or null | the fight length in ms, as `boss_kills.duration_ms` |
+| `hp_pct` | decimal or null | the health percent left of the end's boss unit, the listed unit (`creatureID:hpPct,...`, each 0 to 100) whose creature is the encounter's boss in the catalog or learned (below); else the highest percent among the listed units, so a dead add never hides the boss's health; null when the end lists none |
+
+A run's `wipes` counts its rows.
 
 ### `quest_events` (quests: `Q`)
 
@@ -582,10 +622,19 @@ item is a roll of its own.
 | `decide_ms` | int or null | the uploader's own rows: the `RW o` extra, the time the client gave to decide |
 | `loot_rule`, `threshold`, `group_size` | | as `loot_opens`, when the row's first line was read |
 
-### `boss_loot` (loot: `EL`)
+### `boss_loot` (loot: `EL`, `LO`)
 
 Someone in the uploader's group received an item from a boss encounter. Every member of the group who uploads writes
 a row for the same drop, so a page counts a drop once (DESIGN.md).
+
+A boss's loot that comes as a corpse window, not an `EL` line, writes a row too (decoder version 31): the client writes
+no encounter loot event for corpse loot. A `LO c <npcID>` line inside a dungeon run (never a skinning or gathering window) whose creature id is a boss of the
+instance (in the generated catalog, or learned from an `E 0` end that lists exactly one creature for an encounter the
+catalog has no creature for), with a kill of that boss in the same run or less than ten minutes before the line,
+writes one row per item the window lists, stamped with the time of the boss kill, not of the window, so members who open the corpse either side of a ten minute bucket count one drop: `encounter_id` is the boss's encounter, `who` and `class_file` are null (the
+window does not say who took the item). An item is written once for each corpse and encounter, so reading the window
+again writes nothing. A page that counts drops takes the larger of an uploader's `EL` rows and corpse rows of an
+encounter, not their sum.
 
 | Key | Type | |
 | --- | --- | --- |

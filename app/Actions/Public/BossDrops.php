@@ -10,9 +10,11 @@ class BossDrops
     public const int GROUP_WINDOW_SECONDS = 600;
 
     /**
-     * What boss encounters dropped, counted once per uploader group (`boss_loot`, from `EL`). Within a window, the
-     * uploader who saw most of an encounter and item gives its count; the windows add up. Rows are kept only
-     * where enough characters uploaded them. The raw SQL is the window arithmetic the query builder has no word for.
+     * What boss encounters dropped, counted once per uploader group (`boss_loot`, from `EL` notices with a `who` and
+     * from a boss's own corpse, which has none). One uploader can hold both for one drop, so an uploader's count in a
+     * window is the larger of the two. Within a window, the uploader who saw most of an encounter and item gives its
+     * count; the windows add up. Rows are kept only where enough characters uploaded them. The raw SQL is the window
+     * arithmetic the query builder has no word for.
      *
      * @param  int|null  $itemId  only drops of this item
      * @param  int|null  $encounterId  only drops of this encounter
@@ -25,7 +27,7 @@ class BossDrops
             ->when($encounterId !== null, fn ($query) => $query->where('encounter_id', $encounterId));
 
         $perUploader = $rows()
-            ->selectRaw('encounter_id, item_id, floor(extract(epoch from at) / ?) as bucket, sum(coalesce(quantity, 1)) as n', [self::GROUP_WINDOW_SECONDS])
+            ->selectRaw('encounter_id, item_id, floor(extract(epoch from at) / ?) as bucket, greatest(coalesce(sum(coalesce(quantity, 1)) filter (where who is null), 0), coalesce(sum(coalesce(quantity, 1)) filter (where who is not null), 0)) as n', [self::GROUP_WINDOW_SECONDS])
             ->groupByRaw('encounter_id, item_id, character_id, bucket');
         $perDrop = DB::query()->fromSub($perUploader, 'u')
             ->selectRaw('encounter_id, item_id, bucket, max(n) as n')

@@ -75,7 +75,11 @@ class InsertFactRows
                         continue;
                     }
                     $column = $renames[$key] ?? $key;
-                    $out[$column] = $value !== null && isset($instants[$column]) ? FactTable::instant((int) $value) : $value;
+                    $out[$column] = match (true) {
+                        is_array($value) => json_encode($value, JSON_THROW_ON_ERROR),
+                        $value !== null && isset($instants[$column]) => FactTable::instant((int) $value),
+                        default => $value,
+                    };
                 }
                 if (WorldPlacement::places($table)) {
                     $world = $this->placement->forRow($table, $row);

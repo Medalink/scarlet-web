@@ -1,7 +1,7 @@
 <x-layouts.sc :title="$d['title'].' · '.$d['who'].' · Scarlet'" :description="$d['who'].' in '.$d['title'].', '.App\View\Dates::text($d['at']).'.'" :canonical="$d['href'].'/runs/'.$d['at']->timestamp" :index="false">
 <div class="wrap">
   <x-page-head :title="$d['title']" :rule="false">
-    <x-slot:sub><a href="{{ $d['href'] }}">{{ $d['who'] }}</a>@if ($d['level']), level {{ $d['level'] }}@endif, {{ App\View\Dates::dayTime($d['at']) }}. <a href="{{ $d['dungeonHref'] }}">All runs of {{ $d['title'] }}</a></x-slot:sub>
+    <x-slot:sub><a href="{{ $d['href'] }}">{{ $d['who'] }}</a>@if ($d['level']), level {{ $d['level'] }}@endif, {{ App\View\Dates::dayTime($d['at']) }}. <a href="{{ $d['dungeonHref'] }}">All runs of {{ $d['dungeon'] }}</a></x-slot:sub>
   </x-page-head>
   <x-tally :items="$d['figures']" />
   <x-sheet>
@@ -17,12 +17,24 @@
     </x-module>
     <x-module span="w12" :first="true" :last="true" id="h-splits" heading="Boss splits">
       @if ($d['splits'])
-      <x-table :rows="$d['splits']" :columns="[['label' => 'Boss'], ['label' => 'This run', 'numeric' => true], ['label' => 'Server median', 'numeric' => true], ['label' => 'Top 10%', 'numeric' => true]]" style="margin-top:1.1rem" />
-      <x-note>Time from entering. Median and top 10% are over other runs of this dungeon where enough characters killed the boss.</x-note>
+      <x-table :rows="$d['splits']" :columns="[['label' => 'Boss'], ['label' => 'This run', 'numeric' => true], ['label' => 'Fight', 'numeric' => true], ['label' => 'Wipes', 'numeric' => true], ['label' => 'Server median', 'numeric' => true], ['label' => 'Top 10%', 'numeric' => true]]" style="margin-top:1.1rem" />
+      <x-note>This run is the time from entering to the kill. Median and top 10% are over other runs of this dungeon where enough characters killed the boss.</x-note>
       @else
-      <x-note>No boss kills recorded in this run.</x-note>
+      <x-note>No boss kills or wipes recorded in this run.</x-note>
       @endif
     </x-module>
+    @if ($d['combat'])
+    <x-module span="w12" :first="true" :last="true" id="h-combat" heading="Run combat">
+      <x-table :rows="$d['combat']" :columns="[['label' => 'Meter'], ['label' => 'Total', 'numeric' => true], ['label' => 'Per second', 'numeric' => true], ['label' => 'Best fight', 'numeric' => true]]" style="margin-top:1.1rem" />
+      <x-note>From the game's damage meter, over the dungeon fights of the session this run began in.</x-note>
+    </x-module>
+    @endif
+    @if (! $d['floors'] && $d['route'])
+    <x-module span="w12" :first="true" :last="true" id="h-route" heading="Route">
+      <x-table :rows="$d['route']" :columns="[['label' => 'Step'], ['label' => 'Place'], ['label' => 'Time', 'numeric' => true]]" style="margin-top:1.1rem" />
+      <x-note>Subzones in the order first entered, then the bosses killed with their time from entering.</x-note>
+    </x-module>
+    @endif
     @if ($d['floors'])
     <x-module span="w12" :first="true" :last="true" class="floors" id="h-floors" heading="Floor progression">
       @if (count($d['floors']) > 1)

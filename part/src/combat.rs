@@ -76,7 +76,7 @@ pub struct Combat {
 
 fn meter_letter(code: &str) -> Option<char> {
     match code {
-        "d" | "h" | "t" | "a" | "i" | "x" => code.chars().next(),
+        "d" | "h" | "t" | "a" | "i" | "x" | "v" => code.chars().next(),
         _ => None,
     }
 }

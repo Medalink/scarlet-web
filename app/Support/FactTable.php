@@ -23,6 +23,7 @@ enum FactTable: string
     case ClassTallies = 'class_tallies';
     case DungeonRuns = 'dungeon_runs';
     case BossKills = 'boss_kills';
+    case BossWipes = 'boss_wipes';
     case QuestEvents = 'quest_events';
     case MoneyChanges = 'money_changes';
     case LootOpens = 'loot_opens';
@@ -83,7 +84,7 @@ enum FactTable: string
             self::XpGains => SharingGroup::XP,
             self::Kills, self::KillPlaces, self::Deaths, self::DeathHits, self::SpellCasts, self::MeterTotals, self::MeterSpells,
             self::StateTimes, self::ClassTallies,
-            self::DungeonRuns, self::BossKills, self::CampStays, self::CampBenefits, self::InstanceLocks => SharingGroup::COMBAT,
+            self::DungeonRuns, self::BossKills, self::BossWipes, self::CampStays, self::CampBenefits, self::InstanceLocks => SharingGroup::COMBAT,
             self::QuestEvents, self::QuestBaselines => SharingGroup::QUESTS,
             self::TitleBaselines, self::ReputationStandings, self::LegacyRanks => SharingGroup::COLLECTIONS,
             self::ExploredBaselines => SharingGroup::WORLD,

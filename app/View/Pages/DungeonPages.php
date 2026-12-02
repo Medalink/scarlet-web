@@ -76,6 +76,7 @@ final class DungeonPages
             'perDay' => $r['series'] === null ? null : self::perDay($r['series']),
             'step' => ($r['raid'] ? DungeonRunSeries::RAID_STEP : DungeonRunSeries::DUNGEON_STEP) / 60,
             'bosses' => self::bosses($bosses, $count),
+            'wings' => self::wings($r['wingRuns']),
             'loot' => ['rows' => LootRows::items($r['loot'], false), 'href' => '/loot?zone=-'.$instance, 'label' => 'All loot in '.$r['name']],
             'creatures' => self::creatures($creatures),
             'killers' => array_map(fn (array $row): array => [
@@ -219,11 +220,14 @@ final class DungeonPages
 
         return array_map(function (array $boss) use ($icons, $runs): array {
             $name = ['text' => $boss['name'], 'href' => $boss['drops'] === [] || $boss['encounter_id'] === null ? null : '/encounters/'.$boss['encounter_id']];
+            $fights = $boss['kills'] + $boss['wipes'];
             $row = ['cells' => [
                 $name,
                 Format::number($boss['kills']),
                 Format::number($boss['characters']),
                 $runs === 0 || $boss['kills'] === 0 ? '–' : Format::percent(min(1, $boss['kills'] / $runs)),
+                $boss['wipes'] === 0 ? '–' : Format::number($boss['wipes']).' ('.Format::percent($boss['wipes'] / $fights).')',
+                $boss['median_ms'] === null ? '–' : Format::duration($boss['median_ms'] / 1000),
                 $boss['drops'] === [] ? '–' : Format::count(count($boss['drops']), 'item'),
             ]];
             if ($boss['drops'] === []) {
@@ -260,10 +264,25 @@ final class DungeonPages
                 ['text' => (string) ($row['name'] ?? 'Creature '.$row['npc_id']), 'href' => '/creatures/'.$row['npc_id']],
                 Format::creatureLevel($row['level_min'] === null ? null : (int) $row['level_min'], $row['level_max'] === null ? null : (int) $row['level_max']) ?: '–',
                 $class === null || $class === CreatureClass::Normal ? '–' : $class->label(),
-                Format::number($row['kills']),
-                Format::number($row['sightings']),
+                (int) $row['kills'] === 0 ? '–' : Format::number((int) $row['kills']),
+                $row['sightings'] === null ? '–' : Format::number((int) $row['sightings']),
+                (int) $row['looted'] === 0 ? '–' : Format::number((int) $row['looted']),
             ]];
         }, $creatures);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $wings
+     * @return list<array{cells: list<string>}>
+     */
+    private static function wings(array $wings): array
+    {
+        return array_map(fn (array $row): array => ['cells' => [
+            (string) $row['wing'],
+            Format::number($row['runs']),
+            Format::number($row['characters']),
+            $row['median'] === null ? '–' : Format::duration((float) $row['median']),
+        ]], $wings);
     }
 
     /**
