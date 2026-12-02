@@ -18,14 +18,13 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
     </div>
     @if ($app['beta'])
     @php($beta = $app['beta'])
-    <section class="dl-beta mt-6" aria-labelledby="h-beta">
-      <h2 id="h-beta">Beta {{ $beta['version'] }}</h2>
+    <div class="dl-get mt-8">
       <a class="sc-btn beta" href="{{ $beta['installer'] }}">Download beta for Windows
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <p class="dl-meta">@if ($beta['date']){{ \App\View\Dates::day($beta['date']) }} · @endif Windows only{{ $beta['installer_size'] ? ' · '.number_format($beta['installer_size'] / 1048576, 1).' MB' : '' }}</p>
+      <p class="dl-meta">Beta version {{ $beta['version'] }}@if ($beta['date']) · {{ \App\View\Dates::day($beta['date']) }}@endif · Windows only{{ $beta['installer_size'] ? ' · '.number_format($beta['installer_size'] / 1048576, 1).' MB' : '' }}</p>
       <p class="dl-links">@if ($beta['zip'])<a href="{{ $beta['zip'] }}">Addon zip</a>@endif @if ($beta['sums'])<a href="{{ $beta['sums'] }}">SHA256SUMS.txt</a>@endif <a href="/download?channel={{ \App\View\Pages\ReleaseNotesPage::CHANNEL_BETA }}#release-notes">Beta release notes</a></p>
-    </section>
+    </div>
     @endif
     @if ($app['zip'])<p class="mt-4 max-w-[72ch] text-muted">The addon zip holds the addon alone: unzip the <code>Scarlet</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</p>@endif
     <div class="dl-shots mt-8">
