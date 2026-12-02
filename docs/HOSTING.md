@@ -858,9 +858,9 @@ source; what it measured and how to rerun it is in `docs/MEASUREMENTS.md`, "Load
 Sign-in needs one OAuth client, Battle.net's. Its id and secret go in `/srv/scarlet-web/.env` on the server
 (`bin/deploy ssh`, edit, then `bin/deploy` the current release again: the new containers read the file), never in the repo. Without
 them the button on `/login` is disabled. `<domain>` is `scarletweb.io`, `APP_URL` is
-`https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks Battle.net for the `openid` scope to sign in and
-keeps the provider name, the subject id and the BattleTag. A claim with Battle.net (DESIGN.md, Claims with Battle.net) also
-asks for `wow.profile` for one round trip and keeps no token.
+`https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks Battle.net for the `openid` and `wow.profile` scopes to sign in,
+keeps the provider name, the subject id and the BattleTag, and claims the account's WoW Forever characters with the token
+(DESIGN.md, Claims with Battle.net). It keeps no token.
 
 ### Battle.net
 
@@ -868,7 +868,7 @@ asks for `wow.profile` for one round trip and keeps no token.
 2. Redirect URLs, production: `https://<domain>/auth/battlenet/callback`.
 3. Redirect URLs, local development: `http://127.0.0.1:<port>/auth/battlenet/callback`, with the port that `bin/dev status`
    prints for the checkout (8470 to 8569, see [DEV.md](../DEV.md)). Add one URL per port in use.
-4. Scopes: `openid` and `wow.profile` (the claim reads the account's WoW Forever characters). Service URL: `https://<domain>`. Intended use as the owner describes the site.
+4. Scopes: `openid` and `wow.profile` (every sign-in reads the account's WoW Forever characters). Service URL: `https://<domain>`. Intended use as the owner describes the site.
 5. Environment: `BATTLENET_CLIENT_ID`, `BATTLENET_CLIENT_SECRET`, `BATTLENET_REGION`: `us`, `eu`, `kr`, `tw` or `cn`
    (default `us`). The region picks the authorize and token host (`<region>.battle.net`, `battlenet.com.cn` for `cn`),
    and a Battle.net account logs in through one region, so pick the one the players use. Battle.net gets a `state`
@@ -889,8 +889,8 @@ Cloud console.
 
 ### What is proven
 
-Proven without client ids, in a running app: the redirect to Battle.net's authorization URL (`scope=openid`, a
-`state`, the redirect URI), the disabled buttons, and everything after the provider answers
+Proven without client ids, in a running app: the redirect to Battle.net's authorization URL (a `state`, the redirect
+URI), the disabled buttons, and everything after the provider answers
 (account and identity rows, linking, the account page) through the development sign-in.
 
 Proven on https://scarletweb.io on 2026-11-21: a real round trip with Battle.net (region `us`, through
@@ -898,7 +898,9 @@ Proven on https://scarletweb.io on 2026-11-21: a real round trip with Battle.net
 
 Proven on 2026-12-02 for Battle.net: a local client accepts `http://127.0.0.1:8522/auth/battlenet/callback` once it is
 added to the client's Redirect URLs (before that, Battle.net answers 400 "Invalid grant type or callback URL is not
-valid" after the login), and a sign-in with `openid wow.profile` lists the account's WoW Forever characters.
+valid" after the login), and a sign-in with `openid wow.profile` lists the account's WoW Forever characters. With that local client, the e2e check
+`battlenetSignInAsksForTheCharacterList` sees `/auth/battlenet/redirect` and `/auth/battlenet/claim` both ask for
+`scope=openid wow.profile`; where no client id is set it sees the 503 and the disabled button instead.
 
 ## Version numbers and release notes
 

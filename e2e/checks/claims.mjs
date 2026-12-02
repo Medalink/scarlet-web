@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { InstallClient, xorDigest } from "../client.mjs";
 import { ENCOUNTER, HIDDEN } from "../fight-lines.mjs";
 import { ECHO, Jar, expectError, expectJson, expectStatus, loadFixture } from "../support.mjs";
@@ -173,5 +174,35 @@ export async function anInstallOfAnotherAccountCannotUploadAClaimedName(ctx) {
     expectError(await ask(linked), 409, "name_held", `an install of the account that lost the claim syncing ${UNSEEN}`);
   } finally {
     await forgetAll(ctx, [first, second]);
+  }
+}
+
+/**
+ * A new player's app uploads before they sign in, so the claim at their first sign-in takes the name from their own unlinked
+ * install, which then holds no character. Once they link it, its next manifest is answered and the install holds the
+ * character again, on the claimant's account.
+ */
+export async function anUnlinkedInstallGetsItsClaimedNameBackOnceLinked(ctx) {
+  const fixture = loadFixture(ECHO);
+  const name = `Newcomer-${crypto.randomBytes(5).toString("hex").replace(/[0-9]/g, (digit) => "abcdefghij"[digit])}`;
+  const jar = new Jar();
+  const app = new InstallClient(ctx.base, `scarlet-web e2e claims newcomer ${crypto.randomBytes(6).toString("hex")}`, ctx.http.fetch);
+  const held = async () => expectJson(expectStatus(await app.me(), 200, "GET /api/v1/installs/me"), "installs/me").characters;
+  try {
+    expectStatus(await app.register(), 201, "POST /api/v1/installs for the newcomer install");
+    expectStatus(await app.manifest(name, fixture.groups, []), 200, `the newcomer install's manifest of ${name}`);
+    if ((await held()) !== 1) throw new Error(`the newcomer install should hold ${name} before the claim`);
+
+    await signInAs(ctx, jar, SECOND);
+    await claim(ctx, jar, [{ id: UNSEEN_ID + 1, name }]);
+    if ((await held()) !== 0) throw new Error(`the claim should take ${name} from the unlinked install`);
+
+    await linkToAccount(ctx.http, jar, app);
+    expectStatus(await app.manifest(name, fixture.groups, []), 200, `the linked newcomer install's manifest of ${name}`);
+    if ((await held()) !== 1) throw new Error(`the linked install should hold ${name} again after its manifest`);
+    if (!(await listed(ctx, jar)).has(name)) throw new Error(`${name} should stay claimed by the account`);
+  } finally {
+    await forgetAll(ctx, [jar]);
+    await app.remove();
   }
 }

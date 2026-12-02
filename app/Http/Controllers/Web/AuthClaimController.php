@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * GET /auth/battlenet/claim: put the claim in the session and send the browser to Battle.net with `openid wow.profile` and a
- * state. The answer comes back through the same callback as a sign-in, which reads the session's claim.
+ * GET /auth/battlenet/claim: the Battle.net sign-in again, for a player who wants their claims read now (a character made
+ * since they signed in). It puts the claim in the session, so the callback ends on `/account/privacy` with the count.
  */
 class AuthClaimController extends Controller
 {
@@ -24,6 +24,6 @@ class AuthClaimController extends Controller
 
         $request->session()->put(self::INTENT, true);
 
-        return $drivers->make($provider, [SignInDriver::BATTLENET_CLAIM_SCOPE])->redirect();
+        return $drivers->make($provider)->redirect();
     }
 }

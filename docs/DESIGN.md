@@ -2209,7 +2209,8 @@ it as before and does not offer the move.
 Stored per identity: provider and the provider's subject id, and for Battle.net the BattleTag
 (`identities.battletag`, from `/oauth/userinfo`, written at every Battle.net sign-in and claim; the subject is the
 Battle.net account id). Not stored: email, name, picture. No feature needs an email address, so the scopes ask for
-none: sign-in asks for `openid` only, and a claim (Claims with Battle.net) adds `wow.profile` for that one round trip.
+none: sign-in asks for `openid` and `wow.profile`, the second so every sign-in claims the account's characters (Claims
+with Battle.net).
 The BattleTag shows only to its account, beside the linked Battle.net on `/account`.
 Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
 signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
@@ -2291,23 +2292,28 @@ logout by 20 to 40 minutes, so a character made today may need a later claim. `p
 `BATTLENET_REGION`; only `us` is proven. The same answer under `profile-us` lists the retail characters, and
 `profile-classic-us` and `profile-classic1x-us` answer 404 for this account.
 
-**The round trip.** `/account/privacy` has a "Claim characters with Battle.net" button for a signed-in account, which
-goes to `GET /auth/battlenet/claim`. That route puts the claim in the session and sends the browser to Battle.net with
-`openid wow.profile` (`SignInDriver::BATTLENET_CLAIM_SCOPE`, one space-separated value, since the driver joins a list
-with `+` and the query string would send `%2B`) and a `state`. Sign-in itself keeps asking for `openid` only. Battle.net accepts only registered
-redirect URLs, so the claim comes back through the same `/auth/battlenet/callback`; the callback reads the session's
-claim, and without one it is a sign-in as before. With one:
+**The round trip.** Every Battle.net sign-in claims: registering, signing in again and linking Battle.net to a
+signed-in account all send the browser to Battle.net with `openid wow.profile` (`SignInDriver::BATTLENET_SCOPE`, one
+space-separated value, since the driver joins a list with `+` and the query string would send `%2B`) and a `state`, so
+Battle.net's consent screen names WoW profile access to everyone who signs in. Since 2026-12-02 the claim needs no
+button; before that, sign-in asked for `openid` only and only the button claimed. `/account/privacy` keeps a "Claim
+characters with Battle.net" button for a character made since the player signed in: it goes to
+`GET /auth/battlenet/claim`, which puts the claim in the session and starts the same sign-in, so the callback ends on
+`/account/privacy` with the count. Battle.net accepts only registered redirect URLs, so both come back through
+`/auth/battlenet/callback`:
 
-1. The answer's subject goes through `SignIn` for the signed-in account. `Linked` (the account has this Battle.net
-   identity, or had none and now has it) carries on; `Taken` and `OtherSubject` end with their usual notice and claim
-   nothing.
+1. The answer's subject goes through `SignIn`. Only `SignedIn` (the identity's account, made now if it is new) and
+   `Linked` (the signed-in account has this Battle.net identity, or had none and now has it) claim, for that identity,
+   so a token claims only for the Battle.net account it belongs to. `Taken` and `OtherSubject` end with their usual
+   notice and claim nothing. The development sign-in has no token and claims nothing (Development).
 2. `ClaimWithBattlenet` hands the token from the code exchange to `ReadBattlenetCharacters`, which reads `/profile/user/wow` in `profile-forever-{region}` once, at
    `https://{region}.api.blizzard.com` (`https://gateway.battlenet.com.cn` for `cn`). The token is used for that
    request and dropped: nothing reads Battle.net again later, so nothing needs a refresh token and no token is stored.
 3. `ClaimBattlenetCharacters` replaces the identity's claims with the characters of the answer, in one transaction.
    A 200 with no Forever character removes them all; any other answer (a 404 for an account with no Forever license,
-   an error, a timeout) changes nothing and says "Battle.net did not list any WoW Forever characters." (a 200 with none
-   says the same after it removed them); otherwise the notice counts the characters claimed.
+   an error, a timeout) changes nothing. A sign-in goes on either way and ends where a sign-in ends, with its usual
+   notice. The button's round trip says "Battle.net did not list any WoW Forever characters." for no list or an empty
+   one, and otherwise counts the characters claimed.
 
 Stored per claim (`character_claims`): `identity_id` (the Battle.net identity, cascade on delete), `battlenet_id` (the
 `id`, a bigint), `name` and `name_key` (`Name-Surname` from `name` and `surname`, keyed by `Character::keyFor`),
@@ -2338,7 +2344,11 @@ account. An install that already held the name, of another account or of none, g
 manifest, sync or batch that names it. What it uploaded before stays with the character, whose switches (public page,
 economy, sessions) and data are now the claimant's on `/account`, as any owner's are; linking that install to the
 claimant's account lets it upload again. A claim with no `characters` row changes no row, and the first upload of
-the name from the claimant's account makes one as usual.
+the name from the claimant's account makes one as usual. Since sign-in claims, a new player's own app usually meets
+this: it uploads before its player has an account, the sign-in that "Link to my account" leads to claims the name from
+that unlinked install, and its uploads get `409 name_held` until the link is confirmed a moment later. The app keeps its
+files and sends them again, and the linked install's next manifest holds the character again (e2e
+`anUnlinkedInstallGetsItsClaimedNameBackOnceLinked`).
 
 **Hidden.** Each claim on `/account/privacy` has a switch "Hide my name on other players' pages" (`SetClaimHidden`).
 A hidden name:

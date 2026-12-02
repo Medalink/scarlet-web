@@ -91,3 +91,23 @@ export async function aLinkMovesAnInstallOfAnAccountWithoutBattlenet(ctx) {
     if (hadBattlenet) await linkFirstBattlenet(ctx, plain);
   }
 }
+
+/**
+ * Battle.net sign-in and the claim button both ask for `openid wow.profile`, so every sign-in can claim. Where no client id
+ * is set, the redirect answers 503 and /login shows the button disabled, and there is no URL to read.
+ */
+export async function battlenetSignInAsksForTheCharacterList(ctx) {
+  const jar = new Jar();
+  await signIn(ctx.http, jar);
+  for (const [path, who] of [["/auth/battlenet/redirect", new Jar()], ["/auth/battlenet/claim", jar]]) {
+    const answer = await ctx.http.request(path, { jar: who, headers: HTML, redirect: "manual" });
+    if (answer.status === 503) {
+      const login = expectStatus(await ctx.http.request("/login", { headers: HTML }), 200, "GET /login");
+      if (!/<button type="button" disabled>(?:(?!<\/button>)[\s\S])*Continue with Battle\.net/.test(login.text)) throw new Error(`GET ${path} answered 503, but /login does not show the Battle.net button disabled`);
+      continue;
+    }
+    if (answer.status !== 302) throw new Error(`GET ${path}: expected a redirect to Battle.net, saw ${answer.status}`);
+    const scope = new URL(answer.headers.get("location") ?? "").searchParams.get("scope");
+    if (scope !== "openid wow.profile") throw new Error(`GET ${path}: expected scope "openid wow.profile", saw ${JSON.stringify(scope)}`);
+  }
+}
