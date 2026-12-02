@@ -2,11 +2,10 @@
 
 namespace App\Actions\Release;
 
+use App\Jobs\RefreshAppReleases;
 use App\Support\AppDownload;
 use App\Support\AppNotes;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Throwable;
 
 /**
  * @phpstan-import-type Download from AppDownload
@@ -14,14 +13,14 @@ use Throwable;
  */
 class ShowAppReleases
 {
-    private const int PER_PAGE = 100;
-
-    private const int MAX_PAGES = 3;
+    public function __construct(private readonly FetchAppReleases $fetch) {}
 
     /**
-     * The download and the release notes of the Scarlet desktop app and addon, read from the GitHub releases of the
-     * app. The answer is cached for `scarlet.app_download.fresh_seconds`, so page views never reach GitHub. When GitHub
-     * does not answer, the last good answer is shown, and before there is one the link to the releases page and no notes.
+     * The download and the release notes of the Scarlet desktop app and addon, from the GitHub releases of the app. A page
+     * view never waits for GitHub once one answer is kept: the schedule reads the releases again before
+     * `scarlet.app_download.fresh_seconds` run out, and a visitor who finds the fresh answer gone is shown the last good
+     * one while a job reads them. Before there is an answer, the first visitor reads them, and when GitHub does not
+     * answer the link to the releases page is shown with no notes.
      *
      * @return array{download: Download, notes: list<AppNote>}
      */
@@ -31,18 +30,20 @@ class ShowAppReleases
         if ($fresh !== null) {
             return $fresh;
         }
-        if (! Cache::has(AppDownload::waitKey())) {
-            $found = $this->fetch();
-            if ($found !== null) {
-                Cache::put(AppDownload::freshKey(), $found, (int) config('scarlet.app_download.fresh_seconds'));
-                Cache::put(AppDownload::lastGoodKey(), $found, now()->addDays(30));
-
-                return $found;
+        $kept = $this->cached(AppDownload::lastGoodKey());
+        $waiting = Cache::has(AppDownload::waitKey());
+        if ($kept !== null) {
+            if (! $waiting) {
+                RefreshAppReleases::dispatch();
             }
-            Cache::put(AppDownload::waitKey(), true, (int) config('scarlet.app_download.retry_seconds'));
+
+            return $kept;
+        }
+        if ($waiting) {
+            return ['download' => AppDownload::fallback(), 'notes' => []];
         }
 
-        return $this->cached(AppDownload::lastGoodKey()) ?? ['download' => AppDownload::fallback(), 'notes' => []];
+        return $this->fetch->handle() ?? ['download' => AppDownload::fallback(), 'notes' => []];
     }
 
     /** @return array{download: Download, notes: list<AppNote>}|null */
@@ -55,32 +56,5 @@ class ShowAppReleases
 
         /** @var array{download: Download, notes: list<AppNote>} */
         return $value;
-    }
-
-    /** @return array{download: Download, notes: list<AppNote>}|null */
-    private function fetch(): ?array
-    {
-        $releases = [];
-        for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-            try {
-                $response = Http::acceptJson()
-                    ->withUserAgent('scarletweb.io')
-                    ->timeout((int) config('scarlet.app_download.timeout_seconds'))
-                    ->get('https://api.github.com/repos/'.AppDownload::REPO.'/releases', ['per_page' => self::PER_PAGE, 'page' => $page]);
-            } catch (Throwable) {
-                return null;
-            }
-            $chunk = $response->successful() ? $response->json() : null;
-            if (! is_array($chunk)) {
-                return null;
-            }
-            $releases = [...$releases, ...$chunk];
-            if (count($chunk) < self::PER_PAGE) {
-                break;
-            }
-        }
-        $download = AppDownload::newest($releases);
-
-        return $download === null ? null : ['download' => $download, 'notes' => AppNotes::from($releases)];
     }
 }

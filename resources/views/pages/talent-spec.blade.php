@@ -1,4 +1,4 @@
-<x-layouts.sc :title="$d['title'].' talents in WoW Forever'" current="talents" :description="'The talents '.$d['title'].' characters take in WoW Forever and how many take each. '.$d['sub']">
+<x-layouts.sc :styles="['resources/css/talent-frame.css']" :title="$d['title'].' talents in WoW Forever'" current="talents" :description="'The talents '.$d['title'].' characters take in WoW Forever and how many take each. '.$d['sub']">
 <div class="wrap">
   <x-page-head :title="$d['title']" :rule="false">
     <x-slot:sub><span data-class="{{ $d['classKey'] }}"><i class="dotc" aria-hidden="true"></i>{{ $d['className'] }}</span> · {{ $d['sub'] }}</x-slot:sub>
@@ -26,7 +26,7 @@
                 </svg>
                 @foreach ($tree['nodes'] as $node)
                   <a @if ($node['href']) href="{{ $node['href'] }}" @endif class="tt-node{{ $node['taken'] ? '' : ' off' }}{{ $node['icon'] ? '' : ' plain' }}{{ $node['choice'] ? ' choice' : '' }}" style="left:{{ $node['left'] }}px;top:{{ $node['top'] }}px;--r:{{ $node['share'] }}" title="{{ $node['title'] }}" aria-label="{{ $node['title'] }}" data-node="{{ $node['id'] }}">
-                    @if ($node['icon'])<img class="tt-ico" src="{{ $node['icon'] }}" alt="" width="48" height="48" loading="lazy">@else<span class="tt-init" aria-hidden="true">{{ $node['initial'] }}</span>@endif
+                    @if ($node['icon'])<img class="tt-ico" src="{{ $node['icon'] }}" alt="" width="48" height="48" loading="lazy" decoding="async">@else<span class="tt-init" aria-hidden="true">{{ $node['initial'] }}</span>@endif
                     <b class="tt-rate">{{ $node['rate'] }}</b>
                   </a>
                 @endforeach

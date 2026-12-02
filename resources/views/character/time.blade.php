@@ -1,5 +1,5 @@
 @php($t = $d['time'])
-<section id="time" class="sc-sec">
+<section id="time" class="sc-sec sc-defer">
   <h2>Play time</h2>
   <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
     <div class="sc-panel px-5 py-4">

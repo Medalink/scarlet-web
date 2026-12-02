@@ -7,7 +7,7 @@ $panels = array_filter([
 ]);
 $columns = [1 => 'lg:grid-cols-1', 2 => 'lg:grid-cols-2', 3 => 'lg:grid-cols-3'][count($panels)] ?? '';
 @endphp
-<section id="loot" class="sc-sec">
+<section id="loot" class="sc-sec sc-defer">
   <h2>Loot and professions</h2>
   @if ($panels !== [])
   <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 {{ $columns }}">

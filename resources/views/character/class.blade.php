@@ -3,7 +3,7 @@
     $page = $c['page'];
     $icons = $c['icons'];
 @endphp
-<section id="class" class="sc-sec">
+<section id="class" class="sc-sec sc-defer">
   <div class="sc-sec-head"><h2 style="color:var(--cls)">{{ $d['className'] }}</h2>@if ($c['build'])<p class="ml-auto pb-1 text-[16px]"><a href="{{ $c['build'] }}">Open the build</a></p>@endif</div>
   @if ($c['art'])
     <div class="sc-scene sc-panel mt-6">

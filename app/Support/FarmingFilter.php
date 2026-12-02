@@ -5,6 +5,9 @@ namespace App\Support;
 /** What the farming board is asked for: the rulesets, the level bracket, the faction and the kind of source, in an order. */
 final readonly class FarmingFilter
 {
+    /** The `reading()` of the board with no ruleset, level or faction asked. */
+    public const string EVERYONE = 'all||';
+
     public function __construct(
         public PageScope $scope,
         public ?FarmingLevel $level = null,
@@ -12,6 +15,15 @@ final readonly class FarmingFilter
         public ?FarmingKind $kind = null,
         public FarmingSort $sort = FarmingSort::Rate,
     ) {}
+
+    /** The filter that makes a `reading()`, whatever the kind and the order. */
+    public static function fromReading(string $reading): self
+    {
+        [$rulesets, $level, $faction] = [...explode('|', $reading), '', ''];
+        $ids = $rulesets === 'all' ? null : array_values(array_map('intval', array_filter(explode(',', $rulesets), fn (string $id): bool => $id !== '')));
+
+        return new self(new PageScope(null, Server::All, $ids), FarmingLevel::tryFrom($level), FarmingFaction::tryFrom($faction));
+    }
 
     /**
      * The ruleset ids the windows are read from; null for every ruleset.

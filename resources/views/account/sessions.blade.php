@@ -1,4 +1,4 @@
-<x-account.shell title="Sessions" current="/account/sessions">
+<x-account.shell title="Sessions" current="/account/sessions" :styles="['resources/css/sessions.css']">
 @if ($page['bands'] === [])
   <p class="sc-note mt-6">No session has been recorded for your characters yet.</p>
 @else

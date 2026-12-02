@@ -1,5 +1,5 @@
 @php($s = $d['sessions'])
-<section id="sessions" class="sc-sec grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+<section id="sessions" class="sc-sec sc-defer grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
   <div>
     <h2>Sessions</h2>
     @if ($s['latest'])<x-sc.session-card class="mt-6" :recap="$s['latest']['recap']" :href="$s['latest']['href']" />@endif

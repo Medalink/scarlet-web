@@ -42,7 +42,7 @@
   @endif
 
   @if ($d['closest'] !== [])
-    <section class="mt-12">
+    <section class="sc-defer mt-12">
       <h2 class="sc-h text-[34px]">Closest to the next tier</h2>
       <div class="mt-5 grid gap-4 md:grid-cols-3">
         @foreach ($d['closest'] as $card)
@@ -59,7 +59,7 @@
     </section>
   @endif
 
-  <section class="mt-14 grid gap-10 lg:grid-cols-[minmax(0,1fr)_330px]">
+  <section class="sc-defer mt-14 grid gap-10 lg:grid-cols-[minmax(0,1fr)_330px]">
     <div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
         @if ($d['tierChips'] !== [])

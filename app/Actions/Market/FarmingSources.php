@@ -77,14 +77,21 @@ class FarmingSources
             group by kind, id
             having count(*) >= :min_windows and sum(s) >= :min_seconds
                and count(distinct (character_id, session_start)) >= :min_sessions and count(distinct character_id) >= :min_characters
+        ), wd as materialized (
+            select w.character_id, w.session_start, w.read, w.zone_id, w.source_kind, w.source_id, d.item_id, d.quantity
+            from w
+            join loot_drops d on d.character_id = w.character_id and d.session_start = w.session_start and d.at = w.at
+                and d.source_kind is not distinct from w.source_kind and d.source_id is not distinct from w.source_id
+            where d.at >= (select since from p) and d.counted and d.via = 'window' and (d.first_read is not false or w.read in ('herb', 'ore'))
         ), qty as (
-            select s.kind, s.id, d.item_id, sum(d.quantity) as quantity
-            from s
-            join src on src.kind = s.kind and src.id = s.id
-            join loot_drops d on d.character_id = s.character_id and d.session_start = s.session_start and d.at = s.at
-                and d.source_kind is not distinct from s.source_kind and d.source_id is not distinct from s.source_id
-            where d.at >= (select since from p) and d.counted and d.via = 'window' and (d.first_read is not false or s.read in ('herb', 'ore'))
-            group by s.kind, s.id, d.item_id
+            select k.kind, k.id, wd.item_id, sum(wd.quantity) as quantity
+            from wd
+            cross join lateral (values
+                (case when wd.read = 'fish' then 'fishing' when wd.source_kind = 'c' then 'creature' else 'object' end, case when wd.read = 'fish' then wd.zone_id else wd.source_id end),
+                (case when wd.read = 'fish' then null else 'zone' end, wd.zone_id)
+            ) as k(kind, id)
+            join src on src.kind = k.kind and src.id = k.id
+            group by k.kind, k.id, wd.item_id
         ), tot as (
             select 'all' as kind, count(*) as windows, coalesce(sum(s), 0) as seconds, count(distinct character_id) as characters,
                    to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD') as first_at, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD') as last_at

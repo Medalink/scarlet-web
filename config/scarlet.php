@@ -69,6 +69,9 @@ return [
         'fresh_seconds' => 600,
         'retry_seconds' => 60,
         'timeout_seconds' => 3,
+        'job_timeout' => 30,
+        'job_tries' => 1,
+        'job_memory_mb' => 128,
     ],
 
     // Queue names and the bounded limits of the jobs (App\Contracts\BoundedJob).
@@ -77,6 +80,7 @@ return [
         'backfill' => 'backfill',
         'rollups' => 'rollups',
         'armory' => 'armory',
+        'default' => 'default',
         'discord' => 'default',
     ],
     'ingest' => [
@@ -166,6 +170,11 @@ return [
         'timeout' => 120,
         'tries' => 2,
         'memory_mb' => 256,
+    ],
+    'farming' => [
+        'timeout' => 120,
+        'tries' => 1,
+        'memory_mb' => 512,
     ],
     'discord' => [
         'timeout' => 30,

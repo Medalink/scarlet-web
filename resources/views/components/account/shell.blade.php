@@ -1,5 +1,5 @@
-@props(['title', 'current', 'heading' => null])
-<x-layouts.sc :title="$title.' · Scarlet'" current="account" :signed-in="true" :index="false" :brand="false">
+@props(['title', 'current', 'heading' => null, 'styles' => []])
+<x-layouts.sc :styles="$styles" :title="$title.' · Scarlet'" current="account" :signed-in="true" :index="false" :brand="false">
 <div class="wrap pb-20 pt-10">
   <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
     <h1 class="sc-title" style="font-size:66px">{{ $heading ?? $title }}</h1>

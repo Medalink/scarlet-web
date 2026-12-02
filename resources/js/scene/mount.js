@@ -15,6 +15,7 @@ const SHADOWS = { plain: THREE.PCFShadowMap };
 const WIDE = 820;
 const FLAT = 0.25;
 const ADDITIVE_FROM = 3;
+const MAX_PIXEL_RATIO = 2;
 
 function standingCloud(model) {
     const collect = (keep) => {
@@ -60,13 +61,14 @@ function standingCloud(model) {
  * `opts`: `still`, `offset(width)`, `onFrame(points, stageW, solids)` for the callouts, `onLost()` when the browser takes the
  * context. `points` are the anchors on the screen, `{ key, x, y, shown }`, and `solids` the screen rectangles of the props
  * that stand up from the ground, `{ key, left, top, right, bottom }` (a flat prop such as a circle on the ground is not one).
+ * Both arrays and their objects are the same ones on every frame, rewritten in place: a caller that keeps one copies it.
  */
 export async function mountScene(stage, data, spec, opts = {}) {
     const still = opts.still ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     const rand = mulberry(11);
     const tex = await loadTextures(data.tex);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = SHADOWS[spec.look.shadow];
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -162,7 +164,11 @@ function assemble(stage, data, spec, opts, { renderer, tex, still, rand }) {
 
     const projected = new THREE.Vector3();
     const clip = new THREE.Matrix4();
-    const screenRect = ({ key, holder, cloud }) => {
+    const points = anchors.map((a) => ({ key: a.key, x: 0, y: 0, shown: false }));
+    const rects = solids.map((solid) => ({ key: solid.key, left: 0, top: 0, right: 0, bottom: 0 }));
+    const inView = [];
+    const screenRect = (solid, rect) => {
+        const { holder, cloud } = solid;
         clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(holder.matrixWorld);
         const e = clip.elements;
         let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
@@ -177,13 +183,19 @@ function assemble(stage, data, spec, opts, { renderer, tex, still, rand }) {
             if (py < top) top = py;
             if (py > bottom) bottom = py;
         }
-        return left === Infinity ? [] : [{ key, left, top, right, bottom }];
+        if (left === Infinity) return false;
+        rect.left = left;
+        rect.top = top;
+        rect.right = right;
+        rect.bottom = bottom;
+        return true;
     };
     let visible = true, running = false, lost = false, last = performance.now(), clock = 0;
 
+    const splash = { x: 0, z: 0, strength: 0 };
     const tick = (dt) => {
         clock += dt;
-        let ripple = null;
+        let rippling = false;
         for (const b of bobbers) {
             b.next -= dt;
             if (b.next <= 0 || b.now) {
@@ -197,10 +209,13 @@ function assemble(stage, data, spec, opts, { renderer, tex, still, rand }) {
             b.holder.position.z = b.base + Math.sin(clock * 2.1) * 0.022 + Math.sin(clock * 3.4) * 0.01 - duck;
             b.holder.rotation.x = Math.sin(clock * 1.3) * 0.07 + b.dip * 0.25;
             b.holder.rotation.y = Math.sin(clock * 1.7 + 1) * 0.06;
-            ripple = { x: b.at.x, z: b.at.z, strength: 0.35 + b.dip * 2.2 };
+            splash.x = b.at.x;
+            splash.z = b.at.z;
+            splash.strength = 0.35 + b.dip * 2.2;
+            rippling = true;
         }
         for (const e of emitters) e.step(dt, clock);
-        return ripple;
+        return rippling ? splash : null;
     };
 
     const shot = { camera, dt: 0 };
@@ -216,10 +231,18 @@ function assemble(stage, data, spec, opts, { renderer, tex, still, rand }) {
         composer.render();
 
         if (opts.onFrame && stageW > 0 && stageH > 0) {
-            opts.onFrame(anchors.map((a) => {
-                projected.copy(a.at).project(camera);
-                return { key: a.key, x: (projected.x * 0.5 + 0.5) * stageW, y: (-projected.y * 0.5 + 0.5) * stageH, shown: projected.z < 1 };
-            }), stageW, solids.flatMap((solid) => screenRect(solid)));
+            for (let i = 0; i < anchors.length; i++) {
+                projected.copy(anchors[i].at).project(camera);
+                const point = points[i];
+                point.x = (projected.x * 0.5 + 0.5) * stageW;
+                point.y = (-projected.y * 0.5 + 0.5) * stageH;
+                point.shown = projected.z < 1;
+            }
+            inView.length = 0;
+            for (let i = 0; i < solids.length; i++) {
+                if (screenRect(solids[i], rects[i])) inView.push(rects[i]);
+            }
+            opts.onFrame(points, stageW, inView);
         }
     };
     const frame = (now) => {

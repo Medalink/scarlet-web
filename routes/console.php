@@ -1,5 +1,8 @@
 <?php
 
+use App\Jobs\RefreshAppReleases;
+use App\Jobs\RefreshFarmingBoard;
+use App\Support\FarmingFilter;
 use Illuminate\Support\Facades\Schedule;
 
 // The Forever Armory names the ruleset of a character it holds; a new character is looked up within ten minutes.
@@ -19,3 +22,5 @@ Schedule::command('sessions:rates')->dailyAt('04:40')->withoutOverlapping()->onO
 Schedule::command('characters:rates')->dailyAt('04:45')->withoutOverlapping()->onOneServer();
 Schedule::command('feats:shares')->dailyAt('04:50')->withoutOverlapping()->onOneServer();
 Schedule::command('addon-errors:report')->hourly()->onOneServer();
+Schedule::job(new RefreshFarmingBoard(FarmingFilter::EVERYONE))->everyTenMinutes()->when(fn (): bool => (int) config('scarlet.farming_cache_seconds') > 0)->onOneServer();
+Schedule::job(new RefreshAppReleases)->everyFiveMinutes()->onOneServer();

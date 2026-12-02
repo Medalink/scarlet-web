@@ -9,7 +9,16 @@ use Illuminate\Support\Facades\DB;
 /** The feats of a character as the page and the API list them, read from its stored `character_feats` rows. */
 class ShowCharacterFeats
 {
+    /** @var array<int, array<string, mixed>> the stored values read so far in this request, by character */
+    private array $read = [];
+
     public function __construct(private readonly CountHolders $holders) {}
+
+    /** @return array<string, mixed> */
+    private function stored(int $characterId): array
+    {
+        return $this->read[$characterId] ??= DB::table('character_feats')->where('character_id', $characterId)->pluck('value', 'feat')->all();
+    }
 
     /**
      * Earned feats first, rarest first: the fewest characters holding the tier this one holds, then the higher tier, then
@@ -28,7 +37,7 @@ class ShowCharacterFeats
         $holders = $this->holders->handle();
         $order = array_flip(array_map(fn (Feat $feat): string => $feat->value, Feat::cases()));
         $entries = [];
-        foreach (DB::table('character_feats')->where('character_id', $character->id)->pluck('value', 'feat') as $key => $stored) {
+        foreach ($this->stored($character->id) as $key => $stored) {
             $feat = Feat::tryFrom((string) $key);
             if ($feat === null || ($feat->economy() && ! $economy)) {
                 continue;

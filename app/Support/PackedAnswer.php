@@ -15,18 +15,25 @@ final class PackedAnswer
     /** The packed body, or null when it is over `MAX_BYTES`. */
     public static function pack(string $content): ?string
     {
-        $packed = gzencode($content, 1);
+        $packed = gzencode($content, 5);
 
         return is_string($packed) && strlen($packed) <= self::MAX_BYTES ? $packed : null;
+    }
+
+    /** The gzipped bytes `pack()` made, as they are sent to a client that accepts gzip; null when `$kept` is not one. */
+    public static function gzipped(mixed $kept): ?string
+    {
+        return is_string($kept) && str_starts_with($kept, self::GZIP_MAGIC) ? $kept : null;
     }
 
     /** The body `pack()` made, or null when `$kept` is not one (nothing kept, or an entry of another format). */
     public static function unpack(mixed $kept): ?string
     {
-        if (! is_string($kept) || ! str_starts_with($kept, self::GZIP_MAGIC)) {
+        $gzipped = self::gzipped($kept);
+        if ($gzipped === null) {
             return null;
         }
-        $body = gzdecode($kept);
+        $body = gzdecode($gzipped);
 
         return is_string($body) ? $body : null;
     }

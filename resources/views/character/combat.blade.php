@@ -2,7 +2,7 @@
     $c = $d['combat'];
     $columns = App\View\Pages\BattlegroundsPage::COLUMNS;
 @endphp
-<section id="combat" class="sc-sec">
+<section id="combat" class="sc-sec sc-defer">
   <h2>Combat</h2>
   <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
     <div class="sc-panel px-5 py-4"><h3 class="sc-h">Killed most</h3>@if ($c['killed'] !== [])<x-sc.bars class="mt-3" :rows="$c['killed']" />@else<p class="sc-note mt-3">No kills recorded yet.</p>@endif</div>

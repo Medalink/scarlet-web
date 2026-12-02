@@ -10,6 +10,8 @@ export default defineConfig({
                 'resources/css/class-section.css',
                 'resources/css/dungeons.css',
                 'resources/css/tailwind.css',
+                'resources/css/sessions.css',
+                'resources/css/talent-frame.css',
                 'resources/css/landing.css',
                 'resources/js/landing.js',
                 'resources/js/sc.js',

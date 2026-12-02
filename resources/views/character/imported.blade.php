@@ -1,5 +1,5 @@
 @php($i = $d['imported'])
-<section id="imported" class="sc-sec">
+<section id="imported" class="sc-sec sc-defer">
   <div class="sc-sec-head"><h2>Imported from {{ $i['source'] }}</h2><p class="ml-auto pb-1 text-[16px] text-muted">Only you</p></div>
   <p class="sc-note mt-3">{{ $i['range'] }}. Scarlet did not record this history itself, so no board or other page counts it.</p>
   <x-sc.tiles class="mt-5" :cols="min(7, count($i['figures']))">

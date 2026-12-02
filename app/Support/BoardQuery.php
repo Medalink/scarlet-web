@@ -235,44 +235,47 @@ class BoardQuery
             ->selectRaw('character_id, sum(crafts) as crafts');
     }
 
-    /** Dungeon runs of the character: a run that carries on the one before it is the same run. */
+    /** Dungeon runs of each character: a run that carries on the one before it is the same run. */
     private function runs(PageScope $scope): Builder
     {
         return DB::table('dungeon_runs as d')
-            ->whereColumn('d.character_id', 'sessions.character_id')
+            ->tap(fn (Builder $q): Builder => $scope->characters === null ? $q : $q->whereIn('d.character_id', $scope->characters))
             ->where('d.counted', true)
             ->where('d.continues_previous', false)
             ->when(is_int($scope->ids), fn (Builder $q): Builder => $q->where('d.ruleset_id', $scope->ids))
             ->when(is_array($scope->ids), fn (Builder $q): Builder => $q->whereIn('d.ruleset_id', $scope->ids))
-            ->selectRaw('count(*)');
+            ->groupBy('d.character_id')
+            ->selectRaw('d.character_id, count(*) as run_count');
     }
 
-    /** Jumps of the character, counted from its first recorded session. */
+    /** Jumps of each character, counted from its first recorded session. */
     private function jumps(PageScope $scope): Builder
     {
         return DB::table('movement_stretches as m')
-            ->whereColumn('m.character_id', 'sessions.character_id')
+            ->tap(fn (Builder $q): Builder => $scope->characters === null ? $q : $q->whereIn('m.character_id', $scope->characters))
             ->where('m.counted', true)
             ->when(is_int($scope->ids), fn (Builder $q): Builder => $q->where('m.ruleset_id', $scope->ids))
             ->when(is_array($scope->ids), fn (Builder $q): Builder => $q->whereIn('m.ruleset_id', $scope->ids))
-            ->selectRaw('coalesce(sum(jumps), 0)');
+            ->groupBy('m.character_id')
+            ->selectRaw('m.character_id, sum(m.jumps) as jump_count');
     }
 
     /** What a character's counted sessions add up to, one row per character, for the rulesets of the scope. */
     private function sessionTotals(PageScope $scope): Builder
     {
         return DB::table('sessions')
-            ->tap(fn (Builder $q): Builder => $this->ofCharacters($q, $scope))
-            ->where('counted', true)
-            ->when(is_int($scope->ids), fn (Builder $q): Builder => $q->where('ruleset_id', $scope->ids))
-            ->when(is_array($scope->ids), fn (Builder $q): Builder => $q->whereIn('ruleset_id', $scope->ids))
-            ->groupBy('character_id')
-            ->selectRaw('character_id, coalesce(sum(deaths), 0) as deaths, coalesce(sum(quests_done), 0) as quests, coalesce(sum(kills), 0) as kills')
-            ->selectRaw('bool_and(deaths is not null) as deaths_known')
-            ->selectSub($this->runs($scope), 'runs')
-            ->selectSub($this->jumps($scope), 'jumps')
-            ->selectRaw('coalesce(sum(distance), 0) as distance, max(level_end) as level, max(end_at) as last_at')
-            ->selectRaw('(array_agg(ruleset_id order by end_at desc))[1] as ruleset_id');
+            ->tap(fn (Builder $q): Builder => $scope->characters === null ? $q : $q->whereIn('sessions.character_id', $scope->characters))
+            ->leftJoinSub($this->runs($scope), 'r', 'r.character_id', '=', 'sessions.character_id')
+            ->leftJoinSub($this->jumps($scope), 'm', 'm.character_id', '=', 'sessions.character_id')
+            ->where('sessions.counted', true)
+            ->when(is_int($scope->ids), fn (Builder $q): Builder => $q->where('sessions.ruleset_id', $scope->ids))
+            ->when(is_array($scope->ids), fn (Builder $q): Builder => $q->whereIn('sessions.ruleset_id', $scope->ids))
+            ->groupBy('sessions.character_id')
+            ->selectRaw('sessions.character_id, coalesce(sum(sessions.deaths), 0) as deaths, coalesce(sum(sessions.quests_done), 0) as quests, coalesce(sum(sessions.kills), 0) as kills')
+            ->selectRaw('bool_and(sessions.deaths is not null) as deaths_known')
+            ->selectRaw('coalesce(max(r.run_count), 0) as runs, coalesce(max(m.jump_count), 0) as jumps')
+            ->selectRaw('coalesce(sum(sessions.distance), 0) as distance, max(sessions.level_end) as level, max(sessions.end_at) as last_at')
+            ->selectRaw('(array_agg(sessions.ruleset_id order by sessions.end_at desc))[1] as ruleset_id');
     }
 
     /**

@@ -37,13 +37,13 @@ class ShowHub
     ) {}
 
     /**
-     * Kept for the time the edge keeps a page, so a signed-in visitor, who bypasses the edge, costs no more queries than a signed-out one.
+     * Kept for the time the edge keeps a page and served stale for the rollups' stale seconds while one request builds it again, so a signed-in visitor, who bypasses the edge, costs no more queries than a signed-out one.
      *
      * @return array<string, mixed>
      */
     public function handle(): array
     {
-        return Cache::remember(self::key(), (int) config('scarlet.edge.page_seconds'), fn (): array => $this->read());
+        return Cache::flexible(self::key(), [(int) config('scarlet.edge.page_seconds'), (int) config('scarlet.rollups.read_stale_seconds')], fn (): array => $this->read());
     }
 
     /** @return array<string, mixed> */

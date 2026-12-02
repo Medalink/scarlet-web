@@ -45,7 +45,7 @@
       <div class="scroll-x"><table class="data benefits" style="margin-top:1.1rem">
         <thead><tr><th>Placed at the camp</th><th>Benefit</th><th class="n">Of Camp Benefits</th>@if ($d['benefits']['lost'])<th class="n">Lost to a death</th>@endif</tr></thead>
         <tbody>@foreach ($d['benefits']['rows'] as $row)
-          <tr><td><span class="buff">@if ($row['icon'])<img src="{{ $row['icon'] }}" alt="" width="26" height="26" loading="lazy">@elseif ($d['benefits']['icons'])<i class="buff-none" aria-hidden="true"></i>@endif{{ $row['label'] }}</span></td><td>{{ $row['effect'] }}</td><td class="n">@if ($row['bar'])<i class="bar" style="width:{{ $row['bar'] }}"></i>@endif{{ $row['share'] }}</td>@if ($d['benefits']['lost'])<td class="n">{{ $row['lost'] ?? '–' }}</td>@endif</tr>@endforeach
+          <tr><td><span class="buff">@if ($row['icon'])<img src="{{ $row['icon'] }}" alt="" width="26" height="26" loading="lazy" decoding="async">@elseif ($d['benefits']['icons'])<i class="buff-none" aria-hidden="true"></i>@endif{{ $row['label'] }}</span></td><td>{{ $row['effect'] }}</td><td class="n">@if ($row['bar'])<i class="bar" style="width:{{ $row['bar'] }}"></i>@endif{{ $row['share'] }}</td>@if ($d['benefits']['lost'])<td class="n">{{ $row['lost'] ?? '–' }}</td>@endif</tr>@endforeach
         </tbody></table></div>
       @if ($d['twoHours'])<x-note>{{ $d['twoHours'] }} of Camp Benefits are given for two hours instead of one.</x-note>@endif
     </x-module>

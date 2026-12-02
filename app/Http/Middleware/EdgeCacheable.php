@@ -32,8 +32,8 @@ class EdgeCacheable
             return $next($request);
         }
 
-        $key = self::CACHE_KEY.md5($request->getHost().' '.$request->getPathInfo().'?'.http_build_query(self::kept($request)));
-        $kept = self::restored(Cache::get($key));
+        $key = self::CACHE_KEY.hash('xxh128', $request->getHost().' '.$request->getPathInfo().'?'.http_build_query(self::kept($request)));
+        $kept = self::restored(Cache::get($key), $request);
         if ($kept) {
             return $kept;
         }
@@ -73,15 +73,42 @@ class EdgeCacheable
         Cache::put($key, ['content' => $packed, 'headers' => $headers], $seconds);
     }
 
-    /** The answer `keep()` stored, or null when the cache holds none. */
-    private static function restored(mixed $kept): ?Response
+    /**
+     * The answer `keep()` stored, or null when the cache holds none. A client that accepts gzip is sent the kept gzip
+     * bytes as they are; any other client is sent the body unpacked.
+     */
+    private static function restored(mixed $kept, Request $request): ?Response
     {
-        $content = is_array($kept) ? PackedAnswer::unpack($kept['content'] ?? null) : null;
-        if ($content === null || ! is_array($kept['headers'] ?? null)) {
+        $packed = is_array($kept) ? PackedAnswer::gzipped($kept['content'] ?? null) : null;
+        if ($packed === null || ! is_array($kept['headers'] ?? null)) {
             return null;
         }
+        $vary = [];
+        $headers = [];
+        foreach ($kept['headers'] as $name => $value) {
+            $lower = strtolower((string) $name);
+            if ($lower === 'vary') {
+                $vary = [...$vary, ...array_map('trim', explode(',', implode(',', (array) $value)))];
 
-        return new HttpResponse($content, Response::HTTP_OK, $kept['headers']);
+                continue;
+            }
+            if ($lower !== 'content-length' && $lower !== 'content-encoding') {
+                $headers[$name] = $value;
+            }
+        }
+        $vary = array_values(array_filter($vary, fn (string $token): bool => $token !== '' && strcasecmp($token, 'Accept-Encoding') !== 0));
+        $headers['Vary'] = implode(', ', [...$vary, 'Accept-Encoding']);
+        if (self::acceptsGzip($request)) {
+            return new HttpResponse($packed, Response::HTTP_OK, $headers + ['Content-Encoding' => 'gzip', 'Content-Length' => (string) strlen($packed)]);
+        }
+        $content = PackedAnswer::unpack($packed);
+
+        return $content === null ? null : new HttpResponse($content, Response::HTTP_OK, $headers);
+    }
+
+    private static function acceptsGzip(Request $request): bool
+    {
+        return preg_match('/(?:^|[\s,])gzip(?!\s*;\s*q=0(?:\.0+)?\s*(?:,|$))/i', (string) $request->headers->get('Accept-Encoding')) === 1;
     }
 
     /**

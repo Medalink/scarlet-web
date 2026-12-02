@@ -12,12 +12,12 @@
         <x-json>export SCARLET_API_KEY=&lt;key&gt;</x-json></section>
       <section class="ep" id="limits"><h2>Limits</h2>
         <p>{{ $d['token'] }} requests a minute for your account, shared by all its keys: any key with the <code>{{ $d['ability'] }}</code> ability. Over the limit the answer is <code>429</code> with <code>Retry-After</code> in seconds. A request with no key is <code>401 missing_key</code>. A key that is unknown, expired or lacks the ability is <code>401 invalid_token</code>, and after {{ $d['badTokens'] }} of those in a minute an address gets <code>429</code>. Scarlet counts requests per day by address, endpoint, key and install, counts each character looked up by name apart from who asked, and keeps those counts {{ $d['keepDays'] }} days.</p></section>
-      <section class="ep" id="pages"><h2>Pagination</h2>
+      <section class="ep sc-defer" id="pages"><h2>Pagination</h2>
         <p>A list answers its rows in <code>data</code> and <code>meta.next_cursor</code>. Pass the cursor back as <code>?cursor=</code> with the same other parameters. A <code>null</code> cursor is the end. <code>limit</code> is 1 to 100, 25 by default. A number a bucket cannot show because fewer than <code>meta.min_characters</code> characters contributed comes back as <code>null</code> or is left out.</p></section>
-      <section class="ep" id="errors"><h2>Errors</h2>
+      <section class="ep sc-defer" id="errors"><h2>Errors</h2>
         <p>A refusal is <code>{"error": {"code": "...", "message": "..."}}</code> with the HTTP status: <code>404 not_found</code>, <code>422 invalid_request</code> (with <code>fields</code>), <code>401 missing_key</code>, <code>401 invalid_token</code>, <code>429 rate_limited</code> (with <code>retry_after</code>). Codes do not change; messages are for people.</p></section>
       @foreach ($d['endpoints'] as $endpoint)
-      <x-api-section :id="$endpoint['id']" method="GET" :title="$endpoint['title']" :summary="$endpoint['summary']" :params="$endpoint['params']">
+      <x-api-section :id="$endpoint['id']" method="GET" :title="$endpoint['title']" :summary="$endpoint['summary']" :params="$endpoint['params']" :defer="true">
         @if ($endpoint['long'])
         <details class="fields"><summary>Response fields</summary><p>{{ $endpoint['returns'] }}</p></details>
         @else

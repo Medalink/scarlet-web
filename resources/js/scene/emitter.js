@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sampleTrack } from './math.js';
+import { sampleTrack, sampleVectorInto } from './math.js';
 
 const FLAT = 0x1000;
 const MAX_PARTICLES = 900;
@@ -27,6 +27,8 @@ export class Emitter {
         this.p = Array.from({ length: this.max }, () => ({ life: 0, age: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, seed: 0 }));
         this.carry = 0;
         this.pending = 0;
+        this.colour = new Float64Array(def.color.v[0].length);
+        this.size = new Float64Array(def.scale.v[0].length);
         const geo = new THREE.InstancedBufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
         geo.setIndex([0, 1, 2, 2, 3, 0]);
@@ -111,7 +113,7 @@ export class Emitter {
             q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
             q.age += dt / q.life;
             if (q.age >= 1) continue;
-            const c = sampleTrack(d.color.t, d.color.v, q.age), a = sampleTrack(d.alpha.t, d.alpha.v, q.age), s = sampleTrack(d.scale.t, d.scale.v, q.age);
+            const c = sampleVectorInto(this.colour, d.color.t, d.color.v, q.age), a = sampleTrack(d.alpha.t, d.alpha.v, q.age), s = sampleVectorInto(this.size, d.scale.t, d.scale.v, q.age);
             const vary = (1 + (q.seed * 2 - 1) * d.scaleVary[0]) * this.grow;
             this.aPos.setXYZ(n, q.x, q.y, q.z);
             this.aVel.setXYZ(n, q.vx, q.vy, q.vz);
