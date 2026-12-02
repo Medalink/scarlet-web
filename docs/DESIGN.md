@@ -2247,19 +2247,21 @@ logout by 20 to 40 minutes, so a character made today may need a later claim. `p
 
 **The round trip.** `/account/privacy` has a "Claim characters with Battle.net" button for a signed-in account, which
 goes to `GET /auth/battlenet/claim`. That route puts the claim in the session and sends the browser to Battle.net with
-`openid wow.profile` and a `state`. Sign-in itself keeps asking for `openid` only. Battle.net accepts only registered
+`openid wow.profile` (`SignInDriver::BATTLENET_CLAIM_SCOPE`, one space-separated value, since the driver joins a list
+with `+` and the query string would send `%2B`) and a `state`. Sign-in itself keeps asking for `openid` only. Battle.net accepts only registered
 redirect URLs, so the claim comes back through the same `/auth/battlenet/callback`; the callback reads the session's
 claim, and without one it is a sign-in as before. With one:
 
 1. The answer's subject goes through `SignIn` for the signed-in account. `Linked` (the account has this Battle.net
    identity, or had none and now has it) carries on; `Taken` and `OtherSubject` end with their usual notice and claim
    nothing.
-2. The token from the code exchange reads `/profile/user/wow` in `profile-forever-{region}` once, at
+2. `ClaimWithBattlenet` hands the token from the code exchange to `ReadBattlenetCharacters`, which reads `/profile/user/wow` in `profile-forever-{region}` once, at
    `https://{region}.api.blizzard.com` (`https://gateway.battlenet.com.cn` for `cn`). The token is used for that
    request and dropped: nothing reads Battle.net again later, so nothing needs a refresh token and no token is stored.
 3. `ClaimBattlenetCharacters` replaces the identity's claims with the characters of the answer, in one transaction.
    A 200 with no Forever character removes them all; any other answer (a 404 for an account with no Forever license,
-   an error, a timeout) changes nothing and says "Battle.net did not list any WoW Forever characters."
+   an error, a timeout) changes nothing and says "Battle.net did not list any WoW Forever characters." (a 200 with none
+   says the same after it removed them); otherwise the notice counts the characters claimed.
 
 Stored per claim (`character_claims`): `identity_id` (the Battle.net identity, cascade on delete), `battlenet_id` (the
 `id`, a bigint), `name` and `name_key` (`Name-Surname` from `name` and `surname`, keyed by `Character::keyFor`),
@@ -2304,7 +2306,8 @@ and its GUID's tail both match a hidden claim. A name with no GUID (a `deaths.ki
 `battleground_scores` row, a pseudonym resolved by `ResolvePlayerName`) is hidden when its key matches. Strings pass
 through `PlayerNameShape::display` and the combat log reads (`ShowFight`, `ShowPlayer`, `FightTotals::top`,
 `FightDetails`); the readers that print a name without either (`Timeline`, `Recap\Top`, `CharacterBattlegrounds`,
-`RunShared`, `RunSharedLoot`) call it themselves.
+`RunShared`) call it themselves. `RunShared` returns a hidden member of another account unnamed and not public, so
+`RunSharedLoot` lists no loot and no roll of it and a roll it won reads "a player".
 
 Hiding is everyone's view, the claimant's included, so an anonymous page and a signed-in page agree. A switch shows on
 the next page built: pages are kept 60 seconds at the edge and the public API 30 seconds, so a change can take up to a
@@ -2317,8 +2320,10 @@ alone, so a name that changed hands is hidden for whoever holds it now. A charac
 40 minutes) cannot be claimed until it appears.
 
 **Development.** `POST /auth/development/claim` (behind the development sign-in's gate) takes `characters`, a list of
-`{id, name}` pairs, and runs `ClaimBattlenetCharacters` for the account's development Battle.net identity
-(`SignIn::DEVELOPMENT_BATTLENET_SUBJECT`), so the end-to-end lane claims and hides a fixture player without Battle.net.
+`{id, name}` pairs (an empty list clears the claims), and runs `ClaimBattlenetCharacters` for the account's development
+Battle.net identity (`SignIn::DEVELOPMENT_BATTLENET_SUBJECT`, or `SignIn::DEVELOPMENT_BATTLENET_SUBJECT_SECOND`), so the
+end-to-end lane claims and hides a fixture player without Battle.net. The sign-in form's `as=battlenet-2` signs in or
+links the second identity, so the lane can have two accounts claim one name. `e2e/checks/claims.mjs` drives both.
 
 ## Privacy
 

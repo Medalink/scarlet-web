@@ -57,6 +57,7 @@ import * as pulse from "./checks/pulse.mjs";
 import * as runs from "./checks/runs.mjs";
 import * as runPage from "./checks/run-page.mjs";
 import * as fights from "./checks/fights.mjs";
+import * as claims from "./checks/claims.mjs";
 import * as runShared from "./checks/run-shared.mjs";
 import * as dungeonPlans from "./checks/dungeon-plans.mjs";
 import * as bands from "./checks/bands.mjs";
@@ -238,6 +239,9 @@ const REGISTRY = [
   { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", serial: "remember", run: remember.rememberCookieAloneSignsIn },
   { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", serial: "remember", run: remember.signOutEndsTheRememberedSignIn },
   { lane: "owner", name: "a fight a private character logged stays public while the character's own page is hidden", serial: true, run: fights.aPrivateUploadersFightStaysPublic },
+  { lane: "owner", name: "a claimed name its player hides leaves the player page and the fight page for \"a player\" with its figures kept, a claim with another id leaves the fight row, and showing it brings it back", serial: true, run: claims.aHiddenClaimedNameLeavesTheFightAndThePlayerPage },
+  { lane: "owner", name: "a second account's claim of a claimed name moves it, and an empty claim list of the first leaves it there", serial: true, run: claims.aSecondAccountsClaimMovesTheName },
+  { lane: "owner", name: "an install of another account is refused a claimed name with 409 name_held, an install of the claimant's account is not", serial: true, run: claims.anInstallOfAnotherAccountCannotUploadAClaimedName },
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
   { lane: "bnet", name: "the Battle.net commands enroll uploaders and combat log players, read their profile and sections from a stand-in for Blizzard, keep the trimmed sections and the catalog names, ask with If-Modified-Since, count misses, leave them alone on a slow-down, restart a name another character took, refuse a body that lacks its keys and do nothing without a client id", independent: true, run: bnet.commandsReadTheProfilesAndSections },
