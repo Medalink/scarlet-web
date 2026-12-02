@@ -15,6 +15,7 @@ use App\Support\ClassPage\Callout;
 use App\Support\ClassPage\ClassPage;
 use App\Support\PeerFigure;
 use App\View\Character\SessionsSection;
+use Illuminate\Support\Facades\DB;
 
 /** Everything the page of one character draws: the overview answer, its feats, its rates against its class, its sessions, its class section and its time. */
 class ShowCharacter
@@ -40,7 +41,7 @@ class ShowCharacter
     /**
      * Null when the character is unknown or private to this viewer. `$viewer` is the account the page is shown to, `$sessions` how many sessions the section lists.
      *
-     * @return array{overview: array<string, mixed>, feats: array<string, mixed>, rates: array<string, mixed>|null, peers: array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null, class: ClassPage|null, grounded: list<Callout>, battlegrounds: array<string, mixed>|null, splits: array<string, mixed>, everyone: list<array<string, mixed>>, sessions: array<string, mixed>|null, goals: array<string, mixed>, gear: array<int, array{item_id: int|null, enchant_id: int|null, gems: list<int>, tooltip: string|null, name: string|null, gem_names: array<int, string>, item: \stdClass|null}>, stats: array<string, float>, imported: array<string, mixed>|null}|null
+     * @return array{overview: array<string, mixed>, feats: array<string, mixed>, rates: array<string, mixed>|null, peers: array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null, class: ClassPage|null, grounded: list<Callout>, battlegrounds: array<string, mixed>|null, splits: array<string, mixed>, everyone: list<array<string, mixed>>, sessions: array<string, mixed>|null, goals: array<string, mixed>, gear: array<int, array{item_id: int|null, enchant_id: int|null, gems: list<int>, tooltip: string|null, name: string|null, gem_names: array<int, string>, item: \stdClass|null}>, stats: array<string, float>, imported: array<string, mixed>|null, player: bool}|null
      */
     public function handle(string $name, ?int $viewer, int $sessions, bool $addons): ?array
     {
@@ -71,6 +72,7 @@ class ShowCharacter
             'gear' => $this->gear->handle($character->id),
             'stats' => $this->stats->handle($character->id),
             'imported' => $r['owner'] ? ($this->imported->handle([$character->id])[$character->id] ?? null) : null,
+            'player' => DB::table('combatants')->where('name', $character->name)->exists(),
         ];
     }
 }

@@ -29,6 +29,12 @@
       <x-note>From the game's damage meter, over the dungeon fights of the session this run began in.</x-note>
     </x-module>
     @endif
+    @if ($d['fights'])
+    <x-module span="w12" :first="true" :last="true" id="h-fights" heading="Fights">
+      <x-table :rows="$d['fights']['rows']" :columns="$d['fights']['columns']" style="margin-top:1.1rem" />
+      <x-note>Every fight in this run that the combat log of this character holds, oldest first. Each links to the fight with all its players.</x-note>
+    </x-module>
+    @endif
     @if (! $d['floors'] && $d['route'])
     <x-module span="w12" :first="true" :last="true" id="h-route" heading="Route">
       <x-table :rows="$d['route']" :columns="[['label' => 'Step'], ['label' => 'Place'], ['label' => 'Time', 'numeric' => true]]" style="margin-top:1.1rem" />

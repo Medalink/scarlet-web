@@ -1,0 +1,27 @@
+{
+  "character": "Fight-Bravo",
+  "parts": [
+    {
+      "group": "core",
+      "id": "a107daf1b785ccc49de92460fca0aa190124fffa2ce1d5b5b7cfeadf6bf2f259",
+      "lines": 5,
+      "raw_bytes": 280,
+      "session": 1795700020
+    },
+    {
+      "group": "combatlog",
+      "id": "dd8a7cd132f5ac8f5575b5db7a887cbb7d8de80e2627aaad3e52a51567d575dc",
+      "lines": 25,
+      "raw_bytes": 1292,
+      "session": 1795700020
+    },
+    {
+      "group": "names",
+      "id": "072b96c6ef1885017497d3646a50ac58da23b56415a1f211ff47cdc48cfc022b",
+      "lines": 29,
+      "raw_bytes": 823,
+      "session": 1795700020
+    }
+  ],
+  "set_digest": "7ba630e66a68e54abc0b42dfec787afaa68aa2901f678d0976da820e80db85ae"
+}

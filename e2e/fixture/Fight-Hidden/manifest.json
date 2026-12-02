@@ -1,0 +1,27 @@
+{
+  "character": "Fight-Hidden",
+  "parts": [
+    {
+      "group": "core",
+      "id": "ebead5690b4870cd022cd08c7c8c18c8b165bf98e827616c15e1058298e4d456",
+      "lines": 5,
+      "raw_bytes": 282,
+      "session": 1795700040
+    },
+    {
+      "group": "combatlog",
+      "id": "ab5c55bda55a32a5b979ada50b60073aa57886b706fd500353373c9866abfecc",
+      "lines": 15,
+      "raw_bytes": 730,
+      "session": 1795700040
+    },
+    {
+      "group": "names",
+      "id": "06a3ff972ede062729409e29113a1ba6a3d56cca60f370aa6d0b4f2b826ed5cf",
+      "lines": 29,
+      "raw_bytes": 824,
+      "session": 1795700040
+    }
+  ],
+  "set_digest": "46157f4380cc444f9215e30066d60454b7c855e58e2941c52bdd76317c21ff55"
+}

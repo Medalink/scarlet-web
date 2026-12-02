@@ -30,6 +30,7 @@ import { HUNTER_LINES } from "./hunter-lines.mjs";
 import { MAGE_LINES } from "./mage-lines.mjs";
 import { PALADIN_LINES } from "./paladin-lines.mjs";
 import { PRIEST_LINES } from "./priest-lines.mjs";
+import { FIGHT_SESSIONS } from "./fight-lines.mjs";
 import { FROST_STUDY_LINES } from "./frost-lines.mjs";
 import { QUIET_LINES } from "./quiet-lines.mjs";
 import { BAND_SESSIONS } from "./band-lines.mjs";
@@ -119,8 +120,9 @@ const GROUP_OF = {
   X: "xp", Q: "quests", M: "economy", O: "loot", RF: "collections", LN: "collections",
   ER: "errors",
   GP: "social", GM: "social", GL: "social", pn: "social", LD: "loot",
+  FT: "combatlog", FP: "combatlog", FZ: "combatlog", FS: "combatlog", FE: "combatlog", FI: "combatlog", FD: "combatlog", FA: "combatlog",
 };
-const GROUP_ORDER = ["core", "movement", "build", "combat", "loot", "professions", "names", "xp", "quests", "economy", "collections", "social", "errors"];
+const GROUP_ORDER = ["core", "movement", "build", "combat", "combatlog", "loot", "professions", "names", "xp", "quests", "economy", "collections", "social", "errors"];
 
 const crafted = (item, recipe, enchant) => ["CR", item, 1, 0, 0, recipe, "", "", "", "", "", "", enchant];
 const LURE = crafted(FISHING_POLE, "", 1);
@@ -311,6 +313,7 @@ const BUILDS = [
   ...RELAY_SESSIONS.map(({ session, lines }) => ({ character: RELAY, session, lines })),
   ...BAND_SESSIONS,
   ...RUN_SESSIONS,
+  ...FIGHT_SESSIONS,
   ...GOALS_SESSIONS.map(({ session, lines }) => ({ character: "Vale-Reader", session, lines })),
   ...GEAR_SESSIONS.map(({ session, lines }) => ({ character: "Mantle-Wearer", session, lines })),
   ...BARE_SESSIONS.map(({ session, lines }) => ({ character: "Bare-Walker", session, lines })),

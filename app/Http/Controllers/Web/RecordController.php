@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Actions\Cards\CardAddress;
 use App\Actions\Public\CreatureRecord;
+use App\Actions\Public\EncounterFights;
 use App\Actions\Public\EncounterRecord;
 use App\Actions\Public\ItemGroups;
 use App\Actions\Public\ItemLoot;
@@ -69,12 +70,13 @@ class RecordController extends Controller
         return view('pages.spell', ['d' => SpellPage::from($answer)]);
     }
 
-    public function encounter(RecordRequest $request, EncounterRecord $record, int $id): View
+    public function encounter(RecordRequest $request, EncounterRecord $record, EncounterFights $fights, int $id): View
     {
         $answer = $record->handle($id);
-        abort_if($answer === null, 404);
+        $logged = $fights->handle($id);
+        abort_if($answer === null && $logged === [], 404);
 
-        return view('pages.encounter', ['d' => EncounterPage::from($answer)]);
+        return view('pages.encounter', ['d' => EncounterPage::from($answer ?? ['id' => $id, 'drops' => []], $logged)]);
     }
 
     public function zone(RecordRequest $request, ZoneRecord $record, ZoneLoot $loot, int $id): View

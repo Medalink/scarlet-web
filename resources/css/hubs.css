@@ -39,6 +39,8 @@
 .data + .data { margin-top: 1.8rem; }
 .q2 { color: #6cc24a; }
 .q3 { color: #4a9eff; }
+.q4 { color: var(--q4); }
+.q0 { color: var(--q0); }
 .tree { --step: 1.45rem; font: 400 0.76rem/1.85 var(--mono); font-stretch: 85%; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 1rem 1.2rem; margin: 0; list-style: none; }
 .tree ul { list-style: none; margin: 0; padding: 0 0 0 var(--step); }
 .tree { container-type: inline-size; }

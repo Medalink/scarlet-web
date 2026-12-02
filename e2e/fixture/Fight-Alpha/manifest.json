@@ -1,0 +1,41 @@
+{
+  "character": "Fight-Alpha",
+  "parts": [
+    {
+      "group": "core",
+      "id": "a6d44c1e202b66fc38413662d604ac7f187fec49f5d408ed414c69da74dd4d64",
+      "lines": 5,
+      "raw_bytes": 283,
+      "session": 1795700000
+    },
+    {
+      "group": "build",
+      "id": "9ccae2cb3f3829c23746f79a4617cfc434509d15a8c9d2b210dc16de37789436",
+      "lines": 6,
+      "raw_bytes": 313,
+      "session": 1795700000
+    },
+    {
+      "group": "combat",
+      "id": "b465b4c3cf2d0b48886be2493354bb5d3e373e3d725d065b0a31c95a7c9eb7ce",
+      "lines": 1,
+      "raw_bytes": 73,
+      "session": 1795700000
+    },
+    {
+      "group": "combatlog",
+      "id": "ff5a126f54d7153e75fad2f1f7d0b06bc8457bf8c700ca1b149c07c6e423134b",
+      "lines": 133,
+      "raw_bytes": 5608,
+      "session": 1795700000
+    },
+    {
+      "group": "names",
+      "id": "e1916e4906bff59e5c4b904136350a7abb5b3af6d9a78e2661f70ff1141a4c8a",
+      "lines": 32,
+      "raw_bytes": 875,
+      "session": 1795700000
+    }
+  ],
+  "set_digest": "90b066308256a4d6aedd610162a262f761060e6f31e798392ecabe69cf02315d"
+}

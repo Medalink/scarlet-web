@@ -56,6 +56,7 @@ import * as renames from "./checks/renames.mjs";
 import * as pulse from "./checks/pulse.mjs";
 import * as runs from "./checks/runs.mjs";
 import * as runPage from "./checks/run-page.mjs";
+import * as fights from "./checks/fights.mjs";
 import * as runShared from "./checks/run-shared.mjs";
 import * as dungeonPlans from "./checks/dungeon-plans.mjs";
 import * as bands from "./checks/bands.mjs";
@@ -184,6 +185,12 @@ const REGISTRY = [
   { lane: "owner", name: "the admin ingest chart paints the stacked bars it draws and every key swatch in a colour, and its thin lines hold their width", serial: "aging", run: figures.adminStacksAndKeysArePainted },
   { lane: "owner", name: "the admin opens the admin pages privately, /admin/api counts the upload and a character asked for by name, /admin/clients shows the install clients, and /admin/characters finds the characters", run: admin.adminSeesTheApiCalls },
   { lane: "owner", name: "a character the owner made private has no class page, world map or trails for a visitor, and has them again once public", run: classPage.hiddenCharacterHidesItsClassPage },
+  { lane: "pages", name: "a boss fight three players logged is one fight with every player they saw, their figures, creatures and what each did", run: fights.aFightLoggedByThreePlayersIsOneFightWithEveryPlayer },
+  { lane: "pages", name: "a fight page names who landed the last hits of a death through the players of the upload that saw them", run: fights.aFightPageNamesWhoLandedTheLastHitsOfADeath },
+  { lane: "pages", name: "a player nobody uploaded has a page with the gear, talents and stats others logged, and no character page", run: fights.aPlayerNobodyUploadedHasAPage },
+  { lane: "pages", name: "a player with a character links its page and the character page links back", run: fights.aPlayerWithACharacterLinksItsPage },
+  { lane: "pages", name: "a player's fights come newest first in pages of 25 by cursor", run: fights.aPlayersFightsPageByCursor },
+  { lane: "pages", name: "the encounter page lists the fight with its top damage player and the run page links the fights of the run", run: fights.theEncounterAndRunPagesLinkTheFight },
   { lane: "owner", name: "a character the owner made private has no run page for a visitor, and keeps it for its owner", run: runPage.aPrivateCharactersRunPageIsHidden },
   { lane: "owner", name: "a shared run lists the loot of the public players that show their economy with AHledger values, and each roll once with its winner named only when public", serial: true, run: runShared.aSharedRunListsLootAndRollsOfPublicPlayers },
   { lane: "owner", name: "a private player of a shared run is named without a link to everyone, gives no loot, and still gives its boss kill times", serial: true, run: runShared.aPrivatePlayerOfASharedRunGivesOnlyBossTimes },
@@ -228,6 +235,7 @@ const REGISTRY = [
   { lane: "owner", name: "the development sign-in sets an HttpOnly remember cookie that lasts 30 days", serial: "remember", run: remember.signInSetsRememberCookie },
   { lane: "owner", name: "the remember cookie alone, without the session cookie, still opens /account", serial: "remember", run: remember.rememberCookieAloneSignsIn },
   { lane: "owner", name: "signing out clears the remember cookie, and the old cookie no longer signs in", serial: "remember", run: remember.signOutEndsTheRememberedSignIn },
+  { lane: "owner", name: "a fight a private character logged stays public while the character's own page is hidden", serial: true, run: fights.aPrivateUploadersFightStaysPublic },
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
   { lane: "pulse", name: "a session two hours ago lights Azeroth today on the front page (counts only for a hardcore death) and the 24-hour traffic of /map/traffic, and the world map, not a character's own, carries the Timelapse control", independent: true, run: pulse.theWorldLooksLive },
