@@ -11,9 +11,10 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
+import crypto from "node:crypto";
 import path from "node:path";
 import { runner } from "../market-seed.mjs";
-import { CLIENT_ID, CLIENT_SECRET } from "../bnet-stub.mjs";
+import { CLIENT_ID, CLIENT_SECRET, JPG, PNG } from "../bnet-stub.mjs";
 import { Skip } from "../support.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
@@ -75,6 +76,8 @@ async function startStub() {
     requests,
     profileRequests: (key) => requests().filter((entry) => entry.path === `/profile/wow/character/${key}`),
     sectionRequests: (key) => requests().filter((entry) => entry.path.startsWith(`/profile/wow/character/${key}/`)),
+    setAvatar: (version) => ask(["ask", port, `/_stub/avatar/${version}`]),
+    assetRequests: () => requests().filter((entry) => entry.path.startsWith("/assets/")),
     close: () => {
       try {
         ask(["stop", port]);
@@ -100,7 +103,13 @@ function artisanWith(settings, ...args) {
   return execFileSync(command[0], [...command.slice(1), ...args], { encoding: "utf8", env, cwd: REPO });
 }
 
-export async function commandsReadTheProfilesAndSections() {
+const NS = String.raw`App\Support\Battlenet\\`.slice(0, -1);
+const NS_MODELS = String.raw`App\Models\\`.slice(0, -1);
+const MAIN = "main.png";
+const AVATAR = (version) => `avatar-${version}.jpg`;
+const sha1 = (text) => crypto.createHash("sha1").update(text).digest("hex");
+
+export async function commandsReadTheProfilesAndSections(ctx) {
   const run = runner();
   const q = (statement) => run(statement).trim();
   const quoted = NAMES.map((name) => `'${name.toLowerCase()}'`).join(", ");
@@ -114,6 +123,7 @@ export async function commandsReadTheProfilesAndSections() {
     BATTLENET_CLIENT_SECRET: CLIENT_SECRET,
     SCARLET_BATTLENET_API_URL: stub.origin,
     SCARLET_BATTLENET_OAUTH_URL: `${stub.origin}/token`,
+    SCARLET_BATTLENET_RENDER_ORIGIN: stub.origin,
     SCARLET_BATTLENET_REGION: "us",
   };
   const artisan = (...args) => artisanWith(settings, ...args);
@@ -123,6 +133,10 @@ export async function commandsReadTheProfilesAndSections() {
   const hoursAhead = (name) => row(name, "round(extract(epoch from next_at - now()) / 3600.0)::int");
   const sectionCount = (name) => q(`select count(*) from bnet_character_sections s join bnet_characters c on c.id = s.character_id where c.name_key = '${name.toLowerCase()}'`);
   const body = (name, section) => q(`select s.body::text from bnet_character_sections s join bnet_characters c on c.id = s.character_id where c.name_key = '${name.toLowerCase()}' and s.section = ${section}`);
+
+  const php = (code) => artisanWith({}, "tinker", `--execute=${code}`).trim();
+  const onDisk = (file) => php(`echo Storage::disk('renders')->exists('${file.slice(0, 2)}/${file}') ? 'yes' : 'no';`);
+  const forgetRenders = () => php(`foreach (${NS_MODELS}BnetCharacter::query()->whereIn('name_key', [${quoted}])->get() as $c) { foreach ([$c->main_file, $c->avatar_file] as $f) { if ($f) { Storage::disk('renders')->delete(${NS}Render::path($f)); } } }`);
 
   clean();
   try {
@@ -148,6 +162,22 @@ export async function commandsReadTheProfilesAndSections() {
     expect(Object.keys(JSON.parse(body("Ashen-Quill", 2))).join() === "avatar,main-raw", "the media section is a map of its URLs");
     expectEqual(q("select string_agg(kind || ':' || name, ',' order by kind, id) from bnet_catalog where id >= 900000"), "achievement:Level 10,achievement:Level 20,reputation:Stormwind,stat:Total kills,stat:Times died,title:Private", "the catalog holds the names of achievements, stats, reputations and titles");
 
+    const mainUrl = `${stub.origin}/assets/${MAIN}`;
+    const avatarUrl = `${stub.origin}/assets/${AVATAR("v1")}`;
+    const mainFile = `${sha1(mainUrl)}.png`;
+    const avatarFile = `${sha1(avatarUrl)}.jpg`;
+    expectEqual(row("Ashen-Quill", "main_file || ',' || avatar_file"), `${mainFile},${avatarFile}`, "an Uploader keeps its full-body render and its avatar, each named by the sha1 of its address");
+    expectEqual(`${onDisk(mainFile)},${onDisk(avatarFile)}`, "yes,yes", "both files are on the renders disk");
+    expectEqual(stub.assetRequests().length, 2, "each image was asked for once");
+    const served = await fetch(`${ctx.base}/game-art/renders/${mainFile}`);
+    expect(served.status === 200 && served.headers.get("content-type") === "image/png" && Buffer.from(await served.arrayBuffer()).equals(PNG), "the route serves the stored bytes as a png");
+    expectEqual(served.headers.get("cache-control").split(", ").sort().join(", "), "immutable, max-age=31536000, public", "a render is cached for a year");
+    const avatar = await fetch(`${ctx.base}/game-art/renders/${avatarFile}`);
+    expect(avatar.status === 200 && avatar.headers.get("content-type") === "image/jpeg" && Buffer.from(await avatar.arrayBuffer()).equals(JPG), "the route serves the avatar as a jpeg");
+    for (const bad of ["not-a-file.png", `${mainFile.toUpperCase()}`, `${sha1("x")}.gif`, `${sha1("x")}.png`, `${mainFile}.php`, `..%2F${mainFile}`]) {
+      expectEqual((await fetch(`${ctx.base}/game-art/renders/${bad}`)).status, 404, `${bad} is not a render`);
+    }
+
     const logged = stub.requests();
     const sent = logged.filter((request) => request.path.startsWith("/profile/"));
     expect(sent.length > 0 && sent.every((request) => request.headers["battlenet-namespace"] === "profile-forever-us" && request.query.locale === "en_US" && request.headers.authorization === "Bearer e2e-token"), "every profile request carries the namespace, the locale and the bearer token");
@@ -162,9 +192,30 @@ export async function commandsReadTheProfilesAndSections() {
     expectEqual(sectionCount("Ashen-Quill"), SECTIONS, "a 304 keeps the sections");
 
     refresh("Pale-Ember");
+    expectEqual(row("Pale-Ember", "coalesce(main_file, 'none') || ',' || avatar_file"), `none,${avatarFile}`, "a Logged player keeps its avatar only, and the same address is the same file");
+    expectEqual(stub.assetRequests().length, 2, "an address already stored is not asked for again");
     expectEqual(sectionCount("Pale-Ember"), LOGGED_SECTIONS, "a Logged player keeps only equipment, media and specializations");
     expectEqual(q("select string_agg(s.section::text, ',' order by s.section) from bnet_character_sections s join bnet_characters c on c.id = s.character_id where c.name_key = 'pale-ember'"), "1,2,7", "the Logged sections");
     expectEqual(hoursAhead("Pale-Ember"), 168, "a Logged player is read again in a week");
+
+    stub.setAvatar("v2");
+    run("update bnet_characters set sections_login_at = null where name_key = 'ashen-quill'");
+    refresh("Ashen-Quill");
+    const newAvatar = `${sha1(`${stub.origin}/assets/${AVATAR("v2")}`)}.jpg`;
+    expectEqual(row("Ashen-Quill", "main_file || ',' || avatar_file"), `${mainFile},${newAvatar}`, "a changed address stores a new file and leaves the full-body render alone");
+    expectEqual(`${onDisk(newAvatar)},${onDisk(avatarFile)}`, "yes,yes", "the replaced file stays until it is pruned");
+    expectEqual(stub.assetRequests().length, 3, "only the changed address was asked for");
+    const download = (name) => artisanWith(settings, "tinker", `--execute=echo app(${NS}Client::class)->download('${stub.origin}/assets/${name}', sys_get_temp_dir().'/e2e-render')->outcome->value; @unlink(sys_get_temp_dir().'/e2e-render');`).trim();
+    expectEqual(download("html.jpg"), "refused", "a body that is not an image is refused");
+    expectEqual(download("lying.png"), "refused", "jpeg bytes under a png type are refused");
+    expectEqual(download("main.png"), "ok", "a png is stored");
+    expectEqual(artisanWith(settings, "tinker", `--execute=echo app(${NS}Client::class)->download('http://elsewhere.invalid/assets/main.png', sys_get_temp_dir().'/e2e-render')->outcome->value;`).trim(), "refused", "an address outside the render origin is never asked");
+    const orphan = sha1("orphan");
+    php(`Storage::disk('renders')->put('${orphan.slice(0, 2)}/${orphan}.png', 'x'); Storage::disk('renders')->put('${sha1("fresh").slice(0, 2)}/${sha1("fresh")}.png', 'x'); touch(Storage::disk('renders')->path('${orphan.slice(0, 2)}/${orphan}.png'), time() - 8 * 86400); touch(Storage::disk('renders')->path('${avatarFile.slice(0, 2)}/${avatarFile}'), time() - 8 * 86400);`);
+    artisanWith({}, "renders:prune");
+    expectEqual(`${onDisk(`${orphan}.png`)},${onDisk(avatarFile)}`, "no,yes", "an unnamed file older than 7 days is pruned, and an old file another row still names stays");
+    expectEqual(`${onDisk(`${sha1("fresh")}.png`)},${onDisk(newAvatar)},${onDisk(mainFile)}`, "yes,yes,yes", "an unnamed file under 7 days old and every named file stay");
+    php(`Storage::disk('renders')->delete('${sha1("fresh").slice(0, 2)}/${sha1("fresh")}.png'); echo 'done';`);
 
     refresh("Dusk-Marrow");
     expectEqual(row("Dusk-Marrow", "misses"), 1, "a 404 counts a miss");
@@ -229,6 +280,7 @@ export async function commandsReadTheProfilesAndSections() {
     expectEqual(stub.requests().length, requestsBefore, "without a client id no command asks Blizzard");
     expectEqual(q("select count(*) from bnet_characters"), rowsBefore, "without a client id no command changes a row");
   } finally {
+    forgetRenders();
     clean();
     artisanWith({}, "cache:forget", "battlenet:pause");
     artisanWith({}, "cache:forget", "battlenet:token");

@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Web\DungeonMapController;
 use App\Http\Controllers\Web\MapTileController;
+use App\Http\Controllers\Web\RenderController;
 use App\Http\Controllers\Web\SceneArtController;
+use App\Support\Battlenet\Render;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/map-tiles/manifest.json', [MapTileController::class, 'manifest'])->name('map-tiles.manifest');
@@ -27,3 +29,7 @@ Route::get('/scene-art/{scene}/icons/{id}.png', [SceneArtController::class, 'ico
 Route::get('/item-icons/{id}.png', [SceneArtController::class, 'itemIcon'])->where('id', '[0-9]{1,10}')->name('item-icons.icon');
 Route::get('/item-icons/item/{itemId}.png', [SceneArtController::class, 'itemIconByItem'])->where('itemId', '[0-9]{1,7}')->name('item-icons.item');
 Route::get('/spell-icons/{id}.png', [SceneArtController::class, 'spellIcon'])->where('id', '[0-9]{1,10}')->name('spell-icons.icon');
+
+Route::get('/game-art/renders/{file}', [RenderController::class, 'show'])
+    ->where('file', Render::FILE)
+    ->name('game-art.render');

@@ -72,6 +72,7 @@ RUN export APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= APP_ENV=p
     && php artisan view:cache --no-interaction \
     && rm -rf /root/.composer \
     && chmod +x /usr/local/bin/scarlet-entrypoint \
+    && mkdir -p storage/app/renders \
     && chown -R www-data:www-data storage bootstrap/cache
 
 ENTRYPOINT ["scarlet-entrypoint"]

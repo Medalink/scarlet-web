@@ -18,6 +18,7 @@ x-app: &app
     SCARLET_ROLES: ${SCARLET_ROLES:-web ingest scheduler}
   volumes:
     - logs:/app/storage/logs
+    - renders:/app/storage/app/renders
     - /srv/scarlet-web/maps:/maps:ro
     - /srv/scarlet-web/dbtls:/etc/scarlet-dbtls:ro
 
@@ -202,3 +203,4 @@ volumes:
   rediscachedata:
   registrydata:
   logs:
+  renders:

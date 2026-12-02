@@ -2015,7 +2015,7 @@ means the name changed hands since the last read: the stored sections and the pr
 
 | Table | Holds |
 | --- | --- |
-| `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, guild id, slug and name, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
+| `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, guild id, slug and name, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
 | `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
 | `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation` |
 
@@ -2096,6 +2096,34 @@ A first read costs 15 requests for an Uploader (the profile and 14 sections) and
 unchanged character costs one request, a 304 (confirmed: a second read of a live Uploader asked for the profile and no
 section). The four live characters took 49 requests for the first read. At 10 requests a second, 36,000 a
 hour, the first read of 1,000 Uploaders takes 25 minutes and every later day takes 2 minutes of the pace.
+
+### Renders
+
+The site keeps its own copy of each character's render and serves it, so a page and the app never load an image from
+Blizzard. The Media section holds the addresses; `FetchRenders` runs at the end of `RefreshCharacter`, after the
+sections are stored, so it is part of the `FetchCharacter` job and each download passes the `Pacer`.
+
+| Render | Media key | Column | Tiers |
+| --- | --- | --- | --- |
+| Full body | `main-raw` | `bnet_characters.main_file` | Uploader |
+| Avatar | `avatar` | `bnet_characters.avatar_file` | Uploader, Logged |
+
+- **Files.** The `renders` disk (`RENDERS_ROOT`, `storage/app/renders` in development, the `renders` compose volume in
+  production) holds `<first two hex of the name>/<name>`. The name is the sha1 of the address plus `.png` or `.jpg`, so
+  the column holds only the name: the stem says which address it came from and the extension says what the bytes are.
+  An address that is already stored is not asked for again, and a new address stores a new file.
+- **Download.** `Client::download` asks only addresses under `render_origin` (`https://render.worldofwarcraft.com`) and
+  streams the body to a temporary file with no token. It accepts only `image/png` and
+  `image/jpeg` whose first bytes agree with the type, and at most `render_max_bytes` (4 MiB). A 429 or 5xx is
+  `Transient` (the row is read again later), a 404 is `Missing`, anything else `Refused`; the row's other data is kept.
+- **Route.** `GET /game-art/renders/{file}`, where `file` is 40 lowercase hex digits and `.png` or `.jpg`; any other
+  name is a 404. It streams from the disk with `Cache-Control: public, max-age=31536000, immutable`, with no session
+  or cookie, because the same name is always the same bytes.
+- **Prune.** `renders:prune` runs daily and deletes a file no row names once its modification time is older than
+  `render_grace_days` (7). A replaced file is touched when its row stops naming it, so its grace starts
+  then. A deleted row's files, and the files of a row a name change reset, are unnamed from that moment and go at the
+  next run once they are older than that. A file any row still names is never deleted.
+- **Backups.** Renders are re-fetchable from Blizzard, so they are not backed up.
 
 ### Privacy
 

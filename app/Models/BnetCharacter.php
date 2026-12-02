@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $guild_id
  * @property string|null $guild_slug
  * @property string|null $guild_name
+ * @property string|null $main_file the stored full-body render, named by the sha1 of its address
+ * @property string|null $avatar_file the stored avatar
  * @property Carbon|null $seen_at
  * @property Carbon|null $checked_at
  * @property Carbon $next_at

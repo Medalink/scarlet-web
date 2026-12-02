@@ -785,6 +785,16 @@ until `bin/deploy` has carried `deploy/nginx/nginx.conf` there. A scene's `model
 `/item-icons/item/<item id>.png` (nginx's icon rule does not match it): its address holds no version, so PHP sends `public, max-age=300`
 on its 200 and its 404 and a rebuilt art map reaches browsers and the edge within five minutes.
 
+## Character renders
+
+The copies of Battle.net renders (DESIGN.md, Battle.net game data, Renders) live in the `renders` compose volume,
+mounted read-write at `/app/storage/app/renders` in every service of the `x-app` anchor in `deploy/compose.yaml` (both
+slots, the tools, the Horizon supervisors and the scheduler), so the slots share one copy. It is a named volume like
+`logs`: `up -d` creates it, the image's `storage/app/renders` gives it the `www-data` owner, and no server step is
+needed. The `maps` mount stays read-only; renders are the one art store the app writes. Renders are re-fetchable from
+Blizzard, so the volume is not in the backups and a lost volume refills as characters are read again. `renders:prune`
+removes the files no row names after 7 days.
+
 ## Edge cache
 
 Cloudflare caches the answers below, each only for a visitor with no credentials. A request with an `Authorization`
@@ -795,6 +805,7 @@ and the origin use the same test.
 | --- | --- | --- |
 | `/map-tiles/`, `/item-icons/`, `/spell-icons/`, a scene's `tex/` and `icons/` | nginx from disk, `public, immutable`, no cookie | cached for a year |
 | `/scene-art/<scene>/models.json`, `/item-icons/item/<item id>.png` and `/dungeon-maps/` | `App\Http\Middleware\PublicArt`: PHP with no session and no cookie; `public, max-age=300` for the models and the item icon by item id (its 404 too), `public, immutable` for a floor map | cached 5 minutes, or a year |
+| `/game-art/renders/` | `App\Http\Controllers\Web\RenderController`: PHP from the `renders` volume, `public, max-age=31536000, immutable`, `nosniff`; a 404 carries no cache header | cached for a year |
 | `/cards/` | `App\Http\Controllers\Web\CardController` under `PublicArt`: PHP with no session and no cookie; `public, max-age=604800, s-maxage=60` at the entity's current `?v=` stamp, `public, max-age=60` at any other | cached 1 minute, a stamped address under its own cache key |
 | `/api/v1/public/*` | `App\Http\Middleware\PublicApi`: every answer needs an API key and is `private, max-age=300` (30 for the answers that name characters) | never cached at the edge |
 | The public pages (`routes/pages.php`, `/`, `/demo`) | `App\Http\Middleware\EdgeCacheable`: no session, no cookie, `s-maxage=60` | cached 1 minute |

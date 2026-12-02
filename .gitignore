@@ -28,3 +28,4 @@ Thumbs.db
 /storage/app/maps
 /tools/map-tiles/node_modules
 /tools/loadgen/target
+/storage/app/renders

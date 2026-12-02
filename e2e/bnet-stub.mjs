@@ -7,6 +7,10 @@
  *   node e2e/bnet-stub.mjs ask <port> <path>   prints the answer of GET <path> from a stub on this machine
  *   node e2e/bnet-stub.mjs stop <port>         stops it
  *
+ * It also serves the images the media section points at: /assets/main.png, /assets/avatar-<version>.jpg (the version is
+ * "v1" until /_stub/avatar/<version> sets another), /assets/html.jpg (not an image) and /assets/lying.png (jpeg bytes
+ * under a png type).
+ *
  * The check runs the commands through E2E_STUB_COMMAND (a JSON array, default `["node", "<repo>/e2e/bnet-stub.mjs"]`), so
  * a site that runs in a container gets a stub in the same container: on Windows
  * `["<git>/bin/bash.exe", "<repo>/bin/run", "node", "e2e/bnet-stub.mjs"]`, with E2E_ARTISAN running artisan through
@@ -21,6 +25,9 @@ export const TOKEN = "e2e-token";
 const LAST_MODIFIED = "Tue, 01 Dec 2026 10:00:00 GMT";
 const DAY_MS = 86_400_000;
 const LAST_LOGIN = Date.now() - 2 * DAY_MS;
+
+export const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+export const JPG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
 
 const name = (value) => ({ name: value });
 const link = { self: { href: "https://stub.invalid/self" } };
@@ -47,7 +54,7 @@ export function profile(id, key, extra = {}) {
   };
 }
 
-export function sections(id, key) {
+export function sections(id, key, assets = "https://render.invalid", avatar = "v1") {
   const who = character(id, key);
   const item = (slot, itemId) => ({
     item: { id: itemId },
@@ -67,7 +74,7 @@ export function sections(id, key) {
   });
   return {
     equipment: { _links: link, character: who, equipped_items: [item("HEAD", 1001), item("CHEST", 1002)] },
-    "character-media": { _links: link, character: who, assets: [{ key: "avatar", value: "https://render.invalid/avatar.jpg" }, { key: "main-raw", value: "https://render.invalid/main.png" }] },
+    "character-media": { _links: link, character: who, assets: [{ key: "avatar", value: `${assets}/assets/avatar-${avatar}.jpg` }, { key: "main-raw", value: `${assets}/assets/main.png` }] },
     achievements: {
       _links: link,
       character: who,
@@ -121,6 +128,7 @@ const CHARACTERS = {
 function serve(port) {
   const log = [];
   const characters = structuredClone(CHARACTERS);
+  let avatar = "v1";
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://stub.invalid");
     const send = (status, body, headers = {}) => {
@@ -132,7 +140,22 @@ function serve(port) {
       send(200, {});
       return server.close(() => process.exit(0));
     }
+    const set = url.pathname.match(/^\/_stub\/avatar\/(\w+)$/);
+    if (set) {
+      avatar = set[1];
+      return send(200, {});
+    }
     log.push({ method: request.method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: request.headers });
+    const asset = url.pathname.match(/^\/assets\/(.+)\.(png|jpg)$/);
+    if (asset) {
+      const image = (type, bytes) => {
+        response.writeHead(200, { "content-type": type, "content-length": bytes.length });
+        response.end(bytes);
+      };
+      if (asset[1] === "html") return image("text/html", Buffer.from("<html></html>"));
+      if (asset[1] === "lying") return image("image/png", JPG);
+      return asset[2] === "png" ? image("image/png", PNG) : image("image/jpeg", JPG);
+    }
     if (request.method === "POST" && url.pathname === "/token") {
       const given = Buffer.from((request.headers.authorization ?? "").replace(/^Basic /, ""), "base64").toString();
       if (given !== `${CLIENT_ID}:${CLIENT_SECRET}`) return send(401, { error: "invalid_client" });
@@ -155,7 +178,7 @@ function serve(port) {
       if (who.then) Object.assign(who, who.then, { then: undefined });
       return send(200, body, { "last-modified": modified });
     }
-    const body = sections(who.id, match[1])[match[2]];
+    const body = sections(who.id, match[1], `http://${request.headers.host}`, avatar)[match[2]];
     if (!body) return send(404, { code: 404 });
     if (who.brokenSection === match[2]) return send(200, { _links: link, unexpected: true });
     return send(200, body, { "last-modified": modified });

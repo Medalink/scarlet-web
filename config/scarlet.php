@@ -119,6 +119,7 @@ return [
     'battlenet' => [
         'api_url' => env('SCARLET_BATTLENET_API_URL', 'https://{region}.api.blizzard.com'),
         'oauth_url' => env('SCARLET_BATTLENET_OAUTH_URL', 'https://oauth.battle.net/token'),
+        'render_origin' => env('SCARLET_BATTLENET_RENDER_ORIGIN', 'https://render.worldofwarcraft.com'),
         'region' => env('SCARLET_BATTLENET_REGION', env('BATTLENET_REGION', 'us')),
         'locale' => 'en_US',
         'user_agent' => 'scarletweb.io game data (https://scarletweb.io)',
@@ -142,6 +143,8 @@ return [
         'job_timeout' => 60,
         'job_tries' => 2,
         'job_memory_mb' => 128,
+        'render_max_bytes' => 4 * 1024 * 1024,
+        'render_grace_days' => 7,
     ],
     'ahledger' => [
         'base_url' => env('SCARLET_AHLEDGER_URL', 'https://api.ahledger.com'),

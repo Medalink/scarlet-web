@@ -17,12 +17,14 @@ class RefreshCharacter
     private const array HOLDER_FIELDS = [
         'battlenet_id', 'level', 'class_id', 'race_id', 'gender', 'faction', 'ruleset_id', 'achievement_points',
         'last_login_at', 'last_modified', 'sections_login_at', 'guild_id', 'guild_slug', 'guild_name',
+        'main_file', 'avatar_file',
     ];
 
     public function __construct(
         private readonly Client $client,
         private readonly DueRules $rules,
         private readonly FetchSections $sections,
+        private readonly FetchRenders $renders,
     ) {}
 
     /**
@@ -90,8 +92,9 @@ class RefreshCharacter
         $sections = $this->sections->handle($character);
         if ($sections->outcome === Outcome::Ok) {
             $character->forceFill(['sections_login_at' => $character->last_login_at])->save();
+            $renders = $this->renders->handle($character);
 
-            return Outcome::Ok;
+            return $renders->outcome === Outcome::Transient ? $this->later($character, $renders) : Outcome::Ok;
         }
 
         return $sections->outcome === Outcome::Transient ? $this->later($character, $sections) : $this->refused($character);

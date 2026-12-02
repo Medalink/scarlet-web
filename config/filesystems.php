@@ -62,6 +62,13 @@ return [
             'report' => false,
         ],
 
+        'renders' => [
+            'driver' => 'local',
+            'root' => env('RENDERS_ROOT') ?: storage_path('app/renders'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

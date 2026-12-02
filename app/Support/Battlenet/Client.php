@@ -6,6 +6,8 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Psr\Http\Message\StreamInterface;
+use SplFileObject;
 
 /**
  * Reads Blizzard's WoW Forever API with the site's app token. A request waits for its turn (`Pacer`), and an answer
@@ -49,6 +51,62 @@ final class Client
         return $this->result($response);
     }
 
+    /**
+     * Streams one image to `$sinkPath`: a png or a jpeg whose bytes say what its Content-Type says and which stays
+     * within `render_max_bytes`. The sink is left in place whatever the outcome, for the caller to remove.
+     */
+    public function download(string $url, string $sinkPath): Result
+    {
+        if (! $this->enabled() || ! str_starts_with($url, rtrim((string) config('scarlet.battlenet.render_origin'), '/').'/')) {
+            return Result::of(Outcome::Refused);
+        }
+        $wait = $this->pacer->admit();
+        if ($wait !== null) {
+            return Result::of(Outcome::Transient, $wait);
+        }
+
+        try {
+            $response = Http::withUserAgent((string) config('scarlet.battlenet.user_agent'))
+                ->timeout((int) config('scarlet.battlenet.timeout'))
+                ->withOptions(['stream' => true])
+                ->get($url);
+            $slowdown = $this->slowdown($response);
+            if ($slowdown !== null || $response->status() !== 200) {
+                return $slowdown ?? Result::of($response->status() === 404 ? Outcome::Missing : Outcome::Refused);
+            }
+            $type = strtolower(trim(explode(';', (string) $response->header('Content-Type'))[0]));
+            $max = (int) config('scarlet.battlenet.render_max_bytes');
+            if (Render::extension($type) === null || (int) $response->header('Content-Length') > $max) {
+                return Result::of(Outcome::Refused);
+            }
+            $size = $this->write($response->toPsrResponse()->getBody(), $sinkPath, $max);
+        } catch (ConnectionException|\RuntimeException) {
+            return Result::of(Outcome::Transient, (int) config('scarlet.battlenet.default_retry_after'));
+        }
+
+        return $size > 0 && $this->looksLike($type, $sinkPath) ? new Result(Outcome::Ok, contentType: $type) : Result::of(Outcome::Refused);
+    }
+
+    private function write(StreamInterface $body, string $sinkPath, int $max): int
+    {
+        $sink = new SplFileObject($sinkPath, 'wb');
+        $size = 0;
+        while (! $body->eof() && $size <= $max) {
+            $chunk = $body->read(65536);
+            $size += strlen($chunk);
+            $sink->fwrite($chunk);
+        }
+
+        return $size > $max ? 0 : $size;
+    }
+
+    private function looksLike(string $type, string $path): bool
+    {
+        $head = (string) file_get_contents($path, length: 8);
+
+        return $type === 'image/png' ? str_starts_with($head, "\x89PNG\r\n\x1a\n") : str_starts_with($head, "\xFF\xD8\xFF");
+    }
+
     private function send(Space $space, string $path, ?string $ifModifiedSince): ?Response
     {
         $token = $this->tokens->token();
@@ -77,14 +135,9 @@ final class Client
             return Result::of(Outcome::Refused);
         }
         $status = $response->status();
-        if ($status === 429) {
-            $retry = (int) ($response->header('Retry-After') ?: config('scarlet.battlenet.default_retry_after'));
-            $this->pacer->pause($retry);
-
-            return Result::of(Outcome::Transient, $retry);
-        }
-        if ($status >= 500) {
-            return Result::of(Outcome::Transient, (int) config('scarlet.battlenet.default_retry_after'));
+        $slowdown = $this->slowdown($response);
+        if ($slowdown !== null) {
+            return $slowdown;
         }
         if ($status === 401) {
             $this->pacer->pause((int) config('scarlet.battlenet.auth_pause_seconds'));
@@ -96,6 +149,19 @@ final class Client
             $status === 404 => Result::of(Outcome::Missing),
             default => Result::of(Outcome::Refused),
         };
+    }
+
+    private function slowdown(Response $response): ?Result
+    {
+        $status = $response->status();
+        if ($status === 429) {
+            $retry = (int) ($response->header('Retry-After') ?: config('scarlet.battlenet.default_retry_after'));
+            $this->pacer->pause($retry);
+
+            return Result::of(Outcome::Transient, $retry);
+        }
+
+        return $status >= 500 ? Result::of(Outcome::Transient, (int) config('scarlet.battlenet.default_retry_after')) : null;
     }
 
     private function body(Response $response): Result
