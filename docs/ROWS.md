@@ -95,16 +95,16 @@ written. `at` is the span start.
 
 ### `kill_places` (combat: `KP`)
 
-Where the player stood when a creature died inside an instance: one row per `KP` line, which the addon writes right
-after the `K` line of the kill and only while it has a plain position. A line with no npc, instance, x or y is not a
-row. The position is the player's, not the creature's, so it is the place the fight was fought from (decoder
-version 23).
+Where a creature died inside an instance: one row per `KP` line, which follows the `K` line of the kill. A line with no
+npc, instance, x or y is not a row. The app adds the line from the game's combat log, with the creature's own last
+position and no z; the addon writes it only on a client that gives the player's position inside an instance, which
+Forever does not, and that line is where the player stood (docs/DESIGN.md, Maps, Kill places; decoder version 23).
 
 | Key | Type | |
 | --- | --- | --- |
 | `npc_id` | int | the creature |
 | `instance_id` | int | `instanceMapID` |
-| `x`, `y`, `z` | int, int, int or null | the player's world position in tenths of yards, as the `KP` line gives it (the dungeon page places it with the rule of DESIGN.md "Dungeon maps"); `z` null when the client gave none |
+| `x`, `y`, `z` | int, int, int or null | the world position in tenths of yards, as the `KP` line gives it (the dungeon page places it with the rule of DESIGN.md "Dungeon maps"); `z` null when the client gave none |
 
 ### `deaths` (combat: `D`, `DL`, `DR`)
 

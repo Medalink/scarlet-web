@@ -1381,7 +1381,7 @@ the session decoded again.
 | `level_ups` | `L` | core | level reached, played seconds spent in the level before it |
 | `xp_gains` | `X` | xp | amount, source (`k` kill, `d` dungeon kill, `q` quest, `e` exploring, `o` other), source id |
 | `kills` | `K`, `LM`, `GP` | combat | npc, by, and the loot rule and group size in force (decoder version 10; null without a `loot` part), and `group_at`, the span of `group_spans` in force (decoder version 11; null while solo and without a `social` part), and `corpse_key` (decoder version 12; null on a line from before the key and for a player) |
-| `kill_places` | `KP` | combat | where the player stood when a creature died in an instance: creature, instance and the world position in tenths of yards. Came with decoder version 23 |
+| `kill_places` | `KP` | combat | where a creature died in an instance: creature, instance and the world position in tenths of yards, the creature's own place from the game's combat log or, on a client that gives it, the place the player stood (Maps, Kill places). Came with decoder version 23 |
 | `deaths` | `D`, `DL`, `DR` | combat | map position, killer kind, killer creature and its id, killer level, spell, the killing blow's event and environmental type |
 | `death_hits` | `D`, `DR` | combat | one hit of a death's recap, joined to its death on character, session and time: position, spell, amount, source, event, environmental type, school, health, seconds before, absorbed, resisted, blocked, flags. Came with decoder version 8 |
 | `spell_casts` | `C`, `CH`, `CI`, `F` | combat | one row per spell and level the session cast: casts, cast time, casts inside fights, channel time, interrupted casts and the longest run of the spell with no other cast between. Came with decoder version 13; one row per level and the last four columns came with 14 |
@@ -3390,9 +3390,14 @@ built. A floor of OpenMap is credited to its artist under the picture, by the na
 `dungeons.json` and is not in this repo. A plan floor has `plan: true`, `credit: null`, no boss shares and, with
 `yards`, its `cut` and `low` in yards (Kill places).
 
-**Kill places.** The addon writes a `KP` line after a kill's `K` line, inside an instance and only when the client
-gives a position: creature id, instance map id, and x, y, z in world yards times 10 (`kill_places`, decoder version
-23). It is where the character stood when the creature died, not where the creature stood. A floor picture lies on the
+**Kill places.** A `KP` line follows a kill's `K` line inside an instance: creature id, instance map id, and x, y, z in
+world yards times 10 (`kill_places`, decoder version 23). The Forever client hides the player's position inside an
+instance (measured 2026-12-02: the addon's walked distance inside two instances came from its speed fallback, 31 of 67
+foot stretches on a multiple of 7 yards against 318 of 2,115 outside), so the addon writes none there. The line comes
+from the app, which reads the creature's own last position before it died from the game's combat log file and adds it
+to the kill (Scarlet's FORMAT.md, `KP`): it is where the creature stood, it has no z, since the log has no height, and
+it exists only for a player who has advanced combat logging on, which the addon's combat log option turns on. A line
+the addon wrote on a client that gives a position is where the character stood and can have a z. A floor picture lies on the
 instance map by `yards = [east, south, across]` in `dungeons.json` (from the minimap tables of OpenMap, MIT, whose
 notice the data carries): the yards east and south of the picture's top-left corner and the yards across it. A kill
 place of X, Y yards (the stored tenths over 10) is on that floor at `px = ((17066.67 - Y) - east) / across` across
@@ -3402,15 +3407,14 @@ stay on the picture and its kill places go in a separate Kill places plot beside
 the points scaled to fit. Kill places are read by `App\Actions\Public\DungeonKillPlaces` into cells of 10 yards,
 counted in SQL, and a cell is kept only where `min_characters` characters killed in it. The page carries the cells of
 one instance (a cached read, `/dungeons/{instance}/places`), a creature filter narrows them, and the layer control is left out while
-the instance has none. Whether the client gives a position inside an instance is not known
-from here; every module of the page reads without them.
+the instance has none. Every module of the page reads without them.
 
 **Kill places on plans.** A plan's `yards` come from its frame: `across = yWest - yEast`, `east = 17066.67 - yWest`,
 `south = 17066.67 - xNorth`, and the picture is placed by the formula above. A plan also has a `cut`, the height in
 yards it is cut at. A kill place at height z (the stored z over 10) belongs to the plan with the lowest `cut` above z
 whose frame holds its x and y. A height above the cut of every plan whose frame holds it belongs to the highest of
 those plans, as in the app. A point that no frame holds is on no plan and goes to the plot of places off the pictures.
-A kill place with no z belongs to every plan whose frame holds it.
+A kill place with no z, which is every one the app adds from the combat log, belongs to every plan whose frame holds it.
 Two levels over each other at one x and y have different cuts, so a cell must know its height: on an instance drawn
 from plans the cell is also split by the plan cuts, and the cell's level is the number of distinct cuts (tenths of a
 yard, ascending) at or below its z, `width_bucket(z, cuts)` in SQL, null when it has no z. A cell is the creature, the
