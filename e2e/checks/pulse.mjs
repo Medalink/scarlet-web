@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { InstallClient } from "../client.mjs";
-import { expectJson, expectStatus, sleep } from "../support.mjs";
+import { expectJson, expectStatus, rollupsRefreshed, sleep } from "../support.mjs";
 
 const LABEL = "scarlet-web e2e pulse install";
 const CHARACTER = "Pulse-Reader";
@@ -87,6 +87,8 @@ export async function theWorldLooksLive(ctx) {
     const opened = expectJson(expectStatus(await client.manifest(CHARACTER, GROUPS, parts.map((one) => one.entry)), 200, "the pulse manifest"), "the pulse manifest");
     const texts = new Map(parts.map((one) => [one.id, one.text]));
     if (opened.need.length > 0) expectStatus(await client.parts(opened.need.map((id) => texts.get(id))), 200, "the pulse parts");
+
+    await rollupsRefreshed(ctx);
 
     await waitFor("the traffic of the last 24 hours holds the session's zone", async () => {
       const answer = expectStatus(await ctx.http.page("/map/traffic"), 200, "GET /map/traffic");
