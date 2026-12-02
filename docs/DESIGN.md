@@ -2172,7 +2172,8 @@ account, and claims their characters, which moves them (Claims with Battle.net, 
 install still belongs to the old account, so `LinkJudge` lets a link code of an install whose account holds no
 Battle.net identity be redeemed by another account (`Ready` instead of `OtherAccount`), and `LinkInstall` moves the
 install, and the characters it sent that the old account held, to the new account. Only the install's own key signs a
-link code (Linking the app), so only the player's PC can ask for the move.
+link code (Linking the app), so only the player's PC can ask for the move; `IssueLinkCode` issues a code for an install
+of such an account too, and answers `409 already_linked` only when the owner holds Battle.net.
 
 Stored per identity: provider and the provider's subject id, and for Battle.net the BattleTag
 (`identities.battletag`, from `/oauth/userinfo`, written at every Battle.net sign-in and claim; the subject is the
@@ -2190,7 +2191,7 @@ environment.
 personal access token with the one ability `public:read` (`Account::API_ABILITY`), made on `/account/api-keys` and
 sent as `Authorization: Bearer <key>`; a key in the query string is never read. Only an account with a Battle.net
 sign-in can make one (`CreateApiKey` refuses otherwise, and `/account/api-keys` shows one line that links Battle.net instead of
-the form); unlinking Battle.net deletes the account's keys. An account holds at most 10 keys. A key expires after 30
+the form); deleting the account deletes its keys. An account holds at most 10 keys. A key expires after 30
 days unless its maker picks 60 or 90 (`personal_access_tokens.expires_at`, at most `Account::API_KEY_MAX_DAYS`);
 `/account/api-keys` lists each key's expiry, shows an expired one as expired and lets the account delete it, and `PublicApi`
 refuses an expired key, and a key whose account has no Battle.net sign-in (one indexed lookup on `identities`), like an unknown one. The migration that added expiry deleted the keys of accounts without Battle.net and gave the other keys that predate it 30 days from the migration. The local development sign-in can make a Battle.net identity (`POST /auth/development` with `as=battlenet`) and
@@ -2287,8 +2288,8 @@ and which nothing needs after the one read. `protected_character` (gold and posi
 Replacing a claim set, per character of the answer: a row of this identity with the same `battlenet_id` keeps its id
 and `hidden` and takes the name of the answer (a rename in game); a row of another identity with the same `name_key`
 moves to this one with `hidden` off, since Blizzard's newer answer says who has the name now; otherwise a new row.
-Rows of this identity that the answer no longer lists are deleted. Unlinking Battle.net (`UnlinkIdentity`) and deleting
-the account delete the identity and with it its claims, so the names show again.
+Rows of this identity that the answer no longer lists are deleted. Deleting the account deletes the identity and
+with it its claims, so the names show again.
 
 **A claimed character.** A claim takes the `characters` row of its `name_key` when that row has no GUID or a GUID
 whose tail is the claim's `battlenet_id`: `characters.account_id` becomes the claimant's account, in the same

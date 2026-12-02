@@ -2,7 +2,7 @@
 <x-layouts.sc title="Your Scarlet account" :signed-in="true" :base="$base">
 <div class="wrap">
   <x-page-head title="Your account">
-    <x-slot:sub>Signed in with Google. Scarlet stores the sign-in's id and nothing else about you: no email, no name.</x-slot:sub>
+    <x-slot:sub>Signed in with Battle.net. Scarlet stores the sign-in's id and nothing else about you: no email, no name.</x-slot:sub>
     <x-slot:filters><x-btn kind="quiet" href="#">Sign out</x-btn></x-slot:filters>
   </x-page-head>
   <x-sheet>
@@ -21,8 +21,7 @@
       <x-note>A revoked install can no longer upload. What it uploaded stays until you remove it.</x-note>
       <h2 style="margin-top:2rem;font-size:1.9rem">Sign-in methods</h2>
       <x-rows>
-        <x-row title="Google" body="Linked Nov 2"><x-state :on="true">Linked</x-state></x-row>
-        <x-row title="Battle.net" body="Not linked."><x-btn kind="quiet" href="#">Link</x-btn></x-row>
+        <x-row title="Battle.net" body="Linked Nov 2 · Player#1234"><x-state :on="true">Linked</x-state></x-row>
       </x-rows>
     </x-module>
     <x-module span="w12" :first="true" :last="true" id="h-s" heading="What you share">

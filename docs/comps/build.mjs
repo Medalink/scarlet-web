@@ -1329,7 +1329,7 @@ document.querySelectorAll(".gear-slot:not(.empty) .gear-ico").forEach((b) => b.a
 const GROUPS = [["Character and sessions", "Sessions, levels, the zones you enter, your ruleset. Needed by every chart, so it is always sent while uploading is on.", 1, 1], ["Experience and levelling", "Experience gains and where they came from.", 1], ["Quests", "Accepts, turn-ins, objectives and rewards.", 1], ["Combat, kills and deaths", "Kills, deaths and what killed you, fights, bosses, casts.", 1], ["PvP and duels", "Honor, player kills, battlegrounds, duels.", 1], ["Movement and map paths", "Where you walked, flew and teleported.", 1], ["Creatures and places seen", "Creatures and objects you met and where you stood.", 1], ["Loot, items and drop rates", "What you looted and from what, loot rules and rolls.", 1], ["Gold, vendors, auctions, mail and trade", "Money, purchases, auctions, mail and trades.", 0], ["Professions and crafting", "Skills, crafts and recipes.", 1], ["Character build and gear", "Stats, gear, talents, spells and pets.", 1], ["Social and the players you meet", "Groups, guild, friends and players seen. Other players' names are sent only with this on.", 0], ["Collections, achievements, Legacy and reputation", "Legacy Challenges and points, mounts, pets, reputation.", 1], ["Game client and addons loaded", "Client checks, the addon list, UI errors, screenshots taken.", 1], ["Other addons", "What Scarlet records from other addons you run.", 1]];
 page("account.html", "Your Scarlet account", "", `
 <div class="wrap">
-  <section class="pg-head" aria-labelledby="h1"><div><h1 id="h1">Your account</h1><p class="sub">Signed in with Google. Scarlet stores the sign-in's id and nothing else about you: no email, no name.</p></div>
+  <section class="pg-head" aria-labelledby="h1"><div><h1 id="h1">Your account</h1><p class="sub">Signed in with Battle.net. Scarlet stores the sign-in's id and nothing else about you: no email, no name.</p></div>
     <div class="filters"><a class="btn quiet" href="#">Sign out</a></div></section>
   <div class="sheet">
     <section class="mod w7 first" aria-labelledby="h-c"><h2 id="h-c">Characters</h2>
@@ -1346,7 +1346,7 @@ page("account.html", "Your Scarlet account", "", `
       </div>
       <p class="note">A revoked install can no longer upload. What it uploaded stays until you remove it.</p>
       <h2 style="margin-top:2rem;font-size:1.9rem">Sign-in methods</h2>
-      <div class="rows"><div class="row"><b>Google</b><p>Linked 2 Nov 2026</p><div class="act"><span class="state on">Linked</span></div></div><div class="row"><b>Battle.net</b><p>Not linked.</p><div class="act"><a class="btn quiet" href="#">Link</a></div></div></div>
+      <div class="rows"><div class="row"><b>Battle.net</b><p>Linked 2 Nov 2026 · Player#1234</p><div class="act"><span class="state on">Linked</span></div></div></div>
     </section>
     <section class="mod w12 first last" aria-labelledby="h-s"><div class="mod-head"><h2 id="h-s">What you share</h2><p class="state">Switches change what the app sends next. Recording and the app on your PC are never affected.</p></div>
       <div class="rows">${GROUPS.map(([n, d, on, lock]) => `<div class="row"><b>${n}</b><p>${d}</p><div class="act">${on ? "" : '<button class="btn danger" type="button">Remove from server</button>'}<label class="sw"><input type="checkbox"${on ? " checked" : ""}${lock ? " disabled" : ""} aria-label="Share ${n}"><i></i></label></div></div>`).join("")}</div>
@@ -1363,7 +1363,6 @@ page("account.html", "Your Scarlet account", "", `
 
 // ------------------------------------------------------------------------- login and link
 const sso = `<div class="sso">
-  <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f0f1f3" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#cdced4" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.100v2.6A10 10 0 0 0 12 22z"/><path fill="#8a8a93" d="M6.400 14a6 6 0 0 1 0-3.900V7.500H3.100a10 10 0 0 0 0 9z"/><path fill="#f0f1f3" d="M12 5.900c1.500 0 2.800.5 3.800 1.500l2.900-2.800A10 10 0 0 0 3.100 7.500l3.300 2.600C7.200 7.700 9.400 5.900 12 5.900z"/></svg>Continue with Google</a>
   <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#f0f1f3" stroke-width="2"/><path d="M12 3c3 3.500 3 14.500 0 18M12 3c-3 3.500-3 14.500 0 18M3.500 9h17M3.500 15h17" fill="none" stroke="#f0f1f3" stroke-width="1.4"/></svg>Continue with Battle.net</a>
 </div>`;
 const mapOnly = `(function () { const cv = document.getElementById("map"), M = ScarletMap, b = cv.getBoundingClientRect(); const view = M.fit({ x0: 1500, y0: 500, x1: 9800, y1: 6100 }, { x: 0, y: 0, w: b.width, h: b.height }); M.terrain(cv, view, b.width, b.height, []); })();`;

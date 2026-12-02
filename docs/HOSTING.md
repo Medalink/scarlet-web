@@ -878,12 +878,12 @@ Cloud console.
 
 ### What is proven
 
-Proven without client ids, in a running app: the redirect to each provider's authorization URL (`scope=openid`, a
+Proven without client ids, in a running app: the redirect to Battle.net's authorization URL (`scope=openid`, a
 `state`, the redirect URI), the disabled buttons, and everything after the provider answers
-(account and identity rows, linking, unlinking, the account page) through the development sign-in.
+(account and identity rows, linking, the account page) through the development sign-in.
 
-Proven on https://scarletweb.io on 2026-11-21: a real round trip with Google and with Battle.net (region `us`, through
-`us.battle.net`), each ending signed in on `/account` with both identities linked to one account.
+Proven on https://scarletweb.io on 2026-11-21: a real round trip with Battle.net (region `us`, through
+`us.battle.net`), ending signed in on `/account` with the identity linked.
 
 Proven on 2026-12-02 for Battle.net: a local client accepts `http://127.0.0.1:8522/auth/battlenet/callback` once it is
 added to the client's Redirect URLs (before that, Battle.net answers 400 "Invalid grant type or callback URL is not

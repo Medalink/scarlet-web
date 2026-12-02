@@ -7,6 +7,7 @@ use App\Models\LinkCode;
 use App\Support\Database\BinaryValue;
 use App\Support\Exceptions\ApiException;
 use App\Support\LinkCodeHash;
+use App\Support\LinkJudge;
 use App\Support\LinkRedeem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,12 @@ class IssueLinkCode
 
     /**
      * Make the code the app shows ("XXXX-XXXX"); a person signed in on the web confirms it and the install
-     * becomes theirs. Only the hash is stored. A new code replaces the unused ones of the install.
+     * becomes theirs. Only the hash is stored. A new code replaces the unused ones of the install. An install whose
+     * account holds Battle.net gets none; one whose account has no Battle.net can move to an account that does.
      */
     public function handle(Install $install): IssueLinkCodeResult
     {
-        if ($install->account_id !== null) {
+        if ($install->account_id !== null && LinkJudge::holdsBattlenet($install->account_id)) {
             throw ApiException::alreadyLinked();
         }
 

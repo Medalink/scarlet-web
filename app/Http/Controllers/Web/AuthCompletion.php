@@ -20,7 +20,7 @@ class AuthCompletion
             SignInOutcome::SignedIn => $this->start($request, $result),
             SignInOutcome::Linked => redirect('/account')->with('notice', "{$name} is linked to your account."),
             SignInOutcome::Taken => redirect('/account')->with('notice', "That {$name} sign-in belongs to another account. Sign out and use it there, or link a different one."),
-            SignInOutcome::OtherSubject => redirect('/account')->with('notice', "Your account already has a different {$name} sign-in. Unlink it first."),
+            SignInOutcome::OtherSubject => redirect('/account')->with('notice', "Your account already has a different {$name} sign-in."),
             SignInOutcome::Refused => redirect('/login')->with('notice', "{$name} did not return an id. Try again."),
         };
     }

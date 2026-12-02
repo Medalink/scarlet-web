@@ -251,6 +251,7 @@ export async function linkToAccount(http, jar, app) {
   if (confirmed.status !== 302 || !(confirmed.headers.get("location") ?? "").endsWith("/account")) {
     throw new Error(`POST /link: expected a redirect to /account, saw ${confirmed.status} ${confirmed.headers.get("location")}: ${confirmed.text.slice(0, 300)}`);
   }
+  return { code, redeem };
 }
 
 export async function appLinksToAccount(ctx) {

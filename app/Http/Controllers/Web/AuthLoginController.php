@@ -9,7 +9,7 @@ use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** GET /login: the sign-in page. A provider with no client id on this server is shown disabled. */
+/** GET /login: the sign-in page, Battle.net alone and the development sign-in where it exists. Battle.net with no client id on this server is shown disabled. */
 class AuthLoginController extends Controller
 {
     public function __invoke(Request $request): ViewContract|RedirectResponse

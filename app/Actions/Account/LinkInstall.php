@@ -58,6 +58,7 @@ class LinkInstall
     /** @return list<int> the characters that hold addon claims and whose verdicts the link can change */
     private function own(Account $account, Install $install): array
     {
+        $previous = $install->account_id;
         $install->account_id = $account->id;
         $install->linked_at = now();
         $install->save();
@@ -65,8 +66,8 @@ class LinkInstall
         $characterIds = array_values(DB::table('install_character')->where('install_id', $install->id)->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all());
         Character::query()->whereIn('id', $characterIds)->lockedInOrder()->pluck('id');
         Character::query()
-            ->whereNull('account_id')
             ->whereIn('id', $characterIds)
+            ->where(fn ($held) => $held->whereNull('account_id')->when($previous !== null, fn ($query) => $query->orWhere('account_id', $previous)))
             ->update(['account_id' => $account->id]);
         $linked = $this->reconciles->handle($characterIds);
 

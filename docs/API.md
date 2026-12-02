@@ -381,7 +381,7 @@ a request signature: no `Scarlet-` headers) and opens `/link?redeem=<base64 sign
 signs the `redeem` text the server sends. The page asks the person to type the code the app shows, and the confirm
 carries the typed code and the signature back. The link completes only when the signature is the install's over the
 typed code, so only the holder of the install's key can complete it, and a code in the address is ignored. A code works
-once. An install that is already linked gets `409 already_linked`.
+once. An install that is already linked to an account with a Battle.net sign-in gets `409 already_linked`.
 
 ### `DELETE /installs/me/link`
 

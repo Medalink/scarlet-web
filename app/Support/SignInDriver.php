@@ -8,8 +8,8 @@ use Laravel\Socialite\Two\AbstractProvider;
 
 /**
  * The Socialite driver of one provider, set up the same way for the redirect and for the callback: the
- * `openid` scope only (a Battle.net claim adds `wow.profile`), so the provider returns no email, name or picture, and PKCE where the provider
- * documents it (Google; Battle.net's metadata lists no code challenge method).
+ * `openid` scope only (a Battle.net claim adds `wow.profile`), so the provider returns no email, name or picture. No PKCE:
+ * Battle.net's metadata lists no code challenge method.
  */
 class SignInDriver
 {
@@ -24,8 +24,7 @@ class SignInDriver
     {
         $driver = Socialite::driver($provider->value);
         assert($driver instanceof AbstractProvider);
-        $driver->setScopes($scopes);
 
-        return $provider === IdentityProvider::Google ? $driver->enablePKCE() : $driver;
+        return $driver->setScopes($scopes);
     }
 }
