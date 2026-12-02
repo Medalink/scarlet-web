@@ -5,7 +5,7 @@
       <h1 id="lp-h1" class="sc-title lp-h1">Record everything you do in WoW Forever</h1>
       <p class="lp-lead">Scarlet is a free addon that writes down every step, kill, loot and death, a Windows app that turns those lines into sessions, feats, maps and charts on your PC, and a community database that shows how every character levels.</p>
       <div class="lp-cta">
-        <x-get-app :version="false" class="lp-btn-lg" />
+        <a href="/download" class="sc-btn lp-btn-lg">Download for Windows <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a href="#app-features" class="sc-btn quiet lp-btn-lg">See all features</a>
       </div>
       <ul class="lp-facts">
@@ -303,7 +303,7 @@
   <section class="lp-band" id="download" aria-labelledby="lp-h-dl">
     <h2 id="lp-h-dl" class="sc-h">Download Scarlet free for Windows</h2>
     <p class="lp-lead">The installer needs no administrator rights, installs the addon for WoW Forever and keeps it current. Uploading stays off until you turn it on.</p>
-    <div class="lp-cta"><x-get-app :version="false" class="lp-btn-lg" /></div>
+    <div class="lp-cta"><a href="/download" class="sc-btn lp-btn-lg">Download for Windows <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
     @if ($app['installer'])
       <p class="lp-meta">{{ $app['prerelease'] ? 'Beta version' : 'Version' }} {{ $app['version'] }}@if ($app['date']) · {{ \App\View\Dates::day($app['date']) }}@endif · Windows only{{ $app['installer_size'] ? ' · '.number_format($app['installer_size'] / 1048576, 1).' MB' : '' }} · Signed with Authenticode</p>
     @else
