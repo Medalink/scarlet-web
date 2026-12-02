@@ -178,7 +178,7 @@ const REGISTRY = [
   { lane: "owner", name: "a character the owner made private has no class page, world map or trails for a visitor, and has them again once public", run: classPage.hiddenCharacterHidesItsClassPage },
   { lane: "owner", name: "a character the owner made private has no run page for a visitor, and keeps it for its owner", run: runPage.aPrivateCharactersRunPageIsHidden },
   { lane: "owner", name: "a shared run lists the loot of the public players that show their economy with AHledger values, and each roll once with its winner named only when public", serial: true, run: runShared.aSharedRunListsLootAndRollsOfPublicPlayers },
-  { lane: "owner", name: "a private player of a shared run is A player to everyone, gives no loot or name or link, and still gives its boss kill times", serial: true, run: runShared.aPrivatePlayerOfASharedRunGivesOnlyBossTimes },
+  { lane: "owner", name: "a private player of a shared run is named without a link to everyone, gives no loot, and still gives its boss kill times", serial: true, run: runShared.aPrivatePlayerOfASharedRunGivesOnlyBossTimes },
   { lane: "owner", name: "the owner turns the session pages off and a visitor gets a 404 while the owner keeps the page", run: session.sessionSwitchHidesThePage },
   { lane: "owner", name: "the four account pages load under one section nav and the old settings address redirects", run: account.accountPagesLoadUnderOneNav },
   { lane: "owner", name: "a character's privacy modal opens, closes with Escape, gives focus back, and its Show economy switch changes the public page", serial: "economy", run: account.privacyModalOpensClosesAndSaves },

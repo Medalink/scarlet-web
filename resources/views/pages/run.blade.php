@@ -72,7 +72,7 @@
       <x-note>No other Scarlet player's upload of this run found.</x-note>
       @else
       <x-table :rows="$d['shared']['players']" :columns="[['label' => 'Players in this run']]" style="margin-top:1.1rem" />
-      <x-note>Matched by the run token the addon logs, or by boss kills within 15 seconds of each other. A player with a private page is shown as "A player" and gives only boss kill times.</x-note>
+      <x-note>Matched by the run token the addon logs, or by boss kills within 15 seconds of each other. Players with a private page are named but not linked, and give only boss kill times.</x-note>
       @if ($d['shared']['bosses'])
       <x-table :rows="$d['shared']['bosses']" :columns="[['label' => 'Boss'], ['label' => 'Earliest kill', 'numeric' => true]]" style="margin-top:1.1rem" />
       <x-note>Time from this run's entering, from the earliest upload of each kill.</x-note>
@@ -88,7 +88,6 @@
     @if ($d['shared']['rolls'])
     <x-module span="w12" :first="true" :last="true" id="h-shared-rolls" heading="Rolls won">
       <x-table :rows="$d['shared']['rolls']" :columns="[['label' => 'Item'], ['label' => 'Won by'], ['label' => 'Roll']]" style="margin-top:1.1rem" />
-      <x-note>Winners are named only when their own page is public.</x-note>
     </x-module>
     @endif
   </x-sheet>

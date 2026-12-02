@@ -59,7 +59,7 @@ final class RunPage
             'players' => array_map(fn (array $member): array => ['cells' => [
                 $member['public'] && ! $member['self']
                     ? ['text' => Format::characterName((string) $member['name']), 'href' => '/c/'.rawurlencode((string) $member['name']).'/runs/'.$member['at']->timestamp]
-                    : ($member['public'] ? Format::characterName((string) $member['name']).' (this page)' : 'A player'),
+                    : ($member['name'] === null ? 'A player' : Format::characterName((string) $member['name']).($member['self'] ? ' (this page)' : '')),
             ]], $shared['members']),
             'bosses' => array_map(fn (array $boss): array => ['cells' => [
                 $boss['encounter_id'] === null ? $boss['name'] : ['text' => $boss['name'], 'href' => '/encounters/'.$boss['encounter_id']],

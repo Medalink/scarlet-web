@@ -2253,13 +2253,13 @@ Monastery: Library"), or is the wing alone when it already names the dungeon.
 Matching is against the viewed run only, with no chain through a third. `group_mates` is never read. A run with a token
 also finds runs of that token that began more than 30 minutes away (a player who joined late); a boss that run's players
 killed before it entered is listed as "before entering". A member whose
-character is public shows by name and links its run page. A member that is not public is "A player" and gives only its
-boss kill times: no loot, rolls, deaths or name, and its run is not linked, to every viewer, its owner included.
+character is public shows by name and links its run page. A member that is not public shows by name too, unlinked, and
+gives only its boss kill times: no loot, rolls or deaths, to every viewer, its owner included.
 
 What the section shows: the boss kill times, the earliest of the members' own points of view; the public members' loot
 (item, quantity, and the AHledger value (credited as the item page does) where a price exists), under each member's
 `show_economy` switch; and the roll winners, from the `loot_rolls` rows of public members' uploads, each by the name
-the game gave, or `ResolvePlayerName` gives for an old pseudonym ("a player" when none explains it, and for a private character of this site, as for a member). A member's loot is
+the game gave, or `ResolvePlayerName` gives for an old pseudonym ("a player" when none explains it). A member's loot is
 its own receipts (`loot_drops` with `via = receipt`, the `O` lines) inside its run, summed per item; the table lists the
 20 most valuable and says how many more there are. The same roll seen in several uploads (the same item within 60 seconds,
 the same winner or one side unnamed) is listed once, with its name when any upload resolved it; at most 20 rolls are listed.

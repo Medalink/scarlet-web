@@ -50,7 +50,7 @@ class RunShared
                 $character = $characters->get($member['character_id']);
                 $public = $character !== null && (bool) $character->is_public;
 
-                return [...$member, 'name' => $public ? (string) $character->name : null, 'public' => $public, 'economy' => $public && (bool) $character->show_economy];
+                return [...$member, 'name' => $character === null ? null : (string) $character->name, 'public' => $public, 'economy' => $public && (bool) $character->show_economy];
             }, $members),
             'bosses' => array_map(
                 fn (array $boss): array => ['name' => $boss['name'], 'encounter_id' => $boss['encounter_id'], 'seconds' => $boss['seconds']],

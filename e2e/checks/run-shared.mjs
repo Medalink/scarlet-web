@@ -98,7 +98,7 @@ export async function aSharedRunListsLootAndRollsOfPublicPlayers(ctx) {
   }
 }
 
-/** A private player is "A player" to everyone: no name, no link, no loot, no roll named, and only its boss kill times count. */
+/** A private player is named but not linked to everyone: no loot, no roll of its own upload, and only its boss kill times count. */
 export async function aPrivatePlayerOfASharedRunGivesOnlyBossTimes(ctx) {
   const run = runner();
   const economy = stateOf(run, PLAYERS, "show_economy");
@@ -107,12 +107,12 @@ export async function aPrivatePlayerOfASharedRunGivesOnlyBossTimes(ctx) {
     setCharacters(run, PLAYERS, "show_economy", "true");
     setCharacters(run, [HIDDEN], "is_public", "false");
     const page = await shared(ctx, ALPHA);
-    expectIn(page, ["Run Alpha (this page)", "Run Bravo", "A player", "14:00", "Monastery Signet", "Crimson Scrap", "Worn Charm a player"]);
-    expectNotIn(page, ["Run Hidden", "Run-Hidden", "Hollow Trinket"]);
+    expectIn(page, ["Run Alpha (this page)", "Run Bravo", "Run Hidden", "14:00", "Monastery Signet", "Crimson Scrap", "Worn Charm Run Hidden"]);
+    expectNotIn(page, ["A player", "Hollow Trinket"]);
     if (page.html.includes(`href="${pageOf(HIDDEN)}"`) || page.html.includes(`/c/${HIDDEN}`)) throw new Error(`${page.route} links the private ${HIDDEN}`);
     const bravo = await shared(ctx, BRAVO);
-    expectNotIn(bravo, ["Run Hidden", "Hollow Trinket"]);
-    expectIn(bravo, ["A player", "13:40"]);
+    expectNotIn(bravo, ["A player", "Hollow Trinket"]);
+    expectIn(bravo, ["Run Hidden", "13:40"]);
     const own = await ctx.http.page(`/c/${HIDDEN}/runs/${entryOf(HIDDEN)}`);
     if (own.status !== 404) throw new Error(`the private ${HIDDEN} should have no run page for a visitor, saw ${own.status}`);
   } finally {
