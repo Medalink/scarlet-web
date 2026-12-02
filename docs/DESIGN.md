@@ -21,6 +21,7 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 | Decoding | A small Rust tool, `scarlet-part`, that the queue job runs | Stock PHP has no zstd. The same crate builds the parts in the app, so the format lives in one place. *Measured:* the bare line-parsing loop takes 62 ms in PHP and 30 ms in Rust on 258,000 lines; the full decode of a 125-hour history takes 121 ms in Rust |
 | Upload credential | An Ed25519 key per install, every request signed | No password, no secret on the wire, and the server stores only public keys |
 | Accounts | Sign in with Google or Battle.net. The account owns installs and characters | Private views and control from the browser. Only the provider's subject id is stored |
+| Who owns a character | The first install to upload a name, unless a player claimed it with Battle.net, whose profile API lists the account's WoW Forever characters | An upload proves nothing; Battle.net does. A claim stores the character's id and name and nothing of the Battle.net account |
 | Linking the app | The app shows a code and opens the browser; the player confirms while signed in | No local listener, no token handed to the app, works from another device |
 | Other players' names | Stored and shown as the game gives them, on public pages too. Chat keeps counts only | The names are in the game for everyone beside them. A link to a player's own page still follows that character's public switch |
 | Other addons' counts | Each additive statement another addon makes is an addon claim, decoded into its own table and reconciled per character and kind against Scarlet's own rows | History from before Scarlet and from moments it missed joins the totals, and nothing is counted twice (Addon counts) |
@@ -2132,6 +2133,8 @@ design says so plainly instead of pretending:
 
 - The first install to upload a name holds it. A second install can upload the same name only when both belong to one
   account.
+- A claim with Battle.net (Claims with Battle.net) does prove it, and beats the rule above: a claimed name is uploaded
+  only by installs of the claimant's account.
 - A character page is public from its first upload; its owner can make it private. Gold and trades stay hidden
   unless the owner switches "show economy" on.
 - Each decode runs plausibility checks (time order, session length against the clock, experience against the level
@@ -2159,7 +2162,8 @@ parameters the pages read, so a junk parameter such as `?x=1` cannot bypass the 
 
 **Accounts.** Sign-in is Laravel Socialite with Google and Battle.net, authorization code with PKCE and a `state`
 check. Stored per identity: provider and the provider's subject id. Not stored: email, name, picture, BattleTag. No
-feature needs an email address, so the scopes ask for none (`openid` only). An account can hold both providers.
+feature needs an email address, so the scopes ask for none: sign-in asks for `openid` only, and a claim (Claims with
+Battle.net) adds `wow.profile` for that one round trip. An account can hold both providers.
 Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
 signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
 changes the account's `remember_token`, so a copied cookie stops working. Client ids and secrets come from the
@@ -2196,6 +2200,122 @@ and frees its name.
 Uploading works without an account. An account adds the private views, the public switch per character and control
 from the browser.
 
+### Claims with Battle.net
+
+A player claims their characters by signing in to Battle.net: Blizzard's profile API lists the WoW Forever characters
+of the Battle.net account that signed in, so a claim proves what an upload cannot. A claimed name beats the
+first-uploader rule, and its claimant can hide it from other players' pages, which a player who never uploads could not
+do before.
+
+**What Battle.net answers.** Proven on 2026-12-02 with a real sign-in on region `us`: the authorization code flow with
+the scopes `openid wow.profile` returns a token whose `scope` is `wow.profile openid`, and
+`GET https://us.api.blizzard.com/profile/user/wow` with the header `Battlenet-Namespace: profile-forever-us` answers
+200 with
+
+```json
+{
+  "id": 0,
+  "wow_accounts": [
+    {
+      "id": 0,
+      "characters": [
+        {
+          "character": {"href": ".../profile/wow/character/<name>-<surname>?namespace=profile-forever-us"},
+          "protected_character": {"href": "..."},
+          "name": "Name", "surname": "Surname", "id": 167772164, "level": 52,
+          "playable_class": {"id": 9}, "playable_race": {"id": 8}, "gender": {}, "faction": {},
+          "ruleset": {"id": 2, "name": "Normal"}
+        }
+      ]
+    }
+  ]
+}
+```
+
+with no `realm`. Every character of every WoW license of the account is listed, level 1 ones too; the character profile
+behind `character.href` answers 404 under level 10, so a claim reads the list only. The `id` is the 8 hex digits of
+the character's GUID: `Player-4725-0A000004` is `id` 167772164 (`0x0A000004`), checked against two characters whose
+GUIDs the addon recorded. The `<server>` part of the GUID is not in the answer, and the `id` alone is not unique: in
+the owner's local Forever combat logs (63,695 player GUIDs on 10 servers), 37 tails belong to two different players on
+two servers. A claim is therefore the pair (`id`, `Name-Surname`), and a GUID matches it only when its tail and its name
+both do. Names are unique on Forever at a time, so the pair is one character. Community reports say the list trails a
+logout by 20 to 40 minutes, so a character made today may need a later claim. `profile-forever-{region}` follows
+`BATTLENET_REGION`; only `us` is proven. The same answer under `profile-us` lists the retail characters, and
+`profile-classic-us` and `profile-classic1x-us` answer 404 for this account.
+
+**The round trip.** `/account/privacy` has a "Claim characters with Battle.net" button for a signed-in account, which
+goes to `GET /auth/battlenet/claim`. That route puts the claim in the session and sends the browser to Battle.net with
+`openid wow.profile` and a `state`. Sign-in itself keeps asking for `openid` only. Battle.net accepts only registered
+redirect URLs, so the claim comes back through the same `/auth/battlenet/callback`; the callback reads the session's
+claim, and without one it is a sign-in as before. With one:
+
+1. The answer's subject goes through `SignIn` for the signed-in account. `Linked` (the account has this Battle.net
+   identity, or had none and now has it) carries on; `Taken` and `OtherSubject` end with their usual notice and claim
+   nothing.
+2. The token from the code exchange reads `/profile/user/wow` in `profile-forever-{region}` once, at
+   `https://{region}.api.blizzard.com` (`https://gateway.battlenet.com.cn` for `cn`). The token is used for that
+   request and dropped: nothing reads Battle.net again later, so nothing needs a refresh token and no token is stored.
+3. `ClaimBattlenetCharacters` replaces the identity's claims with the characters of the answer, in one transaction.
+   A 200 with no Forever character removes them all; any other answer (a 404 for an account with no Forever license,
+   an error, a timeout) changes nothing and says "Battle.net did not list any WoW Forever characters."
+
+Stored per claim (`character_claims`): `identity_id` (the Battle.net identity, cascade on delete), `battlenet_id` (the
+`id`, a bigint), `name` and `name_key` (`Name-Surname` from `name` and `surname`, keyed by `Character::keyFor`),
+`hidden` (default false) and `claimed_at`. `name_key` is unique: one player holds a name. Not stored: the token, the
+BattleTag, the account and license ids, the level, class and race. `protected_character` (gold and position) is never
+read.
+
+Replacing a claim set, per character of the answer: a row of this identity with the same `battlenet_id` keeps its id
+and `hidden` and takes the name of the answer (a rename in game); a row of another identity with the same `name_key`
+moves to this one with `hidden` off, since Blizzard's newer answer says who has the name now; otherwise a new row.
+Rows of this identity that the answer no longer lists are deleted. Unlinking Battle.net (`UnlinkIdentity`) and deleting
+the account delete the identity and with it its claims, so the names show again.
+
+**A claimed character.** A claim takes the `characters` row of its `name_key` when that row has no GUID or a GUID
+whose tail is the claim's `battlenet_id`: `characters.account_id` becomes the claimant's account, in the same
+transaction. A row whose GUID tail differs is an older character that held the name, and the claim leaves it alone.
+`ClaimCharacter` checks claims first: an install may upload a claimed name only when it belongs to the claimant's
+account. An install that already held the name, of another account or of none, gets `409 name_held` at its next
+manifest, sync or batch that names it. What it uploaded before stays with the character, whose switches (public page,
+economy, sessions) and data are now the claimant's on `/account`, as any owner's are; linking that install to the
+claimant's account lets it upload again. A claim with no `characters` row changes no row, and the first upload of
+the name from the claimant's account makes one as usual.
+
+**Hidden.** Each claim on `/account/privacy` has a switch "Hide my name on other players' pages" (`SetClaimHidden`).
+A hidden name:
+
+- `/players/{Name-Surname}` answers 404, and no page links it: the fight table, death hits, the top player of a fight
+  listing and `/c/{name}` (`FightRows::playerHref` gets no hidden name).
+- Reads "a player", unlinked, wherever another player's name is printed on a public page or a public API answer:
+  `/fights/{id}` (players, the per-player detail, the player who landed a death's last hits), the top damage player
+  of logged fights on `/encounters/{id}` and run pages, a run's deaths, roll winners and other Scarlet players, a
+  character's death log, "What killed" and session recap (moments, top killers), the battleground scoreboards of
+  `/c/{name}/battlegrounds`, the hardcore replay, fallen and odds pages, and the killer tables of dungeons, zones and
+  stats. The player's figures still count: a fight keeps the row, its class colour and its numbers.
+- `/c/{name}` follows its own switches as before; hiding changes neither them nor the character's own pages.
+
+One check decides it, `App\Support\HiddenPlayers`: the hidden claims (`name_key` and `battlenet_id`) read once per
+request. A row read from the combat log (`combatants`, `fight_players`) carries a GUID and is hidden when its name's key
+and its GUID's tail both match a hidden claim. A name with no GUID (a `deaths.killer`, a `loot_rolls.who`, a
+`battleground_scores` row, a pseudonym resolved by `ResolvePlayerName`) is hidden when its key matches. Strings pass
+through `PlayerNameShape::display` and the combat log reads (`ShowFight`, `ShowPlayer`, `FightTotals::top`,
+`FightDetails`); the readers that print a name without either (`Timeline`, `Recap\Top`, `CharacterBattlegrounds`,
+`RunShared`, `RunSharedLoot`) call it themselves.
+
+Hiding is everyone's view, the claimant's included, so an anonymous page and a signed-in page agree. A switch shows on
+the next page built: pages are kept 60 seconds at the edge and the public API 30 seconds, so a change can take up to a
+minute to reach every page. The account's own private pages (`/account/sessions` and `/account/together`, which list
+the players the uploader grouped with) keep the names, since only the uploader sees them.
+
+**Limits.** A player renamed in game is hidden under the new name only after another claim; the old name stays
+hidden until then. A log name from before the claim that no GUID backs (a killer, a scoreboard row) is matched by name
+alone, so a name that changed hands is hidden for whoever holds it now. A character the list lacks (made in the last
+40 minutes) cannot be claimed until it appears.
+
+**Development.** `POST /auth/development/claim` (behind the development sign-in's gate) takes `characters`, a list of
+`{id, name}` pairs, and runs `ClaimBattlenetCharacters` for the account's development Battle.net identity
+(`SignIn::DEVELOPMENT_BATTLENET_SUBJECT`), so the end-to-end lane claims and hides a fixture player without Battle.net.
+
 ## Privacy
 
 | Data | Public | Signed-in owner | Notes |
@@ -2207,7 +2327,8 @@ from the browser.
 | Gold, mail, trades, auctions of a character | no, even on a public page, unless the owner also switches "show economy" on | yes | |
 | Other players' names | yes, as the game gave them | yes | Chat carries counts only. A pseudonym from an old part with no `pn` line reads "a player" |
 | A combat log fight (`/fights/{id}`) | yes, whoever uploaded it | yes | Public even when the character that uploaded it is private: the uploader is one combatant among many and the page names no upload. The owner can reverse this pick. A player can still switch the `combatlog` sharing group off, which takes their upload out of the fight (Combat log fights) |
-| A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public |
+| A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net) |
+| Claimed characters | no | yes, on `/account/privacy` | The Battle.net character id and `Name-Surname` of each claim, and its hide switch. No token or BattleTag |
 | Guild names of other players | yes | yes | |
 | Raw parts | no | download of their own | |
 | Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
@@ -2467,7 +2588,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/spells/{id}` | Public. What the client says a spell is (`spells`: cast time, range, cost, passive, description, icon id) and, for a recipe, what it makes and needs. A spell with a name, facts or a recipe has a page. The talent tables on a character's talents page and on a spec page link each talent's spell here; the drawn tree does not link yet |
 | `/encounters/{id}` | Public. The items a boss encounter dropped, from `boss_loot`. A drop is counted once per uploader group: rows of one encounter and item within 10 minutes are one drop, and the uploader who saw most of them gives the count. An encounter has no name in the data, so the page says `Encounter <id>`. A **Logged fights** module lists the combat log fights of the encounter, newest first, with the top damage player of each (Combat log fights, Fight and player pages); an encounter with fights and no drops is still a page |
 | `/fights/{id}` | Public. One combat log fight counted once however many players uploaded it: the head, every player with damage, healing, damage taken, deaths, interrupts and dispels, the creatures fought, and per player the spells, deaths and auras (Combat log fights, Fight and player pages). Public even when the uploader's character is private (Privacy). 404 for an id no fight has |
-| `/players/{Name-Surname}` | Public. A player seen in any upload's combat log, uploader or not: the fights they appear in, newest first and keyset-paged, and the gear, talents and stats of their latest loadout. Links `/c/{name}` when a public character of that name exists. 404 for a name no combatant has |
+| `/players/{Name-Surname}` | Public. A player seen in any upload's combat log, uploader or not: the fights they appear in, newest first and keyset-paged, and the gear, talents and stats of their latest loadout. Links `/c/{name}` when a public character of that name exists. 404 for a name no combatant has and for a name its player hid (Claims with Battle.net) |
 | `/map` | The world map: one seamless map, zoomable down to a zone, with heat from paths, deaths and kills (see Maps). `?character=Name-Surname` is one character's own map (Personal maps), for every viewer who may see that character's page and a 404 for everyone else, noindex. A Timelapse mode beside the layers plays the last 24 whole UTC hours of play zone by zone on the Survey sheet (Maps, Timelapse); the personal map has none |
 | `/account/map` | Private, signed in only: the personal map of every character of the account, private ones included (Personal maps). Declared with `->defaults(ScopeRequest::OWN, true)` and `cache.headers:private;no_store`, noindex, not in the sitemap |
 | `/developers` | The API reference: how to get and send a key, then every endpoint |
@@ -2475,7 +2596,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/release-notes` | Public. The running build (version, build number, commit, lines, files, and the lines added and removed by the last commit, this build and all time), a rail of released versions, and one release with its changes grouped by area. Filters by New, Improved or Fixed are query parameters (`?v=0.1.0&only=fixed`), so the page needs no script. The footer of every page shows `v<version>.<build>` and links here |
 | `/login`, `/link` | Sign in, link the app |
 | `/account` | Account: one card per character (name in its class colour, level, race, class, the ruleset of its latest session, public or private, sessions, time played, last upload) with a Privacy button, the sign-in methods (link, unlink while another remains), the linked installs (revoke), then the dashboard: latest session, the week, feats, play time, gold, comparison, feats within reach, places and when the account plays. A card reads no part sizes or counts, which sum every part of the account and belong to Storage; its newest upload is one `(character_id, created_at)` probe per character. A Discord section holds the two webhooks (Discord webhooks). `/account/settings` is a permanent redirect to it |
-| `/account/privacy` | Privacy: one row per character with the state of its three switches and the Privacy button, and one switch per sharing group of the app (what the app sends next; turning one off stores a refusal, and "Remove from server" deletes what is stored for every character after a confirmation) |
+| `/account/privacy` | Privacy: one row per character with the state of its three switches and the Privacy button, the characters claimed with Battle.net with a hide switch each and the "Claim characters with Battle.net" button (Claims with Battle.net), and one switch per sharing group of the app (what the app sends next; turning one off stores a refusal, and "Remove from server" deletes what is stored for every character after a confirmation) |
 | `/account/api-keys` | API keys: a line linking Battle.net until the account has it, then the keys with their expiry and the form with a 30, 60 or 90 day choice |
 | `/account/storage`, `/account/storage/history` | Storage: parts, size before compression, characters, sessions and installs, size by character, by sharing group and by install, the uploads of the last 24 hours with a link to the full history (every upload, `SCARLET_HISTORY_PAGE` to a page, 50 by default, newest first, read without a count by a keyset cursor on `(minute, character id)`, `?before=` and `?after=`, so a page costs what the first costs and a leftover `?page` is ignored), requests by day (Sent is the size of the requests' bodies), and Delete everything you uploaded. One upload is the parts of one character stored in the same minute. `parts` is read once grouped by character and group (`ShowStorage`), `part_claims` once grouped by install (`ShowInstallStorage`, shown as Parts each install lists, where a part two installs list counts for both), and the lists by `(character_id, created_at)` (`ListUploads`) |
 | `/account/professions`, `/account/professions/{slug}` | Private, signed in only. The twelve profession pages over only the account's characters (A player's own numbers, Rollups): the same view, scene, modules, filters and `ProfessionController` as `/professions/{slug}`, with the head saying whose numbers they are ("1 of your 3 characters") and linking everyone's page, the trades nav staying under `/account`, "you" for "players" in the module headings, "Your characters by catches" for the board, and no figure of characters who work the profession, since the head says it. `noindex`, no canonical link, no meta description, never edge cached (it is not in `routes/pages.php`, and `cache.headers:private;no_store` on the route sends `max-age=0, must-revalidate, no-cache, no-store, private`), not in the sitemap or in search. A route is a player's own when it is declared with `->defaults(ScopeRequest::OWN, true)`, which `ScopeRequest::ownCharacters()` reads; no controller tests a route name. An account with no character, or none with rows, gets the head ("0 of your 3 characters", or "No play recorded for your characters yet") and one line that Scarlet records this once a character of theirs has recorded the profession's attempts. `/account/professions` goes to the profession with the most attempts or crafts, Fishing when there are none, and carries `?ruleset=` and `?server=`. `/account` and `/account/characters` link it |

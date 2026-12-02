@@ -847,8 +847,9 @@ source; what it measured and how to rerun it is in `docs/MEASUREMENTS.md`, "Load
 Sign-in needs two OAuth clients, one per provider. Their ids and secrets go in `/srv/scarlet-web/.env` on the server
 (`bin/deploy ssh`, edit, then `bin/deploy` the current release again: the new containers read the file), never in the repo. They are
 empty today, so both buttons on `/login` are disabled. `<domain>` is `scarletweb.io`, `APP_URL` is
-`https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks each provider for the `openid` scope only and
-keeps the provider name and the provider's subject id.
+`https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks each provider for the `openid` scope to sign in and
+keeps the provider name and the provider's subject id. A claim with Battle.net (DESIGN.md, Claims with Battle.net) also
+asks for `wow.profile` for one round trip and keeps no token.
 
 ### Google
 
@@ -866,7 +867,7 @@ keeps the provider name and the provider's subject id.
 1. Battle.net developer portal (community.developer.battle.net), API Access, Create Client.
 2. Redirect URLs, production: `https://<domain>/auth/battlenet/callback`.
 3. Redirect URLs, local development: `http://127.0.0.1:<port>/auth/battlenet/callback`, with the same port rule.
-4. Scopes: `openid` only. Service URL: `https://<domain>`. Intended use as the owner describes the site.
+4. Scopes: `openid` and `wow.profile` (the claim reads the account's WoW Forever characters). Service URL: `https://<domain>`. Intended use as the owner describes the site.
 5. Environment: `BATTLENET_CLIENT_ID`, `BATTLENET_CLIENT_SECRET`, `BATTLENET_REGION`: `us`, `eu`, `kr`, `tw` or `cn`
    (default `us`). The region picks the authorize and token host (`<region>.battle.net`, `battlenet.com.cn` for `cn`),
    and a Battle.net account logs in through one region, so pick the one the players use. Battle.net gets a `state`
@@ -886,8 +887,12 @@ Proven without client ids, in a running app: the redirect to each provider's aut
 (account and identity rows, linking, unlinking, the account page) through the development sign-in.
 
 Proven on https://scarletweb.io on 2026-11-21: a real round trip with Google and with Battle.net (region `us`, through
-`us.battle.net`), each ending signed in on `/account` with both identities linked to one account. Not proven: that
-either provider accepts an `http://127.0.0.1:<port>` redirect URL for a local client.
+`us.battle.net`), each ending signed in on `/account` with both identities linked to one account.
+
+Proven on 2026-12-02 for Battle.net: a local client accepts `http://127.0.0.1:8522/auth/battlenet/callback` once it is
+added to the client's Redirect URLs (before that, Battle.net answers 400 "Invalid grant type or callback URL is not
+valid" after the login), and a sign-in with `openid wow.profile` lists the account's WoW Forever characters. Not
+proven: a local redirect URL for Google.
 
 ## Version numbers and release notes
 
