@@ -12,7 +12,7 @@ class CreaturesMet
     public const int SHOWN = 5;
 
     /**
-     * @return array{counts: array<string, int>, rares: list<array{id: int, name: string, level: int, class: string}>}
+     * @return array{counts: array<string, int>, rares: list<array{id: int, name: string, level: int|null, class: string}>}
      */
     public function handle(int $characterId): array
     {
@@ -28,7 +28,7 @@ class CreaturesMet
 
         return [
             'counts' => array_map(fn (mixed $count): int => (int) $count, $counts->all()),
-            'rares' => array_values($rares->map(fn (object $row): array => ['id' => (int) $row->npc_id, 'name' => (string) $row->name, 'level' => (int) $row->level, 'class' => (string) $row->class])->all()),
+            'rares' => array_values($rares->map(fn (object $row): array => ['id' => (int) $row->npc_id, 'name' => (string) $row->name, 'level' => $row->level === null ? null : (int) $row->level, 'class' => (string) $row->class])->all()),
         ];
     }
 }
