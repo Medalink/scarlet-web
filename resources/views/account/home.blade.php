@@ -10,7 +10,7 @@
   <section class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 lg:grid-cols-2">
     <div id="sign-in">
       <h2 class="sc-h" style="font-size:34px">Sign-in methods</h2>
-      <p class="sc-note mt-2">Scarlet stores the sign-in's id and nothing else about you: no email, no name.</p>
+      <p class="sc-note mt-2">Scarlet stores the sign-in's id and your BattleTag: no email, no name.</p>
       <livewire:account.sign-in-methods />
     </div>
     <div id="installs">

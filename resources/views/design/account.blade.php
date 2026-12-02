@@ -2,7 +2,7 @@
 <x-layouts.sc title="Your Scarlet account" :signed-in="true" :base="$base">
 <div class="wrap">
   <x-page-head title="Your account">
-    <x-slot:sub>Signed in with Battle.net. Scarlet stores the sign-in's id and nothing else about you: no email, no name.</x-slot:sub>
+    <x-slot:sub>Signed in with Battle.net. Scarlet stores the sign-in's id and your BattleTag: no email, no name.</x-slot:sub>
     <x-slot:filters><x-btn kind="quiet" href="#">Sign out</x-btn></x-slot:filters>
   </x-page-head>
   <x-sheet>
