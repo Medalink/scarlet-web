@@ -844,29 +844,19 @@ source; what it measured and how to rerun it is in `docs/MEASUREMENTS.md`, "Load
 
 ## What the owner registers
 
-Sign-in needs two OAuth clients, one per provider. Their ids and secrets go in `/srv/scarlet-web/.env` on the server
-(`bin/deploy ssh`, edit, then `bin/deploy` the current release again: the new containers read the file), never in the repo. They are
-empty today, so both buttons on `/login` are disabled. `<domain>` is `scarletweb.io`, `APP_URL` is
-`https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks each provider for the `openid` scope to sign in and
-keeps the provider name and the provider's subject id, and for Battle.net the BattleTag. A claim with Battle.net (DESIGN.md, Claims with Battle.net) also
+Sign-in needs one OAuth client, Battle.net's. Its id and secret go in `/srv/scarlet-web/.env` on the server
+(`bin/deploy ssh`, edit, then `bin/deploy` the current release again: the new containers read the file), never in the repo. Without
+them the button on `/login` is disabled. `<domain>` is `scarletweb.io`, `APP_URL` is
+`https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks Battle.net for the `openid` scope to sign in and
+keeps the provider name, the subject id and the BattleTag. A claim with Battle.net (DESIGN.md, Claims with Battle.net) also
 asks for `wow.profile` for one round trip and keeps no token.
-
-### Google
-
-1. Google Cloud console, choose or create a project, APIs and Services, OAuth consent screen: user type External,
-   app name and support contact as the owner chooses, scopes: add none beyond the default `openid`.
-2. Credentials, Create credentials, OAuth client ID, application type **Web application**.
-3. Authorized redirect URIs, production: `https://<domain>/auth/google/callback`.
-4. Authorized redirect URIs, local development: `http://127.0.0.1:<port>/auth/google/callback`, with the port that
-   `bin/dev status` prints for the checkout (8470 to 8569, see [DEV.md](../DEV.md)). Add one URI per port in use.
-5. Environment: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. The redirect URI is built from the request host; set
-   `GOOGLE_REDIRECT_URI` only to override it. Google gets a PKCE challenge (S256) and a `state`.
 
 ### Battle.net
 
 1. Battle.net developer portal (community.developer.battle.net), API Access, Create Client.
 2. Redirect URLs, production: `https://<domain>/auth/battlenet/callback`.
-3. Redirect URLs, local development: `http://127.0.0.1:<port>/auth/battlenet/callback`, with the same port rule.
+3. Redirect URLs, local development: `http://127.0.0.1:<port>/auth/battlenet/callback`, with the port that `bin/dev status`
+   prints for the checkout (8470 to 8569, see [DEV.md](../DEV.md)). Add one URL per port in use.
 4. Scopes: `openid` and `wow.profile` (the claim reads the account's WoW Forever characters). Service URL: `https://<domain>`. Intended use as the owner describes the site.
 5. Environment: `BATTLENET_CLIENT_ID`, `BATTLENET_CLIENT_SECRET`, `BATTLENET_REGION`: `us`, `eu`, `kr`, `tw` or `cn`
    (default `us`). The region picks the authorize and token host (`<region>.battle.net`, `battlenet.com.cn` for `cn`),
@@ -877,13 +867,19 @@ asks for `wow.profile` for one round trip and keeps no token.
 
 `SCARLET_DEV_LOGIN=true` with `APP_ENV=local` adds a "Development sign-in" button to `/login`, which signs in as one
 fixed identity through the same Action as the callbacks. The route is not registered in any other environment and the
-Action refuses to run there, so production shows no such button. A provider with no client id shows its button
-disabled, and `/auth/<provider>/redirect` answers `503` with "Sign in with <provider> is not set up on this server."
+Action refuses to run there, so production shows no such button. Without a Battle.net client id its button shows
+disabled, and `/auth/battlenet/redirect` answers `503` with "Battle.net sign-in is not set up on this server."
+
+### Google, removed
+
+Google sign-in was removed on 2026-12-02 (DESIGN.md, Accounts). The server no longer reads `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`; the owner can delete them from `/srv/scarlet-web/.env` and delete the OAuth client in the Google
+Cloud console.
 
 ### What is proven
 
 Proven without client ids, in a running app: the redirect to each provider's authorization URL (`scope=openid`, a
-`state`, Google's PKCE challenge, the redirect URI), the disabled buttons, and everything after the provider answers
+`state`, the redirect URI), the disabled buttons, and everything after the provider answers
 (account and identity rows, linking, unlinking, the account page) through the development sign-in.
 
 Proven on https://scarletweb.io on 2026-11-21: a real round trip with Google and with Battle.net (region `us`, through
@@ -891,8 +887,7 @@ Proven on https://scarletweb.io on 2026-11-21: a real round trip with Google and
 
 Proven on 2026-12-02 for Battle.net: a local client accepts `http://127.0.0.1:8522/auth/battlenet/callback` once it is
 added to the client's Redirect URLs (before that, Battle.net answers 400 "Invalid grant type or callback URL is not
-valid" after the login), and a sign-in with `openid wow.profile` lists the account's WoW Forever characters. Not
-proven: a local redirect URL for Google.
+valid" after the login), and a sign-in with `openid wow.profile` lists the account's WoW Forever characters.
 
 ## Version numbers and release notes
 

@@ -20,7 +20,7 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 | Wire compression | One zstd frame per request over many parts | Parts are small; compressing them together keeps the ratio of a whole file. *Measured:* a 125-hour history (148 sessions) is one request of 1.2 MB, a typical new session 2.8 KB, about 10 KB per hour played; stored alone the same parts take 25 percent more |
 | Decoding | A small Rust tool, `scarlet-part`, that the queue job runs | Stock PHP has no zstd. The same crate builds the parts in the app, so the format lives in one place. *Measured:* the bare line-parsing loop takes 62 ms in PHP and 30 ms in Rust on 258,000 lines; the full decode of a 125-hour history takes 121 ms in Rust |
 | Upload credential | An Ed25519 key per install, every request signed | No password, no secret on the wire, and the server stores only public keys |
-| Accounts | Sign in with Google or Battle.net. The account owns installs and characters | Private views and control from the browser. The provider's subject id is stored, and for Battle.net the BattleTag |
+| Accounts | Sign in with Battle.net. The account owns installs and characters | Private views and control from the browser. Battle.net is also what proves a character (Claims with Battle.net), so it is the one sign-in; Google was removed on 2026-12-02. The subject id and the BattleTag are stored |
 | Who owns a character | The first install to upload a name, unless a player claimed it with Battle.net, whose profile API lists the account's WoW Forever characters | An upload proves nothing; Battle.net does. A claim keeps what Battle.net answers: the BattleTag and each character's entry |
 | Linking the app | The app shows a code and opens the browser; the player confirms while signed in | No local listener, no token handed to the app, works from another device |
 | Other players' names | Stored and shown as the game gives them, on public pages too. Chat keeps counts only | The names are in the game for everyone beside them. A link to a player's own page still follows that character's public switch |
@@ -2160,12 +2160,25 @@ limiter on every route of `routes/pages.php`; `statement_timeout` 10 s on every 
 the answer to an anonymous visitor kept in the cache for the edge TTL under a key that keeps only the query
 parameters the pages read, so a junk parameter such as `?x=1` cannot bypass the edge cache and reach the origin.
 
-**Accounts.** Sign-in is Laravel Socialite with Google and Battle.net, authorization code with PKCE and a `state`
-check. Stored per identity: provider and the provider's subject id, and for Battle.net the BattleTag
+**Accounts.** Sign-in is Laravel Socialite with Battle.net, authorization code with a `state` check. Battle.net is the
+only way in: a claim (Claims with Battle.net) needs it, and the owner removed Google sign-in on 2026-12-02 so players
+are not asked to choose. `/login` shows Battle.net alone and `/auth/google/redirect` and `/auth/google/callback` answer
+404. Identities with provider `google` stay in `identities` (the admin list and realm votes read them) and no new one
+is made; the account page lists Battle.net only. Battle.net cannot be unlinked, since it would leave the account with
+no way in; deleting the account is how a player leaves.
+
+An account whose only sign-in is Google cannot sign in any more. Its player signs in with Battle.net, which makes a new
+account, and claims their characters, which moves them (Claims with Battle.net, A claimed character). The app's
+install still belongs to the old account, so `LinkJudge` lets a link code of an install whose account holds no
+Battle.net identity be redeemed by another account (`Ready` instead of `OtherAccount`), and `LinkInstall` moves the
+install, and the characters it sent that the old account held, to the new account. Only the install's own key signs a
+link code (Linking the app), so only the player's PC can ask for the move.
+
+Stored per identity: provider and the provider's subject id, and for Battle.net the BattleTag
 (`identities.battletag`, from `/oauth/userinfo`, written at every Battle.net sign-in and claim; the subject is the
 Battle.net account id). Not stored: email, name, picture. No feature needs an email address, so the scopes ask for
 none: sign-in asks for `openid` only, and a claim (Claims with Battle.net) adds `wow.profile` for that one round trip.
-The BattleTag shows only to its account, beside the linked Battle.net on `/account`. An account can hold both providers.
+The BattleTag shows only to its account, beside the linked Battle.net on `/account`.
 Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
 signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
 changes the account's `remember_token`, so a copied cookie stops working. Client ids and secrets come from the
@@ -2496,7 +2509,8 @@ error is that version or newer (`version_compare`; `0.0.0-dev` is lower), the no
 versions instead. It is read on each request and never cached, and prints every text escaped.
 
 **Who sees it.** An account opens it when one of its sign-ins is listed in `scarlet.admins`, which `SCARLET_ADMINS`
-sets as `provider:subject` pairs separated by commas (`google:1234`). Email cannot be the key: no email is stored
+sets as `provider:subject` pairs separated by commas (`battlenet:1234`; a `google:` pair still matches an account that
+holds that old identity). Email cannot be the key: no email is stored
 (Security, Accounts). The check runs on every request against the account's identities, so editing the variable
 grants or revokes at once, with no migration. Everyone else gets `404` with no cookie, the answer of a path that
 does not exist (`AdminHiddenFromVisitors`): a visitor with no session gets it before the session starts, and any other
