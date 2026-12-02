@@ -47,9 +47,10 @@ final class DungeonMaps
      * of the picture, across and down. `yards` is where the picture lies on the instance's map, when it is known: the
      * yards east and south of the top-left corner and across the picture (docs/DESIGN.md "Dungeon maps"). A floor drawn
      * from the app's plans has `plan` true, the `cut` and `low` heights of the plan in yards and the size of its own
-     * picture; the other floors have the size the list gives for all of them.
+     * picture; the other floors have the size the list gives for all of them. A plan's `mask` says where it has floor,
+     * null when it has floor everywhere in its frame.
      *
-     * @return list<array{name: string|null, credit: string|null, plan: bool, cut: float|null, low: float|null, yards: array{east: float, south: float, across: float}|null, src: string, width: int, height: int, bosses: list<array{name: string, x: float, y: float}>}>
+     * @return list<array{name: string|null, credit: string|null, plan: bool, cut: float|null, low: float|null, yards: array{east: float, south: float, across: float}|null, mask: DungeonFloorMask|null, src: string, width: int, height: int, bosses: list<array{name: string, x: float, y: float}>}>
      */
     public static function floors(int $instance): array
     {
@@ -63,6 +64,7 @@ final class DungeonMaps
                 'cut' => isset($floor['cut']) ? (float) $floor['cut'] : null,
                 'low' => isset($floor['low']) ? (float) $floor['low'] : null,
                 'yards' => isset($floor['yards']) ? ['east' => (float) $floor['yards'][0], 'south' => (float) $floor['yards'][1], 'across' => (float) $floor['yards'][2]] : null,
+                'mask' => DungeonFloorMask::fromFloor($floor['mask'] ?? null),
                 'src' => '/dungeon-maps/'.$instance.'/'.($n + 1).'.webp?v='.$state['version'],
                 'width' => (int) ($floor['width'] ?? $state['width']),
                 'height' => (int) ($floor['height'] ?? $state['height']),

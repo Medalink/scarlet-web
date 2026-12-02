@@ -147,6 +147,7 @@ const REGISTRY = [
   { lane: "pages", name: "a run page needs a run of the character that began at that second", run: runPage.aRunPageNeedsARunOfTheCharacter },
   { lane: "pages", name: "the character page and the session page link the runs they list", run: runPage.characterAndSessionPagesLinkTheirRuns },
   { lane: "pages", name: "a dungeon drawn from plans splits kill places by level, so three kills at one spot three levels apart land on three plans", run: dungeonPlans.dungeonPlacesSplitByLevel },
+  { lane: "pages", name: "a dungeon drawn from plans places a kill place by where each plan has floor, with no height too, and by the frames where none has", run: dungeonPlans.dungeonPlacesFollowTheFloor },
   { lane: "pages", name: "a dungeon page drawn from plans credits the plans' terrain, pins a boss on its plan and lists the bosses no kill reached", run: dungeonPlans.dungeonPagePinsBossesOnTheirPlans },
   { lane: "pages", name: "a dungeon with no plans keeps its floor pictures and their credit", run: dungeonPlans.dungeonWithoutPlansKeepsItsCredit },
   { lane: "pages", name: "a run page in a dungeon drawn from plans pins each kill on the plan its height chooses", run: dungeonPlans.runPagePutsKillsOnTheirPlans },

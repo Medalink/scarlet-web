@@ -4,6 +4,7 @@ namespace App\Actions\Runs;
 
 use App\Actions\Public\DungeonKillPlaces;
 use App\Actions\Public\ResolveNames;
+use App\Support\DungeonFloorMask;
 use App\Support\DungeonMaps;
 use App\Support\DungeonPlacement;
 use App\Support\NameKind;
@@ -67,7 +68,7 @@ class RunFloors
      * The floors a step lies on as index and share across and down: on a plan instance by the plan rule with the height
      * of the step's first kill (docs/DESIGN.md, Maps, Kill places on plans), else the first floor that holds it.
      *
-     * @param  list<array{plan: bool, cut: float|null, yards: array{east: float, south: float, across: float}|null}>  $floors
+     * @param  list<array{plan: bool, cut: float|null, yards: array{east: float, south: float, across: float}|null, mask: DungeonFloorMask|null}>  $floors
      * @param  array{x: int, y: int, z: int|null}  $step
      * @return list<array{0: int, 1: float, 2: float}>
      */

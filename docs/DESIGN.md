@@ -3487,14 +3487,18 @@ its level range, its wings and its bosses in game order (`DungeonMaps::catalog()
 index card shows the first floor, a plan where there is one. A plan instance that the catalog does not list is not
 built. A floor of OpenMap is credited to its artist under the picture, by the name OpenMap credits, which comes from
 `dungeons.json` and is not in this repo. A plan floor has `plan: true`, `credit: null`, the journal's boss shares
-(Bosses on plans) and, with `yards`, its `cut` and `low` in yards (Kill places).
+(Bosses on plans) and, with `yards`, its `cut` and `low` in yards and its `mask`, where the plan has floor (Kill places on plans). The plan tool
+writes the mask for each plan into `plans.json`, and `dungeons.mjs` carries it into the floor unchanged after checking
+its size; a plan with no mask, or `mask: null`, has floor everywhere in its frame.
 
 **Kill places.** A `KP` line follows a kill's `K` line inside an instance: creature id, instance map id, and x, y, z in
 world yards times 10 (`kill_places`, decoder version 23). The Forever client hides the player's position inside an
 instance (measured 2026-12-02: the addon's walked distance inside two instances came from its speed fallback, 31 of 67
 foot stretches on a multiple of 7 yards against 318 of 2,115 outside), so the addon writes none there. The line comes
 from the app, which reads the creature's own last position before it died from the game's combat log file and adds it
-to the kill (Scarlet's FORMAT.md, `KP`): it is where the creature stood, it has no z, since the log has no height, and
+to the kill (Scarlet's FORMAT.md, `KP`). The client hides the creature too, so a kill inside an instance is `K ? ?` and
+the app gives it the death nearest in time; the `KP` carries the creature id the log's GUID holds, which makes it the
+only line that says what was killed there, and `name-refs.tsv` lists it so the creature's name is sent with it. It is where the creature stood, it has no z, since the log has no height, and
 it exists only for a player who has advanced combat logging on, which the addon's combat log option turns on. A line
 the addon wrote on a client that gives a position is where the character stood and can have a z. A floor picture lies on the
 instance map by `yards = [east, south, across]` in `dungeons.json` (from the minimap tables of OpenMap, MIT, whose
@@ -3510,11 +3514,20 @@ the instance has none. Every module of the page reads without them.
 
 **Kill places on plans.** A plan's `yards` come from its frame: `across = yWest - yEast`, `east = 17066.67 - yWest`,
 `south = 17066.67 - xNorth`, and the picture is placed by the formula above. A plan also has a `cut`, the height in
-yards it is cut at. A kill place at height z (the stored z over 10) belongs to the plan with the lowest `cut` above z
-whose frame holds its x and y. A height above the cut of every plan whose frame holds it belongs to the highest of
-those plans, as in the app. A point that no frame holds is on no plan and goes to the plot of places off the pictures.
-A kill place with no z, which is every one the app adds from the combat log, belongs to every plan whose frame holds it.
-Two levels over each other at one x and y have different cuts, so a cell must know its height: on an instance drawn
+yards it is cut at, and a `mask`, the cells of its picture where it draws floor: `{cell, width, height, bits}`, the
+picture of 2004 by 1336 cut into squares of `cell` picture pixels (`width` = ceil(2004 / cell) across, `height` =
+ceil(1336 / cell) down), `bits` the base64 of one bit for each square, row by row from the top left, bit n = row *
+width + column in byte n >> 3 at bit n & 7 (least significant first). A set bit means floor in that square or one of
+its 8 neighbours, which the plan tool has already widened, so a reader tests one square: the one at column
+floor(px * 2004 / cell) and row floor(py * 1336 / cell), each clamped to the grid
+(`App\Support\DungeonFloorMask`). Its `mask` is null when the plan has floor everywhere in its frame, as an instance on
+outdoor ground has. One rule places every kill place (`DungeonPlacement::onPlans`): a plan has floor at a point when its
+frame holds the point and its mask, if it has one, is set at the point's square. A kill place at height z (the stored z
+over 10) belongs, among the plans that have floor at it, to the one with the lowest `cut` above z, and above every such
+cut to the one with the highest cut, as in the app. A kill place with no z, which is every one the app adds from the
+combat log, belongs to every plan that has floor at it. When no plan has floor at the point but some frame holds it,
+the frames alone decide, by the same two sentences, so a place a little off the drawn floor is not lost. A point that
+no frame holds is on no plan and goes to the plot of places off the pictures. Two levels over each other at one x and y have different cuts, so a cell must know its height: on an instance drawn
 from plans the cell is also split by the plan cuts, and the cell's level is the number of distinct cuts (tenths of a
 yard, ascending) at or below its z, `width_bucket(z, cuts)` in SQL, null when it has no z. A cell is the creature, the
 column, the row and the level, and the `min_characters` rule applies to that cell. Its cells carry the level as a
@@ -3524,7 +3537,8 @@ plan for every z of the band.
 
 **Bosses on plans.** The catalog's bosses in game order are the list, as before. On an instance drawn from plans a
 boss is pinned where it was killed most: among the kept cells of a creature of that name, the one with the most kills
-that lies on a plan, and the pin is on the plan that holds it. A boss with no kept kill place is pinned where the game's
+that lies on a plan, and the pin is on the first plan of the answer of the rule above, in table order (a cell with no
+height has one answer for each plan that has floor there). A boss with no kept kill place is pinned where the game's
 encounter journal puts it: the app's plan folder carries `bosses.json` (the app's `tools/terrain/bosses.mjs`), each
 place the journal's name, a plan and the share of its picture across and down, read from the current World of Warcraft
 client, since the WoW Forever client has no journal for its dungeons. `tools/map-tiles/dungeons.mjs` gives a catalog

@@ -34,23 +34,30 @@ final class DungeonPlacement
     }
 
     /**
-     * The plans a point lies on (docs/DESIGN.md, Maps, Kill places on plans): with a height z, the one plan whose frame
-     * holds it and whose cut is the lowest above z, or, above every such cut, the one with the highest cut; with no
-     * height, every plan whose frame holds it. Floors that are not plans are left out. Each answer is the floor's index
-     * and the share across and down.
+     * The plans a point lies on (docs/DESIGN.md, Maps, Kill places on plans). A plan has floor at a point when its frame
+     * holds it and its mask, if it has one, is set there. With a height z the answer is the one plan with floor whose cut
+     * is the lowest above z, or, above every such cut, the one with the highest cut; with no height, every plan with
+     * floor. When no plan has floor there but some frame holds the point, the frames alone decide by the same rule.
+     * Floors that are not plans are left out. Each answer is the floor's index and the share across and down.
      *
-     * @param  list<array{plan: bool, cut: float|null, yards: array{east: float, south: float, across: float}|null}>  $floors
+     * @param  list<array{plan: bool, cut: float|null, yards: array{east: float, south: float, across: float}|null, mask: DungeonFloorMask|null}>  $floors
      * @return list<array{0: int, 1: float, 2: float}>
      */
     public static function onPlans(float $x, float $y, ?float $z, array $floors): array
     {
         $held = [];
+        $drawn = [];
         foreach ($floors as $i => $floor) {
             $at = $floor['plan'] && $floor['yards'] !== null && ($z === null || $floor['cut'] !== null) ? self::onFloor($x, $y, $floor['yards']) : null;
-            if ($at !== null) {
-                $held[] = [$i, $at[0], $at[1]];
+            if ($at === null) {
+                continue;
+            }
+            $held[] = [$i, $at[0], $at[1]];
+            if ($floor['mask'] === null || $floor['mask']->has($at[0], $at[1])) {
+                $drawn[] = [$i, $at[0], $at[1]];
             }
         }
+        $held = $drawn !== [] ? $drawn : $held;
         if ($z === null || $held === []) {
             return $held;
         }

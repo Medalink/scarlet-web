@@ -2,6 +2,7 @@
 
 namespace App\Actions\Public;
 
+use App\Support\DungeonFloorMask;
 use App\Support\DungeonMaps;
 use App\Support\DungeonPlacement;
 
@@ -46,7 +47,7 @@ class DungeonPlaceLayers
     }
 
     /**
-     * @param  list<array{plan: bool, cut: float|null, yards: array{east: float, south: float, across: float}|null}>  $floors
+     * @param  list<array{plan: bool, cut: float|null, yards: array{east: float, south: float, across: float}|null, mask: DungeonFloorMask|null}>  $floors
      * @param  list<int>  $cuts
      * @return list<array{0: int, 1: float, 2: float}>
      */

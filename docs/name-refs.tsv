@@ -1,5 +1,6 @@
 code	field	kind	when	shape	note
 K	1	npc		id	
+KP	1	npc		id	
 NS	1	npc		id	
 I	4	npc		id	
 NI	2	npc		id	

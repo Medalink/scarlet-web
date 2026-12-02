@@ -126,7 +126,7 @@ class DungeonRecord
         $unplaced = $plans ? array_values(array_map(fn (string $name): array => ['name' => $name, 'npc_id' => $known[$name] ?? null], array_filter($catalog, fn (string $name): bool => ! isset($pins[$name])))) : [];
 
         return [
-            'floors' => array_map(fn (array $floor, int $n): array => [...$floor, 'bosses' => array_map(
+            'floors' => array_map(fn (array $floor, int $n): array => [...array_diff_key($floor, ['mask' => true]), 'bosses' => array_map(
                 fn (array $boss): array => [...$boss, 'npc_id' => $known[$boss['name']] ?? null],
                 $plans ? array_values(array_map(fn (string $name): array => ['name' => $name, 'x' => $pins[$name]['x'], 'y' => $pins[$name]['y']], array_filter($catalog, fn (string $name): bool => ($pins[$name]['floor'] ?? null) === $n))) : $floor['bosses'],
             )], $floors, array_keys($floors)),

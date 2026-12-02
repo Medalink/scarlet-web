@@ -50,17 +50,25 @@ export const SIGNET_COPPER = 31400;
 export const STRANGER = "~zzzzzzzzzz";
 
 /**
- * Kill places as [seconds after entering, creature, x, y, z] in tenths of a yard (z is 0 when left out). The Armory's are
+ * Kill places as [seconds after entering, creature, x, y, z] in tenths of a yard (z is 0 when left out, and none when it is null). The Armory's are
  * on its plan; the Clockwerk Run's three creatures die at one spot of Gnomeregan three levels apart, which the dungeon
  * page and the run page keep apart (docs/DESIGN.md, Maps, Kill places on plans): Grubbis twice at -150 yards high on
- * Level 1, Electrocutioner 6000 at -200 on Level 2 and a creature that is no boss at -250 on Level 3.
+ * Level 1, Electrocutioner 6000 at -200 on Level 2 and a creature that is no boss at -250 on Level 3. Four more, with
+ * no z, as the app writes them from the combat log, lie where the plans draw floor (the masks of e2e/maps/dungeons):
+ * Test Boss Ten on Level 2 only, Clockwerk Sentry on Level 1 only, Clockwerk Welder (at -150, which Level 1 cuts under,
+ * but where only Level 3 has floor) on Level 3, and Clockwerk Tinker where no plan has floor, so on all three frames.
  */
 export const ARMORY_BOSS = [3002, "Herod"];
 export const GRUBBIS = [5001, "Grubbis"];
 export const ELECTROCUTIONER = [5002, "Electrocutioner 6000"];
 export const GUARD = [5003, "Clockwerk Guard"];
+export const TEST_BOSS_TEN = [5004, "Test Boss Ten"];
+export const SENTRY = [5005, "Clockwerk Sentry"];
+export const WELDER = [5006, "Clockwerk Welder"];
+export const TINKER = [5007, "Clockwerk Tinker"];
 const ALPHA_PLACES = [[100, 3001, 17000, -3000], [150, 3001, 17005, -2996], [300, ARMORY_BOSS[0], 17050, -2900], [650, 3003, 17200, -4000]];
-const GOLF_PLACES = [[100, GRUBBIS[0], -6000, 3000, -1500], [150, GRUBBIS[0], -6000, 3000, -1510], [200, ELECTROCUTIONER[0], -6000, 3000, -2000], [300, GUARD[0], -6000, 3000, -2500]];
+const GOLF_PLACES = [[100, GRUBBIS[0], -6000, 3000, -1500], [150, GRUBBIS[0], -6000, 3000, -1510], [200, ELECTROCUTIONER[0], -6000, 3000, -2000], [300, GUARD[0], -6000, 3000, -2500],
+  [400, TEST_BOSS_TEN[0], -6000, 5667, null], [450, SENTRY[0], -6000, 9167, null], [500, WELDER[0], -6000, 1667, -1500], [550, TINKER[0], -6000, 4167, null]];
 
 const THEM = [
   {
@@ -82,7 +90,7 @@ const THEM = [
   { character: DELTA, session: SECOND + 10, level: 22, instance: DEADMINES, enter: 60, leave: 1310, kills: [298, 898], deaths: [], token: null },
   { character: ECHO, session: THIRD, level: 30, instance: STOCKADE, enter: 60, leave: 1260, kills: [300, 900], deaths: [], token: "m3n5p7q2rs" },
   { character: FOXTROT, session: THIRD + 10, level: 30, instance: STOCKADE, enter: 60, leave: 1310, kills: [298, 898], deaths: [], token: "t2u3v4w5xy" },
-  { character: GOLF, session: FOURTH, level: 28, instance: GNOMEREGAN, enter: 60, leave: 1260, kills: [300, 900], deaths: [], places: GOLF_PLACES, names: [GRUBBIS, ELECTROCUTIONER, GUARD], token: null },
+  { character: GOLF, session: FOURTH, level: 28, instance: GNOMEREGAN, enter: 60, leave: 1260, kills: [300, 900], deaths: [], places: GOLF_PLACES, names: [GRUBBIS, ELECTROCUTIONER, GUARD, TEST_BOSS_TEN, SENTRY, WELDER, TINKER], token: null },
 ];
 
 const lines = ({ level, instance, enter, leave, kills, deaths, places = [], names = [], token, loot = [], rolls = [], pseudonyms = [] }) => {
@@ -96,7 +104,7 @@ const lines = ({ level, instance, enter, leave, kills, deaths, places = [], name
       return [(enter + after) * 1000, "B", ...BOSSES[instance][boss]];
     }),
     ...names.map(([id, name], at) => [10 + at, "N", id, name]),
-    ...places.map(([after, npc, x, y, z = 0]) => [(enter + after) * 1000, "KP", npc, instance, x, y, z]),
+    ...places.map(([after, npc, x, y, z = 0]) => [(enter + after) * 1000, "KP", npc, instance, x, y, ...(z === null ? [] : [z])]),
     ...deaths.flatMap(([after, killer]) => [
       [(enter + after) * 1000, "D"],
       ...(killer === null ? [] : [[(enter + after) * 1000, "DR", 100, 500, killer, 0, 1, 20, 0, 800, 0.5, 1, "c", 37, "", "", "", 1, "", "", 0, 0, 0, "", 0]]),

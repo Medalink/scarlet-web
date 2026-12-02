@@ -10,6 +10,8 @@
 // the folder's bosses.json when it is there (the game's encounter journal, placed on the plans by the app's
 // tools/terrain/bosses.mjs): a boss of Places.lua takes the journal place whose name is its own, else the first whose
 // words its name holds ("Nekrum" in "Nekrum Gutchewer"), and is pinned on that place's plan under its Places.lua name.
+// A plan's `mask` ({ cell, width, height, bits }, where it has floor, DESIGN.md "Kill places on plans") is copied into
+// its floor after its grid and its decoded length are checked; a plan without one has no `mask`.
 // A plan instance that Places.lua does not list is skipped and printed. An instance without plans is built as described below.
 // Without the third argument every instance is.
 //
@@ -54,6 +56,8 @@ const ENCODE = { quality: 84, effort: 6 };
 
 const EDGE = 17066.67;
 const PLAN_RATIO_TOLERANCE = 0.02;
+const PLAN_WIDTH = 2004;
+const PLAN_HEIGHT = 1336;
 
 const [addon, out, planFolder] = process.argv.slice(2);
 if (!addon || !out || basename(resolve(out)) !== 'dungeons' || resolve(addon).startsWith(resolve(out)) || (planFolder && resolve(planFolder).startsWith(resolve(out)))) {
@@ -225,6 +229,29 @@ async function darkPicture(tiles) {
     return sharp(sheet, { raw: { width: WIDTH, height: HEIGHT, channels: 3 } }).webp(ENCODE).toBuffer();
 }
 
+function maskOf(plan) {
+    const mask = plan.mask ?? null;
+    if (mask === null) {
+        return null;
+    }
+    const { cell, width, height, bits } = mask;
+    const wrong = (what) => new Error(`plan ${plan.file} has a mask with ${what}`);
+    if (!Number.isInteger(cell) || cell < 1) {
+        throw wrong(`cell ${cell}`);
+    }
+    if (width !== Math.ceil(PLAN_WIDTH / cell) || height !== Math.ceil(PLAN_HEIGHT / cell)) {
+        throw wrong(`${width} x ${height} cells of ${cell}, not ${Math.ceil(PLAN_WIDTH / cell)} x ${Math.ceil(PLAN_HEIGHT / cell)}`);
+    }
+    if (typeof bits !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(bits) || bits.length % 4 !== 0) {
+        throw wrong('bits that are not padded base64');
+    }
+    const length = Buffer.from(bits, 'base64').length;
+    if (length !== Math.ceil((width * height) / 8)) {
+        throw wrong(`${length} bytes, not ${Math.ceil((width * height) / 8)}`);
+    }
+    return { cell, width, height, bits };
+}
+
 function plansOf() {
     const found = new Map();
     if (!planFolder) {
@@ -248,7 +275,8 @@ function plansOf() {
                 throw new Error(`${file} is ${picture.length} bytes, plans.json says ${plan.bytes}`);
             }
             const yards = [EDGE - yWest, EDGE - xNorth, across].map((yard) => Math.round(yard * 100) / 100);
-            return { picture, key: plan.key, floor: { name: plan.name, credit: null, yards, cut: plan.cut, low: plan.low, plan: true, width: plan.width, height: plan.height, bosses: [] } };
+            const mask = maskOf(plan);
+            return { picture, key: plan.key, floor: { name: plan.name, credit: null, yards, cut: plan.cut, low: plan.low, plan: true, width: plan.width, height: plan.height, ...(mask ? { mask } : {}), bosses: [] } };
         });
         found.set(Number(id), { name: entry.name, floors, journal: journal[id] ?? [] });
     }
