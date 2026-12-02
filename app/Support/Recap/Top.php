@@ -2,6 +2,7 @@
 
 namespace App\Support\Recap;
 
+use App\Support\HiddenPlayers;
 use App\Support\PlayerNameShape;
 use Illuminate\Support\Facades\DB;
 
@@ -57,7 +58,7 @@ final class Top
         $rows = [];
         $deaths = $scope->rows('deaths')->get(['killer', 'killer_kind', 'environmental_type']);
         foreach ($deaths as $death) {
-            $name = is_string($death->environmental_type) && $death->environmental_type !== '' ? ucfirst(strtolower($death->environmental_type)) : (PlayerNameShape::isPseudonym((string) $death->killer) ? '' : (string) $death->killer);
+            $name = is_string($death->environmental_type) && $death->environmental_type !== '' ? ucfirst(strtolower($death->environmental_type)) : (PlayerNameShape::isPseudonym((string) $death->killer) ? '' : app(HiddenPlayers::class)->shown((string) $death->killer));
             if ($name !== '') {
                 $rows[$name] = ($rows[$name] ?? 0) + 1;
             }

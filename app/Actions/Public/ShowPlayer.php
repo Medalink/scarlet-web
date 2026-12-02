@@ -6,6 +6,7 @@ use App\Models\Character;
 use App\Support\Fights\FightCursor;
 use App\Support\Fights\FightListing;
 use App\Support\Fights\FightTotals;
+use App\Support\HiddenPlayers;
 use App\Support\NameKind;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
@@ -19,19 +20,20 @@ class ShowPlayer
 
     private const string OLDER_THAN = '(f.first_start_at, f.id) < (?::timestamptz, ?::bigint)';
 
-    public function __construct(private readonly FightTotals $totals, private readonly FightListing $listing, private readonly ResolveNames $names) {}
+    public function __construct(private readonly FightTotals $totals, private readonly FightListing $listing, private readonly ResolveNames $names, private readonly HiddenPlayers $hidden) {}
 
     /**
      * What `/players/{name}` shows (docs/DESIGN.md, Combat log fights, Fight and player pages): a player seen in any
      * upload's combat log, their fights newest first from the place of `$cursor`, and the loadout of the newest fight that
-     * has one. When two GUIDs carry the name, the one seen last is the player. Null for a name no combatant has.
+     * has one. When two GUIDs carry the name, the one seen last is the player. Null for a name no combatant has and for a
+     * name its player hid (docs/DESIGN.md, Claims with Battle.net).
      *
      * @return array{player: array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int}, character: string|null, fights: list<array<string, mixed>>, older: FightCursor|null, newer: FightCursor|null, loadout: array<string, mixed>|null}|null
      */
     public function handle(string $name, ?FightCursor $cursor): ?array
     {
         $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first();
-        if ($player === null) {
+        if ($player === null || $this->hidden->hides((string) $player->name, (string) $player->guid)) {
             return null;
         }
         $page = $this->fights((int) $player->id, $cursor);

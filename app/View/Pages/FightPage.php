@@ -50,7 +50,7 @@ final class FightPage
                 ['label' => 'Damage taken', 'numeric' => true], ['label' => 'Deaths', 'numeric' => true], ['label' => 'Interrupts', 'numeric' => true], ['label' => 'Dispels', 'numeric' => true],
             ],
             'rows' => array_map(fn (array $p): array => ['cells' => [
-                ['text' => Format::characterName($p['name']), 'href' => FightRows::playerHref($p['name']), 'dot' => true, 'characterClass' => $p['class']],
+                FightRows::player($p['name'], ['dot' => true, 'characterClass' => $p['class']]),
                 Format::number($p['figures']['damage']), FightRows::rate($p['figures']['damage'], $seconds),
                 Format::number($p['figures']['healing']), FightRows::rate($p['figures']['healing'], $seconds),
                 Format::number($p['figures']['taken']), Format::number($p['figures']['deaths']), Format::number($p['figures']['interrupts']), Format::number($p['figures']['dispels']),
@@ -146,7 +146,7 @@ final class FightPage
                 'columns' => [['label' => 'Last hits'], ['label' => 'From'], ['label' => 'Amount', 'numeric' => true], ['label' => 'Overkill', 'numeric' => true]],
                 'rows' => array_map(fn (array $hit): array => ['cells' => [
                     is_int($hit['spell']) ? self::spell($hit['spell'], $names['spell']) : ($hit['spell'] ?? 'Unknown'),
-                    $hit['player'] !== null ? ['text' => Format::characterName($hit['player']), 'href' => FightRows::playerHref($hit['player'])] : ($hit['npc'] !== null ? ['text' => $names['npc'][$hit['npc']] ?? 'Creature '.$hit['npc'], 'href' => '/creatures/'.$hit['npc']] : '–'),
+                    $hit['player'] !== null ? FightRows::player($hit['player']) : ($hit['npc'] !== null ? ['text' => $names['npc'][$hit['npc']] ?? 'Creature '.$hit['npc'], 'href' => '/creatures/'.$hit['npc']] : '–'),
                     Format::number($hit['amount']), $hit['overkill'] > 0 ? Format::number($hit['overkill']) : '–',
                 ]], $death['hits']),
             ],

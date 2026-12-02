@@ -4,6 +4,7 @@ namespace App\View\Pages;
 
 use App\Support\DungeonMaps;
 use App\Support\Fights\FightUpload;
+use App\Support\HiddenPlayers;
 use App\View\Dates;
 use App\View\Format;
 
@@ -38,9 +39,28 @@ final class FightRows
         return $seconds === null || $seconds <= 0 ? '–' : Format::number($amount / $seconds);
     }
 
-    public static function playerHref(string $name): string
+    public static function playerPath(string $name): string
     {
         return '/players/'.rawurlencode($name);
+    }
+
+    /** The link of a player's page, or null for a name a page prints as {@see HiddenPlayers::label()}. */
+    public static function playerHref(string $name): ?string
+    {
+        return $name === HiddenPlayers::label() ? null : self::playerPath($name);
+    }
+
+    /**
+     * A player's cell: the name, linked unless it is hidden.
+     *
+     * @param  array<string, mixed>  $more
+     * @return array<string, mixed>
+     */
+    public static function player(string $name, array $more = []): array
+    {
+        $href = self::playerHref($name);
+
+        return ['text' => Format::characterName($name), ...($href === null ? [] : ['href' => $href]), ...$more];
     }
 
     /** @return array{text: string, href?: string} */
@@ -93,7 +113,7 @@ final class FightRows
 
         return [
             Format::number($fight['players']),
-            $top === null ? '–' : ['text' => Format::characterName($top['name']), 'href' => self::playerHref($top['name'])],
+            $top === null ? '–' : self::player($top['name']),
             $top === null ? '–' : Format::number($top['damage']),
         ];
     }

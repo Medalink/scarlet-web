@@ -21,7 +21,7 @@ final class PlayerPage
         /** @var array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int} $player */
         $player = $r['player'];
         $name = Format::characterName($player['name']);
-        $path = FightRows::playerHref($player['name']);
+        $path = FightRows::playerPath($player['name']);
 
         return [
             'name' => $name,

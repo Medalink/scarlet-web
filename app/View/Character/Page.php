@@ -62,7 +62,7 @@ final class Page
             'owner' => $r['owner'],
             'ownerSeesVisitorView' => $asVisitor && $viewerAccountId !== null && $character->account_id === $viewerAccountId,
             'path' => $base,
-            'playerPath' => $bundle['player'] ? FightRows::playerHref($character->name) : null,
+            'playerPath' => $bundle['player'] ? FightRows::playerPath($character->name) : null,
             'title' => $head['name'].', '.mb_strtolower(Format::character($character->level, $character->race, $character->class)).' · Scarlet',
             'description' => Dates::plain($head['line']).'. Recorded by Scarlet in WoW Forever.',
             'head' => $head,

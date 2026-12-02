@@ -5,6 +5,7 @@ namespace App\Actions\Public;
 use App\Support\Fights\FightDetails;
 use App\Support\Fights\FightListing;
 use App\Support\Fights\FightTotals;
+use App\Support\HiddenPlayers;
 use App\Support\NameKind;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ use stdClass;
 
 class ShowFight
 {
-    public function __construct(private readonly FightTotals $totals, private readonly FightDetails $details, private readonly FightListing $listing, private readonly ResolveNames $names) {}
+    public function __construct(private readonly FightTotals $totals, private readonly FightDetails $details, private readonly FightListing $listing, private readonly ResolveNames $names, private readonly HiddenPlayers $hidden) {}
 
     /**
      * What `/fights/{id}` shows (docs/DESIGN.md, Combat log fights, Fight and player pages): the fight, its players with
@@ -28,7 +29,7 @@ class ShowFight
             return null;
         }
         $rows = DB::table('fight_combatants as fc')->join('combatants as c', 'c.id', '=', 'fc.combatant_id')->where('fc.fight_id', $id)
-            ->get(['c.id', 'c.name', 'c.class_file', 'fc.character_id', 'fc.session_start', 'fc.fight_no', 'fc.p', 'fc.at'])->all();
+            ->get(['c.id', 'c.guid', 'c.name', 'c.class_file', 'fc.character_id', 'fc.session_start', 'fc.fight_no', 'fc.p', 'fc.at'])->all();
         $rows = array_values($rows);
         $figures = $this->totals->of([$id])[$id] ?? [];
         $details = $this->details->of($rows);
@@ -38,7 +39,7 @@ class ShowFight
         foreach ($rows as $row) {
             $players[] = [
                 'id' => (int) $row->id,
-                'name' => (string) $row->name,
+                'name' => $this->hidden->shown((string) $row->name, (string) $row->guid),
                 'class' => $row->class_file,
                 'figures' => $figures[(int) $row->id] ?? FightTotals::ZERO,
                 ...$details['players'][(int) $row->id],

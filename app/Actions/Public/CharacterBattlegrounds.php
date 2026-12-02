@@ -3,6 +3,7 @@
 namespace App\Actions\Public;
 
 use App\Models\Character;
+use App\Support\HiddenPlayers;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -14,13 +15,13 @@ class CharacterBattlegrounds
     /** Rows the page lists per match: the largest battleground holds 80 players, and a forged scoreboard holds up to 20,000. */
     public const int ROWS_PER_MATCH = 200;
 
-    public function __construct(private readonly ResolveFormerNames $former) {}
+    public function __construct(private readonly ResolveFormerNames $former, private readonly HiddenPlayers $hidden) {}
 
     /**
      * The matches of a character whose scoreboard its client read (`BO` rows), the newest first, each with the first
      * `ROWS_PER_MATCH` players of the scoreboard (by faction, killing blows, honor). A player's name is in the answer as the scoreboard gave it, to every viewer
      * (the current name when that player's character is public and was renamed); `public` says that player's own character is public, so the
-     * page may link to it. A row without a name has a null name. The caller has checked that the
+     * page may link to it. A row without a name, or whose player hid the name, has a null name (the character's own row keeps it). The caller has checked that the
      * character is visible to this viewer.
      *
      * @return array{character: Character, owner: bool, matches: list<array<string, mixed>>}
@@ -65,12 +66,14 @@ class CharacterBattlegrounds
                 'zone' => $ended[$stamp]['zone_name'] ?? null,
                 'result' => $ended[$stamp]['result'] ?? null,
                 'arena' => $ended[$stamp]['arena'] ?? null,
-                'rows' => array_map(function (array $row) use ($public, $renamed): array {
+                'rows' => array_map(function (array $row) use ($public, $renamed, $character): array {
                     $key = $row['name'] === null ? null : Character::keyFor((string) $row['name']);
-                    $shown = $key !== null && (isset($public[$key]) || isset($renamed[$key]));
+                    $name = $key === null ? null : ($renamed[$key] ?? (string) $row['name']);
+                    $hidden = $name !== null && $key !== $character->name_key && ($this->hidden->hides($name) || $this->hidden->hides((string) $row['name']));
+                    $shown = ! $hidden && $key !== null && (isset($public[$key]) || isset($renamed[$key]));
 
                     return [
-                        'name' => $key === null ? null : ($renamed[$key] ?? (string) $row['name']),
+                        'name' => $hidden ? null : $name,
                         'public' => $shown,
                         'faction' => $row['faction'],
                         'class' => $row['class_file'],

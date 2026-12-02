@@ -26,12 +26,15 @@ final class PlayerNameShape
     }
 
     /**
-     * A player as a page shows it: a name as the game gave it, or the name behind a pseudonym.
+     * A player as a page shows it: a name as the game gave it, or the name behind a pseudonym, and `UNKNOWN` for a name
+     * its player hid ({@see HiddenPlayers}).
      *
      * @param  array<string, string>  $names  the answer of {@see ResolvePlayerName::handle()}
      */
     public static function display(string $text, array $names): string
     {
-        return self::isPseudonym($text) ? ($names[$text] ?? ResolvePlayerName::UNKNOWN) : $text;
+        $name = self::isPseudonym($text) ? ($names[$text] ?? ResolvePlayerName::UNKNOWN) : $text;
+
+        return app(HiddenPlayers::class)->shown($name);
     }
 }

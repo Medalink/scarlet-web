@@ -13,6 +13,7 @@ use App\Actions\Public\ClassPage\BuildClassPage;
 use App\Actions\Rollups\PlayTimeByWeekday;
 use App\Support\ClassPage\Callout;
 use App\Support\ClassPage\ClassPage;
+use App\Support\HiddenPlayers;
 use App\Support\PeerFigure;
 use App\View\Character\SessionsSection;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,7 @@ class ShowCharacter
         private readonly CharacterGoals $goals,
         private readonly CharacterGear $gear,
         private readonly CharacterStats $stats,
+        private readonly HiddenPlayers $hidden,
     ) {}
 
     /**
@@ -72,7 +74,15 @@ class ShowCharacter
             'gear' => $this->gear->handle($character->id),
             'stats' => $this->stats->handle($character->id),
             'imported' => $r['owner'] ? ($this->imported->handle([$character->id])[$character->id] ?? null) : null,
-            'player' => DB::table('combatants')->where('name', $character->name)->exists(),
+            'player' => $this->hasPlayerPage($character->name),
         ];
+    }
+
+    /** True when `/players/{name}` answers: a combatant has the name and its player did not hide it. */
+    private function hasPlayerPage(string $name): bool
+    {
+        $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first(['name', 'guid']);
+
+        return $player !== null && ! $this->hidden->hides((string) $player->name, (string) $player->guid);
     }
 }

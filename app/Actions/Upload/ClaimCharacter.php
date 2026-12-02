@@ -4,6 +4,7 @@ namespace App\Actions\Upload;
 
 use App\Actions\Public\ResolveFormerNames;
 use App\Models\Character;
+use App\Models\CharacterClaim;
 use App\Models\CharacterName;
 use App\Models\Install;
 use App\Support\Exceptions\ApiException;
@@ -13,7 +14,9 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The name-holding rule (docs/DESIGN.md, Security): the first install to upload a name holds it, and
- * another install may upload the same name only when both belong to one account.
+ * another install may upload the same name only when both belong to one account. A name a player claimed with Battle.net
+ * (docs/DESIGN.md, Claims with Battle.net) beats it: it is checked first, before the GUID rename too, and only an install of
+ * the claimant's account may upload it.
  *
  * A manifest may also carry the character's game GUID (docs/DESIGN.md, Renames). A GUID that a character this
  * install may upload already holds renames that character to the name sent, unless the name sent is one the character
@@ -34,6 +37,7 @@ class ClaimCharacter
      */
     public function handle(Install $install, string $name, bool $create, ?string $guid = null): ?Character
     {
+        $this->assertNotClaimed($install, $name);
         $renamed = $guid === null ? null : $this->rename($install, $name, $guid, $create);
         if ($renamed !== null) {
             return $renamed;
@@ -60,6 +64,22 @@ class ClaimCharacter
         }
 
         return $this->remember($character, $guid);
+    }
+
+    /**
+     * A name a player claimed with Battle.net (docs/DESIGN.md, Claims with Battle.net) may be uploaded only by an install of the
+     * claimant's account, whoever held it before; an install with no account never may.
+     *
+     * @throws ApiException name_held
+     */
+    private function assertNotClaimed(Install $install, string $name): void
+    {
+        $claim = CharacterClaim::query()->with('identity:id,account_id')->where('name_key', Character::keyFor($name))->first();
+        if ($claim === null || ($install->account_id !== null && $claim->identity?->account_id === $install->account_id)) {
+            return;
+        }
+
+        throw ApiException::nameHeld($claim->name);
     }
 
     /**

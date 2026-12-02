@@ -2,6 +2,7 @@
 
 namespace App\Actions\Runs;
 
+use App\Support\HiddenPlayers;
 use App\Support\MergedRuns;
 use App\Support\SharedRun;
 use Carbon\CarbonImmutable;
@@ -11,10 +12,12 @@ use Illuminate\Support\Facades\DB;
 /** The other uploads of the same run, and the boss kills the uploads give together. */
 class RunShared
 {
+    public function __construct(private readonly HiddenPlayers $hidden) {}
+
     /**
      * The viewed run and the runs of other characters that are the same run (`SharedRun::members`), the viewed run first, and each
      * boss any of them killed at its earliest kill, in seconds from the viewed run's entry. `name` is the character's name only when
-     * its page is public; every member that is not public is `public: false` with no name, whoever asks.
+     * its page is public; every member that is not public, or whose player hid the name, is `public: false` with no name, whoever asks.
      *
      * @param  array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int, run_token: string|null}  $run
      * @return array{members: list<array{character_id: int, name: string|null, at: CarbonImmutable, end_at: CarbonImmutable, self: bool, public: bool, economy: bool}>, bosses: list<array{name: string, encounter_id: int|null, seconds: int}>}
@@ -48,9 +51,10 @@ class RunShared
         return [
             'members' => array_map(function (array $member) use ($characters): array {
                 $character = $characters->get($member['character_id']);
-                $public = $character !== null && (bool) $character->is_public;
+                $hidden = ! $member['self'] && $character !== null && $this->hidden->hides((string) $character->name);
+                $public = ! $hidden && $character !== null && (bool) $character->is_public;
 
-                return [...$member, 'name' => $character === null ? null : (string) $character->name, 'public' => $public, 'economy' => $public && (bool) $character->show_economy];
+                return [...$member, 'name' => $character === null || $hidden ? null : (string) $character->name, 'public' => $public, 'economy' => $public && (bool) $character->show_economy];
             }, $members),
             'bosses' => array_map(
                 fn (array $boss): array => ['name' => $boss['name'], 'encounter_id' => $boss['encounter_id'], 'seconds' => $boss['seconds']],

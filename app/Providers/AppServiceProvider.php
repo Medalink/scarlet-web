@@ -6,6 +6,7 @@ use App\Actions\Feats\ShowCharacterFeats;
 use App\Actions\Public\ResolveNames;
 use App\Support\ClientAddress;
 use App\Support\CountedLoot;
+use App\Support\HiddenPlayers;
 use App\Support\RollupRead;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -26,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(RollupRead::class);
         $this->app->scoped(CountedLoot::class);
         $this->app->scoped(ResolveNames::class);
+        $this->app->scoped(HiddenPlayers::class);
         $this->app->scoped(ShowCharacterFeats::class);
     }
 

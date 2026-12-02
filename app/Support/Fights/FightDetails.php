@@ -2,6 +2,7 @@
 
 namespace App\Support\Fights;
 
+use App\Support\HiddenPlayers;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
@@ -41,8 +42,11 @@ final class FightDetails
             foreach ($this->spells($where, array_keys($byP)) as $p => $lists) {
                 $out[$byP[$p]] = [...$out[$byP[$p]], 'damage' => $lists['damage'], 'healing' => $lists['healing']];
             }
-            $named = DB::table('fight_players')->where($where)->pluck('name', 'p');
-            foreach ($this->deaths($where, array_keys($byP), $named->all()) as $p => $deaths) {
+            $named = [];
+            foreach (DB::table('fight_players')->where($where)->get(['p', 'name', 'guid']) as $one) {
+                $named[(int) $one->p] = $one->name === null ? null : app(HiddenPlayers::class)->shown((string) $one->name, (string) $one->guid);
+            }
+            foreach ($this->deaths($where, array_keys($byP), $named) as $p => $deaths) {
                 $out[$byP[$p]] = [...$out[$byP[$p]], 'deaths' => $deaths];
             }
             foreach ($this->auras($where, array_keys($byP)) as $p => $auras) {

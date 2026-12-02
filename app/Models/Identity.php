@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $account_id
  * @property IdentityProvider $provider
  * @property string $subject
+ * @property string|null $battletag the BattleTag Battle.net answered at the last sign-in or claim
  * @property Carbon $created_at
  */
 class Identity extends Model
@@ -32,6 +34,12 @@ class Identity extends Model
     public function signInKey(): string
     {
         return $this->provider->value.':'.$this->subject;
+    }
+
+    /** @return HasMany<CharacterClaim, $this> */
+    public function claims(): HasMany
+    {
+        return $this->hasMany(CharacterClaim::class);
     }
 
     /** @return BelongsTo<Account, $this> */

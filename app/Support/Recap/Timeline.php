@@ -2,6 +2,7 @@
 
 namespace App\Support\Recap;
 
+use App\Support\HiddenPlayers;
 use App\Support\PlayerNameShape;
 use Illuminate\Support\Carbon;
 
@@ -88,7 +89,7 @@ final class Timeline
         return match (true) {
             is_string($environment) && $environment !== '' => 'Killed by '.ucfirst(strtolower($environment)),
             $kind === 'p' && (! is_string($killer) || PlayerNameShape::isPseudonym($killer)) => 'Killed by a player',
-            is_string($killer) && $killer !== '' => 'Killed by '.$killer,
+            is_string($killer) && $killer !== '' => 'Killed by '.app(HiddenPlayers::class)->shown($killer),
             default => 'Died',
         };
     }
