@@ -678,6 +678,8 @@ pre.json b { color: var(--fg); font-weight: 600; } pre.json i { color: var(--sof
 .dl code { font-size: 0.88em; }
 .dl-get { display: grid; justify-items: start; gap: 0.7rem; }
 .dl-meta { color: var(--muted); font-size: 0.92rem; }
+.dl .dl-btn-lg { height: 54px; padding: 0 28px; font-size: 20px; box-shadow: 0 8px 24px rgb(255 45 85 / 0.28); }
+.dl .dl-btn-lg svg { width: 19px; height: 19px; }
 .dl-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.95rem; }
 .trades small { color: var(--muted); }
 .places-list { margin-top: 1.1rem; }

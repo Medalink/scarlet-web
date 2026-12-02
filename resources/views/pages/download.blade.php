@@ -8,7 +8,7 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
     <h1 id="h1" class="sc-title" style="font-size:clamp(48px,6vw,66px)">Scarlet for Windows{{ $app['installer'] ? ', version '.$app['version'] : '' }}</h1>
     <p class="mt-3 max-w-[62ch] text-[17.5px]">Scarlet records what you do in WoW Forever and keeps it on your PC. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights. The app installs the addon for WoW Forever and keeps it current, unless you installed the addon yourself or with an addon manager.@endif</p>
     <div class="dl-get mt-6">
-      <x-get-app :version="false" />
+      <x-get-app :version="false" class="dl-btn-lg" />
       @if ($app['installer'])
       <p class="dl-meta">{{ $app['prerelease'] ? 'Beta version' : 'Version' }} {{ $app['version'] }}@if ($app['date']) · {{ \App\View\Dates::day($app['date']) }}@endif · Windows only{{ $app['installer_size'] ? ' · '.number_format($app['installer_size'] / 1048576, 1).' MB' : '' }} · Signed with Authenticode</p>
       @else
