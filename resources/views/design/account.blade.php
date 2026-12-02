@@ -22,7 +22,7 @@
       <h2 style="margin-top:2rem;font-size:1.9rem">Sign-in methods</h2>
       <x-rows>
         <x-row title="Google" body="Linked Nov 2"><x-state :on="true">Linked</x-state></x-row>
-        <x-row title="Battle.net" body="Not linked. Your BattleTag is never stored."><x-btn kind="quiet" href="#">Link</x-btn></x-row>
+        <x-row title="Battle.net" body="Not linked."><x-btn kind="quiet" href="#">Link</x-btn></x-row>
       </x-rows>
     </x-module>
     <x-module span="w12" :first="true" :last="true" id="h-s" heading="What you share">

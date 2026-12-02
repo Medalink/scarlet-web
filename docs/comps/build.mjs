@@ -1346,7 +1346,7 @@ page("account.html", "Your Scarlet account", "", `
       </div>
       <p class="note">A revoked install can no longer upload. What it uploaded stays until you remove it.</p>
       <h2 style="margin-top:2rem;font-size:1.9rem">Sign-in methods</h2>
-      <div class="rows"><div class="row"><b>Google</b><p>Linked 2 Nov 2026</p><div class="act"><span class="state on">Linked</span></div></div><div class="row"><b>Battle.net</b><p>Not linked. Your BattleTag is never stored.</p><div class="act"><a class="btn quiet" href="#">Link</a></div></div></div>
+      <div class="rows"><div class="row"><b>Google</b><p>Linked 2 Nov 2026</p><div class="act"><span class="state on">Linked</span></div></div><div class="row"><b>Battle.net</b><p>Not linked.</p><div class="act"><a class="btn quiet" href="#">Link</a></div></div></div>
     </section>
     <section class="mod w12 first last" aria-labelledby="h-s"><div class="mod-head"><h2 id="h-s">What you share</h2><p class="state">Switches change what the app sends next. Recording and the app on your PC are never affected.</p></div>
       <div class="rows">${GROUPS.map(([n, d, on, lock]) => `<div class="row"><b>${n}</b><p>${d}</p><div class="act">${on ? "" : '<button class="btn danger" type="button">Remove from server</button>'}<label class="sw"><input type="checkbox"${on ? " checked" : ""}${lock ? " disabled" : ""} aria-label="Share ${n}"><i></i></label></div></div>`).join("")}</div>
@@ -1373,7 +1373,7 @@ page("login.html", "Sign in to Scarlet", "", `
     <h1>Sign in</h1>
     <p>See your own characters in full, choose which are public, and control what you share.</p>
     ${sso}
-    <p class="note">Scarlet stores the sign-in's id and nothing else: no email, no name, no BattleTag. Uploading from the app works without an account.</p>
+    <p class="note">Scarlet stores the sign-in's id, and your BattleTag for Battle.net, and nothing else: no email, no name. Uploading from the app works without an account.</p>
   </div>
   <div class="stage"><canvas id="map" role="img" aria-label="An invented survey map"></canvas></div>
 </div>`, mapOnly);
