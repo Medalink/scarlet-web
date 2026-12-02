@@ -6,6 +6,7 @@ import { textOf } from "./professions.mjs";
 const PLAN_CREDIT = "Terrain © Blizzard Entertainment. Drawn by Scarlet.";
 const OPENMAP_CREDIT = "Map art © Blizzard Entertainment. Map by OpenMap";
 const SHADOWFANG = 33;
+const JOURNAL_BOSS = "Test Boss Ten";
 
 async function plansAreBuilt(ctx) {
   ctx.dungeonMaps ??= ((await ctx.http.request(`/dungeons/${GNOMEREGAN}/places`, { headers: { Accept: "application/json" } })).json?.floors ?? []).length > 0;
@@ -39,14 +40,15 @@ export async function dungeonPlacesSplitByLevel(ctx) {
   if (floors.slice(3).some((cells) => cells.length > 0)) throw new Error(`${route}: no kill was made above level 3, saw ${JSON.stringify(seen)}`);
 }
 
-/** The dungeon page of a plan instance credits the plan's terrain, pins a boss on the level it was killed on, and lists the bosses no kill reached. */
+/** The dungeon page of a plan instance credits the plan's terrain, pins a boss on the level it was killed on, pins a boss no kill reached where its plan's encounter journal place puts it, and lists the bosses neither reached. */
 export async function dungeonPagePinsBossesOnTheirPlans(ctx) {
   await plansAreBuilt(ctx);
   const gnomeregan = await html(ctx, `/dungeons/${GNOMEREGAN}`);
   if (!textOf(gnomeregan).includes(PLAN_CREDIT)) throw new Error(`/dungeons/${GNOMEREGAN} should credit ${PLAN_CREDIT}`);
   if (textOf(gnomeregan).includes(OPENMAP_CREDIT)) throw new Error(`/dungeons/${GNOMEREGAN} draws only plans and should carry no OpenMap credit`);
   const checks = [
-    [pinnedOn(gnomeregan, "Bosses on Level 1", GRUBBIS[1]) && !pinnedOn(gnomeregan, "Bosses on Level 2", GRUBBIS[1]), "Grubbis pinned on Level 1 only"],
+    [pinnedOn(gnomeregan, "Bosses on Level 1", GRUBBIS[1]) && !pinnedOn(gnomeregan, "Bosses on Level 2", GRUBBIS[1]) && !pinnedOn(gnomeregan, "Bosses on Level 3", GRUBBIS[1]), "Grubbis pinned on Level 1 only, where it was killed, not at its journal place on Level 3"],
+    [pinnedOn(gnomeregan, "Bosses on Level 3", JOURNAL_BOSS) && !pinnedOn(gnomeregan, "Bosses on Level 1", JOURNAL_BOSS), `${JOURNAL_BOSS} pinned at its journal place on Level 3`],
     [pinnedOn(gnomeregan, "Bosses on Level 2", ELECTROCUTIONER[1]) && !pinnedOn(gnomeregan, "Bosses on Level 1", ELECTROCUTIONER[1]), "Electrocutioner 6000 pinned on Level 2 only"],
     [!pinned(gnomeregan, GUARD[1]), "no pin for a creature that is no boss"],
     [textOf(gnomeregan).includes("No kill place recorded yet for:"), "the bosses with no kill place listed under the map"],

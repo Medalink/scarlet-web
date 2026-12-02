@@ -6,8 +6,11 @@
 // The app's plan folder holds plans.json and the plan pictures it names (<map id>.<key>.webp, 3:2). An instance of
 // Data/Forever/Places.lua that has plans there is drawn from them and from no OpenMap picture: its floors are the plans
 // in table order, each with `name`, `credit: null`, `yards`, `cut` and `low` (yards, from the plan's frame and heights),
-// `plan: true`, the picture's own `width` and `height` and no boss pins, and the picture is copied byte for byte. A plan
-// instance that Places.lua does not list is skipped and printed. An instance without plans is built as described below.
+// `plan: true`, the picture's own `width` and `height`, and the picture is copied byte for byte. Its boss pins come from
+// the folder's bosses.json when it is there (the game's encounter journal, placed on the plans by the app's
+// tools/terrain/bosses.mjs): a boss of Places.lua takes the journal place whose name is its own, else the first whose
+// words its name holds ("Nekrum" in "Nekrum Gutchewer"), and is pinned on that place's plan under its Places.lua name.
+// A plan instance that Places.lua does not list is skipped and printed. An instance without plans is built as described below.
 // Without the third argument every instance is.
 //
 // OpenMap has a picture per floor of each instance, as 12 tiles of 256 px (4 across, 3 down, the picture the first
@@ -228,6 +231,7 @@ function plansOf() {
         return found;
     }
     const list = JSON.parse(readFileSync(join(planFolder, 'plans.json'), 'utf8'));
+    const journal = journalOf();
     for (const [id, entry] of Object.entries(list)) {
         const floors = entry.plans.map((plan) => {
             const { xNorth, xSouth, yWest, yEast } = plan.frame;
@@ -244,11 +248,31 @@ function plansOf() {
                 throw new Error(`${file} is ${picture.length} bytes, plans.json says ${plan.bytes}`);
             }
             const yards = [EDGE - yWest, EDGE - xNorth, across].map((yard) => Math.round(yard * 100) / 100);
-            return { picture, floor: { name: plan.name, credit: null, yards, cut: plan.cut, low: plan.low, plan: true, width: plan.width, height: plan.height, bosses: [] } };
+            return { picture, key: plan.key, floor: { name: plan.name, credit: null, yards, cut: plan.cut, low: plan.low, plan: true, width: plan.width, height: plan.height, bosses: [] } };
         });
-        found.set(Number(id), { name: entry.name, floors });
+        found.set(Number(id), { name: entry.name, floors, journal: journal[id] ?? [] });
     }
     return found;
+}
+
+function journalOf() {
+    const file = join(planFolder, 'bosses.json');
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+}
+
+const words = (name) => name.toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
+const wordsIn = (whole, part) => part.length > 0 && whole.some((_, i) => part.every((word, k) => whole[i + k] === word));
+
+function journalPins(journal, bosses, key) {
+    const pins = [];
+    for (const name of bosses) {
+        const want = words(name);
+        const spot = journal.find((j) => words(j.name).join(' ') === want.join(' ')) ?? journal.find((j) => wordsIn(want, words(j.name)));
+        if (spot?.plan === key) {
+            pins.push({ name, x: spot.x / 1000, y: spot.y / 1000 });
+        }
+    }
+    return pins;
 }
 
 async function main() {
@@ -294,12 +318,12 @@ async function main() {
         if (list.length + drawn.length > 0) {
             mkdirSync(join(out, String(id)), { recursive: true });
         }
-        for (const [n, { picture, floor }] of drawn.entries()) {
+        for (const [n, { picture, key, floor }] of drawn.entries()) {
             writeFileSync(join(out, String(id), `${n + 1}.webp`), picture);
             hash.update(picture);
             bytes += picture.length;
             count++;
-            floors.push(floor);
+            floors.push({ ...floor, bosses: journalPins(plans.get(id).journal, places.get(id)?.bosses ?? [], key) });
         }
         for (const [n, floor] of list.entries()) {
             const picture = await darkPicture(floor.tiles);

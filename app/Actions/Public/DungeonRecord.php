@@ -94,7 +94,8 @@ class DungeonRecord
     /**
      * The floor maps (DungeonMaps), each boss with the id of the creature of that name when one is known: the one met in
      * this dungeon, else the one with the most votes for the name. On an instance drawn from plans the floors hold the
-     * catalog's bosses that {@see DungeonBossPins} placed, in game order, and `unplaced` the ones it could not.
+     * catalog's bosses that {@see DungeonBossPins} placed, else the ones the floor's journal places hold, in game
+     * order, and `unplaced` the ones neither placed.
      *
      * @param  list<int>  $zones
      * @param  list<string>  $catalog  the catalog's bosses in game order
@@ -120,7 +121,7 @@ class DungeonRecord
         foreach ($named as $row) {
             $creatures[$row->name][] = (int) $row->id;
         }
-        $pins = $plans ? $this->pins->handle($instance, array_intersect_key($creatures, array_flip($catalog)), $places) : [];
+        $pins = $plans ? $this->pins->handle($instance, array_intersect_key($creatures, array_flip($catalog)), $places) + $this->journalPins($floors) : [];
         $unplaced = $plans ? array_values(array_map(fn (string $name): array => ['name' => $name, 'npc_id' => $known[$name] ?? null], array_filter($catalog, fn (string $name): bool => ! isset($pins[$name])))) : [];
 
         return [
@@ -130,6 +131,24 @@ class DungeonRecord
             )], $floors, array_keys($floors)),
             'unplaced' => $unplaced,
         ];
+    }
+
+    /**
+     * The boss places a plan floor carries from the game's encounter journal (docs/DESIGN.md, Bosses on plans), by name.
+     *
+     * @param  list<array{bosses: list<array{name: string, x: float, y: float}>}>  $floors
+     * @return array<string, array{floor: int, x: float, y: float}>
+     */
+    private function journalPins(array $floors): array
+    {
+        $pins = [];
+        foreach ($floors as $n => $floor) {
+            foreach ($floor['bosses'] as $boss) {
+                $pins[$boss['name']] ??= ['floor' => $n, 'x' => $boss['x'], 'y' => $boss['y']];
+            }
+        }
+
+        return $pins;
     }
 
     /**
