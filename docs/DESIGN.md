@@ -4001,6 +4001,7 @@ the kills of a cell fell, in thousandths of the run's time inside (a kill with n
 median seconds inside of those runs. A placed cell in `floors` and `plot` is `[creature, across, down, kills, t]` with `t`
 that progress. `replay` carries the bosses (floor, pin in thousandths, `at_s`, `t`, kills, wipes, kill rate, median fight
 seconds) and the wipes, each at its boss's pin just before its kill, for the progression replay.
+The boss rail lists each boss with its replay clock time (`t / 1000 * duration`, formatted like the clock) and "N / M" reached in its header, so the times never run out of order; the boss table keeps `median_at_s` in its At column, and its kill rate carries a small bar.
 
 **Kill places on plans.** A plan's `yards` come from its frame: `across = yWest - yEast`, `east = 17066.67 - yWest`,
 `south = 17066.67 - xNorth`, and the picture is placed by the formula above. A plan also has a `cut`, the height in

@@ -1,4 +1,4 @@
-import { fight, offset } from './dungeon-model.js';
+import { clock, fight, offset } from './dungeon-model.js';
 
 export const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -76,21 +76,25 @@ export const buildPins = (views, bosses, order, on) => {
     });
 };
 
-export const buildRail = (rail, bosses, order, jump) => {
-    rail.replaceChildren(el('h3', 'dg-rail-title', 'Bosses'));
+export const buildRail = (rail, bosses, order, duration, jump) => {
+    const head = el('div', 'dg-rail-head');
+    head.append(el('h3', 'dg-rail-title', 'Bosses'), el('span', 'dg-rail-count'));
+    rail.replaceChildren(head);
     const list = el('ol', 'dg-rail-list');
     order.forEach((i, rank) => {
         const boss = bosses[i];
         const button = el('button', 'dg-rail-item');
         button.type = 'button';
         button.dataset.boss = String(i);
-        button.append(el('span', 'dg-rail-n', String(rank + 1)), el('span', 'dg-rail-name', boss.name));
-        const facts = [offset(boss.at_s), boss.rate === null ? null : `${boss.rate}%`, boss.fight_s === null ? null : fight(boss.fight_s)].filter((f) => f !== null && f !== '–');
-        if (facts.length > 0) {
-            button.append(el('span', 'dg-rail-facts', facts.join(' · ')));
-        }
+        const when = boss.t === null || duration === null ? '' : clock((boss.t / 1000) * duration);
+        button.append(el('span', 'dg-rail-n', String(rank + 1)), el('span', 'dg-rail-name', boss.name), el('span', 'dg-rail-time', when));
+        const facts = [boss.rate === null ? null : `${boss.rate}% kill`, boss.fight_s === null ? null : fight(boss.fight_s)].filter((f) => f !== null && f !== '–');
+        const meta = el('span', 'dg-rail-facts', facts.join(' · '));
         if (boss.wipes > 0) {
-            button.append(el('span', 'dg-rail-wipe', `✕ ${boss.wipes} ${boss.wipes === 1 ? 'wipe' : 'wipes'}`));
+            meta.append(el('span', 'dg-rail-wipe', `${facts.length > 0 ? ' · ' : ''}✕ ${boss.wipes} ${boss.wipes === 1 ? 'wipe' : 'wipes'}`));
+        }
+        if (meta.childNodes.length > 0) {
+            button.append(meta);
         }
         button.addEventListener('click', () => jump(i));
         const item = el('li');
@@ -113,6 +117,7 @@ export const buildMiles = (miles, bosses, order, wipes, jump) => {
         }
         const mark = el('button', 'dg-mile boss');
         mark.type = 'button';
+        mark.dataset.boss = String(i);
         mark.title = `${bosses[i].name} ${offset(bosses[i].at_s)}`;
         mark.setAttribute('aria-label', `Jump to ${bosses[i].name}`);
         mark.addEventListener('click', () => jump(i));

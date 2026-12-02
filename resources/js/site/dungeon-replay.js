@@ -9,6 +9,7 @@ const FOCUS_ZOOM = 2.05;
 const DAMP = 0.0075;
 const SPEEDS = [0.5, 1, 2];
 const OVERVIEW = { cx: 0.5, cy: 0.5, zoom: 1 };
+const FIT_PAD = 0.06;
 
 const setup = (hero) => {
     const dungeon = hero.dataset.dungeon ?? '';
@@ -22,6 +23,7 @@ const setup = (hero) => {
     const focusButton = hero.querySelector('[data-focus]');
     const slider = hero.querySelector('[data-slider]');
     const miles = hero.querySelector('[data-miles]');
+    const fill = hero.querySelector('[data-fill]');
     const playButton = hero.querySelector('[data-play]');
     const speedButton = hero.querySelector('[data-speed]');
     const style = getComputedStyle(hero);
@@ -66,9 +68,27 @@ const setup = (hero) => {
         routes = views.map((v) => routeFor(v.idx, bosses, data.floors[v.idx] ?? []));
     };
 
+    const overview = () => {
+        const v = active();
+        const points = [...(data.floors[s.floor] ?? []), ...bosses.filter((boss) => boss.floor === s.floor).map((boss) => [null, boss.x, boss.y])];
+        if (!v || points.length === 0) {
+            return { ...OVERVIEW };
+        }
+        const xs = points.map((point) => point[1] / 1000);
+        const ys = points.map((point) => point[2] / 1000);
+        const [left, right] = [Math.max(0, Math.min(...xs) - FIT_PAD), Math.min(1, Math.max(...xs) + FIT_PAD)];
+        const [top, bottom] = [Math.max(0, Math.min(...ys) - FIT_PAD), Math.min(1, Math.max(...ys) + FIT_PAD)];
+        const { vw, vh } = size(v);
+        const whole = project(vw, vh, v.w, v.h, OVERVIEW);
+        const across = (right - left) * v.w * whole.scale;
+        const down = (bottom - top) * v.h * whole.scale;
+        const zoom = Math.min(FOCUS_ZOOM, vw / Math.max(across, 1), vh / Math.max(down, 1));
+        return clampCam({ cx: (left + right) / 2, cy: (top + bottom) / 2, zoom });
+    };
+
     const targetFor = () => {
         const pos = along(routes[s.floor] ?? [], s.t * 1000);
-        return pos === null ? { ...OVERVIEW } : clampCam({ cx: pos[0], cy: pos[1], zoom: FOCUS_ZOOM });
+        return pos === null ? overview() : clampCam({ cx: pos[0], cy: pos[1], zoom: FOCUS_ZOOM });
     };
 
     const kick = () => {
@@ -92,6 +112,9 @@ const setup = (hero) => {
             fig.hidden = i !== floor;
         });
         hero.querySelectorAll('.sc-seg button[data-floor]').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.floor) === floor)));
+        if (!s.follow) {
+            s.targetCam = overview();
+        }
         if (snap) {
             s.cam = { ...(s.follow ? targetFor() : s.targetCam) };
         }
@@ -119,7 +142,7 @@ const setup = (hero) => {
         order = orderOf(bosses);
         buildPins(views, bosses, order, { jump, hover: (i) => { s.hoverBossIdx = i; kick(); } });
         if (rail) {
-            buildRail(rail, bosses, order, jump);
+            buildRail(rail, bosses, order, duration, jump);
             hero.classList.toggle('has-rail', bosses.length > 0);
         }
     };
@@ -137,7 +160,7 @@ const setup = (hero) => {
         s.playing = false;
         s.follow = false;
         focusButton?.setAttribute('aria-pressed', 'false');
-        s.targetCam = { ...OVERVIEW };
+        s.targetCam = overview();
     };
 
     const killsDrawn = () => {
@@ -153,7 +176,7 @@ const setup = (hero) => {
         setText(hero.querySelector('[data-live-clock]'), duration === null ? '' : clock(s.t * duration));
         setText(hero.querySelector('[data-live-status]'), statusOf(dungeon, bosses, order, wipes, s.t));
         setText(hero.querySelector('[data-live-kills]'), `${kills.toLocaleString('en-US')} kills`);
-        setText(hero.querySelector('[data-live-bosses]'), `${done.length}/${bosses.length} bosses`);
+        setText(hero.querySelector('[data-live-bosses]'), `${done.length} / ${bosses.length} bosses`);
         const timeText = duration === null ? `${Math.round(s.t * 100)}%` : `${clock(s.t * duration)} / ${clock(duration)}`;
         setText(hero.querySelector('[data-time]'), timeText);
         setText(playButton, s.playing ? 'Pause' : s.t >= 1 ? 'Replay' : 'Play');
@@ -170,6 +193,9 @@ const setup = (hero) => {
             button.classList.toggle('done', done.includes(i));
             button.classList.toggle('now', i === s.activeBossIdx && s.t < 1);
         });
+        setText(rail?.querySelector('.dg-rail-count'), `${done.length} / ${bosses.length}`);
+        miles?.querySelectorAll('.dg-mile.boss').forEach((mark) => mark.classList.toggle('passed', done.includes(Number(mark.dataset.boss))));
+        fill?.style.setProperty('--at', String(s.t));
         return { kills };
     };
 
@@ -182,6 +208,7 @@ const setup = (hero) => {
             const y = view.ty + (boss.y / 1000) * v.h * view.scale;
             pin.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
             pin.classList.toggle('done', boss.t !== null && boss.t <= edge);
+            pin.classList.toggle('now', i === s.activeBossIdx && s.t < 1);
         }
         const shown = s.hoverBossIdx >= 0 && bosses[s.hoverBossIdx]?.floor === v.idx ? s.hoverBossIdx : recent(bosses, s.t);
         const boss = shown >= 0 && bosses[shown].floor === v.idx ? bosses[shown] : null;
@@ -318,7 +345,7 @@ const setup = (hero) => {
             const action = event.target.closest('button')?.dataset.zoom;
             const { vw, vh } = size(v);
             if (action === 'fit') {
-                manual({ ...OVERVIEW });
+                manual(overview());
                 return;
             }
             if (action) {
@@ -404,7 +431,7 @@ const setup = (hero) => {
 
     rebuildBosses();
     refreshCells();
-    s.cam = { ...(s.follow ? targetFor() : OVERVIEW) };
+    s.cam = { ...(s.follow ? targetFor() : overview()) };
     s.targetCam = { ...s.cam };
     kick();
 
@@ -457,7 +484,7 @@ const setup = (hero) => {
         if (s.follow && order.length > 0) {
             setFloor(bosses[order[0]].floor, true);
         }
-        s.cam = { ...(s.follow ? targetFor() : OVERVIEW) };
+        s.cam = { ...(s.follow ? targetFor() : overview()) };
         s.targetCam = { ...s.cam };
         drawLoose();
         hero.dungeonReady = { bosses: new Set(bosses.map((boss) => boss.name)), creatures: new Set(data.floors.flatMap((cells) => (cells ?? []).map((cell) => cell[0])).concat(data.plot.map((cell) => cell[0]))) };

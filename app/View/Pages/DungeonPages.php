@@ -259,7 +259,7 @@ final class DungeonPages
                 $boss['median_at_s'] === null ? '–' : '+'.Format::duration($boss['median_at_s']),
                 Format::number($boss['kills']),
                 Format::number($boss['characters']),
-                $runs === 0 || $boss['kills'] === 0 ? '–' : Format::percent(min(1, $boss['kills'] / $runs)),
+                $runs === 0 || $boss['kills'] === 0 ? '–' : ['text' => Format::percent(min(1, $boss['kills'] / $runs)), 'bar' => round(min(1, $boss['kills'] / $runs) * 3, 2).'rem'],
                 $boss['wipes'] === 0 ? '–' : Format::number($boss['wipes']).' ('.Format::percent($boss['wipes'] / $fights).')',
                 $boss['median_ms'] === null ? '–' : Format::duration($boss['median_ms'] / 1000),
                 $boss['drops'] === [] ? '–' : Format::count(count($boss['drops']), 'item'),

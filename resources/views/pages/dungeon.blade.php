@@ -5,7 +5,7 @@
     <x-slot:filters><x-scope-filters :filters="$d['filters']" />@if ($d['wingsNav'])<x-seg label="Wing" :items="$d['wingsNav']" />@endif</x-slot:filters>
   </x-page-head>
   <x-tally :items="$d['figures']" />
-  <x-sheet>
+  <x-sheet class="dg-sheet">
     @if ($d['floors'] || $d['places']['kills'] > 0)
     <x-module span="w12" :first="true" :last="true" class="floors dg-hero" id="h-map" heading="Map" :hideHeading="true" data-dungeon-replay data-dungeon="{{ $d['name'] }}" data-places="{{ $d['places']['url'] }}">
       @if ($d['floors'])
@@ -15,8 +15,8 @@
           <i class="dg-dot" aria-hidden="true"></i>
           <span class="dg-clock" data-live-clock>00:00</span>
           <span class="dg-status" data-live-status aria-live="off"></span>
-          <span class="dg-pill" data-live-kills></span>
-          <span class="dg-pill" data-live-bosses></span>
+          <span class="dg-chip" data-live-kills></span>
+          <span class="dg-chip" data-live-bosses></span>
         </div>
         <div class="dg-ctl">
           <button type="button" class="dg-btn" data-focus aria-pressed="false" hidden>Follow run</button>
@@ -52,6 +52,7 @@
         <button type="button" class="dg-btn" data-restart aria-label="Replay from the start">↺</button>
         <button type="button" class="dg-btn" data-speed aria-label="Speed 1×">1×</button>
         <div class="dg-timeline">
+          <div class="dg-fill" data-fill></div>
           <div class="dg-miles" data-miles></div>
           <input type="range" min="0" max="1000" step="1" value="0" data-slider aria-label="Run time" aria-valuetext="0%">
         </div>
@@ -60,9 +61,9 @@
       @endif
       <div class="dg-layers">
         @if ($d['places']['kills'] > 0)
-        <label><input type="checkbox" data-layer="kills" checked> Kills</label>
-        <label><input type="checkbox" data-layer="route" checked> Route</label>
-        <label><input type="checkbox" data-layer="wipes" checked> Wipes</label>
+        <label class="dg-toggle k"><input type="checkbox" data-layer="kills" checked><i aria-hidden="true"></i>Kills</label>
+        <label class="dg-toggle r"><input type="checkbox" data-layer="route" checked><i aria-hidden="true"></i>Route</label>
+        <label class="dg-toggle w"><input type="checkbox" data-layer="wipes" checked><i aria-hidden="true"></i>Wipes</label>
         <select data-places-creature aria-label="Creature">
           <option value="">All creatures</option>
           @foreach ($d['places']['creatures'] as $creature)
@@ -90,7 +91,7 @@
   <div class="dg-tabs" data-dungeon-tabs>
     <noscript><style>.dg-tabs > .sc-tabs { display: none; }</style></noscript>
     <div class="sc-tabs" role="tablist" aria-label="Dungeon details">
-      <button type="button" role="tab" id="tab-h-b" aria-controls="h-b" aria-selected="true" class="on">Bosses</button>
+      <button type="button" role="tab" id="tab-h-b" aria-controls="h-b" aria-selected="true" class="on"><span>Bosses</span>@if ($d['bosses'])<b class="dg-count" aria-hidden="true">{{ count($d['bosses']) }}</b>@endif</button>
       <button type="button" role="tab" id="tab-h-t" aria-controls="h-t" aria-selected="false" tabindex="-1">Pace &amp; wings</button>
       <button type="button" role="tab" id="tab-h-c" aria-controls="h-c" aria-selected="false" tabindex="-1">Creatures &amp; deadliest</button>
       <button type="button" role="tab" id="tab-h-l" aria-controls="h-l" aria-selected="false" tabindex="-1">Loot</button>
@@ -98,7 +99,7 @@
     <x-sheet id="h-b" role="tabpanel" aria-labelledby="tab-h-b">
       <x-module span="w12" :first="true" :last="true" id="h-boss" heading="Bosses" :hideHeading="true">
         @if ($d['bosses'])
-        <x-table :rows="$d['bosses']" :columns="[['label' => 'Boss'], ['label' => 'At', 'numeric' => true], ['label' => 'Kills', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Kill rate', 'numeric' => true], ['label' => 'Wipes', 'numeric' => true], ['label' => 'Median fight', 'numeric' => true], ['label' => 'Loot']]" style="margin-top:1.1rem" />
+        <x-table :rows="$d['bosses']" :columns="[['label' => 'Boss'], ['label' => 'At', 'numeric' => true], ['label' => 'Kills', 'numeric' => true], ['label' => 'Characters', 'numeric' => true], ['label' => 'Kill rate', 'numeric' => true], ['label' => 'Wipes', 'numeric' => true], ['label' => 'Median fight', 'numeric' => true], ['label' => 'Loot']]" />
         <p class="note">At is the middle time from entering to the kill. A kill or wipe counts once however many players of the group uploaded it. Drop rates are over the kills of every ruleset.</p>
         @else
         <x-note>No bosses recorded yet.</x-note>
@@ -151,7 +152,7 @@
     <x-sheet id="h-l" role="tabpanel" aria-labelledby="tab-h-l">
       <x-module span="w12" :first="true" :last="true" id="h-loot" heading="Loot" :hideHeading="true">
         @if ($d['loot']['rows'])
-        <x-table :rows="$d['loot']['rows']" :columns="[['label' => 'Item'], ['label' => 'Dropped', 'numeric' => true], ['label' => 'Best source']]" style="margin-top:1.1rem" />
+        <x-table :rows="$d['loot']['rows']" :columns="[['label' => 'Item'], ['label' => 'Dropped', 'numeric' => true], ['label' => 'Best source']]" />
         <p class="note">Loot covers every ruleset. <a href="{{ $d['loot']['href'] }}">{{ $d['loot']['label'] }}</a></p>
         @else
         <x-note>No loot recorded here yet.</x-note>
