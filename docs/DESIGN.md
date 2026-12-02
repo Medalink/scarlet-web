@@ -2140,7 +2140,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/account/camps` | Private, signed in only. The camps page over only the account's characters, through the same `CampsController`, view and scene as `/camps`, declared on its route with `->defaults(ScopeRequest::OWN, true)` and read through `ScopeRequest::ownCharacters()`, with the title "Your camps", no meta description, the head saying "1 of your 3 characters" (the characters with camp stays of the account's played characters, from `ScopePlay`; "No play recorded for your characters yet" before any has played), linking everyone's camps, "you" for "players" in the module headings, "Your characters by time by the fire" for the board, and the trades nav of the own profession pages with Camps beside the twelve. Private in the same way as `/account/professions`: no index, no canonical, `Cache-Control: private, no-store`. The answer carries `scope_characters` only for a player's own, so the public API answer is unchanged. With no character, or none with a camp stay, one line says Scarlet records this once a character of yours has camped. `/account` and `/account/characters` link it |
 | `/account/sessions` | Private, signed in only: the account's sessions as band cards, newest first, the app's Sessions view (Session bands; comp `account-sessions.html`). `h1` is `Sessions`; a `Sessions` tab sits after `Account` in the account nav. `?character=Name-Surname` narrows the list to one of the account's own characters, a 404 for any other name and for a character of another install; `?before={start}` is the cursor, the first piece's start of the oldest run shown, and `Show more` follows it. The picker lists `All characters` and each own character that has sessions. Declared with `cache.headers:private;no_store`, noindex, not in the sitemap. One `ListAccountSessions` Action reads it |
 | `/account/characters` | Redirects to `/account`, where the account's characters, play time by day, gold, level times, imported history and the addons' account totals (Addon counts > Reading) are drawn. Alts exist only there and in the owner bar of `/c/{name}`, which links the account's other characters. No public page, board, rollup or API response groups, dedupes or weights by account: each character is its own player there, and `characters.account_id` and `first_install_id` are hidden from the model's serialization |
-| `/dungeons`, `/dungeons/{instance}` | Public. **Index:** every dungeon and raid of the catalog on the `maps` disk (`App\Support\DungeonMaps::catalog()`), and any instance with counted runs that the catalog lacks, as cards ordered by the lowest level, dungeons first and raids after under their own heading. A card holds the name, the level range, runs, characters, median clear time and deaths a run, and the first floor's picture in the dark look; an instance with fewer than `min_characters` characters shows "Too few characters" in place of the figures. **Page:** `{instance}` is the instance map id (`/dungeons/90`). The head names it with its level range and its wings; the tiles are runs, characters, median clear time with the middle half, bosses a run and deaths a run. The tiles are a tally: Runs and Characters count up to their full values once when the page opens, and the other tiles stay as text. Each boss also shows its wipes (`boss_wipes`, one a minute however many players uploaded it, kept when `min_characters` characters wiped on it) and the median fight time of its kills; a catalog boss with wipes and no kill shown is matched by name and keeps the catalog name. The Wings module lists the runs, characters and median time of each wing (`dungeon_runs.wing`, over the merged runs with a boss killed, a run shared by a group counted once by its token) and shows only for a dungeon with wings. Clear time is spread over bins of 5 minutes for a dungeon and 15 for a raid, the last bin holding every longer run, and runs a day over the last 56 days, both read from the merged runs (`App\Support\MergedRuns`). Bosses are listed in game order (the catalog's order), each with kills, the characters who killed it, the kill rate (kills a run, 100% at most) and a link to `/encounters/{id}`, with the loot of each boss (`BossDrops`) in a collapsed row under it. The dungeon's loot is the loot index's item table narrowed to the zone `-{instance}` (`/loot?zone=-{instance}`), the creatures are the creatures met in that zone with their kills and the corpses looted (the counted loot windows; while no creature has been met there, the creatures whose corpses were looted take their place), and the deaths are the top killers of that zone, all under the ruleset and server filters of `/zones/{id}`. The Map section is the floor picker, the floor pictures, the numbered boss pins and the Kill places layer (Maps, Dungeon maps). Every read keeps the `min_characters` rule. A dungeon with no catalog entry and no run is 404 |
+| `/dungeons`, `/dungeons/{instance}` | Public. **Index:** every dungeon and raid of the catalog on the `maps` disk (`App\Support\DungeonMaps::catalog()`), and any instance with counted runs that the catalog lacks, as cards ordered by the lowest level, dungeons first and raids after under their own heading. A card holds the name, the level range, runs, characters, median clear time and deaths a run, and the first floor's picture in the dark look; an instance with fewer than `min_characters` characters shows "Too few characters" in place of the figures. **Page:** `{instance}` is the instance map id (`/dungeons/90`). The head names it with its level range and its wings; the tiles are runs, characters, median clear time with the middle half, bosses a run and deaths a run. The tiles are a tally: Runs and Characters count up to their full values once when the page opens, and the other tiles stay as text. Each boss also shows its wipes (`boss_wipes`, one a minute however many players uploaded it, kept when `min_characters` characters wiped on it) and the median fight time of its kills; a catalog boss with wipes and no kill shown is matched by name and keeps the catalog name. The Wings module lists the runs, characters and median time of each wing (`dungeon_runs.wing`, over the merged runs with a boss killed, a run shared by a group counted once by its token) and shows only for a dungeon with wings. Clear time is spread over bins of 5 minutes for a dungeon and 15 for a raid, the last bin holding every longer run, and runs a day over the last 56 days, both read from the merged runs (`App\Support\MergedRuns`). Bosses are listed in game order (the catalog's order), each with kills, the characters who killed it, the kill rate (kills a run, 100% at most) and a link to `/encounters/{id}`, with the loot of each boss (`BossDrops`) in a collapsed row under it. The dungeon's loot is the loot index's item table narrowed to the zone `-{instance}` (`/loot?zone=-{instance}`), the creatures are the creatures met in that zone with their kills and the corpses looted (the counted loot windows; while no creature has been met there, the creatures whose corpses were looted take their place), and the deaths are the top killers of that zone, all under the ruleset and server filters of `/zones/{id}`. The Map section is the floor picker, the floor pictures (plans where the app has drawn the instance, OpenMap's pictures otherwise), the numbered boss pins (from OpenMap's places, or from recorded kills on a plan) and the Kill places layer (Maps, Dungeon maps; Kill places on plans). Every read keeps the `min_characters` rule. A dungeon with no catalog entry and no run is 404 |
 | `/cards/{kind}/{key}.png` | Public. The preview card of a character, session, item, dungeon, feat or hardcore ruleset (Search engines and link previews): a 1200 by 630 PNG, 404 for anything the page itself would not show a signed-out visitor |
 | `/zones/-{instance}` | Redirects (301) to `/dungeons/{instance}`, with the query kept. `/zones/{id}` with a positive uiMap id is the zone page as before |
 
@@ -3368,17 +3368,24 @@ with a one-year cache under a path that carries the build's version.
 time: luminance mapped onto the sheet's greys, the sea darkest, so scarlet data reads on it the way it does on the
 landing page. The viewer remembers the choice. Survey is the default.
 
-**Dungeon maps.** A dungeon is not on the world map. Its page (`/dungeons/{instance}`) shows the map of each floor:
-the pictures the OpenMap addon ships (Blizzard's own dungeon maps, maps of WoW Forever's dungeons drawn by a player
-who lets OpenMap use them, and maps laid from the game's minimap pictures), drawn in the dark look by
-`tools/map-tiles/dungeons.mjs`: light and dark kept, most of the colour taken out. A floor picture is 1002 by 668.
-OpenMap's boss places (shares of the picture, 0 to 1) become numbered pins, and each boss in the list under the map
-links to its creature page when the site knows a creature of that name. The pictures are not in git: they live on the
-`maps` disk under `dungeons/` with `dungeons.json`, `/dungeon-maps/{instance}/{floor}.webp` serves them, and a page has
-the section only while that list has its instance (`App\Support\DungeonMaps`). `dungeons.json` also lists every dungeon
-and raid with its level range, its wings and its bosses in game order (`DungeonMaps::catalog()`), which is what the
-index lists. A drawn map is credited to its artist under the picture, by the name OpenMap credits, which comes from
-`dungeons.json` and is not in this repo.
+**Dungeon maps.** A dungeon is not on the world map. Its page (`/dungeons/{instance}`) shows the map of each floor.
+Where the app's plan folder has plans of the instance, the floors are those plans: Scarlet's own drawing of the game's
+terrain from above (the app's `app/maps-dark/instances`), one picture for each level or wing, in the order of the
+app's table. A plan is 2004 by 1336, 3:2, is served as it is, and its floor carries that size. Where the folder has no plan of the instance, the
+floors are the pictures the OpenMap addon ships (Blizzard's own dungeon maps, maps of WoW Forever's dungeons drawn by
+a player who lets OpenMap use them, and maps laid from the game's minimap pictures), drawn in the dark look by
+`tools/map-tiles/dungeons.mjs`: light and dark kept, most of the colour taken out. An OpenMap floor picture is 1002
+by 668. A plan names the instance's own level or wing, and a floor of OpenMap keeps its name. OpenMap's boss places
+(shares of the picture, 0 to 1) become numbered pins on its pictures, and each boss in the list under the map links to
+its creature page when the site knows a creature of that name. A plan has no OpenMap boss place: its bosses are pinned
+from recorded kills (Kill places, Bosses on plans). The pictures are not in git: they live on the `maps` disk under
+`dungeons/` with `dungeons.json`, `/dungeon-maps/{instance}/{floor}.webp` serves them, and a page has the section only
+while that list has its instance (`App\Support\DungeonMaps`). `dungeons.json` also lists every dungeon and raid with
+its level range, its wings and its bosses in game order (`DungeonMaps::catalog()`), which is what the index lists; the
+index card shows the first floor, a plan where there is one. A plan instance that the catalog does not list is not
+built. A floor of OpenMap is credited to its artist under the picture, by the name OpenMap credits, which comes from
+`dungeons.json` and is not in this repo. A plan floor has `plan: true`, `credit: null`, no boss shares and, with
+`yards`, its `cut` and `low` in yards (Kill places).
 
 **Kill places.** The addon writes a `KP` line after a kill's `K` line, inside an instance and only when the client
 gives a position: creature id, instance map id, and x, y, z in world yards times 10 (`kill_places`, decoder version
@@ -3395,10 +3402,32 @@ one instance (a cached read, `/dungeons/{instance}/places`), a creature filter n
 the instance has none. Whether the client gives a position inside an instance is not known
 from here; every module of the page reads without them.
 
+**Kill places on plans.** A plan's `yards` come from its frame: `across = yWest - yEast`, `east = 17066.67 - yWest`,
+`south = 17066.67 - xNorth`, and the picture is placed by the formula above. A plan also has a `cut`, the height in
+yards it is cut at. A kill place at height z (the stored z over 10) belongs to the plan with the lowest `cut` above z
+whose frame holds its x and y. A height above the cut of every plan whose frame holds it belongs to the highest of
+those plans, as in the app. A point that no frame holds is on no plan and goes to the plot of places off the pictures.
+A kill place with no z belongs to every plan whose frame holds it.
+Two levels over each other at one x and y have different cuts, so a cell must know its height: on an instance drawn
+from plans the cell is also split by the plan cuts, and the cell's level is the number of distinct cuts (tenths of a
+yard, ascending) at or below its z, `width_bucket(z, cuts)` in SQL, null when it has no z. A cell is the creature, the
+column, the row and the level, and the `min_characters` rule applies to that cell. Its cells carry the level as a
+fifth number; an instance not drawn from plans has cells of four numbers and its z is ignored. The server places a
+cell with a level by the lowest height of its band, the cut just under it (any cut for level 0), which gives the same
+plan for every z of the band.
+
+**Bosses on plans.** The catalog's bosses in game order are the list, as before. On an instance drawn from plans a
+boss is pinned where it was killed most: among the kept cells of a creature of that name, the one with the most kills
+that lies on a plan, and the pin is on the plan that holds it. The pin is numbered on its plan in game order, and a
+boss with no kept kill place is listed under the map as not placed, with no pin. OpenMap's boss shares are not used on
+plans, since they are shares of other pictures. A run's page uses the same rule for each kill it recorded: one pin for
+each 10-yard spot and level, numbered in the order the run first killed there.
+
 **Credit.** The credit under a map follows its look. The Survey look, which this site's tools draw from the game's
-terrain with no pixel of the game's map art, says "Terrain © Blizzard Entertainment. Drawn by Scarlet.". The Game look
-and the dungeon maps, which show the game's art as OpenMap lays it out, say "Map art © Blizzard Entertainment. Map by
-OpenMap." with OpenMap linked. The viewer rewrites the line when the look is switched. Data or code copied from OpenMap into this repo carries its MIT notice
+terrain with no pixel of the game's map art, says "Terrain © Blizzard Entertainment. Drawn by Scarlet.". So does a
+dungeon plan floor, which is drawn from the game's terrain the same way. The Game look and the dungeon floors of
+OpenMap, which show the game's art as OpenMap lays it out, say "Map art © Blizzard Entertainment. Map by OpenMap."
+with OpenMap linked. The viewer rewrites the line when the look is switched. Data or code copied from OpenMap into this repo carries its MIT notice
 (`tools/map-tiles/OPENMAP-LICENSE.txt`).
 
 **Where a recorded point is.** The recording gives a zone map and a position on it (`uiMapID`, x, y). The world

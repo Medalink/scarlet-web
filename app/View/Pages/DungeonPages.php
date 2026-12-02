@@ -84,6 +84,7 @@ final class DungeonPages
                 'href' => $row['kind'] === KillerKind::Creature->value && $row['npc_id'] !== null ? '/creatures/'.$row['npc_id'] : null,
             ], $killers),
             'floors' => self::floors($floors, (string) $r['name']),
+            'unplaced' => array_map(fn (array $boss): array => ['label' => (string) $boss['name'], 'href' => $boss['npc_id'] === null ? null : '/creatures/'.$boss['npc_id']], $r['unplaced']),
             'places' => [
                 'url' => '/dungeons/'.$instance.'/places',
                 'kills' => (int) $places['kills'],
@@ -296,7 +297,7 @@ final class DungeonPages
     {
         return array_map(fn (array $floor, int $n): array => [
             'label' => $floor['name'] ?? (count($floors) === 1 ? $dungeon : 'Floor '.($n + 1)),
-            'src' => $floor['src'], 'width' => $floor['width'], 'height' => $floor['height'], 'credit' => $floor['credit'],
+            'src' => $floor['src'], 'width' => $floor['width'], 'height' => $floor['height'], 'credit' => $floor['credit'], 'plan' => $floor['plan'],
             'across' => $floor['yards']['across'] ?? null,
             'bosses' => array_map(fn (array $boss): array => [
                 'label' => (string) $boss['name'], 'href' => $boss['npc_id'] === null ? null : '/creatures/'.$boss['npc_id'],

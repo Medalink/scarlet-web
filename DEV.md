@@ -355,9 +355,14 @@ To make them:
 cd tools/map-tiles
 pnpm install --frozen-lockfile
 node dungeons.mjs "<WoW folder>/_forever_/Interface/AddOns/OpenMap" ../../storage/app/maps/dungeons
+node dungeons.mjs "<WoW folder>/_forever_/Interface/AddOns/OpenMap" ../../storage/app/maps/dungeons "<the app's plan folder>"
 ```
 
-It takes a few seconds and writes 78 floors of 33 instances, about 6 MiB, with `dungeons.json`. The site reads that
+The second form adds the floor plans Scarlet drew (the app's `maps-dark/instances` folder: `plans.json` and one picture a
+plan). An instance with plans is drawn from them instead of the OpenMap pictures, with each plan's cut and low heights,
+and a plan for an instance the OpenMap folder does not have is skipped and printed. It takes a few seconds and writes 71
+floors of 34 instances, 34 of them plans, about 4 MiB, with `dungeons.json`; without the plan folder it writes 81 floors
+of 34 instances. The site reads that
 list at most once in five minutes and serves the pictures at `/dungeon-maps/<instance id>/<floor>.webp`. Without
 the folder a dungeon's page has no map section. `bin/deploy maps storage/app/maps` carries it to the server (docs/HOSTING.md, Map art).
 

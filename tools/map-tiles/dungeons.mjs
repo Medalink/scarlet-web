@@ -1,6 +1,14 @@
-// Builds the dungeon floor maps the dungeon pages show, from the maps the OpenMap addon ships.
+// Builds the dungeon floor maps the dungeon pages show, from the maps the OpenMap addon ships and, where the app has
+// drawn them, from its floor plans.
 //
-//   node dungeons.mjs <OpenMap folder> <out folder, normally storage/app/maps/dungeons>
+//   node dungeons.mjs <OpenMap folder> <out folder, normally storage/app/maps/dungeons> [<the app's plan folder>]
+//
+// The app's plan folder holds plans.json and the plan pictures it names (<map id>.<key>.webp, 3:2). An instance of
+// Data/Forever/Places.lua that has plans there is drawn from them and from no OpenMap picture: its floors are the plans
+// in table order, each with `name`, `credit: null`, `yards`, `cut` and `low` (yards, from the plan's frame and heights),
+// `plan: true`, the picture's own `width` and `height` and no boss pins, and the picture is copied byte for byte. A plan
+// instance that Places.lua does not list is skipped and printed. An instance without plans is built as described below.
+// Without the third argument every instance is.
 //
 // OpenMap has a picture per floor of each instance, as 12 tiles of 256 px (4 across, 3 down, the picture the first
 // 1002 x 668 px of them), from three tables under Data/Forever:
@@ -19,7 +27,7 @@
 // has there, "Dire Maul - East" being the wing East of Dire Maul) and its bosses in the game's order, and the
 // floors of the ones that have pictures: name, credit, `yards` where the table has them (east, south and across of the
 // picture's top-left corner, see DESIGN.md "Dungeon maps") and the boss pins. `version` changes when any picture or
-// the list does.
+// the list does, a plan picture or a number of a plan included.
 //
 // The pictures are Blizzard's art and a player's, so <out> stays out of git like the map tiles (storage/app/maps is
 // ignored). `bin/deploy maps` carries it to the server. A page shows a dungeon's map only while dungeons.json is there.
@@ -41,9 +49,12 @@ const COLOUR_KEPT = 0.3;
 const GAMMA = 1.25;
 const ENCODE = { quality: 84, effort: 6 };
 
-const [addon, out] = process.argv.slice(2);
-if (!addon || !out || basename(resolve(out)) !== 'dungeons' || resolve(addon).startsWith(resolve(out))) {
-    console.error('usage: node dungeons.mjs <OpenMap folder> <out folder named dungeons, which is replaced>');
+const EDGE = 17066.67;
+const PLAN_RATIO_TOLERANCE = 0.02;
+
+const [addon, out, planFolder] = process.argv.slice(2);
+if (!addon || !out || basename(resolve(out)) !== 'dungeons' || resolve(addon).startsWith(resolve(out)) || (planFolder && resolve(planFolder).startsWith(resolve(out)))) {
+    console.error('usage: node dungeons.mjs <OpenMap folder> <out folder named dungeons, which is replaced> [<the app\'s plan folder>]');
     process.exit(2);
 }
 const textures = join(addon, 'Media', 'Textures', 'Forever');
@@ -211,6 +222,35 @@ async function darkPicture(tiles) {
     return sharp(sheet, { raw: { width: WIDTH, height: HEIGHT, channels: 3 } }).webp(ENCODE).toBuffer();
 }
 
+function plansOf() {
+    const found = new Map();
+    if (!planFolder) {
+        return found;
+    }
+    const list = JSON.parse(readFileSync(join(planFolder, 'plans.json'), 'utf8'));
+    for (const [id, entry] of Object.entries(list)) {
+        const floors = entry.plans.map((plan) => {
+            const { xNorth, xSouth, yWest, yEast } = plan.frame;
+            const across = yWest - yEast;
+            if (!(across > 0) || Math.abs((xNorth - xSouth) / across - HEIGHT / WIDTH) > PLAN_RATIO_TOLERANCE || plan.width * HEIGHT !== plan.height * WIDTH) {
+                throw new Error(`plan ${plan.file} is not 3:2`);
+            }
+            const file = join(planFolder, plan.file);
+            if (!existsSync(file)) {
+                throw new Error(`${file} is not in the plan folder; nothing was written`);
+            }
+            const picture = readFileSync(file);
+            if (picture.length !== plan.bytes) {
+                throw new Error(`${file} is ${picture.length} bytes, plans.json says ${plan.bytes}`);
+            }
+            const yards = [EDGE - yWest, EDGE - xNorth, across].map((yard) => Math.round(yard * 100) / 100);
+            return { picture, floor: { name: plan.name, credit: null, yards, cut: plan.cut, low: plan.low, plan: true, width: plan.width, height: plan.height, bosses: [] } };
+        });
+        found.set(Number(id), { name: entry.name, floors });
+    }
+    return found;
+}
+
 async function main() {
     const sources = [
         { key: (id) => String(id), floors: floorsOf('DungeonMaps.lua', (id) => join(textures, 'MapTile', `${id}.blp`)) },
@@ -219,7 +259,10 @@ async function main() {
     ];
     const bosses = bossesByFloor('DungeonBosses.lua');
     const places = placesOf();
-    const pictured = [...new Set(sources.flatMap((source) => [...source.floors.keys()]))];
+    const allPlans = plansOf();
+    const skipped = [...allPlans.keys()].filter((id) => !places.has(id));
+    const plans = new Map([...allPlans].filter(([id]) => places.has(id)));
+    const pictured = [...new Set(sources.flatMap((source) => [...source.floors.keys()]))].filter((id) => !plans.has(id));
     const instances = [...new Set([...pictured, ...places.keys()])].sort((a, b) => a - b);
     const minimap = sources[2];
     const sourceOf = (id) => sources.find((source) => source.floors.has(id));
@@ -246,9 +289,17 @@ async function main() {
     let bytes = 0;
     for (const id of instances) {
         const floors = [];
-        const list = pictures(id);
-        if (list.length > 0) {
+        const list = plans.has(id) ? [] : pictures(id);
+        const drawn = plans.get(id)?.floors ?? [];
+        if (list.length + drawn.length > 0) {
             mkdirSync(join(out, String(id)), { recursive: true });
+        }
+        for (const [n, { picture, floor }] of drawn.entries()) {
+            writeFileSync(join(out, String(id), `${n + 1}.webp`), picture);
+            hash.update(picture);
+            bytes += picture.length;
+            count++;
+            floors.push(floor);
         }
         for (const [n, floor] of list.entries()) {
             const picture = await darkPicture(floor.tiles);
@@ -264,7 +315,9 @@ async function main() {
     hash.update(JSON.stringify(maps));
     const version = hash.digest('hex').slice(0, 10);
     writeFileSync(join(out, 'dungeons.json'), JSON.stringify({ version, width: WIDTH, height: HEIGHT, maps }));
+    const planFloors = [...plans.values()].reduce((sum, plan) => sum + plan.floors.length, 0);
     console.log(`${instances.length} instances, ${count} floors, ${(bytes / 1048576).toFixed(1)} MiB, version ${version}`);
+    console.log(`${plans.size} instances drawn from plans (${planFloors} floors), ${skipped.length} plan instances skipped${skipped.length > 0 ? ` (not in Places.lua: ${skipped.join(', ')})` : ''}`);
 }
 
 await main();

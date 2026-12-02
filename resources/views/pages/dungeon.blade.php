@@ -69,9 +69,15 @@
           @endforeach
         </ol>
         @endif
-        <figcaption>@if ($floor['credit'])Map drawn by {{ $floor['credit'] }} for <a href="https://github.com/openmap-world/openmap" rel="noopener">OpenMap</a>.@else Map art © Blizzard Entertainment. Map by <a href="https://github.com/openmap-world/openmap" rel="noopener">OpenMap</a>.@endif</figcaption>
+        <x-floor-credit :floor="$floor" />
       </figure>
       @endforeach
+      @if ($d['unplaced'])
+      <x-note>No kill place recorded yet for:
+        @foreach ($d['unplaced'] as $boss)@if ($boss['href'])<a href="{{ $boss['href'] }}">{{ $boss['label'] }}</a>@else{{ $boss['label'] }}@endif{{ $loop->last ? '.' : ',' }}
+        @endforeach
+      </x-note>
+      @endif
       @if ($d['places']['kills'] > 0)
       <figure class="floor-plot" hidden>
         <h3>Kill places off the pictures</h3>

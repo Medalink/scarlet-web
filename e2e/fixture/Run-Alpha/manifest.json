@@ -10,9 +10,9 @@
     },
     {
       "group": "combat",
-      "id": "6cb702c543e35474f07bcda77f8f76d3eb7cbfb47aa7755dddc8fd9dcfbf4d95",
+      "id": "e778aac9c35455e1e8464272326fbae61657788a7d2d6850c49ea15fda2362d0",
       "lines": 10,
-      "raw_bytes": 370,
+      "raw_bytes": 362,
       "session": 1795800000
     },
     {
@@ -24,9 +24,9 @@
     },
     {
       "group": "names",
-      "id": "d23ef3949f023b693c8e8dd17f28eb599daf3a36286eef7cc73631866a29bc27",
-      "lines": 5,
-      "raw_bytes": 201,
+      "id": "3c104cc1e41764eccee0b7148312893047e01d209992a5610eadab810789aca1",
+      "lines": 6,
+      "raw_bytes": 216,
       "session": 1795800000
     },
     {
@@ -37,5 +37,5 @@
       "session": 1795800000
     }
   ],
-  "set_digest": "dc49a590aa7f6b1a1f363b24bcd1bc803676f749a45e1fd5b1b3707c24e688d1"
+  "set_digest": "b9a8b2c951dd350af5658e340d0b12dc11121761122848c5617eb6b95cdab712"
 }

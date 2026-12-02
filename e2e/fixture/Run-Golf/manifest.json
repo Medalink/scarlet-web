@@ -1,0 +1,27 @@
+{
+  "character": "Run-Golf",
+  "parts": [
+    {
+      "group": "core",
+      "id": "b7e881bee94ea6d12db0e2af939496bd3dc00553ba36f94cb2d00d4cb497d4a0",
+      "lines": 5,
+      "raw_bytes": 284,
+      "session": 1796060000
+    },
+    {
+      "group": "combat",
+      "id": "27cda0442dd189b471a5fe7719026c4b17681bdb326d0065d030f0b373c4d0e7",
+      "lines": 6,
+      "raw_bytes": 234,
+      "session": 1796060000
+    },
+    {
+      "group": "names",
+      "id": "006d3bf8d23bf8c572017ce1be848a435b3524f3f98e2f4a88a5a1b69b933269",
+      "lines": 3,
+      "raw_bytes": 114,
+      "session": 1796060000
+    }
+  ],
+  "set_digest": "90481a0216a4d7a02e146039341270b5719d3a7b71d5d663ea455c495cc0362e"
+}

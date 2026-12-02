@@ -56,6 +56,7 @@ import * as pulse from "./checks/pulse.mjs";
 import * as runs from "./checks/runs.mjs";
 import * as runPage from "./checks/run-page.mjs";
 import * as runShared from "./checks/run-shared.mjs";
+import * as dungeonPlans from "./checks/dungeon-plans.mjs";
 import * as bands from "./checks/bands.mjs";
 import * as plausibility from "./checks/plausibility.mjs";
 
@@ -145,6 +146,10 @@ const REGISTRY = [
   { lane: "pages", name: "a run page lists its deaths with their time, killer and the boss they came before, and says so when it had none", run: runPage.aRunPageListsItsDeaths },
   { lane: "pages", name: "a run page needs a run of the character that began at that second", run: runPage.aRunPageNeedsARunOfTheCharacter },
   { lane: "pages", name: "the character page and the session page link the runs they list", run: runPage.characterAndSessionPagesLinkTheirRuns },
+  { lane: "pages", name: "a dungeon drawn from plans splits kill places by level, so three kills at one spot three levels apart land on three plans", run: dungeonPlans.dungeonPlacesSplitByLevel },
+  { lane: "pages", name: "a dungeon page drawn from plans credits the plans' terrain, pins a boss on its plan and lists the bosses no kill reached", run: dungeonPlans.dungeonPagePinsBossesOnTheirPlans },
+  { lane: "pages", name: "a dungeon with no plans keeps its floor pictures and their credit", run: dungeonPlans.dungeonWithoutPlansKeepsItsCredit },
+  { lane: "pages", name: "a run page in a dungeon drawn from plans pins each kill on the plan its height chooses", run: dungeonPlans.runPagePutsKillsOnTheirPlans },
   { lane: "pages", name: "a shared run joins the uploads of one run by its token or by boss kills within 15 seconds, links the players' run pages and shows the earliest kill of each boss", run: runShared.aSharedRunJoinsTheUploadsOfOneRun },
   { lane: "pages", name: "runs whose tokens differ are not one run however close their boss kills are, and a run with no other upload says so", run: runShared.runsWithDifferentTokensAreNotOneRun },
   { lane: "api", name: "the session list holds a run once, and the show of a piece inside it answers with the run", run: runs.theApiListsRunsNotPieces },

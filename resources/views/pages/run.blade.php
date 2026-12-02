@@ -1,4 +1,4 @@
-<x-layouts.sc :title="$d['title'].' · '.$d['who'].' · Scarlet'" :description="$d['who'].' in '.$d['title'].', '.App\View\Dates::text($d['at']).'.'" :canonical="$d['href'].'/runs/'.$d['at']->timestamp" :index="false">
+<x-layouts.sc :styles="['resources/css/dungeons.css']" :title="$d['title'].' · '.$d['who'].' · Scarlet'" :description="$d['who'].' in '.$d['title'].', '.App\View\Dates::text($d['at']).'.'" :canonical="$d['href'].'/runs/'.$d['at']->timestamp" :index="false">
 <div class="wrap">
   <x-page-head :title="$d['title']" :rule="false">
     <x-slot:sub><a href="{{ $d['href'] }}">{{ $d['who'] }}</a>@if ($d['level']), level {{ $d['level'] }}@endif, {{ App\View\Dates::dayTime($d['at']) }}. <a href="{{ $d['dungeonHref'] }}">All runs of {{ $d['dungeon'] }}</a></x-slot:sub>
@@ -53,7 +53,7 @@
           <li value="{{ $pin['n'] }}">{{ $pin['label'] }}@if ($pin['kills'] > 1) ×{{ $pin['kills'] }}@endif</li>
           @endforeach
         </ol>
-        <figcaption>@if ($floor['credit'])Map drawn by {{ $floor['credit'] }} for <a href="https://github.com/openmap-world/openmap" rel="noopener">OpenMap</a>.@else Map art © Blizzard Entertainment. Map by <a href="https://github.com/openmap-world/openmap" rel="noopener">OpenMap</a>.@endif</figcaption>
+        <x-floor-credit :floor="$floor" />
       </figure>
       @endforeach
       <x-note>Numbered in the order the run first killed in each 10-yard spot.</x-note>

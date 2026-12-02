@@ -38,13 +38,16 @@ class DungeonRecord
         private readonly DungeonRunSeries $series,
         private readonly DungeonBosses $bosses,
         private readonly DungeonKillPlaces $places,
+        private readonly DungeonBossPins $pins,
         private readonly LootItems $loot,
     ) {}
 
     /**
      * Everything the dungeon page and `/public/dungeons/{instance}` show: the runs (null while fewer than
      * `scarlet.min_characters` characters ran it), clear times and runs by day, the bosses with their drops, the
-     * dungeon-wide loot, the runs by wing, the creatures met, what killed characters, the floor maps and the creatures with kill places.
+     * dungeon-wide loot, the runs by wing, the creatures met, what killed characters, the floor maps (with `unplaced`,
+     * the catalog bosses a plan has no pin for, which the page lists and the API leaves out) and the creatures with kill
+     * places.
      * `{instance}` is the instance map id; its zone is `-{instance}`, and any zone row with that instance id. Null when
      * the ruleset is unknown or neither the catalog, the zones nor the runs know the instance.
      *
@@ -61,6 +64,8 @@ class DungeonRecord
         $ids = $scope->ids;
         $runs = $this->runs->handle($ids, $instance)[0] ?? null;
         $name = DungeonZones::name($instance, $facts, $runs);
+        $places = $this->places->handle($instance);
+        $drawn = $this->floors($instance, $zones, $facts['bosses'] ?? [], $places);
 
         return [
             'scope' => $scope,
@@ -80,37 +85,51 @@ class DungeonRecord
             'killers' => $this->killers($zones, $ids),
             'creatures' => $this->creatures($zones, $ids),
             'loot' => $this->loot->handle(new LootFilter(LootView::Items, -$instance), 0, self::LOOT)['rows'],
-            'floors' => $this->floors($instance, $zones),
-            'places' => $this->places->handle($instance),
+            'floors' => $drawn['floors'],
+            'unplaced' => $drawn['unplaced'],
+            'places' => $places,
         ];
     }
 
     /**
      * The floor maps (DungeonMaps), each boss with the id of the creature of that name when one is known: the one met in
-     * this dungeon, else the one with the most votes for the name.
+     * this dungeon, else the one with the most votes for the name. On an instance drawn from plans the floors hold the
+     * catalog's bosses that {@see DungeonBossPins} placed, in game order, and `unplaced` the ones it could not.
      *
      * @param  list<int>  $zones
-     * @return list<array<string, mixed>> name, credit, yards, src, width, height, bosses (name, x, y, npc_id)
+     * @param  list<string>  $catalog  the catalog's bosses in game order
+     * @param  array{cell: int, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>}  $places
+     * @return array{floors: list<array<string, mixed>>, unplaced: list<array{name: string, npc_id: int|null}>} floors: name, credit, plan, yards, src, width, height, bosses (name, x, y, npc_id)
      */
-    private function floors(int $instance, array $zones): array
+    private function floors(int $instance, array $zones, array $catalog, array $places): array
     {
         $floors = DungeonMaps::floors($instance);
-        $names = array_values(array_unique(array_column(array_merge([], ...array_column($floors, 'bosses')), 'name')));
+        $plans = array_any($floors, fn (array $floor): bool => $floor['plan']);
+        $names = array_values(array_unique([...array_column(array_merge([], ...array_column($floors, 'bosses')), 'name'), ...($plans ? $catalog : [])]));
         $named = $names === [] ? [] : DB::table('names')->where('kind', NameKind::Npc->value)->whereIn('name', $names)->orderBy('votes')->orderByDesc('id')->get(['id', 'name'])->all();
         $met = $named === [] ? [] : array_column($this->read->rows(
             $this->read->from(Rollup::CreatureFactsDaily, null)->select('npc_id')->whereIn('zone_id', $zones)->whereIn('npc_id', array_column($named, 'id'))->groupBy('npc_id'),
         ), 'npc_id');
         $known = [];
+        $creatures = [];
         foreach ([$named, array_filter($named, fn (object $row): bool => in_array($row->id, $met))] as $rows) {
             foreach ($rows as $row) {
                 $known[$row->name] = (int) $row->id;
             }
         }
+        foreach ($named as $row) {
+            $creatures[$row->name][] = (int) $row->id;
+        }
+        $pins = $plans ? $this->pins->handle($instance, array_intersect_key($creatures, array_flip($catalog)), $places) : [];
+        $unplaced = $plans ? array_values(array_map(fn (string $name): array => ['name' => $name, 'npc_id' => $known[$name] ?? null], array_filter($catalog, fn (string $name): bool => ! isset($pins[$name])))) : [];
 
-        return array_map(fn (array $floor): array => [...$floor, 'bosses' => array_map(
-            fn (array $boss): array => [...$boss, 'npc_id' => $known[$boss['name']] ?? null],
-            $floor['bosses'],
-        )], $floors);
+        return [
+            'floors' => array_map(fn (array $floor, int $n): array => [...$floor, 'bosses' => array_map(
+                fn (array $boss): array => [...$boss, 'npc_id' => $known[$boss['name']] ?? null],
+                $plans ? array_values(array_map(fn (string $name): array => ['name' => $name, 'x' => $pins[$name]['x'], 'y' => $pins[$name]['y']], array_filter($catalog, fn (string $name): bool => ($pins[$name]['floor'] ?? null) === $n))) : $floor['bosses'],
+            )], $floors, array_keys($floors)),
+            'unplaced' => $unplaced,
+        ];
     }
 
     /**
