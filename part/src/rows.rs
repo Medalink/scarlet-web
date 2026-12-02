@@ -147,21 +147,38 @@ impl<'a> Rows<'a> {
         self.out.push_str("}\n");
     }
 
-    fn quoted(&mut self, v: &str) {
-        self.out.push('"');
-        for c in v.chars() {
-            match c {
-                '"' => self.out.push_str("\\\""),
-                '\\' => self.out.push_str("\\\\"),
-                '\n' => self.out.push_str("\\n"),
-                '\r' => self.out.push_str("\\r"),
-                '\t' => self.out.push_str("\\t"),
-                c if (c as u32) < 0x20 => {
-                    let _ = write!(self.out, "\\u{:04x}", c as u32);
-                }
-                c => self.out.push(c),
-            }
-        }
-        self.out.push('"');
+    /// A value already written as JSON.
+    pub fn raw(&mut self, key: &str, json: &str) -> &mut Self {
+        let _ = write!(self.out, ",\"{key}\":{json}");
+        self
     }
+
+    fn quoted(&mut self, v: &str) {
+        quote_into(self.out, v);
+    }
+}
+
+/// `v` as a JSON string.
+pub fn quote(v: &str) -> String {
+    let mut out = String::with_capacity(v.len() + 2);
+    quote_into(&mut out, v);
+    out
+}
+
+fn quote_into(out: &mut String, v: &str) {
+    out.push('"');
+    for c in v.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => {
+                let _ = write!(out, "\\u{:04x}", c as u32);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
 }

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Ingest;
 
+use App\Actions\Fights\ReconcileFights;
 use App\Support\FactTable;
 use App\Support\FishingCode;
 use App\Support\SalesInputs;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class DeleteFactRows
 {
+    public function __construct(private readonly ReconcileFights $fights) {}
+
     /** The character column that copies the latest lifetime read of each group, which its removal clears. */
     private const array BASELINE_COLUMNS = [
         SharingGroup::QUESTS => 'quests_completed',
@@ -21,7 +24,8 @@ class DeleteFactRows
      * Delete decoded rows of some characters: those of one sharing group, or of every table. The rollups learn of it
      * from TimescaleDB's invalidation log. The sales rows of a character (`SalesInputs::TABLES`, and the rows a rebuild
      * has staged, `SalesInputs::STAGING`) go with every table and with each of the four groups the rule reads: they are
-     * built from the character's whole history. One session's rows go through `DeleteSessionFacts`.
+     * built from the character's whole history. The canonical combat log fights are made to agree with the uploads
+     * left (`ReconcileFights`), after every table or the `combatlog` group. One session's rows go through `DeleteSessionFacts`.
      *
      * @param  list<int>  $characterIds
      * @param  string|null  $group  null for every table
@@ -93,6 +97,9 @@ class DeleteFactRows
             if ($group === null || $group === $baselineGroup) {
                 DB::table('characters')->whereIn('id', $characterIds)->update([$column => null]);
             }
+        }
+        if ($group === null || $group === SharingGroup::COMBATLOG) {
+            $this->fights->handle($characterIds);
         }
         if ($group === null) {
             $deleted += DB::table('character_levels')->whereIn('character_id', $characterIds)->delete();

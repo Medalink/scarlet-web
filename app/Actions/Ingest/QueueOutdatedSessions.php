@@ -5,7 +5,9 @@ namespace App\Actions\Ingest;
 use App\Jobs\IngestSession;
 use App\Jobs\ReconcileCharacterClaims;
 use App\Models\AddonDay;
+use App\Models\Part;
 use App\Models\PlaySession;
+use App\Support\DecoderVersions;
 use App\Support\PartTool;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -71,13 +73,35 @@ class QueueOutdatedSessions
         return $characters->count();
     }
 
+    /**
+     * Rows decoded before the newest version that changed every session, or before a version that only added the rows
+     * of one group and have a part of that group. An addon day has no part of any group.
+     *
+     * @param  class-string<PlaySession|AddonDay>  $model
+     */
+    private function outdated(Builder $query, string $model, int $version): void
+    {
+        $query->whereNull('decoder_version')->orWhere('decoder_version', '<', DecoderVersions::full($version));
+        if ($model !== PlaySession::class) {
+            return;
+        }
+        foreach (DecoderVersions::additions($version) as $added => $group) {
+            $query->orWhere(fn (Builder $query) => $query
+                ->where('decoder_version', '<', $added)
+                ->whereExists(Part::query()
+                    ->whereColumn('parts.character_id', 'sessions.character_id')
+                    ->whereColumn('parts.session_start', 'sessions.session_start')
+                    ->where('parts.group_key', $group)));
+        }
+    }
+
     /** @param  class-string<PlaySession|AddonDay>  $model */
     private function queueNext(string $model, string $key, string $cursor, int $version, int $limit): int
     {
         $after = Cache::store('durable')->get($cursor);
         $rows = $model::query()
             ->select(['character_id', $key])
-            ->where(fn (Builder $query) => $query->whereNull('decoder_version')->orWhere('decoder_version', '<', $version))
+            ->where(fn (Builder $query) => $this->outdated($query, $model, $version))
             ->when(is_array($after), fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('character_id', '>', (int) $after[0])
                 ->orWhere(fn (Builder $query) => $query->where('character_id', (int) $after[0])->where($key, '>', (int) $after[1]))))

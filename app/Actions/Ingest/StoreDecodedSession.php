@@ -2,6 +2,7 @@
 
 namespace App\Actions\Ingest;
 
+use App\Actions\Fights\ReconcileFights;
 use App\Models\Part;
 use App\Support\Database\PartIds;
 use App\Support\DecodedSession;
@@ -31,13 +32,15 @@ class StoreDecodedSession
         private readonly MeasureDistance $distance,
         private readonly MarkPartsDecoded $markDecoded,
         private readonly InvalidateReconciles $reconciles,
+        private readonly ReconcileFights $fights,
     ) {}
 
     /**
      * Replace one session's rows with a fresh decode, in one short transaction: delete the session's rows (from the
      * tables its stored row lists, none when it has no stored row, since its fact rows are written with that row),
      * insert the new ones, write the session row and, for a counted session, the dictionaries, judge the character's
-     * sessions against each other (`CheckSessionPlausibility`), then bring the character's levels,
+     * sessions against each other (`CheckSessionPlausibility`), make the canonical combat log fights agree with the
+     * counted uploads of everyone (`ReconcileFights`), then bring the character's levels,
      * dungeon runs and summary up to date. The parts the decode read are marked decoded, also when they hold nothing
      * to store, so the sweep does not queue them again; a part whose row is gone by the time the character is locked
      * is dropped instead, so a decode never marks parts it no longer sees. A character is locked while this runs, so
@@ -67,6 +70,7 @@ class StoreDecodedSession
             $range = $this->union($stored?->range, $written);
             $this->joins->handle($characterId);
             $range = $this->union($range, $this->plausibility->handle($characterId));
+            $this->fights->handle([$characterId], $sessionStart);
             $range = $this->union($range, $this->levels->handle($characterId));
             $range = $this->union($range, $this->moneyLevels->handle($characterId));
             if (($stored !== null && $stored->spans->has(FactTable::DungeonRuns)) || $spans?->has(FactTable::DungeonRuns)) {

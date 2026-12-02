@@ -1432,6 +1432,15 @@ the session decoded again.
 | `inspected_gear` | `IG` | social | the gear of a player the uploader inspected: name and the `slot:itemID:enchantID:suffixID` list. Stored for later pages |
 | `battleground_matches` | `BM` | pvp | a match that ended: instance, zone name, rated, arena, the uploader's team, the winning side, duration, result, whether it affects rating |
 | `battleground_scores` | `BO` | social | another player's scoreboard row, read after the match: name, faction, class file, killing blows, honorable kills, deaths, honor, damage, healing, the objective stats. `match_at` is the end of the match (the last `BM 0` before the row), so one uploader's rows of one match share it |
+| `fight_uploads` | `FT` | combatlog | one fight as one uploader's combat log saw it: its number in the upload (`fight_no`), kind (`e` encounter, `t` other), encounter ids, difficulty, group size, success, seconds, instance key, event count, name. Came with decoder version 33. Combat log fights, below |
+| `fight_players` | `FP` | combatlog | a player in an upload's fight: `p`, player GUID, `Name-Surname` as the log gives it, class file, spec, level, active seconds, and whether this uploader's client wrote the log |
+| `fight_loadouts` | `FZ` | combatlog | the `COMBATANT_INFO` of a player at the start of an encounter fight: 22 stats, talent picks, gear and the auras on the player at the pull, as jsonb |
+| `fight_spells` | `FS` | combatlog | one player's total of one spell in one fight: kind (damage, healing, absorb, damage taken, cast), pet, amount, overkill or overheal, hits, crits, misses, absorbed |
+| `fight_creatures` | `FE` | combatlog | a creature kind the group fought in the fight: creatures seen, died, damage taken from players |
+| `fight_actions` | `FI` | combatlog | a player's interrupts, dispels, steals and resurrections in the fight, by spell |
+| `fight_deaths` | `FD` | combatlog | a player's death in the fight: seconds in, last position, and the last up to 5 hits taken, as jsonb |
+| `fight_auras` | `FA` | combatlog | a player's aura uptime in the fight: type, spell, seconds, applies, highest stack |
+| `fights`, `fight_sources`, `fight_combatants`, `combatants` (plain) | none: made from the `fight_*` rows above | combatlog | the canonical layer: one row per real fight however many uploaders saw it, the map from each upload's fight to it, the upload each player's figures are taken from, and each player of the log by GUID. Rebuilt by `ReconcileFights`, never by the decoder (Combat log fights) |
 
 Game reference tables, the same for every uploader: `items`, `zones`, `recipes` and `recipe_reagents` (`RQ`: what a
 recipe makes and needs) and `spells` (`SI`, `SD`: icon id, cast time, ranges, costs, passive, description). Every
@@ -1505,6 +1514,92 @@ How the tables are built (decisions the first implementation made):
   between the two dings) and the `ruleset_id` and `counted` of its first span. The level a character was first seen at
   has no row unless it is level 1 from creation. `level_time_ruleset` is a continuous aggregate over it.
 
+### Combat log fights
+
+The `combatlog` group holds every fight the game's combat log has, read by the app (FORMAT.md, "Combat log fights"):
+for each fight every player in it, with gear, talents and stats, damage, healing and damage taken by spell,
+creatures fought, interrupts and dispels, deaths and aura uptime. The owner's call of 2026-12-02 is that all of it is
+parsed and uploaded, other players' names are stored as the log gives them, and chat stays out.
+
+**Two layers.** The eight `fight_*` tables are fact hypertables like any other: they hold what one uploader's log said,
+carry the standard columns, and are replaced as a whole when the session is decoded again, deleted with the session's
+parts, with the `combatlog` group and with "delete everything" by the machinery every fact table has
+(`FactTable`, `DeleteSessionFacts`, `DeleteFactRows`). They are never read by a page directly: five group mates who
+upload the same boss each have a row for every player, and a page that read them would count the fight five times. A
+page reads the plain canonical layer:
+
+| Table | Row |
+| --- | --- |
+| `fights` | one real fight: kind, instance key, encounter ids, difficulty, group size, success, name, seconds, events, the first and last start any upload gave, the end of the longest upload, the number of uploads, and the upload its own figures come from |
+| `fight_sources` | one row per counted upload of a fight, keyed by `(character_id, session_start, fight_no)`, with the fight it belongs to, the upload's start and end and its event count |
+| `fight_combatants` | one row per player of a fight: the combatant and the upload and `p` whose rows are the player's figures in that fight |
+| `combatants` | one row per player GUID: the `Name-Surname` as the log gave it last, the class file, when first and last seen. A player who never uploaded has a row |
+
+`fight_no` is the fight's number inside one upload. It joins an upload's `fight_*` rows to each other and to
+`fight_sources`, and is never compared between uploads or used as a fight's identity. The same holds for `p`: it names
+a player inside one fight of one upload, and the player's identity is the GUID.
+
+**One fight, counted once.** FORMAT.md's identity rule decides which uploads are one fight. Two uploads are the same
+fight when their instance keys are equal and not empty (an empty key, a fight with no creature, never joins anything),
+and:
+
+- both are encounter fights, they carry the same encounter ids, and their starts are within 30 seconds, or
+- both are `t` fights, the gap between their spans (start to start plus seconds) is at most 30 seconds, and they have a
+  player GUID in common.
+
+The fights of one session are different fights, so a canonical fight never holds two uploads of one session. The
+candidate pairs are taken nearest start first, and a pair is skipped when it would put two uploads of one session in
+the same fight: a fight of one uploader joins the fight of another that began closest to it, not the packs fought
+before and after it. One exception is FORMAT.md's merge of differently cut trash: a `t` upload that truly overlaps
+(no 30 seconds of slack) fights of two or more others, with a player in common, joins them into one fight. Only counted
+uploads take part: an upload whose session carries a plausibility flag (`counted` false) has its `fight_*` rows and no
+canonical row, and counts again when its flag clears. Matching reads one instance key at a time, over every counted
+upload with that key.
+
+**Whose figures a fight keeps.** Each client logs only what is in its range, so no upload is complete, and the one that
+saw the most is the best account. The fight's own figures (kind, ids, success, name, seconds, events, difficulty, group
+size) come from the upload with the most events, ties to the earliest session start and then the lowest character id.
+Each player's figures come from the upload whose rows for that player have the largest summed `fight_spells` count,
+FORMAT.md's rule, ties to the fight's own upload if it saw the player, else the earliest. Rows of other uploads for the
+same player are kept in the `fight_*` tables and are not read, so nothing stacks. The loadout of a player comes from the
+same upload as their other figures; a player with no loadout there (an upload cut in the middle of an encounter) has
+none.
+
+**Keeping the canonical layer in step.** `ReconcileFights` makes it agree with the `fight_*` rows of some characters,
+inside the transaction that changes them, and is safe to run twice. It runs after `StoreDecodedSession` replaced a
+session (and after the plausibility judgement, which can flip `counted` on any session of the character), and from
+`DeleteFactRows` for the `combatlog` group and for "delete everything". It takes one advisory lock first, only when a
+character has or had fight rows, so two uploaders of one fight stored at the same moment cannot each make a fight of
+their own. The steps:
+
+1. Remove the `fight_sources` rows whose upload is gone or no longer counted, and every row of the session just
+   stored (its fight numbers mean other fights now).
+2. Collect the instance keys of the canonical fights that lost a source and of the counted uploads that have no
+   source. For each key, take every counted upload with that key, whoever sent it, and group them again as the
+   groups of the rule above, so a fight an upload bridged falls apart when that upload goes. A
+   group keeps the lowest id among the old fights of its uploads, so a fight page keeps its address; it gets a
+   new id when none of its uploads had one. An upload with no instance key matches nothing: it is a fight of its own,
+   and a fight that lost its only source is deleted.
+3. Write each component's `fights` row, its `fight_sources` and the election of `fight_combatants`; delete the
+   dissolved fights nothing took over, and the combatants no fight names any longer.
+
+Deleting what one uploader sent therefore takes that uploader's rows out of the canonical layer and leaves the fight
+with its other uploaders: when the removed upload was the one whose figures were read, the next best upload's are read
+instead (re-homing), and a fight no counted upload is left of is deleted. Removing the `combatlog` group, deleting a
+character's data or "delete everything" runs the same path. A player's own GUID stays as a combatant of fights that
+other uploaders sent: deleting what you uploaded removes your upload, not the appearances of your character in a
+group mate's log, which belong to that upload (the uploader's own record of who stood next to them).
+
+**Names.** `Name-Surname` is stored as the log gives it, in `fight_players` and `combatants`, with no pseudonym: the
+log names the player and the player's GUID, and the owner decided that fight pages show them for real. No other line
+in the group names a player, and the names of this group are not read by the pseudonym rules (`player-fields.tsv` has
+no row for `FP`).
+
+**Decoder version.** Version 33 adds the eight tables. It changes nothing for a session with no `combatlog` part, so
+the scheduled outdated pass (Re-decode) skips a session or an addon day whose `decoder_version` is 32 unless the
+session has a `combatlog` part: `App\Support\DecoderVersions::GROUP_ONLY` names the groups a version added rows
+for. A session whose app sends combat log fights later gets the part as a new part and is decoded then.
+
 ### Mid-life characters
 
 A character can start uploading at any level. Every number is either lifetime (what the game reports for the whole
@@ -1541,7 +1636,10 @@ two, and an observed number says "since <first seen date>" wherever a lifetime t
   an upload was decoded; `sessions.updated_at` is the last decode. Every ten minutes the scheduler
   runs `ingest:redecode --outdated`, which queues the next 1000 sessions with an older or no version once the
   backfill queue is empty, so production rebuilds its stored rows by itself after a decoder change. A cursor in the
-  durable cache walks the sessions in key order, so a session that keeps failing cannot hold the rest back.
+  durable cache walks the sessions in key order, so a session that keeps failing cannot hold the rest back. A version
+  that only adds rows for one sharing group (`DecoderVersions::GROUP_ONLY`, version 33 and `combatlog`) leaves the
+  sessions of the version before it alone when they lack a part of that group, and leaves the addon days alone, which
+  never hold such lines; the rows of a session without the group are the same under both versions.
   `php artisan ingest:redecode` without the option queues every session regardless, then
   `php artisan levels:rebuild` recomputes joins, summaries, levels and the money rows' `level_complete` flags and
   refreshes the aggregates.

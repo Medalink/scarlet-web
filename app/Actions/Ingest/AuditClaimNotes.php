@@ -4,6 +4,7 @@ namespace App\Actions\Ingest;
 
 use App\Support\AddonKind;
 use App\Support\ClaimStatus;
+use App\Support\DecoderVersions;
 use App\Support\PartTool;
 use App\Support\SharingGroup;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class AuditClaimNotes
             order by ch.name, c.origin, encounter
             limit 20
             SQL,
-            [AddonKind::Boss->value, ClaimStatus::Held->value, $characterId, $characterId, SharingGroup::COMBAT, $this->tool->decoderVersion(), self::BOSS_SESSION_REACH, self::BOSS_SESSION_REACH],
+            [AddonKind::Boss->value, ClaimStatus::Held->value, $characterId, $characterId, SharingGroup::COMBAT, DecoderVersions::full($this->tool->decoderVersion()), self::BOSS_SESSION_REACH, self::BOSS_SESSION_REACH],
         ) as $row) {
             $lines[] = "{$row->character_name}: {$row->claims} boss claims of {$row->origin} for encounter {$row->encounter} are held beside a session decoded at the current version, which has no kill of it";
         }

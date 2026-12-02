@@ -824,6 +824,58 @@ minutes before the row. When the session has none, the first row of a run of row
 
 `BS`, the uploader's own row, is not decoded.
 
+### The `fight_*` tables (combatlog: `FT`, `FP`, `FZ`, `FS`, `FE`, `FI`, `FD`, `FA`)
+
+Came with decoder version 33. One row per line, written as the line is read; every row's `at` is the start of its
+fight (the time all lines of a fight carry), so the rows of one fight share it. `fight_no` is the fight's number in the
+upload and `p` the player's number in that fight (DESIGN.md, Combat log fights): they join rows of one upload and are
+never identities. A line with no `fight_no` (and, where the table has it, no `p`) writes no row, and neither does a
+second `FT` of a number already read or a second `FP` of a `p`. Zero fields of `FS` and `FE` are `0`, not null. The
+`name` of a player is Name-Surname as the log gave it, in clear. The uploader is the character whose session holds
+the lines; `fight_players.logger` marks the player that character is.
+
+`fight_uploads` (`FT`):
+
+| Key | Type | |
+| --- | --- | --- |
+| `fight_no` | int | |
+| `kind` | string | `e` encounter, `t` anything else |
+| `encounter_ids` | string or null | comma-joined, null for a `t` fight |
+| `difficulty_id`, `group_size` | int or null | encounter fights |
+| `success` | bool or null | encounter fights |
+| `seconds` | number | the line's length, two decimals |
+| `instance_key` | string or null | `server-instanceID-zoneUID`; null when no creature appears |
+| `events` | int | |
+| `name` | string or null | |
+
+`fight_players` (`FP`): `fight_no`, `p`, `guid` (`Player-<server>-<8 hex>`), `name`, `class_file` (string or null),
+`spec_id` (int or null), `player_level` (int or null), `active_seconds` (number or null), `logger` (bool).
+
+`fight_loadouts` (`FZ`): `fight_no`, `p`, `stats` (22 ints in the log's order, an empty one `0`), `talents` (`[nodeID,
+entryID, rank]` triples), `gear` (objects `slot`, `item`, `enchant` (int or null), `gems`, `bonus` (int lists)),
+`auras` (objects `spell`, `stacks`).
+
+`fight_spells` (`FS`): `fight_no`, `kind` (`d` damage done, `h` healing done, `a` absorbs, `t` damage taken, `c`
+casts), `p`, `by_npc` (the pet that cast it or the creature that hit the player; int or null), `spell_id` (`0` a melee
+swing), `amount`, `overflow` (overkill or overheal), `count`, `crits`, `misses`, `absorbed`.
+
+`fight_creatures` (`FE`): `fight_no`, `npc_id`, `seen`, `died`, `damage`.
+
+`fight_actions` (`FI`): `fight_no`, `kind` (`i` interrupt, `x` dispel, `s` steal, `r` resurrect), `p`, `spell_id`,
+`extra_spell_id` (the interrupted, dispelled or stolen spell; int or null), `count`.
+
+`fight_deaths` (`FD`): `fight_no`, `p`, `seconds` (from the fight's start), `x`, `y` (world yards times 10), `ui_map_id`
+(int or null each), `hits` (up to 5 objects, newest first: `spell` (the spell id, or the type of an environmental hit),
+`amount`, `overkill`, `by` (a creature's npcID as an int, `p<n>` as text for a group player, or null)).
+
+`fight_auras` (`FA`): `fight_no`, `p`, `type` (`b` buff, `d` debuff), `spell_id`, `seconds`, `applies`, `max_stacks`
+(int or null).
+
+The canonical tables `fights`, `fight_sources`, `fight_combatants` and `combatants` are not decoder rows: ingest builds
+them from the counted `fight_*` rows of all uploaders (DESIGN.md, Combat log fights), and a page reads them, never the
+rows above, to count a fight once. A session with no `combatlog` part writes no `fight_*` row and nothing is nulled
+for it: the group has no column in another table.
+
 ### `auction_prices` (economy: `AQ`)
 
 One row per `AQ` line: a price the auction house showed the player. `kind` (string or null) is `c` a commodity

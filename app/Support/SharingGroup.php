@@ -16,6 +16,8 @@ final class SharingGroup
 
     public const string COMBAT = 'combat';
 
+    public const string COMBATLOG = 'combatlog';
+
     public const string MOVEMENT = 'movement';
 
     public const string WORLD = 'world';

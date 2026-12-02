@@ -17,6 +17,7 @@ pub mod dungeon_npcs;
 pub mod dungeons_ref;
 pub mod errors;
 pub mod fates;
+pub mod fights;
 pub mod fishing;
 pub mod flows;
 pub mod group;

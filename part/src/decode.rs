@@ -13,6 +13,7 @@ use crate::class::{Class, Now, OPEN_WORLD, place_of};
 use crate::death::Hit;
 use crate::dungeon_npcs::{self, DungeonNpcs};
 use crate::dungeons_ref;
+use crate::fights::CombatFights;
 use crate::group::{GroupBook, Rule};
 use crate::peer::Peers;
 use crate::plausibility::{Plausibility, Totals};
@@ -30,7 +31,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 32;
+pub const DECODER_VERSION: u32 = 33;
 
 const HOUR_MS: i64 = 3_600_000;
 const SUBZONE_CHARS: usize = 128;
@@ -378,6 +379,7 @@ struct Dec<'o> {
     class: Class,
     prof: Professions,
     social: Social,
+    fights: CombatFights,
     group: GroupBook,
     peers: Peers,
     baselines: Baselines,
@@ -928,6 +930,15 @@ impl Dec<'_> {
                     "BM" => self.social.on_bm(&ctx, &mut self.w, &f),
                     _ => self.social.on_bo(&ctx, &mut self.w, &f),
                 }
+            }
+            "FT" | "FP" | "FZ" | "FS" | "FE" | "FI" | "FD" | "FA" => {
+                let ctx = Ctx {
+                    session: self.session,
+                    at: t,
+                    level: self.lvl(),
+                    zone_id: self.zone_id,
+                };
+                self.fights.on_line(&ctx, &mut self.w, code, &f);
             }
             "AQ" => {
                 let server_id = self.server_id;
@@ -2024,6 +2035,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         class: Class::default(),
         prof: Professions::default(),
         social: Social::default(),
+        fights: CombatFights::default(),
         group: GroupBook::new(character, has_group("professions")),
         peers: Peers::default(),
         baselines: Baselines::default(),

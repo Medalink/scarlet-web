@@ -63,6 +63,14 @@ enum FactTable: string
     case LootRolls = 'loot_rolls';
     case PeerOpens = 'peer_opens';
     case PeerDrops = 'peer_drops';
+    case FightUploads = 'fight_uploads';
+    case FightPlayers = 'fight_players';
+    case FightLoadouts = 'fight_loadouts';
+    case FightSpells = 'fight_spells';
+    case FightCreatures = 'fight_creatures';
+    case FightActions = 'fight_actions';
+    case FightDeaths = 'fight_deaths';
+    case FightAuras = 'fight_auras';
 
     /** `money_changes.src` of a balance carried over from the `S` line (core), against `M` money lines (economy). */
     public const string MONEY_LINE = 'M';
@@ -94,6 +102,8 @@ enum FactTable: string
             self::PathPoints, self::MovementStretches, self::Flights => SharingGroup::MOVEMENT,
             self::CreatureSightings => SharingGroup::WORLD,
             self::Emotes, self::HardcoreDeaths, self::WhoResults, self::InspectedGear, self::BattlegroundScores, self::GroupSpans, self::GroupMates => SharingGroup::SOCIAL,
+            self::FightUploads, self::FightPlayers, self::FightLoadouts, self::FightSpells,
+            self::FightCreatures, self::FightActions, self::FightDeaths, self::FightAuras => SharingGroup::COMBATLOG,
             self::BattlegroundMatches => SharingGroup::PVP,
             self::TalentChanges, self::TalentSnapshots, self::TalentRespecs, self::TalentGroupSpans => SharingGroup::BUILD,
         };
