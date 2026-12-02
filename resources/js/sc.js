@@ -1,5 +1,6 @@
 import './local-time.js';
 import './sc/tip.js';
+import './sc/gear.js';
 import { controls } from './sc/controls.js';
 import { replay } from './sc/replay.js';
 import { route } from './sc/route.js';

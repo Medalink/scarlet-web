@@ -1,0 +1,9 @@
+scarlet-part	1	Mantle-Wearer	1796200000	build
+6000	G	1	91011	0		0
+10	G	2	91002	0		0
+10	EN	5	91005	1891		0	
+5	GT	5	91005	Wanderer's Tunic | Binds when equipped | Chest | Cloth | 24 Armor | +4 All Stats
+5	SC	g	sta	160
+10	SC	l	str	140
+10	SC	t	armor	1300
+10	SC	a	crit	5.5

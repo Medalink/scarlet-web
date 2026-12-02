@@ -1,0 +1,48 @@
+{
+  "character": "Mantle-Wearer",
+  "parts": [
+    {
+      "group": "core",
+      "id": "8e917aaa3c0f5a54b45e85baf002f16ffe3abbd0189ab8797b2a00492787e200",
+      "lines": 3,
+      "raw_bytes": 186,
+      "session": 1796100000
+    },
+    {
+      "group": "build",
+      "id": "6825b91357739c41540f6e1986db6182678269c2471d1243a10018be63238d67",
+      "lines": 47,
+      "raw_bytes": 1062,
+      "session": 1796100000
+    },
+    {
+      "group": "names",
+      "id": "9438ea90efaabb256859c9642b055dcef63aa3fe63e514b9147062f6f6e6d6cf",
+      "lines": 23,
+      "raw_bytes": 579,
+      "session": 1796100000
+    },
+    {
+      "group": "core",
+      "id": "e23f2ae2bc7e736c30f058d94c7117d5a9d295cc670a850e59b95b325ee58e4f",
+      "lines": 3,
+      "raw_bytes": 186,
+      "session": 1796200000
+    },
+    {
+      "group": "build",
+      "id": "687c83bea33440d584e7bac961dbde0c70936b8c6604bc6ee4547b80c0605bfb",
+      "lines": 8,
+      "raw_bytes": 268,
+      "session": 1796200000
+    },
+    {
+      "group": "names",
+      "id": "c05e27872f0fba9eaefc565eaf25ab32de8fa479c9dd4acb5f9dd315d0b0a55f",
+      "lines": 9,
+      "raw_bytes": 259,
+      "session": 1796200000
+    }
+  ],
+  "set_digest": "3891a7f2b493f41792e39689df53afc8684c2bd5f4b1cd282c2a89a6fc77c943"
+}

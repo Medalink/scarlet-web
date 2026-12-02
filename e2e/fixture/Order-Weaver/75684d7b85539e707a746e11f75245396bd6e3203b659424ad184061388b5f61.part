@@ -1,0 +1,10 @@
+scarlet-part	1	Order-Weaver	1795965000	names
+100	IN	91021	Bastion Helm
+1	IN	91022	Bastion Visor
+1	IN	91023	Marsh Gloves
+98	II	91021	4	0		50	40	2000	1	1
+1	IQ	91021	3
+1	II	91022	4	0		52	40	2400	1	1
+1	IQ	91022	3
+1	II	91023	4	0		44	35	700	2	1
+1	IQ	91023	2

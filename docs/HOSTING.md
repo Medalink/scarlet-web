@@ -774,7 +774,9 @@ adds those and leaves the rest of the store as it is.
 
 nginx serves `/item-icons/<file id>.png`, `/spell-icons/<file id>.png` and a scene's `/scene-art/<scene>/tex/` and `icons/` files from that folder
 as it does the tiles, with no PHP and no cookie. PHP answers the same addresses in development, and on the droplet
-until `bin/deploy` has carried `deploy/nginx/nginx.conf` there. A scene's `models.json` stays with PHP.
+until `bin/deploy` has carried `deploy/nginx/nginx.conf` there. A scene's `models.json` stays with PHP, and so does
+`/item-icons/item/<item id>.png` (nginx's icon rule does not match it): its address holds no version, so PHP sends `public, max-age=300`
+on its 200 and its 404 and a rebuilt art map reaches browsers and the edge within five minutes.
 
 ## Edge cache
 
@@ -785,7 +787,7 @@ and the origin use the same test.
 | What | Origin sends | Edge result |
 | --- | --- | --- |
 | `/map-tiles/`, `/item-icons/`, `/spell-icons/`, a scene's `tex/` and `icons/` | nginx from disk, `public, immutable`, no cookie | cached for a year |
-| `/scene-art/<scene>/models.json` and `/dungeon-maps/` | `App\Http\Middleware\PublicArt`: PHP with no session and no cookie; `public, max-age=300` for the models, `public, immutable` for a floor map | cached 5 minutes, or a year |
+| `/scene-art/<scene>/models.json`, `/item-icons/item/<item id>.png` and `/dungeon-maps/` | `App\Http\Middleware\PublicArt`: PHP with no session and no cookie; `public, max-age=300` for the models and the item icon by item id (its 404 too), `public, immutable` for a floor map | cached 5 minutes, or a year |
 | `/cards/` | `App\Http\Controllers\Web\CardController` under `PublicArt`: PHP with no session and no cookie; `public, max-age=604800, s-maxage=60` at the entity's current `?v=` stamp, `public, max-age=60` at any other | cached 1 minute, a stamped address under its own cache key |
 | `/api/v1/public/*` | `App\Http\Middleware\PublicApi`: every answer needs an API key and is `private, max-age=300` (30 for the answers that name characters) | never cached at the edge |
 | The public pages (`routes/pages.php`, `/`, `/demo`) | `App\Http\Middleware\EdgeCacheable`: no session, no cookie, `s-maxage=60` | cached 1 minute |

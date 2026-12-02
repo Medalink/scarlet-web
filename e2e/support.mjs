@@ -44,7 +44,15 @@ export const PRIEST = "Candle-Warden";
 export const SHAMAN = "Totem-Caller";
 /** A Warrior that a third install uploads for one check (e2e/checks/goals.mjs), with skills, reputations and a session under 900 seconds. */
 export const GOALS = "Vale-Reader";
-export const LOCAL_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
+/** A Warrior a fourth install uploads for e2e/checks/gear.mjs: two sessions that read what it wears, and a second character that read none. */
+export const GEAR = "Mantle-Wearer";
+export const BARE = "Bare-Walker";
+export const PLAIN = "Plain-Wearer";
+/** A Warrior of the gear install with three sessions that name its helm, stored in two orders (e2e/checks/gear.mjs). */
+export const ORDER = "Order-Weaver";
+/** A Warrior of the gear install whose session writes ids and gem lists too large for the columns that hold them. */
+export const RANGE = "Bound-Wearer";
+export const LOCAL_HOSTS =["127.0.0.1", "localhost", "[::1]"];
 /** A remember cookie makes EdgeCacheable treat the reader as signed in, so a page read reaches the origin, not the 60 s page cache. */
 export const ORIGIN_COOKIE = { name: "remember_web_e2e", value: "lane" };
 /** True when a caller that guarantees the whole setup (e2e/boot.mjs) asks that a check it set up for never skips. */
@@ -78,7 +86,7 @@ export const STRANGER_CHARACTERS = [STRANGER, LEDGER, MAGE, DRUID, ROGUE, PRIEST
 export const HARDCORE_CHARACTERS = [SURVIVOR, FALLEN, HIDDEN];
 
 /** The characters of the first install: every folder of e2e/fixture the stranger install does not hold, so a new class fixture needs no list to join. */
-export const INSTALL_CHARACTERS = fs.readdirSync(FIXTURES).filter((name) => !STRANGER_CHARACTERS.includes(name) && name !== GOALS && name !== FAULT_READER && !UNLEARNED_CHARACTERS.includes(name) && !HARDCORE_CHARACTERS.includes(name)).sort();
+export const INSTALL_CHARACTERS = fs.readdirSync(FIXTURES).filter((name) => !STRANGER_CHARACTERS.includes(name) && name !== GOALS && name !== GEAR && name !== BARE && name !== PLAIN && name !== ORDER && name !== RANGE && name !== FAULT_READER && !UNLEARNED_CHARACTERS.includes(name) && !HARDCORE_CHARACTERS.includes(name)).sort();
 
 export class Skip extends Error {}
 

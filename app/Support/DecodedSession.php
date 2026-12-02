@@ -39,6 +39,12 @@ final class DecodedSession
     /** @var list<array<string, mixed>> */
     public array $talentNodes = [];
 
+    /** @var list<array<string, mixed>> the equipment slots a session touched (`gear` rows) */
+    public array $gear = [];
+
+    /** @var list<array<string, mixed>> the last value of each stat a session read (`stats` rows) */
+    public array $stats = [];
+
     /** @var array<string, mixed>|null */
     public ?array $summary = null;
 
@@ -170,6 +176,8 @@ final class DecodedSession
             'pn' => $this->pseudonyms[] = $row,
             'talent_trees' => $this->talentTrees[] = $row,
             'talent_nodes' => $this->talentNodes[] = $row,
+            'gear' => $this->gear[] = $row,
+            'stats' => $this->stats[] = $row,
             'sessions' => $this->summary = $row,
             default => null,
         };

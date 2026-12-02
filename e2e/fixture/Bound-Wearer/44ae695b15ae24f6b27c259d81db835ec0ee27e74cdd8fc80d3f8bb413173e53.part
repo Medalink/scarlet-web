@@ -1,0 +1,9 @@
+scarlet-part	1	Bound-Wearer	1795995000	names
+100	IN	91031	Lantern Hood
+1	IN	91032	Rope Belt
+49	IN	91101	Azure Sapphire
+1	IN	91102	Ruby Shard
+49	II	91031	4	0		30	20	300	0	1
+1	IQ	91031	1
+1	II	91032	4	0		32	20	350	0	1
+1	IQ	91032	1

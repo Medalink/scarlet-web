@@ -43,6 +43,7 @@ import * as installs from "./checks/installs.mjs";
 import * as removal from "./checks/removal.mjs";
 import * as admin from "./checks/admin.mjs";
 import * as session from "./checks/session.mjs";
+import * as gear from "./checks/gear.mjs";
 import * as goals from "./checks/goals.mjs";
 import * as hardcore from "./checks/hardcore.mjs";
 import * as unlearned from "./checks/unlearned.mjs";
@@ -172,6 +173,12 @@ const REGISTRY = [
   { lane: "browser", name: "every date on a character page and a session page is rewritten into the contract's form with an exact hover text", run: browser.datesReadInTheBrowser },
   { lane: "browser", name: "a character's head counts its figures up to their full values while the walked cells draw in, and shows the finished head at once under reduced motion", run: figures.characterPlaysItsHistoryBack },
   { lane: "owner", name: `a character page shows the Skills, Reputation and Records of the app from the lines uploaded, drops each with its sharing group and shows it again once the group is back`, run: goals.goalsPageShowsSkillsReputationAndRecords },
+  { lane: "owner", name: "a character page shows the Gear it wears in 19 slots with quality, enchant and gem line and tooltips, from a session read alone and then with a newer one, the character's latest stats in the centre, and the same gear and stats when the newer session is decoded first", run: gear.gearShowsWhatTheCharacterWears },
+  { lane: "owner", name: "a character with gear and no stat lines shows its Gear with no stat groups", run: gear.characterWithGearAndNoStatsShowsNoStatGroups },
+  { lane: "owner", name: "a character whose sessions read no gear has no Gear section or link, and its overview still shows", run: gear.characterWithoutGearHasNoGearSection },
+  { lane: "owner", name: "three sessions of one character, stored newest first or oldest first, show the same gear: the newest reading of a slot whole, and a tooltip read just before its enchant line kept", run: gear.gearOfSessionsDoesNotDependOnTheirOrder },
+  { lane: "owner", name: "a session with item, enchant and gem ids too large for their columns still stores: the page answers 200, drops those lines and shows four gems", run: gear.oversizedIdsAndGemListsStoreAndThePageAnswers },
+  { lane: "owner", name: "an item's icon by id answers the game's art or a 404, both with a public five-minute cache, and a non-numeric or eight-digit id is a 404", run: gear.itemIconByIdAnswersArtOr404 },
   { lane: "owner", name: "a skill a character unlearned shows under Unlearned with its rank and last-held day, one under an empty expanded header too, and one under a collapsed header or renamed between reads stays learned", run: unlearned.unlearnedSkillsShowWhereAndWhenTheyWereHeld },
   { lane: "owner", name: "the owner sees a toast for a new feat once, and a visitor sees none", run: owner.ownerSeesNewFeatOnce },
   { lane: "owner", name: "the admin ingest chart paints the stacked bars it draws and every key swatch in a colour, and its thin lines hold their width", serial: "aging", run: figures.adminStacksAndKeysArePainted },

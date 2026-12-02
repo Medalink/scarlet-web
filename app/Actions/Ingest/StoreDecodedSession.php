@@ -20,6 +20,8 @@ class StoreDecodedSession
         private readonly UpsertDictionaries $dictionaries,
         private readonly UpsertReferenceFacts $reference,
         private readonly UpsertTalentLayouts $layouts,
+        private readonly UpsertCharacterGear $gear,
+        private readonly UpsertCharacterStats $stats,
         private readonly SummarizeTalents $talents,
         private readonly SummarizeBaselines $baselines,
         private readonly MarkSessionJoins $joins,
@@ -71,6 +73,7 @@ class StoreDecodedSession
             $range = $this->union($stored?->range, $written);
             $this->joins->handle($characterId);
             $range = $this->union($range, $this->plausibility->handle($characterId));
+            $this->writeLatest($characterId, $sessionStart, $decoded, $partIds);
             $range = $this->union($range, $this->levels->handle($characterId));
             $range = $this->union($range, $this->moneyLevels->handle($characterId));
             if (($stored !== null && $stored->spans->has(FactTable::DungeonRuns)) || $spans?->has(FactTable::DungeonRuns)) {
@@ -112,6 +115,30 @@ class StoreDecodedSession
         $this->layouts->handle($characterId, $decoded, countUpload: ! $namesCounted);
 
         return [$span, $spans];
+    }
+
+    /**
+     * Write the gear and stats of a session that still counts once the plausibility pass has run, dated no later than the
+     * server received the session's parts (the newest `parts.created_at` of the parts the decode read), which a client clock
+     * cannot move and a second decode reads again unchanged. A session the pass flagged writes nothing; rows an earlier
+     * counted state wrote stay.
+     *
+     * @param  list<string>  $partIds
+     */
+    private function writeLatest(int $characterId, int $sessionStart, DecodedSession $decoded, array $partIds): void
+    {
+        if (($decoded->gear === [] && $decoded->stats === []) || $partIds === []) {
+            return;
+        }
+        $counted = DB::table('sessions')->where('character_id', $characterId)->where('session_start', $sessionStart)->where('counted', true)->exists();
+        $received = PartIds::whereIn(Part::query()->where('character_id', $characterId)->where('session_start', $sessionStart), $partIds)
+            ->toBase()->selectRaw('(extract(epoch from max(created_at)) * 1000)::bigint as ms')->value('ms');
+        if (! $counted || $received === null) {
+            return;
+        }
+
+        $this->gear->handle($characterId, $decoded, (int) $received);
+        $this->stats->handle($characterId, $decoded, (int) $received);
     }
 
     /**

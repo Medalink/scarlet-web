@@ -1232,6 +1232,59 @@ const warlock = (() => {
 page("class.html", "Name-Surname the warlock: shards, Life Taps and demons", "search", warlock.body, "", false, { sheets: ["../../resources/css/site.css", "../../resources/css/app.css", "../../resources/css/game.css", "assets/class.css"], bodyClass: "art", main: 'data-class="WARLOCK"' });
 
 // ------------------------------------------------------------------------------ character
+const gearTile = (slot, label, q, name, sub, tip, side) => {
+  if (!name) return `<li class="gear-slot empty" data-slot="${slot}"><span class="gear-ico" role="img" aria-label="${label}, empty"></span><div class="gear-txt"><span class="gear-name">${label}</span></div></li>`;
+  const lines = tip.map((l, i) => `<p${i === 0 ? ' class="h"' : l.startsWith("+") ? ' class="ench"' : ""}>${l}</p>`).join("");
+  return `<li class="gear-slot q${q}" data-slot="${slot}"><button type="button" class="gear-ico" aria-label="${label}: ${name}" aria-expanded="false" aria-describedby="gear-tip-${slot}"></button><div class="gear-tip" id="gear-tip-${slot}" role="tooltip">${lines}</div><div class="gear-txt"><a class="gear-name" href="item.html">${name}</a>${sub ? `<span class="gear-sub">${sub}</span>` : ""}</div></li>`;
+};
+const gearLeft = [
+  gearTile(1, "Head", 3, "Cowl of the Drowned Reed", "Enchanted · Blue gem", ["Cowl of the Drowned Reed", "Binds when equipped | Head", "Cloth | 38 Armor", "+31 Intellect", "Requires Level 36", "Item Level 41", "+8 Intellect", "Sell Price: 3g 12s"]),
+  gearTile(2, "Neck", 2, "Marshwarden Locket", "", ["Marshwarden Locket", "Binds when picked up | Neck", "+9 Stamina", "Requires Level 31"]),
+  gearTile(3, "Shoulder", 3, "Mantle of Still Water", "Enchanted", ["Mantle of Still Water", "Binds when equipped | Shoulder", "Cloth | 31 Armor", "+5 Spirit", "Requires Level 35"]),
+  gearTile(15, "Back", 2, "Silt-Stained Cloak", "", ["Silt-Stained Cloak", "Binds when equipped | Back", "21 Armor", "Requires Level 34"]),
+  gearTile(5, "Chest", 4, "Robe of the Quiet Tide", "Enchanted · Blue gem, Red gem", ["Robe of the Quiet Tide", "Binds when picked up | Chest", "Cloth | 55 Armor", "+21 Stamina", "Requires Level 38"]),
+  gearTile(4, "Shirt", 1, "Weathered Linen Shirt", "", ["Weathered Linen Shirt", "Shirt"]),
+  gearTile(19, "Tabard", 0, "", "", []),
+  gearTile(9, "Wrist", 2, "Bracers of the Reed Bed", "", ["Bracers of the Reed Bed", "Binds when equipped | Wrist", "Cloth | 14 Armor", "+6 Intellect"]),
+].join("");
+const gearRight = [
+  gearTile(10, "Hands", 3, "Gloves of Slow Dusk", "Enchanted", ["Gloves of Slow Dusk", "Binds when equipped | Hands", "Cloth | 23 Armor"]),
+  gearTile(6, "Waist", 2, "Cord of the Marsh Stalker", "", ["Cord of the Marsh Stalker", "Binds when equipped | Waist", "Cloth | 17 Armor"]),
+  gearTile(7, "Legs", 3, "Leggings of Low Tide", "Enchanted", ["Leggings of Low Tide", "Binds when equipped | Legs", "Cloth | 33 Armor"]),
+  gearTile(8, "Feet", 2, "Greaves of the Marshwalker", "", ["Greaves of the Marshwalker", "Binds when equipped | Feet", "Mail | 52 Armor"]),
+  gearTile(11, "Finger", 2, "Band of River Silt", "", ["Band of River Silt", "Binds when equipped | Finger", "+6 Stamina"]),
+  gearTile(12, "Finger", 0, "", "", []),
+  gearTile(13, "Trinket", 3, "Fisher's Charm", "", ["Fisher's Charm", "Binds when picked up | Trinket", "Use: Restores 120 mana"]),
+  gearTile(14, "Trinket", 0, "", "", []),
+].join("");
+const gearWeapons = [
+  gearTile(16, "Main hand", 3, "Staff of the Reed Warden", "Enchanted", ["Staff of the Reed Warden", "Binds when equipped | Two-hand Staff", "78 - 118 Damage", "Requires Level 37"]),
+  gearTile(17, "Off hand", 0, "", "", []),
+  gearTile(18, "Ranged", 2, "Marsh Reed Wand", "", ["Marsh Reed Wand", "Wand", "22 - 41 Shadow Damage"]),
+].join("");
+const gearStatGroups = [
+  ["Base", [["Strength", "41"], ["Agility", "38"], ["Stamina", "112"], ["Intellect", "287"], ["Spirit", "164"], ["Armor", "1,204"], ["Health", "2,187"], ["Power", "3,416"], ["Item level", "41"]]],
+  ["Melee", [["Attack power", "96"], ["Crit chance", "3.40%"], ["Hit chance", "1.00%"], ["Haste", "0.00%"], ["Expertise", "0"], ["Swing time", "2.60"]]],
+  ["Ranged", [["Attack power", "52"], ["Crit chance", "2.10%"], ["Haste", "0.00%"]]],
+  ["Spell", [["Spell power", "148"], ["Healing power", "148"], ["Crit chance", "6.85%"], ["Hit chance", "3.00%"], ["Haste", "0.00%"], ["Mana regeneration", "14.20"]]],
+  ["Defenses", [["Dodge chance", "4.12%"], ["Parry chance", "0.00%"], ["Block chance", "0.00%"]]],
+  ["Resistances", [["Holy", "0"], ["Fire", "10"], ["Nature", "0"], ["Frost", "0"], ["Shadow", "25"], ["Arcane", "0"]]],
+];
+const gearStats = `<div class="gear-stats">${gearStatGroups.map(([title, rows]) => `<section><h4>${title}</h4><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></section>`).join("")}</div>`;
+const gearSection = `
+  <section class="gear" aria-labelledby="h-gear">
+    <h2 id="h-gear">Gear</h2>
+    <div class="gear-sheet">
+      <ul class="gear-col left" aria-label="Left slots">${gearLeft}</ul>
+      <div class="gear-mid">
+        <h3>Maren-Ashlow</h3>
+        <p>Level 38 Orc Warlock</p>
+        ${gearStats}
+      </div>
+      <ul class="gear-col right" aria-label="Right slots">${gearRight}</ul>
+      <ul class="gear-wpn" aria-label="Weapons">${gearWeapons}</ul>
+    </div>
+  </section>`;
 page("character.html", "Maren-Ashlow: character", "search", `
 <section class="ch-head" aria-labelledby="h1">
   <div class="stage"><canvas id="map" role="img" aria-label="Every path the character walked in Saltmarsh Reach, with deaths as crosses"></canvas></div>
@@ -1246,7 +1299,7 @@ page("character.html", "Maren-Ashlow: character", "search", `
   <div class="own" aria-label="Only you see this bar">
     <span class="state on">Public page</span><span>Economy hidden from visitors</span><span>Last upload 12 minutes ago, 214 sessions</span>
     <span class="sp"><a href="account.html">Sharing and privacy</a><label class="sw"><input type="checkbox" checked aria-label="Public page"><i></i></label></span>
-  </div>${warlock.band}
+  </div>${gearSection}${warlock.band}
   <section class="week" aria-labelledby="h-week">
     <div><h2 id="h-week">This week</h2><p>Mon 16 to Sun 22 Nov</p></div>
     <div><dt>Played</dt><dd>8h 48m</dd></div><div><dt>Dungeons</dt><dd>1</dd></div><div><dt>Quests</dt><dd>26</dd></div><div><dt>Gold</dt><dd>+9g 52s</dd></div><div><dt>Zones</dt><dd>4</dd></div>
@@ -1269,7 +1322,8 @@ const med = mk(1, 60);
 Comp.lines("pace", { x0: 1, x1: 60, y1: 200, yt: [0, 50, 100, 150, 200], yf: (v) => v + "h", xt: [1, 10, 20, 30, 40, 50, 60], series: [{ cls: "a thin", pts: med, band: med.map(([l, t]) => [l, t * 0.78, t * 1.29]) }, { cls: "b", pts: mk(0.9, 38, true), mark: 37 }] });
 const r = Comp.rng(9); let m = 20; Comp.lines("gold", { w: 380, h: 130, x0: 0, x1: 29, y1: 80, yt: [0, 40, 80], yf: (v) => v + "g", xt: [], series: [{ cls: "g", pts: Array.from({ length: 30 }, (_, i) => [i, (m += r() * 4 - 0.6)]) }] });
 (function () { const cv = document.getElementById("map"), M = ScarletMap, b = cv.getBoundingClientRect(); const view = M.fit({ x0: 1500, y0: 500, x1: 9800, y1: 6100 }, { x: 0, y: 0, w: b.width, h: b.height }); M.terrain(cv, view, b.width, b.height, []); })();
-`, true, { sheets: ["assets/site.css", "assets/app.css", "assets/class.css"], main: 'style="--class: #a79bf5"' });
+document.querySelectorAll(".gear-slot:not(.empty) .gear-ico").forEach((b) => b.addEventListener("click", () => { const li = b.closest(".gear-slot"), on = !li.classList.contains("open"); document.querySelectorAll(".gear-slot.open").forEach((o) => o.classList.remove("open")); li.classList.toggle("open", on); b.setAttribute("aria-expanded", on); }));
+`, true, { sheets: ["assets/site.css", "assets/app.css", "assets/class.css", "assets/gear.css"], main: 'style="--class: #a79bf5"' });
 
 // -------------------------------------------------------------------------------- account
 const GROUPS = [["Character and sessions", "Sessions, levels, the zones you enter, your ruleset. Needed by every chart, so it is always sent while uploading is on.", 1, 1], ["Experience and levelling", "Experience gains and where they came from.", 1], ["Quests", "Accepts, turn-ins, objectives and rewards.", 1], ["Combat, kills and deaths", "Kills, deaths and what killed you, fights, bosses, casts.", 1], ["PvP and duels", "Honor, player kills, battlegrounds, duels.", 1], ["Movement and map paths", "Where you walked, flew and teleported.", 1], ["Creatures and places seen", "Creatures and objects you met and where you stood.", 1], ["Loot, items and drop rates", "What you looted and from what, loot rules and rolls.", 1], ["Gold, vendors, auctions, mail and trade", "Money, purchases, auctions, mail and trades.", 0], ["Professions and crafting", "Skills, crafts and recipes.", 1], ["Character build and gear", "Stats, gear, talents, spells and pets.", 1], ["Social and the players you meet", "Groups, guild, friends and players seen. Other players' names are sent only with this on.", 0], ["Collections, achievements, Legacy and reputation", "Legacy Challenges and points, mounts, pets, reputation.", 1], ["Game client and addons loaded", "Client checks, the addon list, UI errors, screenshots taken.", 1], ["Other addons", "What Scarlet records from other addons you run.", 1]];

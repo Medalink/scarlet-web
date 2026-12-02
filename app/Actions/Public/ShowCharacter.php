@@ -33,12 +33,14 @@ class ShowCharacter
         private readonly SessionsSection $sessions,
         private readonly ShowImportedHistory $imported,
         private readonly CharacterGoals $goals,
+        private readonly CharacterGear $gear,
+        private readonly CharacterStats $stats,
     ) {}
 
     /**
      * Null when the character is unknown or private to this viewer. `$viewer` is the account the page is shown to, `$sessions` how many sessions the section lists.
      *
-     * @return array{overview: array<string, mixed>, feats: array<string, mixed>, rates: array<string, mixed>|null, peers: array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null, class: ClassPage|null, grounded: list<Callout>, battlegrounds: array<string, mixed>|null, splits: array<string, mixed>, everyone: list<array<string, mixed>>, sessions: array<string, mixed>|null, goals: array<string, mixed>, imported: array<string, mixed>|null}|null
+     * @return array{overview: array<string, mixed>, feats: array<string, mixed>, rates: array<string, mixed>|null, peers: array{bracket: array{0: int, 1: int}, class: string, ruleset: string|null, cells: list<array{figure: PeerFigure, value: float, percent: int, n: int}>}|null, class: ClassPage|null, grounded: list<Callout>, battlegrounds: array<string, mixed>|null, splits: array<string, mixed>, everyone: list<array<string, mixed>>, sessions: array<string, mixed>|null, goals: array<string, mixed>, gear: array<int, array{item_id: int|null, enchant_id: int|null, gems: list<int>, tooltip: string|null, name: string|null, gem_names: array<int, string>, item: \stdClass|null}>, stats: array<string, float>, imported: array<string, mixed>|null}|null
      */
     public function handle(string $name, ?int $viewer, int $sessions, bool $addons): ?array
     {
@@ -66,6 +68,8 @@ class ShowCharacter
             'everyone' => $rulesetId === null ? [] : $this->everyone->handle($rulesetId),
             'sessions' => $this->sessions->handle($character, $viewer, (bool) $r['economy'], $sessions, $r['days']),
             'goals' => $goals,
+            'gear' => $this->gear->handle($character->id),
+            'stats' => $this->stats->handle($character->id),
             'imported' => $r['owner'] ? ($this->imported->handle([$character->id])[$character->id] ?? null) : null,
         ];
     }

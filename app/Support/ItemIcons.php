@@ -19,6 +19,12 @@ final class ItemIcons
         return self::folder()->icons($itemIds);
     }
 
+    /** The icon file id the art tool wrote for an item, null when the item or the art has none. */
+    public static function fileFor(int $itemId): ?int
+    {
+        return self::folder()->fileFor($itemId);
+    }
+
     private static function folder(): IconFolder
     {
         return new IconFolder('items', 'item-icons');

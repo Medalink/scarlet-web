@@ -1,0 +1,10 @@
+scarlet-part	1	Mantle-Wearer	1796200000	names
+100	IN	91011	Sentinel Crown
+1	IN	91002	Ashen Pendant
+1	IN	91005	Wanderer's Tunic
+98	II	91011	4	0		64	40	5600	1	1
+1	IQ	91011	4
+1	II	91002	4	0		55	40	1250	2	1
+1	IQ	91002	2
+1	II	91005	4	0		45	30	400	2	1
+1	IQ	91005	1

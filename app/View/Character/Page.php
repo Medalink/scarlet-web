@@ -41,9 +41,11 @@ final class Page
         $battlegrounds = Chapters::battlegrounds($bundle['battlegrounds']);
         $levelling = Chapters::levelling($r, $first);
         $loot = Chapters::loot($r);
+        $gear = Gear::data($bundle['gear'], $bundle['stats'], $head['name'], $character->level, $character->race, $character->class);
         $time = PlayTime::data($r['playBuckets'], $bundle['splits'], $character, $bundle['everyone'], $first);
 
         $sections = array_filter([
+            'gear' => $gear === null ? null : 'Gear',
             'overview' => 'Overview',
             'feats' => $feats === null ? null : 'Feats',
             'sessions' => $sessions === null ? null : 'Sessions',
@@ -66,6 +68,7 @@ final class Page
             'sections' => $sections,
             'overview' => Overview::data($bundle['rates'], $bundle['peers'], $bundle['class'], $r, $summary, $first),
             'goals' => Goals::data($bundle['goals'], $character),
+            'gear' => $gear,
             'feats' => $feats,
             'sessions' => $sessions,
             'class' => $class,

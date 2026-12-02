@@ -10,7 +10,7 @@ namespace App\Support;
 final class DecoderVersions
 {
     /** The version => the group whose rows it added. */
-    public const array GROUP_ONLY = [33 => SharingGroup::COMBATLOG];
+    public const array GROUP_ONLY = [33 => SharingGroup::COMBATLOG, 34 => SharingGroup::BUILD];
 
     /** The newest version, at or below `$version`, that changed rows of every session. */
     public static function full(int $version): int

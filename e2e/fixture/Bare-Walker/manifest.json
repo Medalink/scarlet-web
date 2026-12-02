@@ -1,0 +1,20 @@
+{
+  "character": "Bare-Walker",
+  "parts": [
+    {
+      "group": "core",
+      "id": "98ed8930036b3e791d980906acce653745d2addb52cca5afe978bcd57d439900",
+      "lines": 3,
+      "raw_bytes": 184,
+      "session": 1796300000
+    },
+    {
+      "group": "core",
+      "id": "d2d3ed3dc7dcebc47a91fdd756c8de0e204bb87128c385e60c9b959b3388a818",
+      "lines": 3,
+      "raw_bytes": 184,
+      "session": 1795980000
+    }
+  ],
+  "set_digest": "4a3e640dc4b7d5bd6709f4d1fa06bb39659915aa7a0f2049e5e3294e4ecb3118"
+}

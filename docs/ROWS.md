@@ -1081,6 +1081,50 @@ and a row whose group the last one already named writes none.
 | --- | --- | --- |
 | `spec_group` | int | the talent group, `1` or `2` |
 
+### `gear` (build: `G`, `EN`, `GT`)
+
+One row for each equipment slot (1 to 19) a `G`, `EN` or `GT` line of the session touched, written at the session's end:
+the slot's state after the session's lines were replayed in order, and the time of the last line that set it. `G` with
+itemID 0 empties the slot. `G` with another item (or suffix) sets the item and suffix, sets the enchant and gems when the
+line has them (its sixth and seventh fields; an empty enchant field means the client could not read the link and sets
+nothing) and drops the tooltip. `G` naming the held item sets the enchant and gems the same way and moves `at` only when
+it set them. `EN` sets the enchant and gems of the held item; a tooltip stored for the item is dropped when they change,
+unless a `GT` for the item was read at most 2 seconds before the `EN` (the addon writes a changed link's `GT` first and its
+`EN` up to half a second later), in which case it stays. `GT` sets the tooltip when its item is the held one. A line
+for another item than the one held, in a slot an emptying `G` left empty, is ignored; in a slot no `G` named, `EN` and
+`GT` adopt their item. A line whose item, suffix or enchant is above 2147483647 (or below 0, the suffix below -2147483647)
+is dropped, since the store keeps them in `integer` columns. `session` is the only prefix column; `level` and `zone_id`
+are not written.
+
+| Key | Type | |
+| --- | --- | --- |
+| `slot` | int | 1 head, 2 neck, 3 shoulder, 4 shirt, 5 chest, 6 waist, 7 legs, 8 feet, 9 wrist, 10 hands, 11 and 12 fingers, 13 and 14 trinkets, 15 back, 16 main hand, 17 off hand, 18 ranged, 19 tabard |
+| `item_id` | int or null | null when the slot was emptied |
+| `suffix_id` | int or null | null when only an `EN` or `GT` named the item |
+| `enchant_id` | int or null | `0` is read and means none; null is not read in this session |
+| `gems` | string or null | the gem item ids comma-joined, at most 4 (an item link holds no more), each from 1 to 2147483647, anything else in the field left out; `""` is read and means none; null is not read |
+| `tooltip` | string or null | the `GT` text, at most 1200 characters; null when none was read for the held item and enchant |
+| `at` | int | milliseconds of the last line that set the row |
+
+### `stats` (build: `SC`)
+
+One row for each key of the `SC` list in FORMAT.md that a session's `SC` lines named, written at the session's end: the last
+value of the key in the session and the time of that line. The reason of the line is not read: every `SC` value is the full
+current value, buffs and food included, as the game's character screen shows it. A key outside the list, a line with no
+number and a line of another code are ignored. `session` is the only prefix column; `level` and `zone_id` are not written.
+
+| Key | Type | |
+| --- | --- | --- |
+| `key` | string | `str agi sta int spi armor hp mp ap rap crit rcrit scrit sp heal hit shit exp haste rhaste shaste swing regen dodge parry block rholy rfire rnature rfrost rshadow rarcane ilvl` |
+| `value` | number | the stat, as read |
+| `at` | int | milliseconds of the line the value was read from |
+
+The decoder's `at` is the line's own time, which a client clock can set wrongly. The store (`StoreDecodedSession`) writes
+`gear` and `stats` rows into `character_gear` and `character_stats` only after the plausibility pass, and only for a
+session that still counts, and it dates each row no later than the newest `parts.created_at` among the parts the decode
+read, the server's own time. A session that later stops counting leaves the rows it wrote; the next counted session that
+reads the slot or key later replaces them.
+
 ### `talent_trees`, `talent_nodes` (build: `TV`, `TD`; names group)
 
 The layout of a class tree, which is the same for every player of a client build. Like `names`, these rows carry

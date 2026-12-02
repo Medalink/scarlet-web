@@ -14,6 +14,7 @@ use crate::death::Hit;
 use crate::dungeon_npcs::{self, DungeonNpcs};
 use crate::dungeons_ref;
 use crate::fights::{self, CombatFights};
+use crate::gear::Gear;
 use crate::group::{GroupBook, Rule};
 use crate::peer::Peers;
 use crate::plausibility::{Plausibility, Totals};
@@ -21,6 +22,7 @@ use crate::professions::{Here, Present, Professions, item_of};
 use crate::reference::Reference;
 use crate::rows::Rows;
 use crate::social::Social;
+use crate::stats::Stats;
 use crate::tables::{Groups, NameRefs, leading_id};
 use crate::talents::{Ctx, Talents};
 use crate::tallies::SAME_DEATH_MS;
@@ -31,7 +33,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 33;
+pub const DECODER_VERSION: u32 = 34;
 
 const HOUR_MS: i64 = 3_600_000;
 const SUBZONE_CHARS: usize = 128;
@@ -375,6 +377,8 @@ struct Dec<'o> {
     items: BTreeMap<u64, ItemAcc>,
     pn: BTreeMap<String, String>,
     talents: Talents,
+    gear: Gear,
+    stats: Stats,
     camp: Camp,
     class: Class,
     prof: Professions,
@@ -976,6 +980,8 @@ impl Dec<'_> {
             "IX" => {}
             "RJ" => self.on_rj(t, &f),
             "TA" | "TG" | "TQ" | "TV" | "TD" => self.on_talent(code, t, &f),
+            "G" | "EN" | "GT" => self.gear.on_line(t, code, &f),
+            "SC" => self.stats.on_line(t, &f),
             "TP" => {
                 self.tp_total = num(&f, 0);
                 self.tp_level = num(&f, 1);
@@ -1581,6 +1587,8 @@ impl Dec<'_> {
         }
         let s = self.session;
         self.talents.finish(s, &mut self.w);
+        self.gear.finish(s, &mut self.w);
+        self.stats.finish(s, &mut self.w);
         self.group
             .finish(s, self.end_ms, &self.pn, &self.peers, &mut self.w);
         let end = self.now(self.end_ms);
@@ -2031,6 +2039,8 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         items: BTreeMap::new(),
         pn: BTreeMap::new(),
         talents: Talents::default(),
+        gear: Gear::default(),
+        stats: Stats::default(),
         camp: Camp::default(),
         class: Class::default(),
         prof: Professions::default(),

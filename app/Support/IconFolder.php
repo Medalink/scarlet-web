@@ -37,6 +37,34 @@ final readonly class IconFolder
     public function icons(array $ids): array
     {
         $ids = array_values(array_unique($ids));
+        $found = $this->lookup($ids);
+        if ($found === null) {
+            return array_fill_keys($ids, null);
+        }
+
+        $icons = [];
+        foreach ($ids as $id) {
+            $file = $found['files'][$id];
+            $icons[$id] = $file > 0 ? "/{$this->route}/{$file}.png?v={$found['version']}" : null;
+        }
+
+        return $icons;
+    }
+
+    /** The icon file id of one id, null when the art or the id has none. */
+    public function fileFor(int $id): ?int
+    {
+        $file = $this->lookup([$id])['files'][$id] ?? 0;
+
+        return $file > 0 ? $file : null;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array{version: int, files: array<int, int>}|null the map's version and each id's icon file id, `0` for none; null when there is no readable map
+     */
+    private function lookup(array $ids): ?array
+    {
         $prefix = $this->route.':';
         $versionKey = $prefix.'version';
         $keys = array_map(fn (int $id): string => $prefix.$id, $ids);
@@ -48,14 +76,14 @@ final readonly class IconFolder
             Cache::put($versionKey, $version, self::CACHE_SECONDS);
         }
         if ($version === false) {
-            return array_fill_keys($ids, null);
+            return null;
         }
 
         $missing = array_filter($ids, fn (int $id): bool => ! isset($found[$prefix.$id]));
         if ($missing !== []) {
             $map = $this->map();
             if ($map === null) {
-                return array_fill_keys($ids, null);
+                return null;
             }
             $fresh = [];
             foreach ($missing as $id) {
@@ -64,13 +92,12 @@ final readonly class IconFolder
             Cache::putMany($fresh, self::CACHE_SECONDS);
         }
 
-        $icons = [];
+        $files = [];
         foreach ($ids as $id) {
-            $file = $found[$prefix.$id];
-            $icons[$id] = $file > 0 ? "/{$this->route}/{$file}.png?v={$version}" : null;
+            $files[$id] = (int) $found[$prefix.$id];
         }
 
-        return $icons;
+        return ['version' => $version, 'files' => $files];
     }
 
     private function mapPath(): string

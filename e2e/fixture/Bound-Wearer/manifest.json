@@ -1,0 +1,27 @@
+{
+  "character": "Bound-Wearer",
+  "parts": [
+    {
+      "group": "core",
+      "id": "39e52988b7f9e7f60270933c5146bb100ae1fb15b81e521f481276a4527c1054",
+      "lines": 3,
+      "raw_bytes": 185,
+      "session": 1795995000
+    },
+    {
+      "group": "build",
+      "id": "e91c8d08fdb0650b952280b994f5b8a28b19f522bfd4495f88ea82884d769fa7",
+      "lines": 4,
+      "raw_bytes": 190,
+      "session": 1795995000
+    },
+    {
+      "group": "names",
+      "id": "44ae695b15ae24f6b27c259d81db835ec0ee27e74cdd8fc80d3f8bb413173e53",
+      "lines": 8,
+      "raw_bytes": 228,
+      "session": 1795995000
+    }
+  ],
+  "set_digest": "9457cddb5fe7a60b252e3618446880ec411629d04b179488cdc77f980c1db1a0"
+}

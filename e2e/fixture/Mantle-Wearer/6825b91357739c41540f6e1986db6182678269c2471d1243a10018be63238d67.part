@@ -1,0 +1,48 @@
+scarlet-part	1	Mantle-Wearer	1796100000	build
+6000	G	1	91001	0		0	2544	91101
+5	EN	1	91001	2544	91101		
+5	GT	1	91001	Sentinel Greathelm | Binds when picked up | Head | Plate | 120 Armor | +24 Strength | +12 Stamina | Azure Sapphire
+10	G	2	91002	0		0	0	
+10	G	3	91003	0		0		
+10	G	5	91005	0		0	0	
+10	G	6	91006	0		0	0	91101,91102
+10	G	15	91015	0		0
+10	G	16	91016	0		0	3225	
+5	GT	16	91016	Emberfang | Binds when picked up | One-Hand | Sword | 84 - 157 Damage | Speed 2.60 | +20 Agility
+5	G	17	0	0		0		
+20	SC	s	str	100
+1	SC	s	agi	80
+1	SC	s	sta	150
+1	SC	s	int	20
+1	SC	s	spi	25
+1	SC	s	armor	1204
+1	SC	s	hp	2400
+1	SC	s	mp	1800
+1	SC	s	ap	200
+1	SC	s	rap	150
+1	SC	s	sp	120
+1	SC	s	heal	140
+9	SC	s	crit	5.25
+1	SC	s	rcrit	4.5
+1	SC	s	scrit	7.8
+1	SC	s	hit	1.5
+1	SC	s	shit	3
+1	SC	s	haste	0
+1	SC	s	rhaste	0
+1	SC	s	shaste	0
+1	SC	s	dodge	4.12
+1	SC	s	parry	5
+1	SC	s	block	6.5
+10	SC	s	exp	3
+1	SC	s	swing	2.6
+1	SC	s	regen	14.2
+1	SC	s	rholy	0
+1	SC	s	rfire	10
+1	SC	s	rnature	0
+1	SC	s	rfrost	5
+1	SC	s	rshadow	25
+1	SC	s	rarcane	0
+1	SC	s	ilvl	53
+11	SC	g	str	130
+1	SC	a	ap	260
+1	SC	s	bogus	99

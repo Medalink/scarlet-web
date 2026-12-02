@@ -1,0 +1,48 @@
+{
+  "character": "Plain-Wearer",
+  "parts": [
+    {
+      "group": "core",
+      "id": "971a9c0858b3a32aff13a396bc549c247d4687f7ae4748e07f4dfce86004eefc",
+      "lines": 3,
+      "raw_bytes": 185,
+      "session": 1796400000
+    },
+    {
+      "group": "build",
+      "id": "41fc04c821c25c6ad5905f75f023bd158c03478cfa4ae8d3859909efe77de668",
+      "lines": 1,
+      "raw_bytes": 67,
+      "session": 1796400000
+    },
+    {
+      "group": "names",
+      "id": "66ce521cc77cd75a27263ec523c7dc1903f645bf8e5936a6eb36ade04d7ee90f",
+      "lines": 3,
+      "raw_bytes": 115,
+      "session": 1796400000
+    },
+    {
+      "group": "core",
+      "id": "1db9cecaf831f8e20b5a68903ebd0b2503ed1a1bdb45352b735b43f55b3ddbbf",
+      "lines": 3,
+      "raw_bytes": 185,
+      "session": 1795990000
+    },
+    {
+      "group": "build",
+      "id": "1d1fd2d675a24acb5b4aeddb843a90819d2941d572ab9e5f3b0fd270ad374494",
+      "lines": 1,
+      "raw_bytes": 67,
+      "session": 1795990000
+    },
+    {
+      "group": "names",
+      "id": "93add63c490b776b110f09abc7473385e236ecfce800996f738aad5678b56fc2",
+      "lines": 3,
+      "raw_bytes": 115,
+      "session": 1795990000
+    }
+  ],
+  "set_digest": "232300fc7a95ed584cba4ec6127055098e4132f69bbaa48e2a3c643444b81172"
+}

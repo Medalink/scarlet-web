@@ -23,7 +23,7 @@ A page is built from its comp and reviewed against it: same markup classes, same
 | `rulesets.html` | `/rulesets` |
 | `leaderboards.html` | `/leaderboards` |
 | `search.html` | `/search` |
-| `character.html` | `/c/{name}`: the head, the owner's bar and the two modules the web app adds, and, above "This week", the class band that links to `/c/{name}/{class}`. The rest is the site's `character.html` as it is |
+| `character.html` | `/c/{name}`: the head, the owner's bar and the two modules the web app adds, the Gear section right under the owner's bar (19 slots around a centre; tooltips open on hover, focus and tap; the comp holds no game art, so the icons are empty squares; it links `assets/gear.css`, a copy of `resources/css/gear.css`), and, above "This week", the class band that links to `/c/{name}/{class}`. The rest is the site's `character.html` as it is |
 | `class.html` | `/c/{name}/{class}`. The comp is the Warlock; every class uses the same modules with its own figures. The head is a still and the comp holds no game art. This comp links the shipped sheets (`resources/css/site.css`, `app.css`, `game.css`) and `assets/class.css`, which is what the page adds to them. `/design/class` renders it from the page object; `/design/class-rogue` and `/design/class-shaman` have no comp and draw the Rogue and Shaman mocks the same way |
 | `creature.html`, `item.html`, `zone.html`, `quest.html` | the result pages |
 | `dungeons.html`, `dungeon.html` | `/dungeons`, the cards of every dungeon and raid, and `/dungeons/{instance}`, one dungeon. The comp draws the floor as a dark sheet with the boss pins; the built page draws the floor picture and the kill-place dots from DESIGN.md "Dungeons". This comp links `resources/css/dungeons.css` |

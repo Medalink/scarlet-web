@@ -10,6 +10,7 @@
 
   <x-sc.section-nav class="mt-9" :sections="$d['sections']" />
 
+  @includeWhen($d['gear'], 'character.gear')
   @include('character.overview')
   @if ($d['feats'])
     @if ($d['owner'])<livewire:character-feats :character-id="$d['id']" />@else @include('character.feats', ['f' => $d['feats'], 'pin' => false])@endif
