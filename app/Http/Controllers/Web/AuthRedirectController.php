@@ -16,6 +16,8 @@ class AuthRedirectController extends Controller
         abort_unless($provider->isOAuth(), 404);
         abort_unless($provider->isConfigured(), 503, "{$provider->label()} sign-in is not set up on this server.");
 
+        $request->session()->forget(AuthClaimController::INTENT);
+
         return $drivers->make($provider)->redirect();
     }
 }
