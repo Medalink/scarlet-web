@@ -21,6 +21,8 @@ Schedule::command('ingest:redecode --outdated')->everyTenMinutes()->withoutOverl
 Schedule::command('sessions:rates')->dailyAt('04:40')->withoutOverlapping()->onOneServer();
 Schedule::command('characters:rates')->dailyAt('04:45')->withoutOverlapping()->onOneServer();
 Schedule::command('feats:shares')->dailyAt('04:50')->withoutOverlapping()->onOneServer();
+Schedule::command('battlenet:enroll')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('battlenet:enqueue')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('addon-errors:report')->hourly()->onOneServer();
 Schedule::job(new RefreshFarmingBoard(FarmingFilter::EVERYONE))->everyTenMinutes()->when(fn (): bool => (int) config('scarlet.farming_cache_seconds') > 0)->onOneServer();
 Schedule::job(new RefreshAppReleases)->everyFiveMinutes()->onOneServer();

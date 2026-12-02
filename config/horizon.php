@@ -6,6 +6,8 @@ $supervisorRole = [
     'supervisor-backfill' => 'scheduler',
     'supervisor-rollups' => 'scheduler',
     'supervisor-armory' => 'scheduler',
+    'supervisor-battlenet' => 'scheduler',
+    'supervisor-battlenet-bulk' => 'scheduler',
     'supervisor-default' => 'scheduler',
 ];
 $forThisHost = fn (array $supervisors): array => array_filter(
@@ -115,6 +117,8 @@ return [
         'redis:ingest' => 600,
         'redis:rollups' => 900,
         'redis:armory' => 900,
+        'redis:battlenet' => 3600,
+        'redis:battlenet-bulk' => 7200,
     ],
 
     /*
@@ -265,6 +269,30 @@ return [
             'timeout' => 300,
             'nice' => 0,
         ],
+        'supervisor-battlenet' => [
+            'connection' => 'redis',
+            'queue' => ['battlenet'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 256,
+            'tries' => 2,
+            'timeout' => 90,
+            'nice' => 0,
+        ],
+        'supervisor-battlenet-bulk' => [
+            'connection' => 'redis',
+            'queue' => ['battlenet-bulk'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 256,
+            'tries' => 2,
+            'timeout' => 90,
+            'nice' => 0,
+        ],
         'supervisor-default' => [
             'connection' => 'redis',
             'queue' => ['default'],
@@ -286,6 +314,8 @@ return [
             'supervisor-backfill' => ['maxProcesses' => (int) env('SCARLET_BACKFILL_PROCESSES', 1)],
             'supervisor-rollups' => ['maxProcesses' => (int) env('SCARLET_ROLLUPS_PROCESSES', 1)],
             'supervisor-armory' => ['maxProcesses' => (int) env('SCARLET_ARMORY_PROCESSES', 1)],
+            'supervisor-battlenet' => ['maxProcesses' => 1],
+            'supervisor-battlenet-bulk' => ['maxProcesses' => 1],
             'supervisor-default' => ['maxProcesses' => (int) env('SCARLET_DEFAULT_PROCESSES', 2), 'balanceMaxShift' => 1, 'balanceCooldown' => 3],
         ]),
 
@@ -294,6 +324,8 @@ return [
             'supervisor-backfill' => ['maxProcesses' => (int) env('SCARLET_BACKFILL_PROCESSES', 1)],
             'supervisor-rollups' => ['maxProcesses' => (int) env('SCARLET_ROLLUPS_PROCESSES', 1)],
             'supervisor-armory' => ['maxProcesses' => (int) env('SCARLET_ARMORY_PROCESSES', 1)],
+            'supervisor-battlenet' => ['maxProcesses' => 1],
+            'supervisor-battlenet-bulk' => ['maxProcesses' => 1],
             'supervisor-default' => ['maxProcesses' => (int) env('SCARLET_DEFAULT_PROCESSES', 2)],
         ]),
     ],

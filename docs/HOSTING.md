@@ -109,7 +109,7 @@ scarlet-db	db
 | --- | --- |
 | `web` | nginx and the blue/green php-fpm slots, the maps, the origin certificate |
 | `ingest` | Horizon with `supervisor-ingest`, which works the `ingest` queue |
-| `scheduler` | `schedule`, Redis (both instances), the registry and the migrations of a release, and Horizon with `supervisor-backfill`, `-rollups`, `-armory` and `-default` |
+| `scheduler` | `schedule`, Redis (both instances), the registry and the migrations of a release, and Horizon with `supervisor-backfill`, `-rollups`, `-armory`, `-battlenet`, `-battlenet-bulk` and `-default` |
 | `db` | Postgres alone (`bin/deploy db-server`) |
 
 Exactly one host has `scheduler` and exactly one has `db`; `bin/deploy` refuses any other inventory before it touches a
@@ -119,6 +119,13 @@ that host's `.env` on each release: `SCARLET_INGEST_PROCESSES` (default 2, the s
 `SCARLET_DEFAULT_PROCESSES`. Horizon starts only the
 supervisors of the host's roles (`SCARLET_ROLES`, which `rollout.sh` keeps in `release.env`); a host that sets none runs all
 three roles, which is the one-droplet stack.
+
+The Battle.net game data (docs/DESIGN.md) reads Blizzard with the site's own client, `BATTLENET_CLIENT_ID` and
+`BATTLENET_CLIENT_SECRET` in the scheduler host's `.env`; without a client id its commands do nothing. Three optional
+lines move it: `SCARLET_BATTLENET_REGION` (default the sign-in's `BATTLENET_REGION`, else `us`),
+`SCARLET_BATTLENET_API_URL` (default `https://{region}.api.blizzard.com`) and `SCARLET_BATTLENET_OAUTH_URL` (default
+`https://oauth.battle.net/token`). `supervisor-battlenet` and `supervisor-battlenet-bulk` each run one process on the
+scheduler host, and the pace across both is 10 requests a second.
 
 Backfill work (`rulesets:refile`, `ingest:redecode`, `talents:backfill`) queues `IngestSession` on `backfill`. The
 scheduler runs `ingest:redecode --outdated` every ten minutes, which queues the next 1000 sessions an older decoder

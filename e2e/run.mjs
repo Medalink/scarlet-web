@@ -3,7 +3,7 @@
  * 30 seconds. It uploads the invented characters of e2e/fixture, reads them back through the API, the pages and the
  * browser, and removes them again.
  *
- *   node e2e/run.mjs [--url http://127.0.0.1:8557] [--only upload|api|pages|browser|owner] [--keep <dir>] [--browser <path>]
+ *   node e2e/run.mjs [--url http://127.0.0.1:8557] [--only upload|api|pages|browser|owner|renames|pulse|bnet] [--keep <dir>] [--browser <path>]
  *
  * --leave skips the removal at the end, so a dev instance keeps the uploaded characters to look at.
  * Without --url it reads E2E_URL. Only a local address is accepted. The upload lane always runs first, because the
@@ -61,8 +61,9 @@ import * as runShared from "./checks/run-shared.mjs";
 import * as dungeonPlans from "./checks/dungeon-plans.mjs";
 import * as bands from "./checks/bands.mjs";
 import * as plausibility from "./checks/plausibility.mjs";
+import * as bnet from "./checks/bnet.mjs";
 
-const LANES = ["upload", "api", "pages", "browser", "owner", "renames", "pulse"];
+const LANES = ["upload", "api", "pages", "browser", "owner", "renames", "pulse", "bnet"];
 const SERVER_CONNECTIONS = 3;
 const INSTALL_LABEL = "scarlet-web e2e install";
 const STRANGER_LABEL = "scarlet-web e2e stranger install";
@@ -239,6 +240,7 @@ const REGISTRY = [
   { lane: "owner", name: "a fight a private character logged stays public while the character's own page is hidden", serial: true, run: fights.aPrivateUploadersFightStaysPublic },
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
+  { lane: "bnet", name: "the Battle.net commands enroll uploaders and combat log players, read their profile and sections from a stand-in for Blizzard, keep the trimmed sections and the catalog names, ask with If-Modified-Since, count misses, leave them alone on a slow-down, restart a name another character took, refuse a body that lacks its keys and do nothing without a client id", independent: true, run: bnet.commandsReadTheProfilesAndSections },
   { lane: "pulse", name: "a session two hours ago lights Azeroth today on the front page (counts only for a hardcore death) and the 24-hour traffic of /map/traffic, and the world map, not a character's own, carries the Timelapse control", independent: true, run: pulse.theWorldLooksLive },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
   { lane: "removal", name: "removal answers and empties the status", run: removal.removalAnswersAndEmptiesStatus },
@@ -306,7 +308,7 @@ const ctx = {
 
 const EOL = "\n";
 const indented = (message) => String(message).split(EOL).map((line) => `  ${line}`).join(EOL);
-const STAGES = [["keys"], ["upload", "api", "pages", "browser", "renames", "pulse"], ["owner"], ["removal"]];
+const STAGES = [["keys"], ["upload", "api", "pages", "browser", "renames", "pulse", "bnet"], ["owner"], ["removal"]];
 const AT_ONCE = { owner: 3 };
 const uploaded = Promise.withResolvers();
 let failed = 0;

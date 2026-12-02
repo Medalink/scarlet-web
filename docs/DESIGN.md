@@ -1967,6 +1967,142 @@ before a level's start, and `xp_off_spent` when one began before the level's end
 curve, time per level, median to 60), the fastest-to boards and the talent outcomes leave those rows out of the figure
 they would skew. Everything else counts the character's play as usual.
 
+## Battle.net game data
+
+The site reads Blizzard's public WoW Forever character profiles once and keeps them for every character an install
+uploaded and for every player seen in a combat log lately. The pages and the app read the stored copy; no request of a
+visitor reaches Blizzard. Without `BATTLENET_CLIENT_ID` every command here does nothing.
+
+### The client
+
+`App\Support\Battlenet\Client` asks `https://{region}.api.blizzard.com` (`scarlet.battlenet.api_url`, region `us`) with
+the app token of the site's own client (client credentials from `https://oauth.battle.net/token`, kept in the cache
+until `token_margin_seconds` before it expires). Profile calls carry `Battlenet-Namespace: profile-forever-{region}`,
+`locale=en_US` and a User-Agent that names scarletweb.io. A call ends in one `Outcome`:
+
+| Outcome | Meaning | Next read |
+| --- | --- | --- |
+| `Ok` | 200 with a body | by the due rules below |
+| `NotModified` | 304 to `If-Modified-Since` (Blizzard answers it for profiles; confirmed on 2026-12-02) | by the due rules below |
+| `Missing` | 404: no profile (below level 10, deleted, never played) | daily, weekly after 7 misses |
+| `Transient` | 429, 5xx, a timeout | an hour, or the `Retry-After` when longer |
+| `Refused` | 401 (token refused), any other status the code does not expect, a body that is not JSON or not the shape the code reads | 24 hours |
+
+The pace is `requests_per_second` (10) across every worker, a Redis throttle owned by `Pacer`. A 429 or a refused
+token sets a shared pause (`Retry-After`, else 60 seconds; 600 seconds for the token) that every worker honours, and the
+picked row is held for `retry_minutes` so a job that never ran is picked again. Cache and lock keys come from `Pacer`
+and `TokenStore`.
+
+A body is parsed at the boundary: each section lists the keys a body must have, and a body lacking one is `Refused`
+with one logged warning for the section each day. Nothing half-parsed is stored; the other sections of the character
+are kept and the failed one is asked again after 24 hours.
+
+### Who is read
+
+| Tier | Who | Sections |
+| --- | --- | --- |
+| Uploader (3) | each name in `characters` | all 14 |
+| Logged (2) | each `combatants.name` seen in the last 60 days (`subject_stale_days`) that is not an Uploader | equipment, media, specializations |
+
+`battlenet:enroll` (hourly) upserts one `bnet_characters` row for each, keyed by region and `characters.name_key` (the
+lowercase `first-last` the API takes), keeps `seen_at` current and deletes a Logged row not seen for 60 days, with its sections. A name in
+both is an Uploader. `expect_id` holds the hex tail of the GUID the name was seen with; a profile whose `id` differs is
+a name that changed hands, and the row is treated as `Missing`. A stored `battlenet_id` that differs from the profile's
+means the name changed hands since the last read: the stored sections and the previous holder's profile fields are cleared and read again.
+
+### Tables
+
+| Table | Holds |
+| --- | --- |
+| `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, guild id, slug and name, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
+| `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
+| `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation` |
+
+`ruleset_id` is the API's ruleset (2 for Normal on every character read so far). This ship writes it and nothing else
+reads it; the Armory scrape stays the only writer of `characters.armory_kind`.
+
+A section is trimmed before it is stored: `_links`, display strings and transmog are dropped, and the names that
+`bnet_catalog` keeps once (an achievement, statistic, title or reputation name is stored by id, not in every
+character's body) are moved there. Quests are kept as a sorted list of ids. The registry is `Section` (id, API
+path, tiers, required keys, trim).
+
+| Section | Id | Path after `profile/wow/character/{name}/` |
+| --- | --- | --- |
+| Equipment | 1 | `equipment` |
+| Media | 2 | `character-media` |
+| Achievements | 3 | `achievements` |
+| Achievement statistics | 4 | `achievements/statistics` |
+| Statistics | 5 | `statistics` |
+| Professions | 6 | `professions` |
+| Specializations | 7 | `specializations` |
+| Reputations | 8 | `reputations` |
+| Titles | 9 | `titles` |
+| PvP summary | 10 | `pvp-summary` |
+| Quests | 11 | `quests/completed` |
+| Mounts | 12 | `collections/mounts` |
+| Pets | 13 | `collections/pets` |
+| Toys | 14 | `collections/toys` |
+
+### When a profile is read again
+
+`battlenet:enqueue` (every five minutes) queues up to 3,000 due rows (`next_at <= now()`), Uploaders on
+the `battlenet` queue and Logged players on `battlenet-bulk`, each its own Horizon supervisor with one process on the
+scheduler host. `FetchCharacter` reads the profile with `If-Modified-Since`; on 304 only a missing section, or one older than the last login, is asked for.
+
+| After | Next read |
+| --- | --- |
+| Profile read or 304, Uploader that logged in within 14 days | 1 day |
+| Profile read or 304, any other row | 7 days |
+| 404 | 1 day; weekly after 7 misses in a row, and for a level known to be under 10 |
+| 404 on a Logged row for the 15th time in a row | the row is deleted; an Uploader row is kept |
+| Refused | 24 hours |
+| 429, 5xx, timeout | 1 hour, or the `Retry-After` when longer |
+
+Sections are read again when the profile's `last_login_at` is newer than `sections_login_at`, or when a section the tier
+keeps is missing; a refused section leaves `sections_login_at` as it was. `battlenet:refresh {name?}` reads one
+character, or the next due rows, by hand; `battlenet:status` prints the counts by tier and what is due.
+
+### Measured size and requests
+
+Measured on 2026-12-02 against the live API with 3 Uploaders (levels 44 to 60) and 1 Logged player (level 52).
+Bytes are the average body per character, as JSON text and as stored (`pg_column_size`).
+
+| Section | Uploader text / stored | Logged text / stored |
+| --- | --- | --- |
+| Equipment | 3,125 / 1,632 | 3,396 / 1,736 |
+| Media | 385 / 393 | 384 / 392 |
+| Achievements | 565 / 965 | |
+| Achievement statistics | 876 / 1,513 | |
+| Statistics | 2,538 / 1,276 | |
+| Professions | 963 / 954 | |
+| Specializations | 355 / 855 | 621 / 1,476 |
+| Reputations | 1,264 / 1,052 | |
+| Titles | 27 / 37 | |
+| PvP summary | 24 / 48 | |
+| Quests | 5,041 / 3,570 | |
+| Mounts | 22 / 53 | |
+| Pets | 397 / 578 | |
+| Toys | 8 / 21 | |
+| **Sections together** | **15,590 / 12,947** | **4,401 / 3,604** |
+
+A `bnet_characters` row is about 240 to 270 bytes. `bnet_catalog` held 176 names after four characters (106 statistics,
+46 achievements, 24 reputations, 3.9 kB); it grows with the names seen, not with the characters. For each 1,000
+characters the sections take about 13 MB for Uploaders and 3.6 MB for Logged players, before indexes. Sizes came from
+three Uploaders, so they say the order, not a distribution; the high-level quest list is the one body that grows with
+play.
+
+A first read costs 15 requests for an Uploader (the profile and 14 sections) and 4 for a Logged player. After that an
+unchanged character costs one request, a 304 (confirmed: a second read of a live Uploader asked for the profile and no
+section). The four live characters took 49 requests for the first read. At 10 requests a second, 36,000 a
+hour, the first read of 1,000 Uploaders takes 25 minutes and every later day takes 2 minutes of the pace.
+
+### Privacy
+
+Every body read is public on Blizzard's own pages. The site holds no token of a player: the app token is the site's
+and never leaves the server. The rows are keyed by character name and carry nothing of an account. A Logged row exists
+only for a name that a combat log named, and goes after 60 days without a sighting. What a page shows of a character
+who has not uploaded is the Privacy table's call, not this section's; this section only stores.
+
 ## Security
 
 **Install keys.** On first use the app makes an Ed25519 key pair and keeps it in the Windows
