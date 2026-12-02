@@ -148,7 +148,7 @@ class ListBounties
         if ($ids === []) {
             return [];
         }
-        $rows = $this->read->rows(DB::table(Rollup::CreatureFactsDaily->value)->whereIn('npc_id', $ids)->groupBy('npc_id', 'zone_id')
+        $rows = $this->read->rows(DB::table(Rollup::CreatureFactsDaily->value)->whereIn('npc_id', $ids)->whereNotNull('npc_level')->groupBy('npc_id', 'zone_id')
             ->selectRaw('npc_id, zone_id, min(npc_level) as low, max(npc_level) as high, sum(sightings) as seen'));
         $facts = [];
         foreach ($rows as $row) {

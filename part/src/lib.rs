@@ -13,6 +13,7 @@ pub mod compare;
 pub mod counts;
 pub mod death;
 pub mod decode;
+pub mod dungeon_npcs;
 pub mod dungeons_ref;
 pub mod errors;
 pub mod fates;

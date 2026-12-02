@@ -44,6 +44,17 @@ class DeleteFactRows
             $deleted += $query->delete();
         }
 
+        if ($group === SharingGroup::COMBAT) {
+            $deleted += DB::table(FactTable::CreatureSightings->value)
+                ->whereIn('character_id', $characterIds)
+                ->where('zone_id', '<', 0)
+                ->whereNull('npc_level')
+                ->whereNull('classification')
+                ->whereNull('creature_type')
+                ->whereNull('reaction')
+                ->whereNull('map')
+                ->delete();
+        }
         if ($group === null || $group === SharingGroup::IMPORTS) {
             $deleted += DB::table('imported_records')->whereIn('character_id', $characterIds)->delete();
         }

@@ -963,6 +963,14 @@ is written for it.
 `creature_type` (string or null), `family` (string or null), `reaction` (int or null), `map`, `cell_x`, `cell_y`
 (int or null; cells are 0.015 of the map).
 
+With a `combat` and a `world` part, a `DM e` line read inside a dungeon run (the zone is an instance, `zone_id` below 0)
+also stages one row for each npcID of its `enemies` field (at most 15 tokens per line), flushed at session end once for
+each (`zone_id`, npcID) pair that no `NS` line wrote anywhere in the session (decoder version 32). Class files and `p`
+in `enemies` write none. The row has `npc_id` and the common keys; `npc_level`, `classification`, `creature_type`,
+`family`, `reaction`, `map`, `cell_x` and `cell_y` are null. Removing the `combat` group deletes these all-null dungeon
+rows from `creature_sightings`. Because `DM e` rows are written once per session rather than once per character, dungeon
+creatures seen only via `DM e` accumulate one sighting per session.
+
 ### `talent_changes` (build: `TA`)
 
 A talent point picked, refunded or moved after the first read of the session (`TA` with why `c`). The baseline `TA`
@@ -1082,7 +1090,10 @@ its fields as a recipe does. `SI` and `SD` do not write a
 `gossip`, `stat`, `flight`, `talenttab`, `object`), `id` (int), `name` (string). One row per distinct (kind, id) of the
 session. A name becomes the shown one for an id when most installs agree on it (DESIGN.md): one vote per install
 behind the session, within the install's daily budget. `object` names come from the
-`ON` line and are voted like `npc` names, none for a decode again.
+`ON` line and are voted like `npc` names, none for a decode again. An npcID met inside a dungeon run (`K`, `NS`, `LO`
+or `LW` of kind `c`, `DM e`) that no `N` line of the session named gets the name of the generated dungeon catalog when
+it lists the npc as a boss or rare, so a boss never reads `Creature <id>` before its first `N` line arrives
+(decoder version 32). An `N` line's name wins.
 
 ### `items` (names group: `II`, `IT`, `IQ`)
 

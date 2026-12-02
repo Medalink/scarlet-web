@@ -11,6 +11,7 @@ use crate::build::{at_near, parse_header};
 use crate::camp::{Camp, Known};
 use crate::class::{Class, Now, OPEN_WORLD, place_of};
 use crate::death::Hit;
+use crate::dungeon_npcs::{self, DungeonNpcs};
 use crate::dungeons_ref;
 use crate::group::{GroupBook, Rule};
 use crate::peer::Peers;
@@ -29,7 +30,7 @@ pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 31;
+pub const DECODER_VERSION: u32 = 32;
 
 const HOUR_MS: i64 = 3_600_000;
 const SUBZONE_CHARS: usize = 128;
@@ -299,6 +300,7 @@ struct Has {
     economy: bool,
     professions: bool,
     loot: bool,
+    world: bool,
 }
 
 struct Dec<'o> {
@@ -368,6 +370,7 @@ struct Dec<'o> {
     zone_rows: BTreeMap<(i64, String), ZoneInfo>,
     inst_names: BTreeMap<i64, InstanceName>,
     names: BTreeMap<(u8, u64), String>,
+    dungeon_npcs: DungeonNpcs,
     items: BTreeMap<u64, ItemAcc>,
     pn: BTreeMap<String, String>,
     talents: Talents,
@@ -599,6 +602,7 @@ impl Dec<'_> {
         if self.started {
             let now = self.now(t);
             self.class.on_line(&now, code, &f);
+            self.on_dungeon_npc(t, code, &f);
         }
         let here = Here {
             level: self.lvl(),
@@ -1061,6 +1065,36 @@ impl Dec<'_> {
                     .entry((kind, id))
                     .or_insert_with(|| field(f, 1).to_string());
             }
+        }
+    }
+
+    fn on_dungeon_npc(&mut self, t: i64, code: &str, f: &[&str]) {
+        if self.run_inside.is_none() {
+            return;
+        }
+        if code == "DM" && field(f, 0) == "e" {
+            let ctx = self.ctx(t);
+            self.dungeon_npcs.on_enemies(&ctx, f, self.has.world);
+            return;
+        }
+        let Some(npc) = dungeon_npcs::npc_of(code, f) else {
+            return;
+        };
+        if code == "NS" {
+            self.dungeon_npcs.sighted(self.zone_id, npc);
+        }
+        self.dungeon_npcs.met(npc);
+    }
+
+    fn add_catalog_names(&mut self) {
+        let Some(kind) = NameRefs::get().kind_index("npc") else {
+            return;
+        };
+        let missing = self
+            .dungeon_npcs
+            .catalog_names(|npc| self.names.contains_key(&(kind, npc as u64)));
+        for (npc, name) in missing {
+            self.names.insert((kind, npc as u64), name.to_string());
         }
     }
 
@@ -1693,6 +1727,8 @@ impl Dec<'_> {
                 .opt("difficulty_id", diff);
             self.w.end();
         }
+        self.dungeon_npcs.flush_enemies(&mut self.w);
+        self.add_catalog_names();
         let kinds = &NameRefs::get().kinds;
         for ((kind, id), name) in std::mem::take(&mut self.names) {
             self.w.begin("names");
@@ -1920,6 +1956,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
             economy: has_group("economy"),
             professions: has_group("professions"),
             loot: has_group("loot"),
+            world: has_group("world"),
         },
         session,
         hour_cuts: 0,
@@ -1979,6 +2016,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         zone_rows: BTreeMap::new(),
         inst_names: BTreeMap::new(),
         names: BTreeMap::new(),
+        dungeon_npcs: DungeonNpcs::default(),
         items: BTreeMap::new(),
         pn: BTreeMap::new(),
         talents: Talents::default(),

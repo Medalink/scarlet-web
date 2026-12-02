@@ -175,8 +175,8 @@ class DungeonRecord
 
     /**
      * The creatures met most in the dungeon with the kills of each over the same rulesets, and `looted`, the corpses
-     * of each opened for loot (every ruleset). While no creature has been met here, the creatures whose corpses were
-     * looted most take their place, with no level, kind, sightings or kills.
+     * of each opened for loot (every ruleset). The slots the creatures met leave free up to `CREATURES` go to the
+     * creatures whose corpses were looted most, with no level, kind or sightings.
      *
      * @param  list<int>  $zones
      * @param  int|list<int>|null  $ids
@@ -190,21 +190,35 @@ class DungeonRecord
                 ->selectRaw('sum(sightings) as sightings, min(npc_level) as level_min, max(npc_level) as level_max, max(classification) as classification, distinct_count(rollup(characters)) as characters')
                 ->whereIn('zone_id', $zones)->groupBy('npc_id')->orderByRaw('sum(sightings) desc')->orderBy('npc_id')->limit(self::CREATURES),
         ));
-        $looted = array_column($this->read->rows($this->read->shown(
-            $this->read->table(LootCounted::Windows->value, null)
-                ->selectRaw('source_id as npc_id, sum(windows) as looted, distinct_count(rollup(characters)) as characters')
-                ->where('read', LootRead::Loot->value)->where('source_kind', LootSourceKind::Creature->value)->whereIn('zone_id', $zones)
-                ->when($rows !== [], fn (Builder $query): Builder => $query->whereIn('source_id', array_column($rows, 'npc_id')))
-                ->groupBy('source_id')->orderByRaw('sum(windows) desc')->orderBy('source_id')->limit(self::CREATURES),
-        )), 'looted', 'npc_id');
-        if ($rows === []) {
-            $names = $looted === [] ? [] : $this->names->handle(NameKind::Npc, array_map('intval', array_keys($looted)));
-            $rows = array_map(fn (int $npc): array => ['npc_id' => $npc, 'name' => $names[$npc] ?? null, 'sightings' => null, 'level_min' => null, 'level_max' => null, 'classification' => null], array_map('intval', array_keys($looted)));
-        }
+        $met = array_map('intval', array_column($rows, 'npc_id'));
+        $looted = $this->looted($zones, null);
+        $extra = array_slice(array_values(array_diff(array_map('intval', array_keys($looted)), $met)), 0, max(0, self::CREATURES - count($rows)));
+        $metLooted = array_diff($met, array_map('intval', array_keys($looted)));
+        $looted += $metLooted === [] ? [] : $this->looted($zones, array_values($metLooted));
+        $names = $extra === [] ? [] : $this->names->handle(NameKind::Npc, $extra);
+        $rows = [...$rows, ...array_map(fn (int $npc): array => ['npc_id' => $npc, 'name' => $names[$npc] ?? null, 'sightings' => null, 'level_min' => null, 'level_max' => null, 'classification' => null], $extra)];
         $kills = $rows === [] ? [] : array_column($this->read->rows($this->read->shown(
             $this->read->from(Rollup::KillsDailyRuleset, $ids)->selectRaw('npc_id, sum(kills) as kills, distinct_count(rollup(characters)) as characters')->whereIn('npc_id', array_column($rows, 'npc_id'))->groupBy('npc_id'),
         )), 'kills', 'npc_id');
 
         return array_map(fn (array $row): array => [...$row, 'kills' => (int) ($kills[$row['npc_id']] ?? 0), 'looted' => (int) ($looted[$row['npc_id']] ?? 0)], $rows);
+    }
+
+    /**
+     * The corpses opened for loot in the zones, most first, by creature: the most looted ones, or only `$npcs`.
+     *
+     * @param  list<int>  $zones
+     * @param  list<int>|null  $npcs
+     * @return array<int|string, mixed> looted by npc_id
+     */
+    private function looted(array $zones, ?array $npcs): array
+    {
+        return array_column($this->read->rows($this->read->shown(
+            $this->read->table(LootCounted::Windows->value, null)
+                ->selectRaw('source_id as npc_id, sum(windows) as looted, distinct_count(rollup(characters)) as characters')
+                ->where('read', LootRead::Loot->value)->where('source_kind', LootSourceKind::Creature->value)->whereIn('zone_id', $zones)
+                ->when($npcs !== null, fn (Builder $query): Builder => $query->whereIn('source_id', $npcs ?? []))
+                ->groupBy('source_id')->orderByRaw('sum(windows) desc')->orderBy('source_id')->limit(self::CREATURES),
+        )), 'looted', 'npc_id');
     }
 }
