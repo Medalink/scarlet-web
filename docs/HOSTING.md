@@ -848,7 +848,7 @@ Sign-in needs two OAuth clients, one per provider. Their ids and secrets go in `
 (`bin/deploy ssh`, edit, then `bin/deploy` the current release again: the new containers read the file), never in the repo. They are
 empty today, so both buttons on `/login` are disabled. `<domain>` is `scarletweb.io`, `APP_URL` is
 `https://scarletweb.io`, and `SESSION_SECURE_COOKIE` is on. Scarlet asks each provider for the `openid` scope to sign in and
-keeps the provider name and the provider's subject id. A claim with Battle.net (DESIGN.md, Claims with Battle.net) also
+keeps the provider name and the provider's subject id, and for Battle.net the BattleTag. A claim with Battle.net (DESIGN.md, Claims with Battle.net) also
 asks for `wow.profile` for one round trip and keeps no token.
 
 ### Google

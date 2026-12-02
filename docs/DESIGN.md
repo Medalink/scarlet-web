@@ -20,8 +20,8 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 | Wire compression | One zstd frame per request over many parts | Parts are small; compressing them together keeps the ratio of a whole file. *Measured:* a 125-hour history (148 sessions) is one request of 1.2 MB, a typical new session 2.8 KB, about 10 KB per hour played; stored alone the same parts take 25 percent more |
 | Decoding | A small Rust tool, `scarlet-part`, that the queue job runs | Stock PHP has no zstd. The same crate builds the parts in the app, so the format lives in one place. *Measured:* the bare line-parsing loop takes 62 ms in PHP and 30 ms in Rust on 258,000 lines; the full decode of a 125-hour history takes 121 ms in Rust |
 | Upload credential | An Ed25519 key per install, every request signed | No password, no secret on the wire, and the server stores only public keys |
-| Accounts | Sign in with Google or Battle.net. The account owns installs and characters | Private views and control from the browser. Only the provider's subject id is stored |
-| Who owns a character | The first install to upload a name, unless a player claimed it with Battle.net, whose profile API lists the account's WoW Forever characters | An upload proves nothing; Battle.net does. A claim stores the character's id and name and nothing of the Battle.net account |
+| Accounts | Sign in with Google or Battle.net. The account owns installs and characters | Private views and control from the browser. The provider's subject id is stored, and for Battle.net the BattleTag |
+| Who owns a character | The first install to upload a name, unless a player claimed it with Battle.net, whose profile API lists the account's WoW Forever characters | An upload proves nothing; Battle.net does. A claim keeps what Battle.net answers: the BattleTag and each character's entry |
 | Linking the app | The app shows a code and opens the browser; the player confirms while signed in | No local listener, no token handed to the app, works from another device |
 | Other players' names | Stored and shown as the game gives them, on public pages too. Chat keeps counts only | The names are in the game for everyone beside them. A link to a player's own page still follows that character's public switch |
 | Other addons' counts | Each additive statement another addon makes is an addon claim, decoded into its own table and reconciled per character and kind against Scarlet's own rows | History from before Scarlet and from moments it missed joins the totals, and nothing is counted twice (Addon counts) |
@@ -2161,9 +2161,11 @@ the answer to an anonymous visitor kept in the cache for the edge TTL under a ke
 parameters the pages read, so a junk parameter such as `?x=1` cannot bypass the edge cache and reach the origin.
 
 **Accounts.** Sign-in is Laravel Socialite with Google and Battle.net, authorization code with PKCE and a `state`
-check. Stored per identity: provider and the provider's subject id. Not stored: email, name, picture, BattleTag. No
-feature needs an email address, so the scopes ask for none: sign-in asks for `openid` only, and a claim (Claims with
-Battle.net) adds `wow.profile` for that one round trip. An account can hold both providers.
+check. Stored per identity: provider and the provider's subject id, and for Battle.net the BattleTag
+(`identities.battletag`, from `/oauth/userinfo`, written at every Battle.net sign-in and claim; the subject is the
+Battle.net account id). Not stored: email, name, picture. No feature needs an email address, so the scopes ask for
+none: sign-in asks for `openid` only, and a claim (Claims with Battle.net) adds `wow.profile` for that one round trip.
+The BattleTag shows only to its account, beside the linked Battle.net on `/account`. An account can hold both providers.
 Sessions are Laravel's own, cookie based. A sign-in is remembered: the `remember_web_` cookie keeps the browser
 signed in for 30 days (`AUTH_REMEMBER_MINUTES`) after the session itself lapses, and signing out clears it and
 changes the account's `remember_token`, so a copied cookie stops working. Client ids and secrets come from the
@@ -2261,9 +2263,11 @@ claim, and without one it is a sign-in as before. With one:
 
 Stored per claim (`character_claims`): `identity_id` (the Battle.net identity, cascade on delete), `battlenet_id` (the
 `id`, a bigint), `name` and `name_key` (`Name-Surname` from `name` and `surname`, keyed by `Character::keyFor`),
-`hidden` (default false) and `claimed_at`. `name_key` is unique: one player holds a name. Not stored: the token, the
-BattleTag, the account and license ids, the level, class and race. `protected_character` (gold and position) is never
-read.
+`hidden` (default false), `claimed_at`, `wow_account_id` (the `wow_accounts[].id` that lists it) and `profile`
+(jsonb, the character's entry exactly as Battle.net gave it: level, class, race, gender, faction, ruleset and the links),
+rewritten at every claim. `name_key` is unique: one player holds a name. The BattleTag of the answer's `/oauth/userinfo`
+goes to the identity (Accounts). Not stored: the token, which is a credential and not information about the player,
+and which nothing needs after the one read. `protected_character` (gold and position) is never read.
 
 Replacing a claim set, per character of the answer: a row of this identity with the same `battlenet_id` keeps its id
 and `hidden` and takes the name of the answer (a rename in game); a row of another identity with the same `name_key`
@@ -2328,7 +2332,7 @@ alone, so a name that changed hands is hidden for whoever holds it now. A charac
 | Other players' names | yes, as the game gave them | yes | Chat carries counts only. A pseudonym from an old part with no `pn` line reads "a player" |
 | A combat log fight (`/fights/{id}`) | yes, whoever uploaded it | yes | Public even when the character that uploaded it is private: the uploader is one combatant among many and the page names no upload. The owner can reverse this pick. A player can still switch the `combatlog` sharing group off, which takes their upload out of the fight (Combat log fights) |
 | A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net) |
-| Claimed characters | no | yes, on `/account/privacy` | The Battle.net character id and `Name-Surname` of each claim, and its hide switch. No token or BattleTag |
+| Claimed characters | no | yes, on `/account/privacy` | Each claim's Battle.net character id, `Name-Surname` and entry as Battle.net gave it, and its hide switch; the BattleTag beside the linked Battle.net on `/account`. No token |
 | Guild names of other players | yes | yes | |
 | Raw parts | no | download of their own | |
 | Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
