@@ -3,6 +3,7 @@
 namespace App\Actions\Public;
 
 use App\Support\DungeonMaps;
+use App\Support\MergedRuns;
 use App\Support\NameKind;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -20,9 +21,9 @@ class DungeonKillPlaces
 
     public function __construct(private readonly ResolveNames $names) {}
 
-    private static function cacheKey(int $instance): string
+    private static function cacheKey(int $instance, ?string $wing): string
     {
-        return 'dungeon-places:'.$instance;
+        return 'dungeon-places:'.$instance.($wing === null ? '' : ':'.md5($wing));
     }
 
     /**
@@ -34,32 +35,45 @@ class DungeonKillPlaces
      * ({@see DungeonMaps::cuts()}, null with no height), so levels over each other stay apart, and a fifth number holds
      * it; the other cells have four numbers (docs/DESIGN.md, Maps, Kill places on plans).
      *
-     * @return array{cell: int, kills: int, creatures: list<array{id: int, name: string, kills: int}>, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>}
+     * With `$wing`, only the kills inside merged runs of that wing ({@see MergedRuns}). `progress` is one number for each
+     * cell, in the same order: the middle of where in its run, in thousandths of the time inside, its kills fell, null
+     * for a kill with no run. `duration` is the median seconds inside of those runs.
+     *
+     * @return array{cell: int, kills: int, creatures: list<array{id: int, name: string, kills: int}>, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>, progress: list<int|null>, duration: int|null}
      */
-    public function handle(int $instance): array
+    public function handle(int $instance, ?string $wing = null): array
     {
-        return Cache::remember(self::cacheKey($instance), self::CACHE_SECONDS, fn (): array => $this->read($instance));
+        return Cache::remember(self::cacheKey($instance, $wing), self::CACHE_SECONDS, fn (): array => $this->read($instance, $wing));
     }
 
-    /** @return array{cell: int, kills: int, creatures: list<array{id: int, name: string, kills: int}>, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>} */
-    private function read(int $instance): array
+    /** @return array{cell: int, kills: int, creatures: list<array{id: int, name: string, kills: int}>, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>, progress: list<int|null>, duration: int|null} */
+    private function read(int $instance, ?string $wing): array
     {
         $cuts = DungeonMaps::cuts($instance);
-        $rows = DB::table('kill_places')
-            ->where('counted', true)->where('instance_id', $instance)
-            ->selectRaw('npc_id, floor(x::numeric / ?)::int as cx, floor(y::numeric / ?)::int as cy, count(*) as n', [self::CELL, self::CELL])
-            ->when($cuts !== [], fn (Builder $query): Builder => $query->selectRaw('width_bucket(z, ?::int[]) as band', ['{'.implode(',', $cuts).'}'])->groupBy('band'))
-            ->groupBy('npc_id', 'cx', 'cy')
-            ->havingRaw('count(distinct character_id) >= ?', [(int) config('scarlet.min_characters')])
-            ->orderByRaw('count(*) desc')->orderBy('npc_id')->orderBy('cx')->orderBy('cy')
+        $runs = MergedRuns::query(null, $instance, span: true, wing: $wing);
+        $rows = DB::table('kill_places as kp')
+            ->where('kp.counted', true)->where('kp.instance_id', $instance)
+            ->when(
+                $wing === null,
+                fn (Builder $query): Builder => $query->leftJoinSub($runs, 'm', fn ($join) => $join->on('m.character_id', '=', 'kp.character_id')->whereColumn('kp.at', '>=', 'm.at')->whereColumn('kp.at', '<=', 'm.end_at')),
+                fn (Builder $query): Builder => $query->joinSub($runs, 'm', fn ($join) => $join->on('m.character_id', '=', 'kp.character_id')->whereColumn('kp.at', '>=', 'm.at')->whereColumn('kp.at', '<=', 'm.end_at')),
+            )
+            ->selectRaw('kp.npc_id, floor(kp.x::numeric / ?)::int as cx, floor(kp.y::numeric / ?)::int as cy, count(distinct (kp.at, kp.character_id, kp.npc_id, kp.x, kp.y)) as n', [self::CELL, self::CELL])
+            ->selectRaw('round((percentile_cont(0.5) within group (order by least(1.0, greatest(0.0, extract(epoch from kp.at - m.at) / nullif(m.inside, 0))::float8)) filter (where m.inside > 0)) * 1000)::int as t')
+            ->when($cuts !== [], fn (Builder $query): Builder => $query->selectRaw('width_bucket(kp.z, ?::int[]) as band', ['{'.implode(',', $cuts).'}'])->groupBy('band'))
+            ->groupBy('kp.npc_id', 'cx', 'cy')
+            ->havingRaw('count(distinct kp.character_id) >= ?', [(int) config('scarlet.min_characters')])
+            ->orderByRaw('count(distinct (kp.at, kp.character_id, kp.npc_id, kp.x, kp.y)) desc')->orderBy('kp.npc_id')->orderBy('cx')->orderBy('cy')
             ->when($cuts !== [], fn (Builder $query): Builder => $query->orderBy('band'))
             ->limit(self::LIMIT)
             ->get();
         $cells = [];
+        $progress = [];
         $kills = [];
         foreach ($rows as $row) {
             $cell = [(int) $row->npc_id, (int) $row->cx, (int) $row->cy, (int) $row->n];
             $cells[] = $cuts === [] ? $cell : [...$cell, $row->band === null ? null : (int) $row->band];
+            $progress[] = $row->t === null ? null : max(0, min(1000, (int) $row->t));
             $kills[(int) $row->npc_id] = ($kills[(int) $row->npc_id] ?? 0) + (int) $row->n;
         }
         arsort($kills);
@@ -69,6 +83,16 @@ class DungeonKillPlaces
             $creatures[] = ['id' => $id, 'name' => $names[$id] ?? 'Creature '.$id, 'kills' => $n];
         }
 
-        return ['cell' => self::CELL, 'kills' => array_sum($kills), 'creatures' => $creatures, 'cells' => $cells];
+        return ['cell' => self::CELL, 'kills' => array_sum($kills), 'creatures' => $creatures, 'cells' => $cells, 'progress' => $progress, 'duration' => $this->duration($runs)];
+    }
+
+    private function duration(Builder $runs): ?int
+    {
+        $median = DB::query()->fromSub($runs, 'r')
+            ->selectRaw('percentile_cont(0.5) within group (order by inside) as median')
+            ->havingRaw('count(distinct character_id) >= ?', [(int) config('scarlet.min_characters')])
+            ->value('median');
+
+        return $median === null ? null : (int) round((float) $median);
     }
 }

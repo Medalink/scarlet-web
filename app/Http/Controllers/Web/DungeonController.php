@@ -7,6 +7,7 @@ use App\Actions\Public\DungeonIndex;
 use App\Actions\Public\DungeonPlaceLayers;
 use App\Actions\Public\DungeonRecord;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\DungeonRequest;
 use App\Http\Requests\Web\RecordRequest;
 use App\Support\Card\CardKind;
 use App\Support\DungeonMaps;
@@ -25,18 +26,19 @@ class DungeonController extends Controller
         return view('pages.dungeons', ['d' => DungeonPages::index($answer)]);
     }
 
-    public function show(RecordRequest $request, DungeonRecord $record, CardAddress $card, int $instance): View
+    public function show(DungeonRequest $request, DungeonRecord $record, CardAddress $card, int $instance): View
     {
-        $answer = $record->handle($instance, $request->rulesetSlug(), $request->serverFilter());
+        $answer = $record->handle($instance, $request->rulesetSlug(), $request->serverFilter(), $request->wingFilter(), true);
         abort_if($answer === null, 404);
 
         return view('pages.dungeon', ['d' => DungeonPages::show($answer), 'card' => $card->handle(CardKind::Dungeon, (string) $instance)]);
     }
 
-    public function places(DungeonPlaceLayers $layers, int $instance): JsonResponse
+    public function places(DungeonRequest $request, DungeonPlaceLayers $layers, int $instance): JsonResponse
     {
         abort_if(DungeonMaps::catalog() !== [] && DungeonMaps::instance($instance) === null, 404);
+        $wing = $request->wingFilter();
 
-        return response()->json($layers->handle($instance))->header('X-Robots-Tag', 'noindex');
+        return response()->json($layers->handle($instance, $wing === DungeonRequest::ALL_WINGS ? null : $wing))->header('X-Robots-Tag', 'noindex');
     }
 }

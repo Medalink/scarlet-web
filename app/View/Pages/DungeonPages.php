@@ -3,11 +3,13 @@
 namespace App\View\Pages;
 
 use App\Actions\Public\DungeonRunSeries;
+use App\Http\Requests\Web\DungeonRequest;
 use App\Support\CreatureClass;
 use App\Support\ItemIcons;
 use App\Support\KillerKind;
 use App\Support\PageScope;
 use App\Support\RateEstimate;
+use App\Support\Server;
 use App\View\Charts;
 use App\View\Format;
 use App\View\ItemTypes;
@@ -62,21 +64,29 @@ final class DungeonPages
         $floors = $r['floors'];
         /** @var array<string, mixed> $places */
         $places = $r['places'];
+        /** @var list<array<string, mixed>> $wingRuns */
+        $wingRuns = $r['wingRuns'];
+        $active = $r['activeWing'] === null ? null : (string) $r['activeWing'];
         $instance = (int) $r['instance'];
         $count = $runs === null ? 0 : (int) $runs['runs'];
+        $keep = count($wingRuns) > 1 ? ['wing' => $active ?? DungeonRequest::ALL_WINGS] : [];
+        $wingsNav = count($wingRuns) > 1 ? self::wingsNav($scope, $instance, $wingRuns, $active) : [];
         $topKills = $killers === [] ? 1 : max(1, (int) $killers[0]['deaths']);
 
         return [
             'instance' => $instance,
             'name' => $r['name'],
             'sub' => self::sub($r),
-            'filters' => Filters::onPage($scope, self::rulesets($r), '/dungeons/'.$instance),
+            'filters' => Filters::onPage($scope, self::rulesets($r), '/dungeons/'.$instance, $keep),
+            'wingsNav' => $wingsNav,
+            'activeWing' => $active,
             'figures' => self::figures($runs, $bosses),
             'times' => $r['series'] === null ? null : self::times($r['series'], (bool) $r['raid']),
             'perDay' => $r['series'] === null ? null : self::perDay($r['series']),
             'step' => ($r['raid'] ? DungeonRunSeries::RAID_STEP : DungeonRunSeries::DUNGEON_STEP) / 60,
             'bosses' => self::bosses($bosses, $count),
-            'wings' => self::wings($r['wingRuns']),
+            'wings' => self::wings($wingRuns, $wingsNav),
+            'hasCritters' => array_any($creatures, fn (array $row): bool => (bool) ($row['critter'] ?? false)),
             'loot' => ['rows' => LootRows::items($r['loot'], false), 'href' => '/loot?zone=-'.$instance, 'label' => 'All loot in '.$r['name']],
             'creatures' => self::creatures($creatures),
             'killers' => array_map(fn (array $row): array => [
@@ -86,10 +96,30 @@ final class DungeonPages
             'floors' => self::floors($floors, (string) $r['name']),
             'unplaced' => array_map(fn (array $boss): array => ['label' => (string) $boss['name'], 'href' => $boss['npc_id'] === null ? null : '/creatures/'.$boss['npc_id']], $r['unplaced']),
             'places' => [
-                'url' => '/dungeons/'.$instance.'/places',
+                'url' => '/dungeons/'.$instance.'/places'.($active === null ? '' : '?'.http_build_query(['wing' => $active])),
                 'kills' => (int) $places['kills'],
                 'creatures' => $places['creatures'],
             ],
+        ];
+    }
+
+    /**
+     * The wing links: every wing, then each wing of the runs, on the page's ruleset and server.
+     *
+     * @param  list<array<string, mixed>>  $wingRuns
+     * @return list<array{label: string, href: string, on: bool}>
+     */
+    private static function wingsNav(PageScope $scope, int $instance, array $wingRuns, ?string $active): array
+    {
+        $link = fn (string $wing): string => '/dungeons/'.$instance.'?'.http_build_query(array_filter([
+            'ruleset' => $scope->ruleset?->slug(),
+            'server' => $scope->ruleset === null && $scope->server !== Server::All ? $scope->server->value : null,
+            'wing' => $wing,
+        ]));
+
+        return [
+            ['label' => 'All wings', 'href' => $link(DungeonRequest::ALL_WINGS), 'on' => $active === null],
+            ...array_map(fn (array $row): array => ['label' => (string) $row['wing'], 'href' => $link((string) $row['wing']), 'on' => $active === $row['wing']], $wingRuns),
         ];
     }
 
@@ -210,7 +240,9 @@ final class DungeonPages
 
     /**
      * Each boss as a table row with the loot it dropped in a collapsed row of its own. The kill rate is the kills over
-     * the runs, at most 100%, and a drop rate the drops over the kills of every ruleset.
+     * the runs (of the wing, when one is shown), at most 100%, and a drop rate the kills that dropped it over the kills
+     * of every ruleset, with the size of a stack of more than one beside the count. `at` is the middle time from entry
+     * to the kill.
      *
      * @param  list<array<string, mixed>>  $bosses
      * @return list<array<string, mixed>>
@@ -222,8 +254,9 @@ final class DungeonPages
         return array_map(function (array $boss) use ($icons, $runs): array {
             $name = ['text' => $boss['name'], 'href' => $boss['drops'] === [] || $boss['encounter_id'] === null ? null : '/encounters/'.$boss['encounter_id']];
             $fights = $boss['kills'] + $boss['wipes'];
-            $row = ['cells' => [
+            $row = ['data' => ['boss' => (string) $boss['name']], 'cells' => [
                 $name,
+                $boss['median_at_s'] === null ? '–' : '+'.Format::duration($boss['median_at_s']),
                 Format::number($boss['kills']),
                 Format::number($boss['characters']),
                 $runs === 0 || $boss['kills'] === 0 ? '–' : Format::percent(min(1, $boss['kills'] / $runs)),
@@ -239,11 +272,12 @@ final class DungeonPages
                 'summary' => 'Loot from '.$boss['name'],
                 'columns' => [['label' => 'Item'], ['label' => 'Dropped', 'numeric' => true], ['label' => 'Drop rate'], ['label' => 'Of kills', 'numeric' => true]],
                 'rows' => array_map(function (array $drop) use ($boss, $icons): array {
-                    $estimate = RateEstimate::of($drop['dropped'], $boss['drop_kills']);
+                    $estimate = RateEstimate::of($drop['drops'], $boss['drop_kills']);
+                    $stack = $drop['drops'] > 0 && $drop['dropped'] > $drop['drops'] ? ' ×'.Format::number((int) round($drop['dropped'] / $drop['drops'])) : '';
 
                     return ['cells' => [
                         ['icon' => $icons[$drop['item_id']] ?? null, 'text' => $drop['item'], 'href' => '/items/'.$drop['item_id'], 'class' => ItemTypes::quality($drop['quality'])],
-                        Format::number($drop['dropped']),
+                        Format::number($drop['drops']).$stack,
                         ['rate' => $estimate, 'counts' => true],
                         Format::number($boss['drop_kills']),
                     ]];
@@ -254,14 +288,15 @@ final class DungeonPages
 
     /**
      * @param  list<array<string, mixed>>  $creatures
-     * @return list<array{cells: list<array<string, mixed>|string>}>
+     * @return list<array{data: array<string, string>, cells: list<array<string, mixed>|string>}>
      */
     private static function creatures(array $creatures): array
     {
         return array_map(function (array $row): array {
             $class = $row['classification'] === null ? null : CreatureClass::tryFrom((string) $row['classification']);
+            $critter = (bool) ($row['critter'] ?? false);
 
-            return ['cells' => [
+            return ['data' => ['npc' => (string) $row['npc_id'], 'critter' => $critter ? '1' : '0'], 'cells' => [
                 ['text' => (string) ($row['name'] ?? 'Creature '.$row['npc_id']), 'href' => '/creatures/'.$row['npc_id']],
                 Format::creatureLevel($row['level_min'] === null ? null : (int) $row['level_min'], $row['level_max'] === null ? null : (int) $row['level_max']) ?: '–',
                 $class === null || $class === CreatureClass::Normal ? '–' : $class->label(),
@@ -274,16 +309,20 @@ final class DungeonPages
 
     /**
      * @param  list<array<string, mixed>>  $wings
-     * @return list<array{cells: list<string>}>
+     * @param  list<array{label: string, href: string, on: bool}>  $nav  the wing links, the first for every wing
+     * @return list<array{href: string|null, on: bool, class: string|null, cells: list<array<string, mixed>|string>}>
      */
-    private static function wings(array $wings): array
+    private static function wings(array $wings, array $nav): array
     {
-        return array_map(fn (array $row): array => ['cells' => [
-            (string) $row['wing'],
-            Format::number($row['runs']),
-            Format::number($row['characters']),
-            $row['median'] === null ? '–' : Format::duration((float) $row['median']),
-        ]], $wings);
+        return array_map(fn (array $row, int $i): array => [
+            'href' => $nav[$i + 1]['href'] ?? null, 'on' => $nav[$i + 1]['on'] ?? false, 'class' => ($nav[$i + 1]['on'] ?? false) ? 'me' : null,
+            'cells' => [
+                isset($nav[$i + 1]) ? ['text' => (string) $row['wing'], 'href' => $nav[$i + 1]['href']] : (string) $row['wing'],
+                Format::number($row['runs']),
+                Format::number($row['characters']),
+                $row['median'] === null ? '–' : Format::duration((float) $row['median']),
+            ],
+        ], $wings, array_keys($wings));
     }
 
     /**

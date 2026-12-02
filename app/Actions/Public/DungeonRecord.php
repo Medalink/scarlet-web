@@ -4,6 +4,7 @@ namespace App\Actions\Public;
 
 use App\Actions\Rollups\DungeonRuns;
 use App\Actions\Rollups\LootItems;
+use App\Support\DungeonJournalPins;
 use App\Support\DungeonMaps;
 use App\Support\DungeonZones;
 use App\Support\KillerKind;
@@ -29,6 +30,9 @@ class DungeonRecord
     /** The creatures of the dungeon's creature table. */
     public const int CREATURES = 15;
 
+    /** The creatures read before they are put in order of kills. */
+    private const int CANDIDATES = 100;
+
     public function __construct(
         private readonly ResolveNames $names,
         private readonly RollupRead $read,
@@ -52,9 +56,13 @@ class DungeonRecord
      * `{instance}` is the instance map id; its zone is `-{instance}`, and any zone row with that instance id. Null when
      * the ruleset is unknown or neither the catalog, the zones nor the runs know the instance.
      *
+     * `$wing` narrows the runs, series, bosses and kill places to one wing of `wingRuns` (`all`, or a name no run
+     * recorded, is every wing); with none named and `$preferTopWing`, the most run wing of a dungeon with several.
+     * `activeWing` is the wing it narrowed to, or null.
+     *
      * @return array<string, mixed>|null
      */
-    public function handle(int $instance, ?string $ruleset, Server $server): ?array
+    public function handle(int $instance, ?string $ruleset, Server $server, ?string $wing = null, bool $preferTopWing = false): ?array
     {
         $scope = $this->resolveScope->handle($ruleset, $server);
         $facts = DungeonMaps::instance($instance);
@@ -63,10 +71,13 @@ class DungeonRecord
             return null;
         }
         $ids = $scope->ids;
-        $runs = $this->runs->handle($ids, $instance)[0] ?? null;
+        $wingRuns = $this->wingRuns($instance, $ids);
+        $activeWing = $this->activeWing($wing, $wingRuns, $preferTopWing);
+        $runs = $this->runs->handle($ids, $instance, $activeWing)[0] ?? null;
         $name = DungeonZones::name($instance, $facts, $runs);
-        $places = $this->places->handle($instance);
-        $drawn = $this->floors($instance, $zones, $facts['bosses'] ?? [], $places);
+        $every = $this->places->handle($instance);
+        $places = $activeWing === null ? $every : $this->places->handle($instance, $activeWing);
+        $drawn = $this->floors($instance, $zones, $facts['bosses'] ?? [], $every);
 
         return [
             'scope' => $scope,
@@ -77,14 +88,15 @@ class DungeonRecord
             'levels' => $facts['levels'] ?? null,
             'wings' => $facts['wings'] ?? [],
             'runs' => $runs,
-            'series' => $runs === null ? null : $this->series->handle($ids, $instance, $facts['raid'] ?? false),
-            'bosses' => $this->bosses->handle($instance, $facts['bosses'] ?? [], $ids),
-            'wingRuns' => $this->wingRuns($instance, $ids),
+            'series' => $runs === null ? null : $this->series->handle($ids, $instance, $facts['raid'] ?? false, $activeWing),
+            'bosses' => $this->bosses->handle($instance, $facts['bosses'] ?? [], $ids, $activeWing),
+            'wingRuns' => $wingRuns,
+            'activeWing' => $activeWing,
             'deaths' => $this->read->rows($this->read->shown(
                 $this->read->from(Rollup::DeathsDailyRuleset, $ids)->selectRaw('sum(deaths) as deaths, distinct_count(rollup(characters)) as characters')->whereIn('zone_id', $zones),
             ))[0] ?? null,
             'killers' => $this->killers($zones, $ids),
-            'creatures' => $this->creatures($zones, $ids),
+            'creatures' => $this->creatures($instance, $zones, $ids),
             'loot' => $this->loot->handle(new LootFilter(LootView::Items, -$instance), 0, self::LOOT)['rows'],
             'floors' => $drawn['floors'],
             'unplaced' => $drawn['unplaced'],
@@ -122,7 +134,7 @@ class DungeonRecord
         foreach ($named as $row) {
             $creatures[$row->name][] = (int) $row->id;
         }
-        $pins = $plans ? $this->pins->handle($instance, array_intersect_key($creatures, array_flip($catalog)), $places) + $this->journalPins($floors) : [];
+        $pins = $plans ? $this->pins->handle($instance, array_intersect_key($creatures, array_flip($catalog)), $places) + DungeonJournalPins::of($floors) : [];
         $unplaced = $plans ? array_values(array_map(fn (string $name): array => ['name' => $name, 'npc_id' => $known[$name] ?? null], array_filter($catalog, fn (string $name): bool => ! isset($pins[$name])))) : [];
 
         return [
@@ -135,21 +147,23 @@ class DungeonRecord
     }
 
     /**
-     * The boss places a plan floor carries from the game's encounter journal (docs/DESIGN.md, Bosses on plans), by name.
+     * The wing the page is narrowed to: the one asked for when a run recorded it, the most run one when none is asked
+     * for and `$preferTopWing` is set on a dungeon with several, else null (every wing).
      *
-     * @param  list<array{bosses: list<array{name: string, x: float, y: float}>}>  $floors
-     * @return array<string, array{floor: int, x: float, y: float}>
+     * @param  list<array{wing: string, runs: int, characters: int, median: float|null}>  $wingRuns
      */
-    private function journalPins(array $floors): array
+    private function activeWing(?string $wing, array $wingRuns, bool $preferTopWing): ?string
     {
-        $pins = [];
-        foreach ($floors as $n => $floor) {
-            foreach ($floor['bosses'] as $boss) {
-                $pins[$boss['name']] ??= ['floor' => $n, 'x' => $boss['x'], 'y' => $boss['y']];
-            }
+        if ($wing !== null) {
+            return in_array($wing, array_column($wingRuns, 'wing'), true) ? $wing : null;
         }
+        if (! $preferTopWing || count($wingRuns) < 2) {
+            return null;
+        }
+        $runs = array_column($wingRuns, 'runs');
+        arsort($runs);
 
-        return $pins;
+        return $wingRuns[array_key_first($runs)]['wing'];
     }
 
     /**
@@ -194,34 +208,66 @@ class DungeonRecord
     }
 
     /**
-     * The creatures met most in the dungeon with the kills of each over the same rulesets, and `looted`, the corpses
-     * of each opened for loot (every ruleset). The slots the creatures met leave free up to `CREATURES` go to the
-     * creatures whose corpses were looted most, with no level, kind or sightings.
+     * The creatures of the dungeon, most killed first, then most met, then most looted. A creature's kills are the larger
+     * of the kills counted for it over the same rulesets (`kills_daily_ruleset`) and the ones that died in this
+     * instance (`kill_places`), so a creature killed here and met nowhere else is not left at none. The candidates are
+     * the {@see self::CANDIDATES} creatures met most, the ones killed here and the ones whose corpses were looted most;
+     * `looted` counts the corpses opened for loot (every ruleset). A creature with no level, kind or sightings came from
+     * the last two. `critter` is a creature of level 1 or less with no classification.
      *
      * @param  list<int>  $zones
      * @param  int|list<int>|null  $ids
-     * @return list<array<string, mixed>> npc_id, name, sightings, level_min, level_max, classification, kills, looted
+     * @return list<array<string, mixed>> npc_id, name, sightings, level_min, level_max, classification, kills, looted, critter
      */
-    private function creatures(array $zones, int|array|null $ids): array
+    private function creatures(int $instance, array $zones, int|array|null $ids): array
     {
         $rows = $this->read->rows($this->read->shown(
             $this->read->from(Rollup::CreatureFactsDaily, $ids)
                 ->selectRaw("npc_id, (select n.name from names n where n.kind = 'npc' and n.id = npc_id order by n.votes desc, n.name limit 1) as name")
                 ->selectRaw('sum(sightings) as sightings, min(npc_level) as level_min, max(npc_level) as level_max, max(classification) as classification, distinct_count(rollup(characters)) as characters')
-                ->whereIn('zone_id', $zones)->groupBy('npc_id')->orderByRaw('sum(sightings) desc')->orderBy('npc_id')->limit(self::CREATURES),
+                ->whereIn('zone_id', $zones)->groupBy('npc_id')->orderByRaw('sum(sightings) desc')->orderBy('npc_id')->limit(self::CANDIDATES),
         ));
         $met = array_map('intval', array_column($rows, 'npc_id'));
         $looted = $this->looted($zones, null);
-        $extra = array_slice(array_values(array_diff(array_map('intval', array_keys($looted)), $met)), 0, max(0, self::CREATURES - count($rows)));
-        $metLooted = array_diff($met, array_map('intval', array_keys($looted)));
-        $looted += $metLooted === [] ? [] : $this->looted($zones, array_values($metLooted));
+        $placed = $this->placed($instance, $ids);
+        $extra = array_values(array_diff([...array_map('intval', array_keys($looted)), ...array_keys($placed)], $met));
+        $rest = array_values(array_diff([...$met, ...array_keys($placed)], array_map('intval', array_keys($looted))));
+        $looted += $rest === [] ? [] : $this->looted($zones, $rest);
         $names = $extra === [] ? [] : $this->names->handle(NameKind::Npc, $extra);
         $rows = [...$rows, ...array_map(fn (int $npc): array => ['npc_id' => $npc, 'name' => $names[$npc] ?? null, 'sightings' => null, 'level_min' => null, 'level_max' => null, 'classification' => null], $extra)];
         $kills = $rows === [] ? [] : array_column($this->read->rows($this->read->shown(
             $this->read->from(Rollup::KillsDailyRuleset, $ids)->selectRaw('npc_id, sum(kills) as kills, distinct_count(rollup(characters)) as characters')->whereIn('npc_id', array_column($rows, 'npc_id'))->groupBy('npc_id'),
         )), 'kills', 'npc_id');
+        $rows = array_map(fn (array $row): array => [
+            ...$row,
+            'kills' => max((int) ($kills[$row['npc_id']] ?? 0), $placed[(int) $row['npc_id']] ?? 0),
+            'looted' => (int) ($looted[$row['npc_id']] ?? 0),
+            'critter' => $row['level_max'] !== null && (int) $row['level_max'] <= 1 && $row['classification'] === null,
+        ], $rows);
+        usort($rows, fn (array $a, array $b): int => [$b['kills'], (int) $b['sightings'], $b['looted']] <=> [$a['kills'], (int) $a['sightings'], $a['looted']]);
 
-        return array_map(fn (array $row): array => [...$row, 'kills' => (int) ($kills[$row['npc_id']] ?? 0), 'looted' => (int) ($looted[$row['npc_id']] ?? 0)], $rows);
+        return array_slice($rows, 0, self::CREATURES);
+    }
+
+    /**
+     * The creatures that died in the instance (`kill_places`) over the rulesets, with their kills, kept for a creature
+     * killed by `scarlet.min_characters` characters.
+     *
+     * @param  int|list<int>|null  $ids
+     * @return array<int, int> kills by npc_id, most first
+     */
+    private function placed(int $instance, int|array|null $ids): array
+    {
+        return DB::table('kill_places')
+            ->where('counted', true)->where('instance_id', $instance)
+            ->when(is_int($ids), fn (Builder $query): Builder => $query->where('ruleset_id', $ids))
+            ->when(is_array($ids), fn (Builder $query): Builder => $query->whereIn('ruleset_id', $ids))
+            ->selectRaw('npc_id, count(*) as kills')
+            ->groupBy('npc_id')
+            ->havingRaw('count(distinct character_id) >= ?', [(int) config('scarlet.min_characters')])
+            ->orderByRaw('count(*) desc')->orderBy('npc_id')
+            ->limit(self::CANDIDATES)
+            ->pluck('kills', 'npc_id')->map(fn (mixed $kills): int => (int) $kills)->all();
     }
 
     /**
@@ -238,7 +284,7 @@ class DungeonRecord
                 ->selectRaw('source_id as npc_id, sum(windows) as looted, distinct_count(rollup(characters)) as characters')
                 ->where('read', LootRead::Loot->value)->where('source_kind', LootSourceKind::Creature->value)->whereIn('zone_id', $zones)
                 ->when($npcs !== null, fn (Builder $query): Builder => $query->whereIn('source_id', $npcs ?? []))
-                ->groupBy('source_id')->orderByRaw('sum(windows) desc')->orderBy('source_id')->limit(self::CREATURES),
+                ->groupBy('source_id')->orderByRaw('sum(windows) desc')->orderBy('source_id')->limit($npcs === null ? self::CREATURES : count($npcs)),
         )), 'looted', 'npc_id');
     }
 }

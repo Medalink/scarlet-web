@@ -16,11 +16,12 @@ class DungeonRuns
      *
      * @param  int|list<int>|null  $rulesetId
      * @param  int|null  $instance  only this instance
+     * @param  string|null  $wing  only the runs of this wing
      * @return list<array<string, mixed>> instance_id, zone_id, name, runs, characters, deaths, bosses, q1, median, q3
      */
-    public function handle(int|array|null $rulesetId = null, ?int $instance = null): array
+    public function handle(int|array|null $rulesetId = null, ?int $instance = null, ?string $wing = null): array
     {
-        $rows = DB::query()->fromSub(MergedRuns::query($rulesetId, $instance), 'r')
+        $rows = DB::query()->fromSub(MergedRuns::query($rulesetId, $instance, wing: $wing), 'r')
             ->selectRaw('instance_id, coalesce(mode() within group (order by zone_id), -instance_id) as zone_id')
             ->selectRaw('coalesce(mode() within group (order by r.name), (select z.name from zones z where z.instance_id = r.instance_id order by z.id limit 1)) as name')
             ->selectRaw('count(*) as runs, count(distinct character_id) as characters, sum(deaths) as deaths, sum(bosses) as bosses')

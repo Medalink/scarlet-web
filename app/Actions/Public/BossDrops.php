@@ -18,7 +18,7 @@ class BossDrops
      *
      * @param  int|null  $itemId  only drops of this item
      * @param  int|null  $encounterId  only drops of this encounter
-     * @return list<array{encounter_id: int, item_id: int, dropped: int, characters: int}> most dropped first
+     * @return list<array{encounter_id: int, item_id: int, dropped: int, drops: int, characters: int}> most often dropped first; `dropped` is the items in all, `drops` the kills that dropped it
      */
     public function handle(?int $itemId, ?int $encounterId, int $limit = 50): array
     {
@@ -39,8 +39,9 @@ class BossDrops
 
         $answer = DB::query()->fromSub($perDrop, 'd')
             ->joinSub($uploaders, 'c', fn ($join) => $join->on('c.encounter_id', '=', 'd.encounter_id')->on('c.item_id', '=', 'd.item_id'))
-            ->selectRaw('d.encounter_id, d.item_id, sum(d.n)::bigint as dropped, c.characters')
+            ->selectRaw('d.encounter_id, d.item_id, sum(d.n)::bigint as dropped, count(*)::bigint as drops, c.characters')
             ->groupBy('d.encounter_id', 'd.item_id', 'c.characters')
+            ->orderByRaw('count(*) desc')
             ->orderByRaw('sum(d.n) desc')
             ->orderBy('d.encounter_id')
             ->orderBy('d.item_id')
@@ -51,6 +52,7 @@ class BossDrops
             'encounter_id' => (int) $row->encounter_id,
             'item_id' => (int) $row->item_id,
             'dropped' => (int) $row->dropped,
+            'drops' => (int) $row->drops,
             'characters' => (int) $row->characters,
         ])->all());
     }

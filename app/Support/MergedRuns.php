@@ -24,10 +24,12 @@ final class MergedRuns
      * its first piece), `end_at` (the last leave, or the last entry plus its time inside), `run_token` (the last the pieces carry,
      * or null), `wing` (the first the pieces name, or null) and `wipes` (the pieces' summed): what a run page compares by.
      *
+     * With `$wing`, only the runs whose wing (the first the pieces name) is that one, and each row carries `wing`.
+     *
      * @param  int|list<int>|null  $rulesetId
      * @param  int|list<int>|null  $instance
      */
-    public static function query(int|array|null $rulesetId = null, int|array|null $instance = null, ?CarbonInterface $since = null, ?int $character = null, ?int $session = null, bool $span = false): Builder
+    public static function query(int|array|null $rulesetId = null, int|array|null $instance = null, ?CarbonInterface $since = null, ?int $character = null, ?int $session = null, bool $span = false, ?string $wing = null): Builder
     {
         $pieces = DB::table('dungeon_runs')
             ->where('counted', true)
@@ -40,6 +42,7 @@ final class MergedRuns
             ->selectRaw('instance_id, zone_id, name, character_id, at, inside_ms, bosses, deaths, run_index')
             ->when($session !== null, fn (Builder $query): Builder => $query->selectRaw('session_start, left_by_session_end'))
             ->when($span, fn (Builder $query): Builder => $query->selectRaw("level, run_token, wing, wipes, coalesce(left_at, at + inside_ms * interval '1 millisecond') as end_at"))
+            ->when($wing !== null && ! $span, fn (Builder $query): Builder => $query->selectRaw('wing'))
             ->selectRaw('sum((not continues_previous)::int) over (partition by character_id, instance_id order by at, run_index) as run');
 
         return DB::query()->fromSub($pieces, 'p')
@@ -50,6 +53,8 @@ final class MergedRuns
             ->when($session !== null, fn (Builder $query): Builder => $query
                 ->selectRaw('bool_or(session_start = ?) as touched', [$session])
                 ->selectRaw('(array_agg(left_by_session_end order by at desc, run_index desc))[1] as open'))
+            ->when($wing !== null && ! $span, fn (Builder $query): Builder => $query->selectRaw('(array_agg(wing order by at, run_index) filter (where wing is not null))[1] as wing'))
+            ->when($wing !== null, fn (Builder $query): Builder => $query->havingRaw('(array_agg(wing order by at, run_index) filter (where wing is not null))[1] = ?', [$wing]))
             ->when($span, fn (Builder $query): Builder => $query->selectRaw('(array_agg(level order by at, run_index))[1] as level, max(end_at) as end_at, (array_agg(run_token order by at desc, run_index desc) filter (where run_token is not null))[1] as run_token, (array_agg(wing order by at, run_index) filter (where wing is not null))[1] as wing, sum(wipes) as wipes'));
     }
 }
