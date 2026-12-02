@@ -40,6 +40,7 @@ class DungeonRecord
         private readonly DungeonKillPlaces $places,
         private readonly DungeonBossPins $pins,
         private readonly LootItems $loot,
+        private readonly ResolvePlayerName $players,
     ) {}
 
     /**
@@ -163,7 +164,7 @@ class DungeonRecord
                 ->selectRaw('killer_kind as kind, killer, sum(deaths) as deaths, distinct_count(rollup(characters)) as characters')
                 ->selectRaw('(select n.id from names n where n.kind = ? and killer_kind is distinct from ? and n.name = killer order by n.votes desc limit 1) as npc_id', [NameKind::Npc->value, KillerKind::Player->value])
                 ->whereIn('zone_id', $zones)->whereNotNull('killer')->groupBy('killer_kind', 'killer')->orderByRaw('sum(deaths) desc')->orderBy('killer')->limit(8),
-        )));
+        )), $this->players);
     }
 
     /**

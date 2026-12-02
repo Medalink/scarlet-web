@@ -2,6 +2,7 @@
 
 namespace App\Support\Recap;
 
+use App\Support\PlayerNameShape;
 use Illuminate\Support\Carbon;
 
 /** The `levels`, `moments` and `buckets` of a recap: what happened and when, in seconds from the session start. */
@@ -86,7 +87,7 @@ final class Timeline
     {
         return match (true) {
             is_string($environment) && $environment !== '' => 'Killed by '.ucfirst(strtolower($environment)),
-            $kind === 'p' => 'Killed by a player',
+            $kind === 'p' && (! is_string($killer) || PlayerNameShape::isPseudonym($killer)) => 'Killed by a player',
             is_string($killer) && $killer !== '' => 'Killed by '.$killer,
             default => 'Died',
         };

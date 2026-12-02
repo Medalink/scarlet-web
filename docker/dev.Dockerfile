@@ -9,7 +9,7 @@ FROM rust:1.100.0-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2
 # scarlet-part for Linux, built from part/ (the build context is the checkout, trimmed by .dockerignore).
 # The queue job runs it to decode parts: config('scarlet.part_bin').
 COPY part/ /src/part/
-COPY docs/groups.tsv docs/player-fields.tsv docs/name-refs.tsv /src/docs/
+COPY docs/groups.tsv docs/name-refs.tsv /src/docs/
 RUN cargo build --release --locked --manifest-path /src/part/Cargo.toml --target-dir /src/target
 
 FROM php:8.5.12-cli-bookworm@sha256:050713ce008e2360ea9dc96e1f9a075690132388d917fc3552806f7a7be6f2a0

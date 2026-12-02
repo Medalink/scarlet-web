@@ -12,8 +12,7 @@ Characters are called A, B and C. No name appears in this repo.
   seconds, no live-client fields); the rest is live recording from the current client. Every file has the
   `scarlet\t1\t<Name-Surname>` header, so no file was skipped. There are no addon-stream payloads (`addons\payloads`),
   so the `addons` group is empty in every number below.
-- **Parts.** `scarlet-part measure` builds every part of every closed session with all groups on and the all-zero name
-  key (the key changes pseudonyms, not sizes). Wire = `encode_batch` (one zstd frame, level 19, window log 23, parts
+- **Parts.** `scarlet-part measure` builds every part of every closed session with all groups on. Wire = `encode_batch` (one zstd frame, level 19, window log 23, parts
   length-prefixed). Storage = each part compressed alone (level 19).
 - **Machine.** Windows 11, the owner's main PC, release build (`opt-level 3`, thin LTO), other programs running, so
   timings vary by 10 to 20 percent from run to run. Each timing is a median of repeated runs.

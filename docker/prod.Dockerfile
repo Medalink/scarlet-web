@@ -9,7 +9,7 @@ FROM rust:1.100.0-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2
 
 # scarlet-part for Linux, the decoder the queue job runs: config('scarlet.part_bin').
 COPY part/ /src/part/
-COPY docs/groups.tsv docs/player-fields.tsv docs/name-refs.tsv /src/docs/
+COPY docs/groups.tsv docs/name-refs.tsv /src/docs/
 RUN cargo build --release --locked --manifest-path /src/part/Cargo.toml --target-dir /src/target
 
 # Vite and Tailwind. The build reads the views and the PHP that hold class names.

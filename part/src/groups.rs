@@ -82,14 +82,11 @@ pub fn check(format_md: &str) -> Vec<String> {
             problems.push(format!("owner-only code {c} is not in FORMAT.md"));
         }
     }
-    let (names, players) = raw_codes();
-    for (table, set) in [("name-refs.tsv", names), ("player-fields.tsv", players)] {
-        for c in set {
-            if !known.contains(c.as_str()) {
-                problems.push(format!(
-                    "{table} lists code {c}, which FORMAT.md does not have"
-                ));
-            }
+    for c in raw_codes() {
+        if !known.contains(c.as_str()) {
+            problems.push(format!(
+                "name-refs.tsv lists code {c}, which FORMAT.md does not have"
+            ));
         }
     }
     problems

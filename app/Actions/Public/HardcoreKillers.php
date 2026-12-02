@@ -18,15 +18,15 @@ class HardcoreKillers
     /** Levels a list covers, from the one asked. */
     public const int SPAN = 5;
 
-    /** Rows read before players merge into one and the list is cut. */
+    /** Rows read before rows of one name merge and the list is cut. */
     private const int READ = 100;
 
-    public function __construct(private readonly RollupRead $read, private readonly ListRulesets $rulesets) {}
+    public function __construct(private readonly RollupRead $read, private readonly ListRulesets $rulesets, private readonly ResolvePlayerName $players) {}
 
     /**
      * What killed the uploaders' hardcore characters of a class (all classes without one) at levels `$level` to
      * `$level + SPAN - 1`, 59 at most: the killing blows of counted deaths in hardcore sessions that carry a level,
-     * grouped by killer name, with the world's own causes by name and every player as one. A killer that fewer than
+     * grouped by killer name, with the world's own causes by name and every player by name. A killer that fewer than
      * `min_characters` characters died to is left out. `npc_id` is the recorded creature id of the killer's most deaths,
      * else the dictionary's id for its name.
      *
@@ -45,13 +45,13 @@ class HardcoreKillers
             ->whereBetween('level', [$level, $to])
             ->where(fn ($inner) => $inner->whereNotNull('killer')->orWhereNotNull('environmental_type'))
             ->when($class !== null, fn ($inner) => $inner->whereIn('character_id', Character::query()->where('class', $class?->value)->select('id')))
-            ->selectRaw('case when environmental_type is not null then ? when killer_kind = ? then ? else coalesce(killer_kind, ?) end as kind, case when environmental_type is not null then initcap(environmental_type) when killer_kind = ? then ? else killer end as killer, mode() within group (order by case when environmental_type is null and coalesce(killer_kind, ?) = ? then killer_npc_id end) as npc_id, count(*) as deaths, count(distinct character_id) as characters', [KillerKind::World->value, KillerKind::Player->value, KillerKind::Player->value, KillerKind::Creature->value, KillerKind::Player->value, ResolvePlayerName::UNKNOWN, KillerKind::Creature->value, KillerKind::Creature->value])
+            ->selectRaw('case when environmental_type is not null then ? else coalesce(killer_kind, ?) end as kind, case when environmental_type is not null then initcap(environmental_type) else killer end as killer, mode() within group (order by case when environmental_type is null and coalesce(killer_kind, ?) = ? then killer_npc_id end) as npc_id, count(*) as deaths, count(distinct character_id) as characters', [KillerKind::World->value, KillerKind::Creature->value, KillerKind::Creature->value, KillerKind::Creature->value])
             ->groupByRaw('1, 2')
             ->havingRaw('count(distinct character_id) >= ?', [$this->read->threshold(null)])
             ->orderByRaw('count(*) desc')
             ->orderByRaw('2')
             ->limit(self::READ);
-        $rows = array_slice(KillerRows::shown(array_map(fn (array $row): array => [...$row, 'npc_id' => $row['npc_id'] === null ? null : (int) $row['npc_id']], $this->read->rows($query))), 0, self::SHOWN);
+        $rows = array_slice(KillerRows::shown(array_map(fn (array $row): array => [...$row, 'npc_id' => $row['npc_id'] === null ? null : (int) $row['npc_id']], $this->read->rows($query)), $this->players), 0, self::SHOWN);
         $npcs = $this->npcs(array_map(fn (array $row): string => $row['killer'], $rows));
 
         return [

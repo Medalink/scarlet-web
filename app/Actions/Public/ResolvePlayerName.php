@@ -2,50 +2,35 @@
 
 namespace App\Actions\Public;
 
-use App\Models\Character;
+use App\Support\PlayerNameShape;
 use Illuminate\Support\Facades\DB;
 
 class ResolvePlayerName
 {
-    /** What a page says for a player whose name it may not show. */
+    /** What a page says for a pseudonym that no upload explained. */
     public const string UNKNOWN = 'a player';
 
-    public function __construct(private readonly ResolveFormerNames $former) {}
-
     /**
-     * The names to show for other players, by pseudonym. A name exists only for a pseudonym the character's Social
-     * upload explained (the `pseudonyms` table). The character's owner sees it; a visitor sees it only when that
-     * player's own character is public, under the name that character has now when it was renamed since. Every other
-     * pseudonym is missing from the answer, so the caller shows `UNKNOWN`.
+     * The names behind `~` pseudonyms, for every viewer. A name exists for a pseudonym a `pn` line of a Social or
+     * fishing upload explained (the `pseudonyms` table), which only parts stored before the app stopped
+     * pseudonymising contain. With a character, only that character's own upload is read; without one, the newest
+     * upload that explained the pseudonym. Texts that are not pseudonyms are ignored; a pseudonym nothing explained is
+     * missing from the answer, so {@see PlayerNameShape::display()} gives `UNKNOWN`.
      *
-     * @param  list<string>  $pseudonyms
-     * @return array<string, string> pseudonym => display name
+     * @param  array<int, string>  $texts
+     * @return array<string, string> pseudonym => name
      */
-    public function handle(int $characterId, bool $owner, array $pseudonyms): array
+    public function handle(array $texts, ?int $characterId = null): array
     {
+        $pseudonyms = array_values(array_unique(array_filter($texts, PlayerNameShape::isPseudonym(...))));
         if ($pseudonyms === []) {
             return [];
         }
-        $known = DB::table('pseudonyms')->where('character_id', $characterId)->whereIn('pseudonym', $pseudonyms)->pluck('name', 'pseudonym');
-        if ($owner) {
-            return array_map(fn (mixed $name): string => (string) $name, $known->all());
-        }
 
-        $names = array_values($known->map(fn (mixed $name): string => (string) $name)->all());
-        $public = Character::query()->whereIn('name_key', array_map(Character::keyFor(...), $names))->where('is_public', true)->pluck('name_key')->all();
-        $renamed = array_filter($this->former->handle($names), fn (Character $character): bool => $character->is_public);
-
-        $shown = [];
-        foreach ($known as $pseudonym => $name) {
-            $key = Character::keyFor((string) $name);
-            if (isset($renamed[$key])) {
-                $shown[$pseudonym] = $renamed[$key]->name;
-            }
-            if (in_array($key, $public, true)) {
-                $shown[$pseudonym] = (string) $name;
-            }
-        }
-
-        return $shown;
+        return array_map(
+            fn (mixed $name): string => (string) $name,
+            DB::table('pseudonyms')->whereIn('pseudonym', $pseudonyms)->when($characterId !== null, fn ($query) => $query->where('character_id', $characterId))
+                ->orderBy('updated_at')->orderBy('character_id')->pluck('name', 'pseudonym')->all(),
+        );
     }
 }

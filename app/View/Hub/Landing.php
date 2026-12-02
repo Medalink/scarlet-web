@@ -205,7 +205,6 @@ final class Landing
         return [
             ['title' => 'Zero free text stored', 'text' => 'Chat and mail become counts, names and prices.'],
             ['title' => 'No account or BattleTag', 'text' => 'Uploading works without signing in.'],
-            ['title' => 'Pseudonyms for others', 'text' => 'Players you meet are never named on the site.'],
         ];
     }
 }

@@ -26,8 +26,8 @@ scarlet-part decode <part file>... | --parts-dir <dir> [--session <n>] | --stdin
 - Times are **epoch milliseconds** (`at`, `start`, `end`, `entered`, `left_at`), durations `*_ms` milliseconds,
   `*_s` seconds. `session` is the part key: the session start in epoch **seconds**.
 - Coordinates `x`, `y` are the map position times 10000. Money is copper.
-- Strings are UTF-8, escaped as JSON. A name of another player is a `~` pseudonym unless the row came from a `social`
-  part (`pn` rows give the clear name; they exist only when `social` was uploaded).
+- Strings are UTF-8, escaped as JSON. A name of another player is the name as the game gave it; only a part built before names were sent as written holds
+  a `~` pseudonym, and its `pn` rows give the name.
 
 ## Common keys
 
@@ -117,10 +117,10 @@ null.
 | --- | --- | --- |
 | `map_id`, `x`, `y` | int or null | `DL` |
 | `killer_kind` | string or null | `p` player, `c` creature |
-| `killer` | string or null | `DR` source: a creature name, a pseudonym for a player, or an environment name |
+| `killer` | string or null | `DR` source: a creature name, a player's name (a `~` pseudonym in an old part), or an environment name |
 | `killer_level` | int or null | |
 | `killer_class` | string or null | class file of a player, classification of a creature |
-| `killer_race`, `killer_guild` | string or null | player only; the guild is a pseudonym outside `social` |
+| `killer_race`, `killer_guild` | string or null | player only; the guild as the game gave it (a pseudonym in an old part) |
 | `spell_id`, `damage`, `overkill`, `hits` | int or null | `DR` fields 1, 2, 6, 16 |
 | `event` | string or null | the killing blow's combat event (`DR` field 17): `SWING_DAMAGE`, `RANGE_DAMAGE`, `SPELL_DAMAGE`, `SPELL_PERIODIC_DAMAGE` or `ENVIRONMENTAL_DAMAGE` |
 | `environmental_type` | string or null | what the world did when the killing blow was environmental (`DR` field 18): `Falling`, `Drowning`, `Fatigue`, `Fire`, `Lava` or `Slime` |
@@ -132,14 +132,14 @@ One row per hit of a death's recap, with the `at`, `level` and `zone_id` of its 
 `character_id`, `session_start` and `at`. One row per `pos` of a death: a recap written twice adds nothing. Hits
 come in `pos` order, 1 to 20 at most; a `DR` line with no pos (lines before the position existed) is not a hit row.
 A `DR` line joins the last death when it follows within 60 s. Fields a line did not have are null, and `?` (the
-client kept it secret) is null too. A source that names a player is a pseudonym by the rule of
-docs/player-fields.tsv, on every pos.
+client kept it secret) is null too. A source that names a player is the player's name, on every pos (a `~` pseudonym in a part built before
+names were sent as written).
 
 | Key | Type | |
 | --- | --- | --- |
 | `pos` | int | `1` the killing blow, `2` the hit before it |
 | `spell_id`, `amount`, `overkill`, `hp`, `max_hp`, `school` | int or null | `DR` fields 1, 2, 6, 7, 8, 10 |
-| `source` | string or null | `DR` field 3: a creature name, a pseudonym for a player, or empty for the environment |
+| `source` | string or null | `DR` field 3: a creature name, a player's name (a `~` pseudonym in an old part), or empty for the environment |
 | `environmental` | bool | field 4 is `1` |
 | `environmental_type`, `event` | string or null | fields 18 and 17 |
 | `before_ms` | int or null | field 9, seconds before the killing blow, in milliseconds |
@@ -516,7 +516,7 @@ have no item list.
 The loot windows that group members who run Scarlet read and sent to the uploader's group. One `peer_opens` row per `LW`
 line of kind `c` or `g`, and one `peer_drops` row per item of its list, stacks of one item added, as `loot_opens` and
 `loot_drops` write a window. They are their own tables, so no query of `loot_opens` or `loot_drops` counts them. When the
-member also uploads, the window is also that member's own `LO`; the pseudonyms of two installs differ, so only
+member also uploads, the window is also that member's own `LO`; an old part's pseudonyms differ between installs, so only
 `corpse_key` tells the two lines are one corpse. `at` is the time the `LW` line was written: the member read the window
 `late_s` seconds before it. `level` and `zone_id` are the uploader's at `at`, and no position is kept, since the
 uploader was not where the corpse was.
@@ -532,7 +532,7 @@ uploader was not where the corpse was.
 | `loot_rule`, `threshold`, `group_size` | both | | the rule in force when the line was written, as on `loot_opens` |
 | `read` | both | string or null | `fish` for the fishing bobber (object 35591), else null: the window does not say what the sender read it for, and the uploader's casts are not theirs. A query for `loot` or `skin` reads no peer row. The keyed loot tables give a peer window a read when they count it: `loot` for a creature, and for an object the read its own windows have most (docs/LOOT.md, Units of counting, rule 7) |
 | `group_at` | `peer_opens` | int or null | as on `kills`; null while solo and without a `social` part, and a removed `social` nulls it |
-| `who` | both | string | the sender as uploaded: a pseudonym. A line whose sender is longer than 64 characters is not a row |
+| `who` | both | string | the sender as uploaded: a name (a pseudonym in an old part). A line whose sender is longer than 64 characters is not a row |
 | `late_s` | both | int or null | seconds between their read and the send. Null outside 0 to 86400 |
 | `corpse_key` | both | string or null | the last field of `LW`, as on `loot_opens` (decoder version 12) |
 
@@ -582,7 +582,7 @@ writes the same bytes. `at` is the start of the player's first stretch.
 
 | Key | Type | |
 | --- | --- | --- |
-| `who` | string | the player as the upload carries the name, as `group_loot.who` is kept. For `GM` and `GL m` that is the name itself, `Name-Surname` as the addon wrote it, not a pseudonym: a `social` part carries those two lines' names in clear (`player-fields.tsv` does not list them). The first spelling the session used. Only the account's owner sees it (DESIGN.md, Session bands) |
+| `who` | string | the player as the upload carries the name, as `group_loot.who` is kept. For `GM` and `GL m` that is the name itself, `Name-Surname` as the addon wrote it. The first spelling the session used. Only the account's owner sees it (DESIGN.md, Session bands) |
 | `class_file` | string or null | the class file of the last `GL m` line of the session that names the player with a class; null when none did |
 | `friend`, `guild_mate` | bool | true when a `GL m` line of the session flagged the player a friend, or a guild mate |
 | `seconds` | int | the whole seconds the player was in the group during the session, at least 1 |
@@ -595,7 +595,7 @@ line.
 | Key | Type | |
 | --- | --- | --- |
 | `kind` | string | `l` looted (by the rule, a roll win or a master looter's pick), `p` the client pushed the item to them |
-| `who` | string | the receiver as uploaded: a pseudonym |
+| `who` | string | the receiver as uploaded: a name (a pseudonym in an old part) |
 | `class_file` | string or null | the class file of the member `who` names, found through the session's `pn` lines and the `GL m` line of that name. Null without a `social` part; a removed `social` nulls it |
 | `item_id`, `quantity` | int | |
 | `loot_rule`, `threshold`, `group_size` | | as `loot_opens` |
@@ -613,7 +613,7 @@ item is a roll of its own.
 | --- | --- | --- |
 | `roll_no` | int | |
 | `item_id` | int | |
-| `who` | string | the character's own name for the uploader's row (`mine`), else a pseudonym |
+| `who` | string | the character's own name for the uploader's row (`mine`), else the player's name (a pseudonym in an old part) |
 | `mine` | bool | the uploader's own row (`RL`, `RW`) |
 | `class_file` | string or null | as on `group_loot` |
 | `roll_type` | string or null | `pass`, `need`, `greed`, `disenchant` or `transmog`; null when no line said |
@@ -641,7 +641,7 @@ encounter, not their sum.
 | `encounter_id` | int or null | the client's encounter id |
 | `item_id` | int or null | |
 | `quantity` | int or null | |
-| `who` | string or null | the receiver: the uploader's own `Name-Surname` for their loot, a `~` pseudonym for another player unless the social group is on |
+| `who` | string or null | the receiver: the uploader's own `Name-Surname` for their loot, the name of another player (a `~` pseudonym in an old part) |
 | `class_file` | string or null | the receiver's class file name |
 
 ### `skill_ups` (professions: `SK`, `SL`)
@@ -1102,7 +1102,7 @@ it lists the npc as a boss or rare, so a boss never reads `Creature <id>` before
 
 ### `pn` (social)
 
-`session`, `pseudonym`, `name`: the clear name behind a `~` pseudonym, from the part's `pn` lines.
+`session`, `pseudonym`, `name`: the name behind a `~` pseudonym of an old part, from its `pn` lines.
 
 ### `sessions`
 

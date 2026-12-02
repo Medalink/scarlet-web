@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Actions\Public\ResolvePlayerName;
+
 /**
- * What a player's name looks like, so a page never shows one it may not. WoW Forever names are `First-Last`; the app
- * replaces another player's name with a `~` pseudonym before upload (docs/DESIGN.md, Other players' names).
+ * What a player's name looks like. WoW Forever names are `First-Last`. Parts stored before the app stopped
+ * pseudonymising hold a `~` pseudonym for another player's name (docs/DESIGN.md, Other players' names).
  */
 final class PlayerNameShape
 {
@@ -21,5 +23,15 @@ final class PlayerNameShape
     public static function isPseudonym(string $text): bool
     {
         return preg_match(self::PSEUDONYM, $text) === 1;
+    }
+
+    /**
+     * A player as a page shows it: a name as the game gave it, or the name behind a pseudonym.
+     *
+     * @param  array<string, string>  $names  the answer of {@see ResolvePlayerName::handle()}
+     */
+    public static function display(string $text, array $names): string
+    {
+        return self::isPseudonym($text) ? ($names[$text] ?? ResolvePlayerName::UNKNOWN) : $text;
     }
 }

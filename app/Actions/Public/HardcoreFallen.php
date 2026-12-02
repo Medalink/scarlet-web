@@ -12,7 +12,7 @@ class HardcoreFallen
     /** Cards the memorial shows. */
     public const int SHOWN = 12;
 
-    public function __construct(private readonly RollupRead $read, private readonly ListRulesets $rulesets) {}
+    public function __construct(private readonly RollupRead $read, private readonly ListRulesets $rulesets, private readonly ResolvePlayerName $players) {}
 
     /**
      * The newest public hardcore characters of the uploaders that have died, by the time of their first counted hardcore
@@ -34,20 +34,21 @@ class HardcoreFallen
             ->selectRaw('distinct on (character_id) character_id, at, level, zone_id, killer_kind, killer, environmental_type')
             ->orderBy('character_id')->orderBy('at')->orderBy('session_start');
 
-        return array_values(DB::query()->fromSub($first, 'd')
+        $rows = DB::query()->fromSub($first, 'd')
             ->join('characters as c', 'c.id', '=', 'd.character_id')
             ->leftJoin('zones as z', 'z.id', '=', 'd.zone_id')
             ->orderByDesc('d.at')->orderBy('c.name')
             ->limit($limit)
-            ->get(['c.name', 'c.class', 'c.race', 'c.level as character_level', 'd.level', 'z.name as zone', 'd.killer_kind', 'd.killer', 'd.environmental_type', 'd.at'])
-            ->map(fn (object $row): array => [
-                'name' => (string) $row->name,
-                'class' => $row->class,
-                'race' => $row->race,
-                'level' => $row->level !== null ? (int) $row->level : ($row->character_level !== null ? (int) $row->character_level : null),
-                'zone' => $row->zone,
-                'killer' => DeathCause::name($row->killer_kind, $row->killer, $row->environmental_type),
-                'at' => (string) $row->at,
-            ])->all());
+            ->get(['c.name', 'c.class', 'c.race', 'c.level as character_level', 'd.level', 'z.name as zone', 'd.killer', 'd.environmental_type', 'd.at', 'd.character_id']);
+
+        return array_values($rows->map(fn (object $row): array => [
+            'name' => (string) $row->name,
+            'class' => $row->class,
+            'race' => $row->race,
+            'level' => $row->level !== null ? (int) $row->level : ($row->character_level !== null ? (int) $row->character_level : null),
+            'zone' => $row->zone,
+            'killer' => DeathCause::name($row->killer, $row->environmental_type, $this->players->handle([(string) $row->killer], (int) $row->character_id)),
+            'at' => (string) $row->at,
+        ])->all());
     }
 }

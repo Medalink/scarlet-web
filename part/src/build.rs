@@ -4,29 +4,27 @@
 //! hash order, the clock or the machine.
 
 use crate::payload::Ev;
-use crate::pseudo::{keeps_name, pseudonym};
-use crate::tables::{Groups, NameRefs, PlayerFields, leading_id};
+use crate::tables::{Groups, NameRefs, leading_id};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashSet};
 
 pub const PART_MAGIC: &str = "scarlet-part";
 
-/// Groups that are on, and the install's name key.
+/// The groups that are on.
 pub struct Options {
     pub on: BTreeSet<String>,
-    pub name_key: [u8; 32],
 }
 
 impl Options {
     /// Every switchable group on.
-    pub fn all(name_key: [u8; 32]) -> Options {
+    pub fn all() -> Options {
         let on = Groups::get()
             .list
             .iter()
             .filter(|g| g.switchable)
             .map(|g| g.key.clone())
             .collect();
-        Options { on, name_key }
+        Options { on }
     }
 
     fn is_on(&self, key: &str) -> bool {
@@ -56,7 +54,6 @@ pub struct Stats {
     pub dropped_off: usize,
     /// Lines after the last session's `ES`: they wait for the next session.
     pub held_back: usize,
-    pub pseudonyms: usize,
 }
 
 pub struct Built {
@@ -225,13 +222,10 @@ fn build_session(
     out: &mut Vec<Part>,
 ) {
     let refs = NameRefs::get();
-    let players = PlayerFields::get();
     let names_idx = groups.index("names");
-    let social_idx = groups.index("social");
     let addons_idx = groups.index("addons");
     let mut buf: Vec<Vec<(i64, String)>> = vec![Vec::new(); groups.list.len()];
     let mut referenced: HashSet<(u8, u64)> = HashSet::new();
-    let mut pseudonyms: BTreeMap<String, String> = BTreeMap::new();
     let mut fields: Vec<&str> = Vec::new();
 
     for ev in &sess.lines {
@@ -247,47 +241,12 @@ fn build_session(
         }
         fields.clear();
         fields.extend(it);
-        let mut text: Option<String> = None;
-        if Some(g) != social_idx && Some(g) != names_idx {
-            let rules = players.rules(code);
-            if !rules.is_empty() {
-                let mut replaced: Vec<String> = Vec::new();
-                for rule in rules {
-                    if rule.when.as_ref().is_some_and(|w| !w.holds(&fields)) {
-                        continue;
-                    }
-                    let Some(name) = fields.get(rule.field) else {
-                        continue;
-                    };
-                    if keeps_name(name, character) {
-                        continue;
-                    }
-                    if replaced.is_empty() {
-                        replaced = fields.iter().map(|f| f.to_string()).collect();
-                    }
-                    let p = pseudonym(&opts.name_key, name);
-                    pseudonyms
-                        .entry(p.clone())
-                        .or_insert_with(|| name.to_string());
-                    replaced[rule.field] = p;
-                }
-                if !replaced.is_empty() {
-                    let mut t = String::with_capacity(ev.text.len());
-                    t.push_str(code);
-                    for f in &replaced {
-                        t.push('\t');
-                        t.push_str(f);
-                    }
-                    text = Some(t);
-                }
-            }
-        }
         if Some(g) != names_idx {
             refs.collect(code, &fields, &mut |k, id| {
                 referenced.insert((k, id));
             });
         }
-        buf[g].push((ev.ms, text.unwrap_or_else(|| ev.text.clone())));
+        buf[g].push((ev.ms, ev.text.clone()));
     }
 
     if let Some(n) = names_idx {
@@ -311,23 +270,10 @@ fn build_session(
     let start = sess.key * 1000;
     for (g, lines) in buf.iter().enumerate() {
         let key = groups.key(g);
-        let with_pn = Some(g) == social_idx && opts.is_on(key) && !pseudonyms.is_empty();
-        if lines.is_empty() && !with_pn {
+        if lines.is_empty() {
             continue;
         }
         let mut text = format!("{PART_MAGIC}\t1\t{character}\t{}\t{key}\n", sess.key);
-        let mut count = 0;
-        if with_pn {
-            for (p, name) in &pseudonyms {
-                text.push_str("0\tpn\t");
-                text.push_str(p);
-                text.push('\t');
-                text.push_str(name);
-                text.push('\n');
-                count += 1;
-            }
-            stats.pseudonyms += pseudonyms.len();
-        }
         let mut prev = start;
         for (ms, line) in lines {
             text.push_str(&(ms - prev).to_string());
@@ -335,14 +281,13 @@ fn build_session(
             text.push_str(line);
             text.push('\n');
             prev = *ms;
-            count += 1;
         }
         stats.lines_sent += lines.len();
         out.push(Part {
             id: part_id(&text),
             session: sess.key,
             group: key.to_string(),
-            lines: count,
+            lines: lines.len(),
             text,
         });
     }

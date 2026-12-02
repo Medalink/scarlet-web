@@ -25,7 +25,6 @@ use App\Actions\Rollups\AddonCharacterTerms;
 use App\Actions\Rollups\LevellingCurve;
 use App\Actions\Rollups\TimePerLevel;
 use App\Models\Character;
-use App\Support\KillerKind;
 use App\Support\PlayerNameShape;
 use App\Support\Rollup;
 use App\Support\RollupRead;
@@ -112,10 +111,10 @@ class CharacterOverview
             'levelTimes' => ['character' => $this->levelTimes($id), 'ruleset' => $rulesetId === null ? [] : $this->timePerLevel->handle($rulesetId)],
             'xp' => $this->xp($id),
             'dungeons' => $dungeons,
-            'deaths' => $this->deaths($id, $owner),
+            'deaths' => $this->deaths($id),
             'deathLevels' => $this->deathLevels($id),
             'zoneHours' => $this->zoneHours->handle($id),
-            'deathLog' => $this->deathLog->handle($id, $owner),
+            'deathLog' => $this->deathLog->handle($id),
             'items' => $this->itemsFound->handle($id),
             'skills' => $skills,
             'talents' => $this->talents->handle($id),
@@ -217,28 +216,18 @@ class CharacterOverview
     }
 
     /** @return array{total: int, killers: list<array<string, mixed>>, zones: list<array<string, mixed>>} */
-    private function deaths(int $id, bool $owner): array
+    private function deaths(int $id): array
     {
         $killers = DB::table('deaths')->where('character_id', $id)->whereNotNull('killer')->groupBy('killer_kind', 'killer')
             ->selectRaw('killer_kind as kind, killer, count(*) as deaths')->orderByRaw('count(*) desc')->orderBy('killer')->limit(6)->get();
-        $pseudonyms = [];
-        foreach ($killers as $killer) {
-            if ($killer->kind === KillerKind::Player->value || PlayerNameShape::isPseudonym((string) $killer->killer)) {
-                $pseudonyms[] = (string) $killer->killer;
-            }
-        }
-        $names = $this->players->handle($id, $owner, $pseudonyms);
+        $names = $this->players->handle(array_map(fn (object $killer): string => (string) $killer->killer, $killers->all()), $id);
         $zones = DB::table('deaths')->where('character_id', $id)->whereNotNull('zone_id')->groupBy('zone_id')
             ->selectRaw('zone_id, (select z.name from zones z where z.id = zone_id) as zone, count(*) as deaths')->orderByRaw('count(*) desc')->orderBy('zone_id')->limit(5)->get();
 
         return [
             'total' => (int) DB::table('deaths')->where('character_id', $id)->count(),
             'killers' => array_values($killers->map(fn (object $row): array => [
-                'kind' => $row->kind, 'killer' => match (true) {
-                    $row->kind === KillerKind::Player->value || PlayerNameShape::isPseudonym((string) $row->killer) => $names[(string) $row->killer] ?? ResolvePlayerName::UNKNOWN,
-                    PlayerNameShape::matches((string) $row->killer) => ResolvePlayerName::UNKNOWN,
-                    default => (string) $row->killer,
-                }, 'deaths' => (int) $row->deaths,
+                'kind' => $row->kind, 'killer' => PlayerNameShape::display((string) $row->killer, $names), 'deaths' => (int) $row->deaths,
             ])->all()),
             'zones' => array_values($zones->map(fn (object $row): array => ['zone_id' => (int) $row->zone_id, 'zone' => $row->zone, 'deaths' => (int) $row->deaths])->all()),
         ];

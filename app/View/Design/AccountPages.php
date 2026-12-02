@@ -37,7 +37,7 @@ final class AccountPages
             ['Gold, vendors, auctions, mail and trade', 'Money, purchases, auctions, mail and trades.', false, false],
             ['Professions and crafting', 'Skills, crafts and recipes.', true, false],
             ['Character build and gear', 'Stats, gear, talents, spells and pets.', true, false],
-            ['Social and the players you meet', "Groups, guild, friends and players seen. Other players' names are sent only with this on.", false, false],
+            ['Social and the players you meet', 'Groups, guild, friends and players seen.', false, false],
             ['Collections, achievements, Legacy and reputation', 'Legacy Challenges and points, mounts, pets, reputation.', true, false],
             ['Game client and addons loaded', 'Client checks, the addon list, UI errors, screenshots taken.', true, false],
             ['Other addons', 'What Scarlet records from other addons you run.', true, false],

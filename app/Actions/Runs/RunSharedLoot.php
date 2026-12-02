@@ -5,8 +5,10 @@ namespace App\Actions\Runs;
 use App\Actions\Public\ItemValues;
 use App\Actions\Public\ResolveNames;
 use App\Actions\Public\ResolvePlayerName;
+use App\Models\Character;
 use App\Support\LootVia;
 use App\Support\NameKind;
+use App\Support\PlayerNameShape;
 use App\Support\RollOutcome;
 use App\Support\SharedRun;
 use Carbon\CarbonImmutable;
@@ -27,7 +29,7 @@ class RunSharedLoot
     /**
      * Loot is what a member's own receipts (`O` lines) inside its run were, for a public member that shows its economy, with an item's
      * market value where one exists, best first. Rolls are the won rolls of public members' uploads, each once. A member that is not
-     * public gives neither; a winner is named as {@see ResolvePlayerName} names it for a visitor, and `a player` otherwise.
+     * public gives neither; a winner is named as the game gave it, or as {@see ResolvePlayerName} names a pseudonym, and `a player` when none explains it or the winner is a private character of the site.
      *
      * @param  list<array{character_id: int, name: string|null, at: CarbonImmutable, end_at: CarbonImmutable, public: bool, economy: bool}>  $members
      * @return array{loot: list<array{member: string, href: string, item_id: int, name: string, quantity: int, copper: int|null}>, moreLoot: int, rolls: list<array{item_id: int, name: string, winner: string, type: string|null, roll: int|null}>, credit: bool}
@@ -95,12 +97,16 @@ class RunSharedLoot
                 ->where('character_id', $member['character_id'])->where('counted', true)->where('outcome', RollOutcome::Won->value)
                 ->whereBetween('at', [$member['at'], $member['end_at']])
                 ->get(['at', 'item_id', 'who', 'mine', 'roll_type', 'roll']);
-            $named = $this->players->handle($member['character_id'], false, array_values(array_map(fn (object $row): string => (string) $row->who, array_filter($rows->all(), fn (object $row): bool => ! $row->mine))));
-            foreach ($rows as $row) {
+            $named = $this->players->handle(array_map(fn (object $row): string => (string) $row->who, array_filter($rows->all(), fn (object $row): bool => ! $row->mine)), $member['character_id']);
+            $winners = $rows->map(fn (object $row): ?string => $row->mine ? $member['name'] : ($row->who === null || $row->who === '' ? null : PlayerNameShape::display((string) $row->who, $named)))->values()->all();
+            $private = Character::query()->whereIn('name_key', array_map(Character::keyFor(...), array_values(array_filter($winners, fn (?string $name): bool => $name !== null))))
+                ->where('is_public', false)->pluck('name_key')->all();
+            foreach ($rows->values() as $i => $row) {
+                $winner = $winners[$i];
                 $out[] = [
                     'item_id' => (int) $row->item_id,
                     'at' => CarbonImmutable::parse((string) $row->at, 'UTC')->getTimestamp(),
-                    'winner' => $row->mine ? $member['name'] : ($named[(string) $row->who] ?? null),
+                    'winner' => $winner !== null && in_array(Character::keyFor($winner), $private, true) ? null : $winner,
                     'type' => $row->roll_type === null ? null : (string) $row->roll_type,
                     'roll' => $row->roll === null ? null : (int) $row->roll,
                 ];

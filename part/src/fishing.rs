@@ -1,20 +1,16 @@
 //! The Fishing Log: the records, sessions, bounties and leaderboards the companion read from that
 //! addon's saved variables (Scarlet FORMAT.md, "The Fishing Log"), and the catches the addon stream
 //! records from it (`fl C`, Scarlet ADDONS.md). The `J` lines travel in parts of group `fishing`,
-//! one per UTC day under the session key of that day, as imports do. Other anglers' names become
-//! pseudonyms by the rules of player-fields.tsv, and with `social` on each part carries its
-//! pseudonyms as `pn` lines first, as a social part does.
+//! one per UTC day under the session key of that day, as imports do. Other anglers' names are
+//! carried as the addon wrote them.
 
 use crate::build::{Options, PART_MAGIC, Part, at_in_range, parse_header, part_id};
 use crate::payload::Ev;
-use crate::pseudo::{keeps_name, pseudonym};
 use crate::rows::Rows;
-use crate::tables::PlayerFields;
 use std::collections::BTreeMap;
 
 pub const GROUP: &str = "fishing";
 const ADDONS_GROUP: &str = "addons";
-const SOCIAL_GROUP: &str = "social";
 const DAY_MS: i64 = 86_400_000;
 
 /// The table the decoded rows go to.
@@ -318,14 +314,10 @@ pub fn codes() -> impl Iterator<Item = &'static str> {
 }
 
 /// One part for each UTC day that has `J` lines, keyed by the day's start in epoch seconds.
-/// Other anglers' names in the fields player-fields.tsv lists become pseudonyms; with `social`
-/// on, the part starts with a `pn` line for each, as a social part does.
 pub fn build_parts(character: &str, mut events: Vec<Ev>, opts: &Options) -> Vec<Part> {
     if !opts.on.contains(GROUP) {
         return Vec::new();
     }
-    let with_names = opts.on.contains(SOCIAL_GROUP);
-    let players = PlayerFields::get();
     events.sort_by_key(|e| e.ms);
     let mut days: BTreeMap<i64, Vec<&Ev>> = BTreeMap::new();
     for ev in &events {
@@ -336,45 +328,22 @@ pub fn build_parts(character: &str, mut events: Vec<Ev>, opts: &Options) -> Vec<
     days.into_iter()
         .map(|(day, lines)| {
             let session = day * 86_400;
-            let mut pseudonyms: BTreeMap<String, String> = BTreeMap::new();
             let mut body = String::new();
             let mut prev = session * 1000;
             for ev in &lines {
-                let mut fields: Vec<String> = ev.text.split('\t').map(str::to_string).collect();
-                for rule in players.rules(ev.code()) {
-                    let i = rule.field + 1;
-                    let Some(name) = fields.get(i) else { continue };
-                    if keeps_name(name, character) {
-                        continue;
-                    }
-                    let p = pseudonym(&opts.name_key, name);
-                    pseudonyms.entry(p.clone()).or_insert_with(|| name.clone());
-                    fields[i] = p;
-                }
                 body.push_str(&(ev.ms - prev).to_string());
                 body.push('\t');
-                body.push_str(&fields.join("\t"));
+                body.push_str(&ev.text);
                 body.push('\n');
                 prev = ev.ms;
             }
             let mut text = format!("{PART_MAGIC}\t1\t{character}\t{session}\t{GROUP}\n");
-            let mut count = lines.len();
-            if with_names {
-                for (p, name) in &pseudonyms {
-                    text.push_str("0\tpn\t");
-                    text.push_str(p);
-                    text.push('\t');
-                    text.push_str(name);
-                    text.push('\n');
-                }
-                count += pseudonyms.len();
-            }
             text.push_str(&body);
             Part {
                 id: part_id(&text),
                 session,
                 group: GROUP.to_string(),
-                lines: count,
+                lines: lines.len(),
                 text,
             }
         })

@@ -1,13 +1,11 @@
-//! The three tables the crate embeds: sharing groups, the player-name fields
-//! and the name references. All three are TSV with a header row; `\r` is
+//! The two tables the crate embeds: sharing groups and the name references.
+//! Both are TSV with a header row; `\r` is
 //! trimmed so a Windows checkout reads the same.
 
-use crate::pseudo::player_shaped;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 const GROUPS_TSV: &str = include_str!("../../docs/groups.tsv");
-const PLAYER_FIELDS_TSV: &str = include_str!("../../docs/player-fields.tsv");
 const NAME_REFS_TSV: &str = include_str!("../../docs/name-refs.tsv");
 
 fn rows(text: &str) -> impl Iterator<Item = Vec<&str>> {
@@ -23,7 +21,7 @@ fn cell<'a>(row: &[&'a str], i: usize) -> &'a str {
 }
 
 /// Conditions on a line's fields, joined by `and`. Each clause is
-/// `field N is V`, `field N is empty` or `field N is player-shaped`; N is 1-based.
+/// `field N is V` or `field N is empty`; N is 1-based.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct When {
     clauses: Vec<Clause>,
@@ -31,17 +29,8 @@ pub struct When {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Clause {
-    Is {
-        field: usize,
-        value: String,
-    },
-    Empty {
-        field: usize,
-    },
-    /// A player's `First-Last` name shape.
-    PlayerShaped {
-        field: usize,
-    },
+    Is { field: usize, value: String },
+    Empty { field: usize },
 }
 
 impl When {
@@ -66,7 +55,6 @@ impl Clause {
         let field = n.trim().parse::<usize>().ok()?.checked_sub(1)?;
         Some(match v.trim() {
             "empty" => Clause::Empty { field },
-            "player-shaped" => Clause::PlayerShaped { field },
             value => Clause::Is {
                 field,
                 value: value.to_string(),
@@ -78,7 +66,6 @@ impl Clause {
         match self {
             Clause::Is { field, value } => fields.get(*field).is_some_and(|v| *v == value),
             Clause::Empty { field } => fields.get(*field).is_none_or(|v| v.is_empty()),
-            Clause::PlayerShaped { field } => fields.get(*field).is_some_and(|v| player_shaped(v)),
         }
     }
 }
@@ -142,50 +129,6 @@ impl Groups {
 
     pub fn key(&self, i: usize) -> &str {
         &self.list[i].key
-    }
-}
-
-pub struct PlayerRule {
-    pub field: usize,
-    pub when: Option<When>,
-}
-
-/// Which fields of which codes hold another player's name or guild.
-pub struct PlayerFields {
-    by_code: HashMap<String, Vec<PlayerRule>>,
-}
-
-impl PlayerFields {
-    pub fn get() -> &'static PlayerFields {
-        static P: OnceLock<PlayerFields> = OnceLock::new();
-        P.get_or_init(|| {
-            let mut by_code: HashMap<String, Vec<PlayerRule>> = HashMap::new();
-            for r in rows(PLAYER_FIELDS_TSV) {
-                let Some(field) = cell(&r, 1)
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|n| n.checked_sub(1))
-                else {
-                    continue;
-                };
-                by_code
-                    .entry(cell(&r, 0).to_string())
-                    .or_default()
-                    .push(PlayerRule {
-                        field,
-                        when: When::parse(cell(&r, 2)),
-                    });
-            }
-            PlayerFields { by_code }
-        })
-    }
-
-    pub fn rules(&self, code: &str) -> &[PlayerRule] {
-        self.by_code.get(code).map_or(&[], Vec::as_slice)
-    }
-
-    pub fn codes(&self) -> BTreeSet<&str> {
-        self.by_code.keys().map(String::as_str).collect()
     }
 }
 
@@ -349,17 +292,11 @@ pub fn leading_id(s: &str) -> Option<u64> {
     s[..end].parse().ok()
 }
 
-/// Rows of the three tables, for `check-groups`.
-pub fn raw_codes() -> (BTreeSet<String>, BTreeSet<String>) {
-    let names = NameRefs::get()
+/// Codes of the name references table, for `check-groups`.
+pub fn raw_codes() -> BTreeSet<String> {
+    NameRefs::get()
         .ref_codes()
         .into_iter()
         .map(str::to_string)
-        .collect();
-    let players = PlayerFields::get()
-        .codes()
-        .into_iter()
-        .map(str::to_string)
-        .collect();
-    (names, players)
+        .collect()
 }

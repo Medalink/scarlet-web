@@ -113,14 +113,14 @@ export async function oldAddressesRedirect(ctx) {
   failOn(problems, moved.length, "old addresses");
 }
 
-export async function scoreboardIsShownWithoutNames(ctx) {
+export async function scoreboardIsShownWithNames(ctx) {
   const character = expectStatus(await ctx.http.page(`/c/${PROBE}`), 200, `/c/${PROBE}`);
   const problems = [];
   if (!character.text.includes('id="battlegrounds"')) problems.push("the Battlegrounds block in Combat");
   if (!character.text.includes("Warsong Gulch, won")) problems.push("the match, Warsong Gulch, won");
-  if ((character.text.match(/>a player</g) ?? []).length !== 3) problems.push("three rows of a player");
+  if (character.text.includes(">a player<")) problems.push("no row of a player");
   if (!/<td class="[^"]*">4<\/td><td class="[^"]*">9<\/td>/.test(character.text)) problems.push("4 killing blows and 9 honorable kills in the Alliance row");
-  for (const name of ["Pella", "Dorn", "Kesta"]) if (character.text.includes(name)) problems.push(`no name, but ${name} is shown`);
+  for (const name of ["Pella Marsh", "Dorn Vale", "Kesta Ford"]) if (!character.text.includes(name)) problems.push(`${name} in the scoreboard`);
   if (problems.length > 0) throw new Error(`/c/${PROBE}: expected ${problems.join(", ")}: ${character.text.slice(character.text.indexOf('id="battlegrounds"'), character.text.indexOf('id="battlegrounds"') + 900)}`);
   const old = await ctx.http.request(`/c/${PROBE}/battlegrounds`, { redirect: "manual", headers: { Accept: "text/html" } });
   if (old.status !== 301 || !old.headers.get("location")?.endsWith(`/c/${PROBE}#battlegrounds`)) throw new Error(`/c/${PROBE}/battlegrounds should be a 301 to /c/${PROBE}#battlegrounds, saw ${old.status} to ${old.headers.get("location")}`);

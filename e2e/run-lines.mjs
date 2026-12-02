@@ -47,7 +47,7 @@ export const ROBE = [910100012, "Crimson Robe"];
 export const GAUNTLETS = [910100013, "Scarlet Gauntlets"];
 export const WORN = [910100014, "Worn Charm"];
 export const SIGNET_COPPER = 31400;
-export const STRANGER = "~zz";
+export const STRANGER = "~zzzzzzzzzz";
 
 /**
  * Kill places as [seconds after entering, creature, x, y, z] in tenths of a yard (z is 0 when left out). The Armory's are
@@ -65,13 +65,13 @@ const GOLF_PLACES = [[100, GRUBBIS[0], -6000, 3000, -1500], [150, GRUBBIS[0], -6
 const THEM = [
   {
     character: ALPHA, session: FIRST, level: 37, instance: ARMORY, enter: 60, leave: 2460, kills: [600, 1200, 2100], deaths: [[720, KILLER]], places: ALPHA_PLACES, names: [ARMORY_BOSS], token: TOKEN,
-    loot: [[620, SIGNET, 1]], rolls: [[640, ALPHA, SWORD, 1, 88], [650, STRANGER, ROBE, 2, 51], [660, "~pb", GAUNTLETS, 2, 64], [670, "~ph", WORN, 1, 72]],
-    pseudonyms: [["~pb", BRAVO], ["~ph", HIDDEN]],
+    loot: [[620, SIGNET, 1]], rolls: [[640, ALPHA, SWORD, 1, 88], [650, STRANGER, ROBE, 2, 51], [660, "~pbpbpbpbpb", GAUNTLETS, 2, 64], [670, "~phphphphph", WORN, 1, 72]],
+    pseudonyms: [["~pbpbpbpbpb", BRAVO], ["~phphphphph", HIDDEN]],
   },
   {
     character: BRAVO, session: FIRST + 20, level: 37, instance: ARMORY, enter: 60, leave: 1860, kills: [480, 900, 1680], deaths: [], token: TOKEN,
-    loot: [[500, SCRAP, 3]], rolls: [[641, "~pa", SWORD, 1, 88], [651, "~zq", ROBE, 2, 51], [661, BRAVO, GAUNTLETS, 2, 64]],
-    pseudonyms: [["~pa", ALPHA]],
+    loot: [[500, SCRAP, 3]], rolls: [[641, "~papapapapa", SWORD, 1, 88], [651, "~zqzqzqzqzq", ROBE, 2, 51], [661, BRAVO, GAUNTLETS, 2, 64]],
+    pseudonyms: [["~papapapapa", ALPHA]],
   },
   {
     character: HIDDEN, session: FIRST + 40, level: 36, instance: ARMORY, enter: 60, leave: 3060, kills: [700, 800, 2500], deaths: [[100, null]], token: TOKEN,

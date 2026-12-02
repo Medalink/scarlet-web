@@ -19,6 +19,7 @@ class HardcoreReplay
         private readonly RollupRead $read,
         private readonly ListRulesets $rulesets,
         private readonly BuildClassPage $class,
+        private readonly ResolvePlayerName $players,
     ) {}
 
     /**
@@ -39,7 +40,7 @@ class HardcoreReplay
         $death = $this->read->table('deaths', $ids)
             ->where('character_id', $character->id)->where('counted', true)
             ->orderBy('at')->orderBy('session_start')
-            ->selectRaw('at, session_start, level, u, v, killer_kind, killer, environmental_type, (select z.name from zones z where z.id = deaths.zone_id) as zone')
+            ->selectRaw('at, session_start, level, u, v, killer, environmental_type, (select z.name from zones z where z.id = deaths.zone_id) as zone')
             ->first();
         if ($death === null) {
             return null;
@@ -54,7 +55,7 @@ class HardcoreReplay
             'level' => $death->level !== null ? (int) $death->level : ($sessions?->top_level !== null ? (int) $sessions->top_level : null),
             'at' => (string) $death->at,
             'zone' => $death->zone,
-            'killer' => DeathCause::name($death->killer_kind, $death->killer, $death->environmental_type),
+            'killer' => DeathCause::name($death->killer, $death->environmental_type, $this->players->handle([(string) $death->killer], $character->id)),
             'position' => $death->u === null || $death->v === null ? null : ['u' => round((float) $death->u, 5), 'v' => round((float) $death->v, 5)],
             'hits' => $this->hits($character->id, (int) $death->session_start, (string) $death->at),
             'sessions' => [
@@ -83,10 +84,12 @@ class HardcoreReplay
             }
         }
 
+        $names = $this->players->handle(array_map(fn (object $row): string => (string) $row->source, $rows->all()), $characterId);
+
         return array_values($rows->map(fn (object $row): array => [
             'amount' => $row->amount === null ? null : (int) $row->amount,
             'spell' => $row->spell_id === null ? null : ($spells[(int) $row->spell_id] ?? null),
-            'source' => DeathCause::name(null, $row->source, $row->environmental ? ($row->environmental_type ?? DeathCause::WORLD) : null) ?? DeathCause::WORLD,
+            'source' => DeathCause::name($row->source, $row->environmental ? ($row->environmental_type ?? DeathCause::WORLD) : null, $names) ?? DeathCause::WORLD,
             'hp' => $row->hp === null ? null : (int) $row->hp,
             'max_hp' => $row->max_hp === null ? null : (int) $row->max_hp,
             'killing' => (int) $row->pos === 1,

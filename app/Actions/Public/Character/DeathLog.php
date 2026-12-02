@@ -3,7 +3,6 @@
 namespace App\Actions\Public\Character;
 
 use App\Actions\Public\ResolvePlayerName;
-use App\Support\KillerKind;
 use App\Support\NameKind;
 use App\Support\PlayerNameShape;
 use Illuminate\Support\Facades\DB;
@@ -19,22 +18,21 @@ class DeathLog
     public function __construct(private readonly ResolvePlayerName $players) {}
 
     /**
-     * `killer` and a hit's `source` are a creature's name,
-     * a player's name only when ResolvePlayerName may show it, `ResolvePlayerName::UNKNOWN` for any other player, or
-     * null when there is none. A guild is never read. `npc_id` is the killer's creature id when the site has a page
+     * `killer` and a hit's `source` are a creature's name, a player's name as the game gave it,
+     * `ResolvePlayerName::UNKNOWN` for a pseudonym nothing explained, or null when there is none. A guild is never read. `npc_id` is the killer's creature id when the site has a page
      * for it. `hits` are the recorded hits of the death, oldest first, for the newest `WITH_HITS` deaths and empty for
      * the rest; `recorded` is how many hits the game's recap held in all (null when the line did not say).
      *
      * @return array{rows: list<array{level: int|null, zone_id: int|null, zone: string|null, killer: string|null, damage: int|null, environmental_type: string|null, npc_id: int|null, recorded: int|null, hits: list<array<string, mixed>>}>}
      */
-    public function handle(int $characterId, bool $owner): array
+    public function handle(int $characterId): array
     {
         $rows = DB::table('deaths')->where('character_id', $characterId)->orderByDesc('at')->limit(self::SHOWN)
             ->selectRaw('at, session_start, level, zone_id, (select z.name from zones z where z.id = deaths.zone_id) as zone, killer_kind, killer, damage, environmental_type, killer_npc_id, hits')->get();
         $hits = $this->hits($characterId, ($rows->get(self::WITH_HITS - 1) ?? $rows->last())?->at);
         $pseudonyms = [];
         foreach ($rows as $row) {
-            if ($row->killer !== null && ($row->killer_kind === KillerKind::Player->value || PlayerNameShape::isPseudonym((string) $row->killer))) {
+            if ($row->killer !== null) {
                 $pseudonyms[] = (string) $row->killer;
             }
         }
@@ -42,12 +40,12 @@ class DeathLog
         foreach ($hits as $group) {
             foreach ($group as $hit) {
                 $spellIds[] = $hit['spell_id'];
-                if ($hit['source'] !== null && PlayerNameShape::isPseudonym($hit['source'])) {
+                if ($hit['source'] !== null) {
                     $pseudonyms[] = $hit['source'];
                 }
             }
         }
-        $names = $this->players->handle($characterId, $owner, $pseudonyms);
+        $names = $this->players->handle($pseudonyms, $characterId);
         $spells = $this->named(NameKind::Spell, $spellIds);
         $npcs = $this->named(NameKind::Npc, array_values($rows->map(fn (object $row): ?int => $row->killer_npc_id === null ? null : (int) $row->killer_npc_id)->all()));
 
@@ -56,7 +54,7 @@ class DeathLog
                 'level' => $row->level === null ? null : (int) $row->level,
                 'zone_id' => $row->zone_id === null ? null : (int) $row->zone_id,
                 'zone' => $row->zone,
-                'killer' => $this->killer($row->killer, $row->killer_kind, $names),
+                'killer' => $row->killer === null ? null : PlayerNameShape::display((string) $row->killer, $names),
                 'damage' => $row->damage === null ? null : (int) $row->damage,
                 'environmental_type' => $row->environmental_type,
                 'npc_id' => $row->killer_npc_id !== null && isset($npcs[(int) $row->killer_npc_id]) ? (int) $row->killer_npc_id : null,
@@ -64,7 +62,7 @@ class DeathLog
                 'hits' => array_map(fn (array $hit): array => [
                     'pos' => $hit['pos'],
                     'seconds_before' => $hit['seconds_before'],
-                    'source' => $hit['source'] === null ? null : $this->killer($hit['source'], null, $names),
+                    'source' => $hit['source'] === null ? null : PlayerNameShape::display($hit['source'], $names),
                     'spell' => $hit['spell_id'] === null ? null : ($spells[$hit['spell_id']] ?? null),
                     'event' => $hit['event'],
                     'environmental_type' => $hit['environmental_type'],
@@ -123,18 +121,5 @@ class DeathLog
         }
 
         return $names;
-    }
-
-    /** @param  array<string, string>  $names */
-    private function killer(?string $killer, ?string $kind, array $names): ?string
-    {
-        if ($killer === null) {
-            return null;
-        }
-        if ($kind === KillerKind::Player->value || PlayerNameShape::isPseudonym($killer)) {
-            return $names[$killer] ?? ResolvePlayerName::UNKNOWN;
-        }
-
-        return PlayerNameShape::matches($killer) ? ResolvePlayerName::UNKNOWN : $killer;
     }
 }

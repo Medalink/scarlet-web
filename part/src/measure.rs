@@ -78,7 +78,7 @@ pub fn measure(
     dump: Option<&Path>,
 ) -> Result<(), String> {
     let groups = Groups::get();
-    let opts = Options::all([0u8; 32]);
+    let opts = Options::all();
     let mut chars: Vec<Char> = Vec::new();
     for (i, folder) in folders.iter().enumerate() {
         let loaded = load_dir(&root.join(folder).join("payloads"), None).map_err(|_| {

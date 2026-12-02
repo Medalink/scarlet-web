@@ -158,13 +158,12 @@ fn scrub(text: &str, name: &str, marker: &str) -> Result<String, String> {
 /// Build the parts of the recorded characters under `root` (one folder each, labelled A, B, C) with every group on, cut out
 /// the character's name and every other player's real name, and write them as one wire batch.
 pub fn prepare(root: &Path, folders: &[String], out: &Path) -> Result<(), String> {
-    let key: [u8; 32] = Sha256::digest(b"scarlet-loadgen template").into();
     let mut texts: Vec<String> = Vec::new();
     for (i, folder) in folders.iter().enumerate() {
         let label = char::from(b'A' + u8::try_from(i).map_err(|_| "too many folders")?);
         let loaded = load_dir(&root.join(folder).join("payloads"), None)?;
         let name = loaded.character.clone();
-        let built = build_parts(&name, loaded.main, Vec::new(), &Options::all(key));
+        let built = build_parts(&name, loaded.main, Vec::new(), &Options::all());
         eprintln!(
             "loadgen: character {label}: {} parts in {} sessions",
             built.parts.len(),

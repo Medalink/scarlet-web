@@ -16,7 +16,6 @@ name = "scarlet-part"
 path = "src/main.rs"
 
 [dependencies]
-hmac = "=0.13.0"
 lexopt = "=0.3.2"
 serde_json = "=1.0.154"
 sha2 = "=0.11.1"

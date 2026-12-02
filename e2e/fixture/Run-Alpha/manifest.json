@@ -17,9 +17,9 @@
     },
     {
       "group": "loot",
-      "id": "bd2978b04e996ddb1ff2de91f8cd991a803ffa1cf06ca244b42a5d0fa80cd419",
+      "id": "e697dd943d90b05cda88f06185584abda6068e1ec39bddaf8b8b5fe21b3cb75a",
       "lines": 5,
-      "raw_bytes": 188,
+      "raw_bytes": 212,
       "session": 1795800000
     },
     {
@@ -31,11 +31,11 @@
     },
     {
       "group": "social",
-      "id": "38635601af8ee4fcd6c74553e072522fd4177c18390e2df9351246684cdd2295",
+      "id": "6968fb7376fa23ed5bdfe6afab37780ec4e0ec080a8ae37aa709bf0a59700b6c",
       "lines": 2,
-      "raw_bytes": 82,
+      "raw_bytes": 98,
       "session": 1795800000
     }
   ],
-  "set_digest": "b9a8b2c951dd350af5658e340d0b12dc11121761122848c5617eb6b95cdab712"
+  "set_digest": "b31dba9ffba02f9cbd0703383bdbeb5a27dcf373125bf9adccc44d36fa47fda8"
 }

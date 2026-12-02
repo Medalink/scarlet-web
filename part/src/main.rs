@@ -15,7 +15,7 @@ use std::process::ExitCode;
 const USAGE: &str = "usage:
   scarlet-part check-groups <FORMAT.md>
   scarlet-part groups --json
-  scarlet-part pack --out-dir <dir> --payloads <dir> [--addon-payloads <dir>] [--groups a,b,c] [--name-key-hex <64 hex>]
+  scarlet-part pack --out-dir <dir> --payloads <dir> [--addon-payloads <dir>] [--groups a,b,c]
   scarlet-part batch --parts-dir <dir> --out <file> [--split]
   scarlet-part unbatch --in <file> --out-dir <dir> [--stored] [--accept <id file>] [--max-inflated <bytes>] [--room <units> [--part-charge <units>]]
   scarlet-part inflate < <zstd frame> > <bytes>
@@ -166,22 +166,8 @@ fn reconcile(args: Vec<OsString>) -> Result<(), String> {
     Ok(())
 }
 
-fn parse_name_key(f: &Flags) -> Result<[u8; 32], String> {
-    match f.get("name-key-hex") {
-        Some(h) => {
-            unhex::<32>(h).ok_or_else(|| "--name-key-hex needs 64 hex characters".to_string())
-        }
-        None => {
-            eprintln!(
-                "scarlet-part: no --name-key-hex, using the all-zero key (fine for measuring, never for sharing)"
-            );
-            Ok([0u8; 32])
-        }
-    }
-}
-
-fn parse_groups(f: &Flags, key: [u8; 32]) -> Result<Options, String> {
-    let mut opts = Options::all(key);
+fn parse_groups(f: &Flags) -> Result<Options, String> {
+    let mut opts = Options::all();
     if let Some(list) = f.get("groups") {
         let groups = Groups::get();
         let mut on = BTreeSet::new();
@@ -199,13 +185,7 @@ fn parse_groups(f: &Flags, key: [u8; 32]) -> Result<Options, String> {
 fn pack(args: Vec<OsString>) -> Result<(), String> {
     let (f, _) = flags(
         args,
-        &[
-            "out-dir",
-            "payloads",
-            "addon-payloads",
-            "groups",
-            "name-key-hex",
-        ],
+        &["out-dir", "payloads", "addon-payloads", "groups"],
         &[],
     )?;
     let out = PathBuf::from(need(&f, "out-dir")?);
@@ -213,7 +193,7 @@ fn pack(args: Vec<OsString>) -> Result<(), String> {
         Path::new(need(&f, "payloads")?),
         f.get("addon-payloads").map(Path::new),
     )?;
-    let opts = parse_groups(&f, parse_name_key(&f)?)?;
+    let opts = parse_groups(&f)?;
     for s in &loaded.skipped {
         eprintln!("scarlet-part: skipped {s}");
     }

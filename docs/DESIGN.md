@@ -22,7 +22,7 @@ This file is the design. Build nothing that contradicts it; change it first. Num
 | Upload credential | An Ed25519 key per install, every request signed | No password, no secret on the wire, and the server stores only public keys |
 | Accounts | Sign in with Google or Battle.net. The account owns installs and characters | Private views and control from the browser. Only the provider's subject id is stored |
 | Linking the app | The app shows a code and opens the browser; the player confirms while signed in | No local listener, no token handed to the app, works from another device |
-| Other players' names | Pseudonyms everywhere except the Social group, and never public unless that player made their own character public | A name belongs to its owner |
+| Other players' names | Stored and shown as the game gives them, on public pages too. Chat keeps counts only | The names are in the game for everyone beside them. A link to a player's own page still follows that character's public switch |
 | Other addons' counts | Each additive statement another addon makes is an addon claim, decoded into its own table and reconciled per character and kind against Scarlet's own rows | History from before Scarlet and from moments it missed joins the totals, and nothing is counted twice (Addon counts) |
 | Repo | One Laravel app in this repo is the website and the API. The static pages keep serving from the `gh-pages` branch until the public deploy | Sign-in, search and private views need a server, and the owner wants the API to be part of the web |
 
@@ -109,7 +109,7 @@ is in no group or in two, and the app, the decoder and the settings page all rea
 | `client` | Game client and addons loaded | Client checks, addon list, UI errors, screenshots, pinned moments and their notes, loading screens, client performance, display and input setup, input counts |
 | `addons` | Other addons | The whole addon stream of ADDONS.md, every integration |
 | `imports` | Imported history from other addons | Gold balances, sales, purchases, returned auctions and other income and expense read from other addons' saved variables; owner-only, never in a board |
-| `fishing` | The Fishing Log | Records, journal, fishing sessions, bounties and the spot leaderboards the companion read from The Fishing Log's saved variables; other anglers as pseudonyms |
+| `fishing` | The Fishing Log | Records, journal, fishing sessions, bounties and the spot leaderboards the companion read from The Fishing Log's saved variables, other anglers by name |
 | `counts` | Counts from other addons | Casts and catches, kills, runs and other totals other addons counted, added to Scarlet's own without counting anything twice (Addon counts). Includes The Fishing Log's and ForeverFishing's session totals; turning off `fishing` does not remove them |
 | `errors` | Scarlet errors | The errors Scarlet's own code hit: the file and line, the error text and the Scarlet frames it ran through, never a local value. Only the site's admin sees them (Scarlet errors) |
 | `names` | Names and item facts | Not a switch. A name line (`N`, `SN`, `IN`, `II` and the like) is sent only in a session where a sent line uses that id |
@@ -126,28 +126,28 @@ Rules:
 
 ### Other players' names
 
-Lines in many groups name another player (`LT`, `DP`, `PK`, `TR`, `ML`, `QA` and others; the field list is in
-[player-fields.tsv](player-fields.tsv)). The app replaces each such name with a pseudonym before hashing:
-`~` followed by 10 base32 characters (RFC 4648 lower-case alphabet `a-z2-7`, the first 50 bits) of
-`HMAC-SHA256(install name key, lower-case name)`. The character's own name is left as it is. The name key is a second
-secret of the install and is never sent. The same player gets the same pseudonym in every part from that install, so
-"who got which drop" still works without the name. Guild names of other players are treated the same way.
+Lines in many groups name another player (`LT`, `DP`, `PK`, `TR`, `ML`, `QA` and others). They reach the server as
+the game and the addon wrote them: the app builds parts from the lines as they are and replaces no name. Guild
+names of other players travel the same way. Chat does not change: `CT`, `WD` and `EM` carry counts only, with no
+text and no names. Pages show a name to every viewer, signed in or not. A page links to `/c/{name}` only when that
+character is public, so the character's own switch still decides who can open its page.
 
-A killing blow (`DR`) whose source the game did not identify (no killer kind) still names it in field 3. When that
-name has a player's `First-Last` shape, it is replaced like a player's, so a player who lands an unidentified killing
-blow never reaches the server under their own name. `DX` source (field 7), `DS` petName (field 6) and `DM` segmentName
-(field 5) use the same shape check; because those fields replace spaces with `-`, a two-word creature name can also
-match and be replaced safely as a pseudonym.
+A group's switch still decides whether a line leaves the PC (Sharing groups, rule 2): a name is sent with the group
+its line belongs to. `GM` and `GL m` (the players a character was grouped with) are stored in `group_mates` as the
+upload carries them, and the Sessions page and `/account/together` read them for the account's own characters as
+before. With `social` removed, the rows are deleted with the rest of the group.
 
-Names appear in clear only in `social` parts and, with `social` on, in the `pn` lines that open a `fishing` part (The Fishing Log, below). With `social` on, each social part also carries the pseudonyms that
-session used, as `pn` lines (`<dt>\tpn\t<pseudonym>\t<Name-Surname>`; lower-case codes are written by the app, never
-by the addon), so the uploader's own private view can show names. Turning `social` off and removing it leaves the
-server with pseudonyms only.
-
-The names of the players a character was grouped with (`GM` and `GL m`) are not pseudonymised: they reach the server as
-the addon wrote them. Table `group_mates` stores them as the upload carries them, per session and player, and shows
-them to the account's owner only. Two places read it, both for the signed-in owner's own characters: the `With` row of the Sessions page (Session bands) and the Time Together card at `/account/together` (Pages), which counts the seconds, the sessions and the deaths of one own character in the sessions with one named player. No public page, no other account and no API reads the table. With `social`
-removed, the rows are deleted with the rest of the group.
+**Parts built before this change.** Those parts hold `~` pseudonyms (`~` and 10 base32 characters), and the social
+and fishing parts carry `pn` lines (`<dt>\tpn\t<pseudonym>\t<Name-Surname>`) that explain them. The decoder keeps
+reading both, and `pn` rows still go to `pseudonyms` (primary key `character_id`, `pseudonym`; indexed by `pseudonym`
+too). `ResolvePlayerName` turns a pseudonym into its name for every viewer, owner or not, public or not: with a
+character, from that character's own upload; without one (the aggregates), from the newest upload that explained it.
+A pseudonym that no `pn` row explains reads "a player" until the uploader's app rebuilds its history. The rebuilt
+parts hold real names, so they get new ids. The next manifest no longer lists the old ids, so the server drops that
+install's claim on them and deletes a part when no install claims it (Upload protocol, step 2). The session decodes
+again from the parts it holds and replaces its rows (Parts), so nothing is counted twice. A character uploaded from a
+second install keeps that install's old parts, and their pseudonyms resolve as above, until that install rebuilds
+too. No decoder version changes: names are read at display time, not stored resolved.
 
 ## Parts
 
@@ -171,7 +171,7 @@ scarlet-part\t1\t<Name-Surname>\t<session start, epoch s>\t<group key>
   negative when a recorded line is earlier than the one before it.
 - A line whose code is in no group is never sent. The `names` group needs no switch: a name line (`name-refs.tsv`,
   rows with shape `def`) goes into the session's `names` part when a line of a group that is on references its id
-  (rows of every other shape say which field holds which kind of id). `pn` lines come first in a `social` part, `dt` 0.
+  (rows of every other shape say which field holds which kind of id). A part built before names were sent as written starts with `pn` lines, `dt` 0.
 - Parts are listed in order of session, then group (the order of `groups.tsv`). Nothing depends on hash order.
 - A session still open when the app exports is not uploaded until a later session of that character exists or its
   `ES` line is present. A part therefore never changes. If a recovered chunk later adds lines to an old session, its
@@ -450,7 +450,7 @@ down, times 10.
   `min(19, y / 500) * 20 + min(19, x / 500)` over the position the `DL` line gives (the map coordinate times 10000).
   Deaths without a position count in the zone and in no cell.
 - `killers` and `npcs` count deaths whose killer is a creature (`killer_kind` `c`) with a `killer_npc_id`. A player
-  killer is never counted, named or listed, and no player name is in the answer. `spell` of an npc is the spell of its
+  killer is never counted, named or listed, and the answer counts creature killers only. `spell` of an npc is the spell of its
   most frequent killing blow in the bracket among the blows that pass the minimum, melee (a blow with no spell) counted
   as spell 0, ties to the lower id, so 0 when melee is the most frequent or no blow has a spell.
 - Minimums count distinct characters, not deaths: a zone needs 3 characters who died in it, a cell 3, a killer 2 in its
@@ -657,9 +657,9 @@ book, bounty boards, anglers met and surveys.
 
 - One part per UTC day, as imports. Every line is a snapshot with the time of what it describes, so a record that is
   beaten or a count that grows changes its day's part, which replaces the old one in the next sync.
-- Other anglers' names (holders, standings, anglers met, champions) become pseudonyms by player-fields.tsv, the
-  character's own name stays. With `social` on, a fishing part starts with a `pn` line (`dt` 0) for each pseudonym it
-  uses, as a social part does, and they join the character's `pseudonyms`.
+- Other anglers' names (holders, standings, anglers met, champions) are carried as the addon wrote them. A fishing
+  part built before names were sent as written starts with `pn` lines (`dt` 0), which still join the character's
+  `pseudonyms`.
 - `DecodeSession` sends a key's `fishing` parts and `addons` parts to `scarlet-part decode --fishing`, and
   `StoreFishingLines` replaces the key's rows in `fishing_lines`: one row per `J` line, and one per `fl C` catch of the
   addon stream (code `fl.C`), with `code`, `at` (epoch seconds) and the line's fields by name in `fields` (jsonb). The
@@ -1398,12 +1398,12 @@ the session decoded again.
 | `money_changes` | `M`, `S` | economy | earned, spent, balance (transfers between own characters count as neither) |
 | `loot_opens` | `LO`, `LM`, `C`, `CH`, `P` | loot | source kind and id, first read or not, loot rule, threshold, group size, what the window was read for (loot, skin, herb, ore, fish, bag or other), the item entries, the map position (decoder version 10), the span of `group_spans` in force as `group_at` (decoder version 11), the corpse key (decoder version 12) |
 | `loot_drops` | `LO`, `O`, `C`, `CH` | loot | source, item, quantity, loot rule, group size, what the window was read for, the corpse key (decoder version 12). A window has one row per item, its stacks added (decoder version 10) |
-| `peer_opens`, `peer_drops` | `LW` | loot | the loot windows that group members who run Scarlet read and sent: the same keys as `loot_opens` and `loot_drops` without a position, and who (a pseudonym), how late the message was, and the corpse key. Their own tables, so nothing that counts `loot_opens` counts them (decoder version 12) |
-| `group_loot` | `LT`, `LW` | loot | what another member of the group received: kind (looted or pushed), who (a pseudonym), their class, item, quantity, loot rule, threshold, group size, and the source of the window that member sent for the item (decoder versions 11 and 12) |
-| `loot_rolls` | `LD`, `RW`, `RL` | loot | one row per player per roll: the roll's number in the session, item, who (own name or a pseudonym), class, roll type, number, outcome, the uploader's time to decide, loot rule (decoder version 11) |
+| `peer_opens`, `peer_drops` | `LW` | loot | the loot windows that group members who run Scarlet read and sent: the same keys as `loot_opens` and `loot_drops` without a position, and who (a name; a pseudonym in a part built before names were sent as written), how late the message was, and the corpse key. Their own tables, so nothing that counts `loot_opens` counts them (decoder version 12) |
+| `group_loot` | `LT`, `LW` | loot | what another member of the group received: kind (looted or pushed), who (a name or, in an older part, a pseudonym), their class, item, quantity, loot rule, threshold, group size, and the source of the window that member sent for the item (decoder versions 11 and 12) |
+| `loot_rolls` | `LD`, `RW`, `RL` | loot | one row per player per roll: the roll's number in the session, item, who (a name or, in an older part, a pseudonym), class, roll type, number, outcome, the uploader's time to decide, loot rule (decoder version 11) |
 | `group_spans` | `GP`, `GM`, `GL`, `SL` | social | a stretch in which the group did not change, with no names: size, raid, members known, their classes, roles, levels, guild mates and friends, and whether the uploader has Skinning. `kills` and `loot_opens` carry the `at` of the span in force as `group_at` (decoder version 11) |
 | `group_mates` | `GP`, `GM`, `GL` | social | one row per session and other player grouped with for a second or more (decoder version 25): the name as the upload carries it, the class file, friend, guild mate and the seconds grouped. Shown to the account's owner only, in the `With` row of the Sessions page |
-| `boss_loot` | `EL`, `LO` | loot | an item someone in the uploader's group received from a boss encounter: encounter id, item, quantity, receiver (a pseudonym outside the social group) and class. The notice reaches every member of the group, so each uploader has a row and a page counts a drop once: by encounter, item and a 10 minute bucket, taking the largest count any one uploader has. Corpse loot, which the client writes no notice for, adds rows with no receiver from a `LO c <npcID>` window of a boss killed in the run (decoder version 31); a page takes the larger of an uploader's notice rows and corpse rows, not their sum |
+| `boss_loot` | `EL`, `LO` | loot | an item someone in the uploader's group received from a boss encounter: encounter id, item, quantity, receiver (a name or, in an older part, a pseudonym) and class. The notice reaches every member of the group, so each uploader has a row and a page counts a drop once: by encounter, item and a 10 minute bucket, taking the largest count any one uploader has. Corpse loot, which the client writes no notice for, adds rows with no receiver from a `LO c <npcID>` window of a boss killed in the run (decoder version 31); a page takes the larger of an uploader's notice rows and corpse rows, not their sum |
 | `skill_ups` | `SK`, `SL` | professions | skill, rank |
 | `skill_listings` | `KN`, `SV` | professions | the category of each skill line and the header rows of the skills list, with whether each was collapsed (decoder version 20). The character page replays them with the `SL` baselines of each session, oldest first, to tell a skill the character unlearned from one under a collapsed header (`App\Support\SkillHoldings`), naming each skill by the last name the character's own `KN` lines gave its id, else the site's most voted one; lifetime feats read `skill_ups` and still count skills reached |
 | `crafts` | `CR`, `CB`, `RD`, `TS`, `SL`, `CS`, `G` | professions | item, quantity, recipe, profession, the recipe's difficulty, the skill before and whether it went up, the gap since the last craft of the profession. A lure or weapon enchant (a `CR` with no `CB` for the main hand item) is not a craft (decoder version 9) |
@@ -1780,7 +1780,7 @@ they would skew. Everything else counts the character's play as usual.
 
 ## Security
 
-**Install keys.** On first use the app makes an Ed25519 key pair and a name key and keeps them in the Windows
+**Install keys.** On first use the app makes an Ed25519 key pair and keeps it in the Windows
 credential store. `POST /api/v1/installs` registers the public key. Every upload request carries
 
 ```
@@ -1874,8 +1874,8 @@ from the browser.
 | A character's page | only when its owner switched it to public | yes | Off by default |
 | Leaderboards | public characters that pass the plausibility checks | | |
 | Gold, mail, trades, auctions of a character | no, even on a public page, unless the owner also switches "show economy" on | yes | |
-| Other players' names | only a name whose own character is public | yes, with `social` on | Otherwise "a player" |
-| Guild names of other players | no | yes, with `social` on | |
+| Other players' names | yes, as the game gave them | yes | Chat carries counts only. A pseudonym from an old part with no `pn` line reads "a player" |
+| Guild names of other players | yes | yes | |
 | Raw parts | no | download of their own | |
 | Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
 | Addresses that called the API | no | no | Kept 30 days for the operator's `/admin/api` page, then deleted (Admin) |
@@ -2118,7 +2118,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/search` | Characters that are public, creatures, items, objects, zones, quests. An object is a hit when it has a name and a loot window of loot, herbs or ore counted under the character threshold (docs/LOOT.md, phase 3; comp `search.html`): the line is its name, `Object` and how many times it was opened. Its score is the windows. The bobber of a fishing line is not one |
 | `/c/{name}` | A character: overview, levels, sessions, deaths, dungeons, map paths, talents (the latest build of each talent group drawn on its tree, or listed by tab while no layout is stored; the order the points were taken in; respecs; talent facts: characters with the same build at the same level, respec count and gold, the least picked talent among the class and spec, the level of the first build with 31 points in one tree, the longest and median wait to spend a point, and picks refunded within ten minutes, each with its n). A Lifetime chapter, shown when a read is stored, gives the client's own totals of quests completed, titles known and zones explored (the latest `QB`, `KT` and `EB`) and the instance locks that still hold with their reset time (`IS`); a character without those lines shows no chapter. The head's route card redraws the walked cells in the order they were first walked (a day at a time, from the daily heat aggregate) over 2.5 seconds when the page opens, while the Kills, Quests, Deaths and Feats figures and the level rule count up to their full values and the death marks appear at the end (`resources/js/sc/replay.js`); a viewer who prefers reduced motion, a hidden tab and a window resized during the replay get the finished head. Skills lead with the profession ranks over played time, placed from the hours played; play time is the last 21 days and the hour of the week, drawn in the viewer's time zone from the hourly aggregate and in UTC without script. **Compared with the class**, a strip of up to three cells under the overview's comparison, each a place among the plausible characters of the same class and ruleset in the ten levels the character is at, read from `character_rates_bracket`: pace (hours played per level completed, `level_h`, from `character_levels` with at least three completed levels in the bracket), survival (deaths an hour, `deaths_h`) and work (crafts and gathers an hour, `work_h`, peers who crafted or gathered). A cell says "faster than 72% of mages" with the number of characters it comes from, and is left out when that group is under the larger of `min_characters` and 20, or the character has no value; the strip is left out when no cell remains. A character at the cap has no pace cell, since the cap bracket completes no level. The cells are a registry (`App\Support\PeerFigure`) of metric, label, unit and which direction is better. A character with a flagged plausibility shows the strip to its owner only, as with feats. `character_rates_bracket` counts plausible characters only. Public when its owner says so; the owner sees the private parts too. On its class scene, up to one callout from the character's own data fills a prop the class builder leaves unused (Class pages, grounded callouts). |
 | `/c/{name}/runs/{at}` | One dungeon or raid run of a character, set against the server and against the others who ran it with them (Dungeon run pages, below; comp `docs/comps/dungeon.html`). `{at}` is the epoch second of the run's first entry. Visible exactly when the character's page is (public, or the viewer's own), else 404; 404 too for an `{at}` that is no run's first entry. The character page, the session page and the session list link it from each run they list |
-| `/c/{name}/battlegrounds` | The scoreboards of a character's ten latest battlegrounds that have `BO` rows (`battleground_scores`): every player the client read, by faction, with killing blows, honorable kills, deaths, honor, damage and healing, under the zone and the result of the match when the `pvp` group holds its `BM` lines (`battleground_matches`). A match is one uploader's rows that share `match_at`; two uploaders of one match each have their own. Visible exactly when the character's page is. Other players' names follow the privacy rule: the owner sees them, a visitor sees a name (linked to its page) only when that player's own character is public, and every other row says "a player". The character page links it when the character has a match with a scoreboard |
+| `/c/{name}/battlegrounds` | The scoreboards of a character's ten latest battlegrounds that have `BO` rows (`battleground_scores`): every player the client read, by faction, with killing blows, honorable kills, deaths, honor, damage and healing, under the zone and the result of the match when the `pvp` group holds its `BM` lines (`battleground_matches`). A match is one uploader's rows that share `match_at`; two uploaders of one match each have their own. Visible exactly when the character's page is. Every viewer sees the names as the scoreboard gave them; a name links to its page only when that player's own character is public. The character page links it when the character has a match with a scoreboard |
 | `/c/{name}/{class}` | A character's page for its class, with the class's slug (Class pages, above; the comp is `docs/comps/class.html`). Built for all nine classes: a head of the class's own models with a callout on each, six figures, the charts and modules the class is known by (the nine pages, below), a module for each of up to three talents the build holds, what the class does for the party, the character against other characters of its class and level bracket once 20 of them are stored (`class_standings`), and the feats of its class and its build's talent tree. A class with no builder, a slug that is not the character's own class, an unknown character and a character private to the viewer answer 404. Visible exactly when the character's page is. The character page links it, and shows a band of up to five of its figures, read from the row the standings job stored (`class_bands`), once the character has a counted cast |
 | `/talents`, `/talents/{class}/{spec}` | Public. Every spec with the characters that play it, and one spec: pick rate by node (a heat on the real tree when a layout is stored, a table always), the most common order of points, builds by level bracket, and builds and outcomes (the ten most held builds with the level-ups, median time to level, deaths and dungeon runs that happened while each was held, from one snapshot to the next; `?level=10-19` to `60`; `ruleset` and `server` as on `/stats`). Each character counts once, by its latest counted build read inside the bracket, and every figure prints its n. `/stats` carries a Talents block with the most played specs |
 | `/talents/specs` | Public. Spec Reality Check: one row for each spec with at least `min_characters` characters, with what those characters did while they held the spec (`?level=` brackets, `ruleset` and `server` as `/talents` takes them). Characters are counted as `/talents` counts them, so the All bracket matches its list. Four figures, each printed with its own n, left empty under `min_characters` characters: *time to level*, the median played time of a level whose time is complete, for the level-ups that happened under the spec (`App\Actions\Public\TalentOutcomes` attribution, shared through `App\Support\TalentBuildSpans`: an event counts for the build set by the latest snapshot of its character at or before it, until the next snapshot); *deaths an hour*, the deaths under the spec over the played hours under it, AFK left out, n the hours; *damage*, the median of damage over fight seconds across the `meter_totals` damage rows under the spec, every place but battlegrounds and arenas, n the fights; and *play style*, the share of played time inside dungeons and raids (`play_spans.instance_type` `party`, `raid`, `scenario`) of the time in dungeons and the open world (`none`, none yet), the time in battlegrounds and arenas left out, n the hours counted. A character that switches back to an earlier build within one session writes no new snapshot, so that time counts for the earlier build. A `play_spans` or `meter_totals` row counts for the build in force when it began, so one that straddles a respec counts whole for the first. The figures are the cases of `App\Support\SpecFigure` (label, unit, how a value is written); the view iterates them. `/talents` links it |
@@ -2150,8 +2150,8 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 
 ### Hardcore memorial
 
-`/hardcore-deaths` and `/hardcore-deaths/{name}` read the uploaders' own hardcore characters, never the death notices
-(`hardcore_deaths`), which stay counts only. A hardcore character is one with counted sessions filed under a ruleset
+`/hardcore-deaths` and `/hardcore-deaths/{name}` read the uploaders' own hardcore characters, not the death notices
+(`hardcore_deaths`). A hardcore character is one with counted sessions filed under a ruleset
 of kind Hardcore (`RulesetKind::Hardcore`); sessions of any other kind, flagged sessions and uncounted rows are left
 out, and a character counts once.
 
@@ -2259,7 +2259,7 @@ boss kill times: no loot, rolls, deaths or name, and its run is not linked, to e
 What the section shows: the boss kill times, the earliest of the members' own points of view; the public members' loot
 (item, quantity, and the AHledger value (credited as the item page does) where a price exists), under each member's
 `show_economy` switch; and the roll winners, from the `loot_rolls` rows of public members' uploads, each by the name
-`ResolvePlayerName` gives (a name only when that player's own character is public, else "a player"). A member's loot is
+the game gave, or `ResolvePlayerName` gives for an old pseudonym ("a player" when none explains it, and for a private character of this site, as for a member). A member's loot is
 its own receipts (`loot_drops` with `via = receipt`, the `O` lines) inside its run, summed per item; the table lists the
 20 most valuable and says how many more there are. The same roll seen in several uploads (the same item within 60 seconds,
 the same winner or one side unnamed) is listed once, with its name when any upload resolved it; at most 20 rolls are listed.

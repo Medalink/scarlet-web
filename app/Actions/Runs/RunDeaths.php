@@ -3,7 +3,7 @@
 namespace App\Actions\Runs;
 
 use App\Actions\Public\ResolvePlayerName;
-use App\Support\KillerKind;
+use App\Support\PlayerNameShape;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -14,8 +14,8 @@ class RunDeaths
 
     /**
      * Each counted death between the run's entry and its last leave, oldest first, as the seconds from entry, the killer and the
-     * first boss the run killed after it (null after the last). A player killer is named as {@see ResolvePlayerName} names it for a
-     * visitor, whoever asks; a death with no recap has no killer.
+     * first boss the run killed after it (null after the last). A player killer is named as the game gave it, or as {@see ResolvePlayerName}
+     * names a pseudonym; a death with no recap has no killer.
      *
      * @param  array{at: CarbonImmutable, end_at: CarbonImmutable, character_id: int, instance_id: int, ruleset_id: int}  $run
      * @param  list<array{name: string, seconds: float}>  $splits  the run's boss kills in the order killed
@@ -26,14 +26,8 @@ class RunDeaths
         $rows = DB::table('deaths')
             ->where('character_id', $run['character_id'])->where('ruleset_id', $run['ruleset_id'])->where('counted', true)
             ->whereBetween('at', [$run['at'], $run['end_at']])
-            ->orderBy('at')->get(['at', 'killer_kind', 'killer']);
-        $pseudonyms = [];
-        foreach ($rows as $row) {
-            if ($row->killer !== null && $row->killer_kind === KillerKind::Player->value) {
-                $pseudonyms[] = (string) $row->killer;
-            }
-        }
-        $names = $this->players->handle($run['character_id'], false, $pseudonyms);
+            ->orderBy('at')->get(['at', 'killer']);
+        $names = $this->players->handle(array_map(fn (object $row): string => (string) $row->killer, $rows->all()), $run['character_id']);
 
         return array_values($rows->map(function (object $row) use ($run, $splits, $names): array {
             $seconds = (float) CarbonImmutable::parse((string) $row->at, 'UTC')->diffInSeconds($run['at'], true);
@@ -41,7 +35,7 @@ class RunDeaths
 
             return [
                 'seconds' => $seconds,
-                'killer' => $row->killer === null ? null : ($row->killer_kind === KillerKind::Player->value ? ($names[(string) $row->killer] ?? ResolvePlayerName::UNKNOWN) : (string) $row->killer),
+                'killer' => $row->killer === null ? null : PlayerNameShape::display((string) $row->killer, $names),
                 'before' => $next['name'] ?? null,
             ];
         })->all());

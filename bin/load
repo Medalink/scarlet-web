@@ -77,7 +77,7 @@ case "${1:-help}" in
   sh) shift; target=${1:?droplet}; shift; on "$target" "$@" ;;
   gen-install)
     template=${2:?the template file made by loadgen prepare}
-    tar -C "$here" --exclude=target -czf "${TMPDIR:-/tmp}/loadgen-src.tgz" tools/loadgen part docs/groups.tsv docs/player-fields.tsv docs/name-refs.tsv
+    tar -C "$here" --exclude=target -czf "${TMPDIR:-/tmp}/loadgen-src.tgz" tools/loadgen part docs/groups.tsv docs/name-refs.tsv
     "$0" put "${TMPDIR:-/tmp}/loadgen-src.tgz" gen /tmp/loadgen-src.tgz
     "$0" put "$template" gen /tmp/template.bin
     on app 'cat /srv/scarlet-web/tls/origin.pem' | on gen 'cat > /tmp/load-ca.pem'

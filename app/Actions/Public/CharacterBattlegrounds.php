@@ -18,8 +18,9 @@ class CharacterBattlegrounds
 
     /**
      * The matches of a character whose scoreboard its client read (`BO` rows), the newest first, each with the first
-     * `ROWS_PER_MATCH` players of the scoreboard (by faction, killing blows, honor). A player's name is in the answer for the character's owner, and for a visitor only
-     * when that player's own character is public; any other row has a null name. The caller has checked that the
+     * `ROWS_PER_MATCH` players of the scoreboard (by faction, killing blows, honor). A player's name is in the answer as the scoreboard gave it, to every viewer
+     * (the current name when that player's character is public and was renamed); `public` says that player's own character is public, so the
+     * page may link to it. A row without a name has a null name. The caller has checked that the
      * character is visible to this viewer.
      *
      * @return array{character: Character, owner: bool, matches: list<array<string, mixed>>}
@@ -50,7 +51,7 @@ class CharacterBattlegrounds
         }
         $public = [];
         $renamed = [];
-        if (! $owner && $names !== []) {
+        if ($names !== []) {
             $known = Character::query()->whereIn('name_key', array_values(array_unique($names)))->where('is_public', true)->pluck('name_key')->all();
             $public = array_fill_keys($known, 1);
             $renamed = array_map(fn (Character $character): string => $character->name, array_filter($this->former->handle(array_values(array_unique($names))), fn (Character $character): bool => $character->is_public));
@@ -64,12 +65,12 @@ class CharacterBattlegrounds
                 'zone' => $ended[$stamp]['zone_name'] ?? null,
                 'result' => $ended[$stamp]['result'] ?? null,
                 'arena' => $ended[$stamp]['arena'] ?? null,
-                'rows' => array_map(function (array $row) use ($owner, $public, $renamed): array {
+                'rows' => array_map(function (array $row) use ($public, $renamed): array {
                     $key = $row['name'] === null ? null : Character::keyFor((string) $row['name']);
                     $shown = $key !== null && (isset($public[$key]) || isset($renamed[$key]));
 
                     return [
-                        'name' => $key !== null && ($owner || $shown) ? ($renamed[$key] ?? (string) $row['name']) : null,
+                        'name' => $key === null ? null : ($renamed[$key] ?? (string) $row['name']),
                         'public' => $shown,
                         'faction' => $row['faction'],
                         'class' => $row['class_file'],

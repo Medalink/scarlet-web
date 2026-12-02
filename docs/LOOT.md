@@ -25,7 +25,7 @@ Four findings shape the design more than any layout choice.
    the two denominators differ in kind. A rule difference is a counting fault until shown otherwise.
 3. **The group lines are not where one would expect.** `GP`, `GM` and `GL` are in `social`. `LT`, `LD`, `RW` and
    `RL` are in `loot` and reach the server today, undecoded. `LW` was in the `none` row of `groups.tsv` (the addon
-   wrote it and nothing uploaded it) until it moved to `loot` with its sender as a pseudonym; the decoder does not
+   wrote it and nothing uploaded it) until it moved to `loot` with its sender; the decoder does not
    read it yet. Objects were unnamed until the `ON` name line (group `names`), kind `object`.
 4. **Five characters fill three drop tables.** Three creatures have 30 or more windows, 37 have 10 or more.
    Rule comparison rests on one source. No source has two group sizes with 30 windows each. Pages must read well
@@ -498,7 +498,7 @@ names. Removing `social` deletes the rows and nulls `group_at`.
 | Key | Type | |
 | --- | --- | --- |
 | `kind` | string | `l` looted, `p` pushed |
-| `who` | string | pseudonym |
+| `who` | string | the sender's name (a pseudonym in an old part) |
 | `class_file` | string or null | from `GL m` through the session's `pn` lines; null without `social` |
 | `item_id`, `quantity` | int | |
 | `loot_rule`, `threshold`, `group_size` | | as `loot_opens` |
@@ -511,7 +511,7 @@ and a roll that arrives from both chat and history is one row.
 | --- | --- | --- |
 | `roll_no` | int | order of the roll in the session |
 | `item_id` | int | |
-| `who` | string | own name or pseudonym |
+| `who` | string | the player's name (a pseudonym in an old part) |
 | `mine` | bool | |
 | `class_file` | string or null | as `group_loot` |
 | `roll_type` | string or null | `pass`, `need`, `greed`, `disenchant`, `transmog` |
@@ -521,12 +521,12 @@ and a roll that arrives from both chat and history is one row.
 | `loot_rule`, `threshold`, `group_size` | | |
 
 **`peer_opens`, `peer_drops`** (`LW`, decoder version 12). The same keys as `loot_opens` and `loot_drops` without a
-position, plus `who` (pseudonym) and `late_s`. Kept in their own tables so no existing query can count them. `LW` is
-in `loot` in `groups.tsv`, with a `LW 1 sender` row in `player-fields.tsv`. `read` is `fish` for the fishing bobber and
+position, plus `who` (the sender's name) and `late_s`. Kept in their own tables so no existing query can count them. `LW` is
+in `loot` in `groups.tsv`. `read` is `fish` for the fishing bobber and
 null otherwise, since the window does not say what its sender read it for. What they add: the windows of group
 members who run Scarlet and do not upload, the source of a member's receipt, and who opened each corpse (how evenly
-group loot rotates). When the peer also uploads, the row repeats that peer's own `LO`; pseudonyms are per install, so
-the two cannot be joined by name, and only the corpse key removes the repeat. docs/ROWS.md has the keys.
+group loot rotates). When the peer also uploads, the row repeats that peer's own `LO`; an old part's pseudonyms are per install, so
+the two cannot be joined by name there, and only the corpse key removes the repeat. docs/ROWS.md has the keys.
 
 **Corpse key** (addon, decoder version 12). A field appended to `K`, `LO` and `LW`: 10 hex digits of a hash of the
 creature or object GUID, the same on every client. It makes a corpse countable once across uploaders, joins a kill to
@@ -684,7 +684,7 @@ creatures`, no chart. Of 1,418 window items with a known quality, 71 were uncomm
 Taken 2026-11-22 as the design recommended; the owner can switch any of them.
 
 1. `scarlet.min_characters` stays 1 for loot pages, with the character count on every row.
-2. `LW` is uploaded, in the `loot` group, with the sender as a pseudonym (phase 7).
+2. `LW` is uploaded, in the `loot` group, with the sender's name (phase 7).
 3. The addon adds a corpse key (a hash of the GUID) to `K`, `LO` and `LW` (phase 7). It reverses "the GUID is not
    stored" for creatures and objects only, as a hash.
 4. Group composition is public as class, role and level counts with no names, from `social` parts only. A

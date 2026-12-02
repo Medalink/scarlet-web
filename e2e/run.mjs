@@ -119,7 +119,7 @@ const REGISTRY = [
   { lane: "pages", name: "every public page answers and shows its own content", run: pages.everyPageShowsItself },
   { lane: "pages", name: "the Runs figure of a dungeon page carries its count", run: pages.dungeonRunsFigureCarriesItsCount },
   { lane: "pages", name: "the addresses that moved answer a permanent redirect with the query kept", run: pages.oldAddressesRedirect },
-  { lane: "pages", name: "a match's scoreboard is shown without the players' names", run: pages.scoreboardIsShownWithoutNames },
+  { lane: "pages", name: "a match's scoreboard names its players", run: pages.scoreboardIsShownWithNames },
   { lane: "pages", name: "a recipe, a spell and a boss encounter show what the uploads recorded", run: pages.recipeSpellAndBossLootAreShown },
   { lane: "pages", name: "the art answers set no cookie", independent: true, run: pages.artAnswersSetNoCookie },
   { lane: "pages", name: "a missing character is a 404 page", independent: true, run: pages.missingPageIs404("/c/Nobody-Here") },

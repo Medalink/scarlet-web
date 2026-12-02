@@ -2,6 +2,7 @@
 
 namespace App\Actions\Rollups;
 
+use App\Actions\Public\ResolvePlayerName;
 use App\Support\KillerKind;
 use App\Support\KillerRows;
 use App\Support\NameKind;
@@ -10,7 +11,7 @@ use App\Support\RollupRead;
 
 class TopKillers
 {
-    public function __construct(private readonly RollupRead $read) {}
+    public function __construct(private readonly RollupRead $read, private readonly ResolvePlayerName $players) {}
 
     /**
      * What killed characters most often. `kind` is the decoder's killer kind (a creature, a player, the environment);
@@ -30,6 +31,6 @@ class TopKillers
             ->orderBy('killer')
             ->limit($limit);
 
-        return KillerRows::shown($this->read->rows($this->read->shown($query)));
+        return KillerRows::shown($this->read->rows($this->read->shown($query)), $this->players);
     }
 }
