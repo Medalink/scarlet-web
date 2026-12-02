@@ -9,7 +9,7 @@ const SHADOWFANG = 33;
 
 async function plansAreBuilt(ctx) {
   ctx.dungeonMaps ??= ((await ctx.http.request(`/dungeons/${GNOMEREGAN}/places`, { headers: { Accept: "application/json" } })).json?.floors ?? []).length > 0;
-  if (!ctx.dungeonMaps) throw new Skip("this server has no dungeon maps (storage/app/maps/dungeons/dungeons.json), so the floor plans are not checked");
+  if (!ctx.dungeonMaps) throw new Skip("this server has no dungeon maps (its maps disk has no dungeons/dungeons.json), so the floor plans are not checked");
 }
 
 async function html(ctx, route) {

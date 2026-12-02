@@ -41,6 +41,7 @@ const turnFile = path.join(os.tmpdir(), `scarlet-web-e2e-turn-${crypto.createHas
 const partDirectory = path.join(repo, "part");
 const partBinary = path.join(process.env.CARGO_TARGET_DIR ? path.resolve(partDirectory, process.env.CARGO_TARGET_DIR) : path.join(partDirectory, "target"), "release", "scarlet-part");
 const mapArt = path.join(repo, "storage", "app", "maps", "manifest.json");
+const mapsRootWithoutArt = path.join(repo, "e2e", "maps");
 const REDIS_DATABASES = 16;
 const READY_MS = 30_000;
 const OUTPUT_KEPT = 64 * 1024;
@@ -254,6 +255,7 @@ function appEnvironment(url) {
     SCARLET_FARMING_CACHE_SECONDS: "0",
     SCARLET_CRAFTING_CACHE_SECONDS: "0",
     PHP_CLI_SERVER_WORKERS: "4",
+    ...(fs.existsSync(mapArt) ? {} : { MAPS_ROOT: mapsRootWithoutArt }),
   };
 }
 

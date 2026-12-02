@@ -72,7 +72,11 @@ node e2e/run.mjs --url http://127.0.0.1:<port>      # E2E_URL works too; --only 
 It runs on Windows with Node 24 and no packages, takes 9 to 13 seconds and exits 1 when a check fails. On Linux,
 `node e2e/boot.mjs` starts the app for one run on a database, Redis prefix and port of its own, runs the lane and
 drops all of it (7 to 9 seconds); `ship` runs that on medaware before a change lands. It refuses
-any host that is not 127.0.0.1, localhost or [::1], because it deletes what it uploads.
+any host that is not 127.0.0.1, localhost or [::1], because it deletes what it uploads. A checkout with no map art
+(`storage/app/maps/manifest.json` missing, the ship gate) gets an invented dungeon catalog instead: `e2e/boot.mjs`
+points the `maps` disk at `e2e/maps`, whose `dungeons/dungeons.json` holds three instances with frames and cuts as
+numbers and no pictures (one drawn from plans on three levels, one wing, one without plans), so the four floor-plan
+checks of `e2e/checks/dungeon-plans.mjs` run in the gate and not only on a PC that has built the dungeon maps.
 
 - upload: registers two installs, signs requests, uploads the invented characters of `e2e/fixture` (two from the second
   install, which no account is linked to) and waits for Horizon to decode them.
