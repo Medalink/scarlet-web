@@ -16,6 +16,11 @@
       @if ($d['personal'])
       <x-seg label="Travel" :buttons="true" :items="$d['personal']['travel']" />
       <x-seg label="Flight paths" :buttons="true" :items="$d['personal']['flights']" />
+      <div class="world-history" data-map-history data-map-for="map" hidden>
+        <label for="map-history">Trail</label>
+        <input id="map-history" type="range" min="0" max="0" value="0" step="1">
+        <output for="map-history" class="sc-sub" aria-live="polite"></output>
+      </div>
       @else
       <x-seg label="Layer" :buttons="true" :items="$d['layers']" />
       <div class="sc-seg" role="group" aria-label="Timelapse"><button type="button" aria-pressed="false" data-map-lapse data-map-for="map">Timelapse</button></div>

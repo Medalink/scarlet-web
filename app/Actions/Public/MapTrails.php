@@ -3,9 +3,11 @@
 namespace App\Actions\Public;
 
 use App\Http\Middleware\PublicApi;
+use App\Models\PlaySession;
 use App\Support\MovementMode;
 use App\Support\WorldGrid;
 use App\Support\WorldLayer;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -35,25 +37,28 @@ class MapTrails
      * the query builder has no words for, so the select is raw.
      *
      * `cells` is one flat list of i, j, on foot, mounted and unknown per cell; `flights` one flat list of u0, v0, u1, v1 and
-     * the times flown per route.
+     * the times flown per route; `days` the UTC days, oldest first, that a session with travel in it began on. With `$since`
+     * only the sessions that began on that UTC day or later count. An answer cached before `days` came has none.
      *
      * @param  list<int>  $characterIds
-     * @return array{grid: list<int>, cells: list<int>, flights: list<float|int>, fit: array{0: float, 1: float, 2: float, 3: float}|null}
+     * @return array{grid: list<int>, cells: list<int>, flights: list<float|int>, fit: array{0: float, 1: float, 2: float, 3: float}|null, days?: list<string>}
      */
-    public function handle(array $characterIds): array
+    public function handle(array $characterIds, ?CarbonInterface $since = null): array
     {
         sort($characterIds);
+        $day = $since?->copy()->utc()->startOfDay();
 
-        /** @var array{grid: list<int>, cells: list<int>, flights: list<float|int>, fit: array{0: float, 1: float, 2: float, 3: float}|null} */
-        return Cache::remember(self::key($characterIds), PublicApi::MAX_AGE, fn (): array => $this->read($characterIds));
+        /** @var array{grid: list<int>, cells: list<int>, flights: list<float|int>, fit: array{0: float, 1: float, 2: float, 3: float}|null, days?: list<string>} */
+        return Cache::remember(self::key($characterIds, $day), PublicApi::MAX_AGE, fn (): array => $this->read($characterIds, $day));
     }
 
     /**
      * @param  list<int>  $characterIds
-     * @return array{grid: list<int>, cells: list<int>, flights: list<float|int>, fit: array{0: float, 1: float, 2: float, 3: float}|null}
+     * @return array{grid: list<int>, cells: list<int>, flights: list<float|int>, fit: array{0: float, 1: float, 2: float, 3: float}|null, days: list<string>}
      */
-    private function read(array $characterIds): array
+    private function read(array $characterIds, ?CarbonInterface $since): array
     {
+        $from = $since?->getTimestamp();
         $columns = WorldLayer::Paths->columns();
         $rows = intdiv($columns * 2, 3);
         $modes = fn (bool $mounted): string => '{'.implode(',', array_map(fn (MovementMode $mode): string => $mode->value, array_filter(MovementMode::cases(), fn (MovementMode $mode): bool => $mode->mounted() === $mounted))).'}';
@@ -64,6 +69,7 @@ class MapTrails
                 [$columns, $columns - 1, $rows, $rows - 1, $modes(false), $modes(true)],
             )
             ->whereIn('character_id', $characterIds)
+            ->when($from !== null, fn ($query) => $query->where('session_start', '>=', $from))
             ->whereBetween('u', [0, 1])
             ->whereBetween('v', [0, 1])
             ->groupByRaw('1, 2')
@@ -74,6 +80,7 @@ class MapTrails
         $routes = DB::table('flights')
             ->selectRaw('round(u::numeric, ?)::float as u0, round(v::numeric, ?)::float as v0, round(to_u::numeric, ?)::float as u1, round(to_v::numeric, ?)::float as v1, count(*) as times', array_fill(0, 4, self::END_DECIMALS))
             ->whereIn('character_id', $characterIds)
+            ->when($from !== null, fn ($query) => $query->where('session_start', '>=', $from))
             ->whereNotNull('u')
             ->whereNotNull('to_u')
             ->whereRaw('extract(epoch from at) - session_start >= ?', [self::AIRBORNE_SECONDS])
@@ -93,7 +100,26 @@ class MapTrails
             array_push($points, [$flights[$n], $flights[$n + 1]], [$flights[$n + 2], $flights[$n + 3]]);
         }
 
-        return ['grid' => [$columns], 'cells' => $flat, 'flights' => $flights, 'fit' => WorldGrid::aroundPoints($points)];
+        return ['grid' => [$columns], 'cells' => $flat, 'flights' => $flights, 'fit' => WorldGrid::aroundPoints($points), 'days' => self::days($characterIds)];
+    }
+
+    /**
+     * The UTC days, oldest first, that a session of the characters with travel in it began on. A session decoded before
+     * its distance was kept counts.
+     *
+     * @param  list<int>  $characterIds
+     * @return list<string>
+     */
+    private static function days(array $characterIds): array
+    {
+        /** @var list<string> */
+        return PlaySession::query()
+            ->selectRaw("distinct to_char(to_timestamp(session_start) at time zone 'UTC', 'YYYY-MM-DD') as day")
+            ->whereIn('character_id', $characterIds)
+            ->where(fn ($query) => $query->whereNull('distance')->orWhere('distance', '>', 0))
+            ->orderBy('day')
+            ->pluck('day')
+            ->all();
     }
 
     /**
@@ -140,8 +166,8 @@ class MapTrails
     }
 
     /** @param  list<int>  $characterIds */
-    private static function key(array $characterIds): string
+    private static function key(array $characterIds, ?CarbonInterface $since): string
     {
-        return 'map-trails:'.md5(implode(',', $characterIds));
+        return 'map-trails:'.md5(implode(',', $characterIds)).($since === null ? '' : ':'.$since->format('Y-m-d'));
     }
 }

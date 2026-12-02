@@ -39,7 +39,19 @@ export async function characterMapShowsItsTrails(ctx) {
     if (!page.text.includes(phrase)) throw new Error(`${CHARACTER_MAP} should carry ${JSON.stringify(phrase)}`);
   }
   if (specOf(page.text)?.trails !== CHARACTER_TRAILS) throw new Error(`${CHARACTER_MAP} should read its trails from ${CHARACTER_TRAILS}`);
-  expectWarlockTrails(trailsOf(await ctx.http.api(CHARACTER_TRAILS), `GET ${CHARACTER_TRAILS}`), CHARACTER_TRAILS);
+  if (!page.text.includes("data-map-history")) throw new Error(`${CHARACTER_MAP} should carry the trail slider`);
+  const full = await ctx.http.api(CHARACTER_TRAILS);
+  expectWarlockTrails(trailsOf(full, `GET ${CHARACTER_TRAILS}`), CHARACTER_TRAILS);
+  const days = expectJson(full, `GET ${CHARACTER_TRAILS}`).data.days;
+  if (!Array.isArray(days) || days.length === 0 || !days.every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)) || [...days].sort().join() !== days.join()) {
+    throw new Error(`${CHARACTER_TRAILS} should list the UTC days its sessions began on, oldest first, saw ${JSON.stringify(days)}`);
+  }
+  const first = `${CHARACTER_TRAILS}&since=${days[0]}`;
+  expectWarlockTrails(trailsOf(await ctx.http.api(first), `GET ${first}`), first);
+  const after = new Date(Date.parse(`${days.at(-1)}T00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const later = `${CHARACTER_TRAILS}&since=${after}`;
+  const none = trailsOf(await ctx.http.api(later), `GET ${later}`);
+  if (none.foot + none.mounted + none.unknown !== 0 || none.routes !== 0) throw new Error(`${later} should hold no trail, saw ${JSON.stringify(none)}`);
 
   const character = expectStatus(await ctx.http.page(`/c/${WARLOCK}`), 200, `GET /c/${WARLOCK}`);
   if (character.text.includes("data-route=") && !character.text.includes(`href="${CHARACTER_MAP}"`)) {

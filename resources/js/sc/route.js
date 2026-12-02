@@ -9,6 +9,7 @@ function grid(canvas, W, H) {
 
 function trail(canvas, spec, { scale, left, top, sheetH }) {
     const cells = spec.cells;
+    const rects = [];
     const count = cells.length / 2;
     const size = Math.max(3, spec.cell * scale);
     const chunks = 6;
@@ -16,7 +17,9 @@ function trail(canvas, spec, { scale, left, top, sheetH }) {
     for (let c = 0; c < chunks; c++) {
         const group = svg('g', { fill: '#ff2d55', opacity: 0.6 + (c / (chunks - 1)) * 0.4, 'data-walk': '' });
         for (let i = c * per; i < Math.min(count, (c + 1) * per); i++) {
-            group.append(svg('rect', { x: left + cells[i * 2] * scale - size / 2, y: top + (sheetH - cells[i * 2 + 1]) * scale - size / 2, width: size, height: size }));
+            const rect = svg('rect', { x: left + cells[i * 2] * scale - size / 2, y: top + (sheetH - cells[i * 2 + 1]) * scale - size / 2, width: size, height: size });
+            rects.push(rect);
+            group.append(rect);
         }
         canvas.append(group);
     }
@@ -31,6 +34,37 @@ function trail(canvas, spec, { scale, left, top, sheetH }) {
     for (const [label, px, py] of spec.places || []) {
         canvas.append(text({ x: left + px * scale, y: top + (sheetH - py) * scale, 'font-style': 'italic' }, label));
     }
+    return rects;
+}
+
+const dayLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+function trailSlider(element, rects, recent) {
+    const last = recent.days.length - 1;
+    const box = document.createElement('div');
+    box.className = 'rt-history';
+    const label = document.createElement('label');
+    label.textContent = 'Trail';
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0';
+    range.max = String(last);
+    range.step = '1';
+    const out = document.createElement('output');
+    label.append(range);
+    box.append(label, out);
+    const show = () => {
+        const back = Number(range.value);
+        const from = last - back;
+        element.dataset.routeBack = String(back);
+        rects.forEach((rect, i) => (rect.style.display = recent.cells[i] >= from ? '' : 'none'));
+        out.value = back >= last ? 'Full history' : `Since ${dayLabel.format(new Date(`${recent.days[from]}T00:00Z`))}`;
+        range.setAttribute('aria-valuetext', out.value);
+    };
+    range.value = String(Math.min(last, Number(element.dataset.routeBack ?? last)));
+    range.addEventListener('input', show);
+    show();
+    return box;
 }
 
 const NEAR = '300px';
@@ -70,8 +104,11 @@ export function route(element) {
         else whenNear(element, paint);
     }
     if (spec.cells) {
-        trail(canvas, spec, { scale, left, top, sheetH });
+        const rects = trail(canvas, spec, { scale, left, top, sheetH });
         element.replaceChildren(canvas);
+        if (spec.recent) {
+            element.append(trailSlider(element, rects, spec.recent));
+        }
         return;
     }
     const points = [];

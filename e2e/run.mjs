@@ -171,6 +171,7 @@ const REGISTRY = [
   { lane: "browser", name: "the download page loads the two app screenshots under its button", run: talents.downloadStripLoads },
   { lane: "browser", name: "every code block of the developer docs has a copy button that copies its text, and the endpoints show example responses", run: talents.copyButtonsCopyTheirBlock },
   { lane: "browser", name: "search suggests while typing", run: browser.searchSuggestsWhileTyping },
+  { lane: "browser", name: "the personal map's and the character page's trail sliders open at Full history, trim the trail a step left and draw it whole again at the right end", run: browser.trailSlidersTrimTheTrail },
   { lane: "browser", name: "every date on a character page and a session page is rewritten into the contract's form with an exact hover text", run: browser.datesReadInTheBrowser },
   { lane: "browser", name: "a character's head counts its figures up to their full values while the walked cells draw in, and shows the finished head at once under reduced motion", run: figures.characterPlaysItsHistoryBack },
   { lane: "owner", name: `a character page shows the Skills, Reputation and Records of the app from the lines uploaded, drops each with its sharing group and shows it again once the group is back`, run: goals.goalsPageShowsSkillsReputationAndRecords },

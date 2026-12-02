@@ -53,6 +53,10 @@ a:hover { color: var(--soft); }
 .sc-btn:hover { background: var(--soft); border-color: var(--soft); color: var(--ink); }
 .sc-btn.quiet { background: none; border-color: var(--line2); color: var(--fg); font-weight: 600; }
 .sc-btn.quiet:hover { border-color: var(--muted); background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+.rt-history { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; width: min(360px, calc(100% - 24px)); padding: 6px 10px; border: 1px solid var(--line2); border-radius: 3px; background: rgba(20, 20, 22, 0.84); font: 400 13px/1.2 var(--body); color: var(--muted); }
+.rt-history label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
+.rt-history input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.rt-history output { min-width: 104px; color: var(--text); font-variant-numeric: tabular-nums; text-align: right; }
 .sc-btn.small { height: 28px; padding: 0 10px; font-size: 14.5px; }
 .sc-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); }
 .sc-tabs > * { padding: 9px 0 10px; font: 600 16px/1 var(--body); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }

@@ -469,6 +469,9 @@ h2 > .ico, h3 > .ico { width: 0.9em; height: 0.9em; margin-right: 0.45rem; verti
 .world-lapse:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; width: 100%; }
 .world-lapse output { grid-column: 1 / -1; color: var(--muted); }
 .world-lapse input[type="range"] { accent-color: var(--accent); min-width: 0; }
+.world-history:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; width: 100%; }
+.world-history input[type="range"] { accent-color: var(--accent); min-width: 0; }
+.world-history output { color: var(--muted); font-variant-numeric: tabular-nums; }
 .density-key { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--muted); }
 .world-zones a[aria-current] { color: var(--soft); font-weight: 700; }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; }

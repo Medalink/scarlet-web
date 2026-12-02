@@ -1,6 +1,7 @@
 // Page glue for the world map viewer: mounts every canvas that carries a `data-world-map` spec, wires the pointer
 // readout, the layer buttons (which read /map/density), the zone picker, the list that moves the map to a zone
-// (`a[data-map-sheet]`) and, on a personal map, the travel and flight path switches over the trails its spec names.
+// (`a[data-map-sheet]`) and, on a personal map, the travel and flight path switches and the trail slider over the trails
+// its spec names.
 // The drawing is resources/js/map.
 // Text the readout shows comes in the spec already formatted, so nothing is formatted here.
 
@@ -17,6 +18,9 @@ const maps = new Map();
 const CELL = 5;
 const TRAVEL = { all: [2, 3, 4], foot: [2], mounted: [3] };
 const ROUTE = 5;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const SETTLE_MS = 200;
+const dayLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 function carry(name, value) {
     const set = (address) => {
@@ -32,16 +36,38 @@ function carry(name, value) {
 function trailChoice() {
     const query = new URL(window.location.href).searchParams;
     const travel = query.get('travel');
-    return { travel: Object.hasOwn(TRAVEL, travel ?? '') ? travel : 'all', flights: query.get('flights') !== 'off' };
+    const since = query.get('since');
+    return { travel: Object.hasOwn(TRAVEL, travel ?? '') ? travel : 'all', flights: query.get('flights') !== 'off', since: DAY.test(since ?? '') ? since : null };
+}
+
+function showHistory(entry) {
+    const box = document.querySelector(`[data-map-history][data-map-for="${entry.canvasId}"]`);
+    const days = entry.trails.answers.get(null)?.days ?? [];
+    if (!box) {
+        return;
+    }
+    box.hidden = days.length < 2;
+    const range = box.querySelector('input');
+    const last = days.length - 1;
+    const since = entry.trails.choice.since;
+    const at = since === null ? 0 : days.findIndex((day) => day >= since);
+    range.max = String(Math.max(0, last));
+    range.value = String(at === -1 ? 0 : last - at);
+    const label = at === 0 ? 'Full history' : `Since ${dayLabel.format(new Date(`${at === -1 ? since : days[at]}T00:00Z`))}`;
+    box.querySelector('output').value = label;
+    range.setAttribute('aria-valuetext', label);
 }
 
 function drawTrails(entry) {
-    const { data, choice } = entry.trails;
+    const { choice } = entry.trails;
+    const data = entry.trails.answers.get(choice.since) ?? entry.trails.shown;
     document.querySelectorAll(`button[data-map-travel][data-map-for="${entry.canvasId}"]`).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mapTravel === choice.travel)));
     document.querySelectorAll(`button[data-map-flights][data-map-for="${entry.canvasId}"]`).forEach((button) => button.setAttribute('aria-pressed', String(choice.flights)));
+    showHistory(entry);
     if (!data) {
         return;
     }
+    entry.trails.shown = data;
     const keep = TRAVEL[choice.travel];
     const cells = [];
     for (let n = 0; n < data.cells.length; n += CELL) {
@@ -57,16 +83,49 @@ function drawTrails(entry) {
     entry.map.setLayers({ heat: cells.length > 0 ? { grid: data.grid, cells } : null, paths, marks: entry.config.layers.marks });
 }
 
-function loadTrails(entry) {
-    entry.trails = { data: null, choice: trailChoice() };
-    drawTrails(entry);
-    fetch(entry.config.trails, { headers: { Accept: 'application/json' } })
+function fetchTrails(entry, since) {
+    const { answers } = entry.trails;
+    if (answers.has(since)) {
+        drawTrails(entry);
+        return;
+    }
+    const url = new URL(entry.config.trails, window.location.href);
+    if (since !== null) {
+        url.searchParams.set('since', since);
+    }
+    fetch(url, { headers: { Accept: 'application/json' } })
         .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`trails ${response.status}`))))
         .then(({ data }) => {
-            entry.trails.data = data;
-            drawTrails(entry);
+            answers.set(since, data);
+            if (entry.trails.choice.since === since || since === null) {
+                drawTrails(entry);
+            }
         })
         .catch((error) => console.error(error));
+}
+
+function loadTrails(entry) {
+    entry.trails = { answers: new Map(), shown: null, settle: 0, choice: trailChoice() };
+    drawTrails(entry);
+    fetchTrails(entry, null);
+    if (entry.trails.choice.since !== null) {
+        fetchTrails(entry, entry.trails.choice.since);
+    }
+}
+
+function slideTrails(canvasId, range) {
+    const entry = ensureMounted(canvasId);
+    const days = entry?.trails?.answers.get(null)?.days;
+    if (!days) {
+        return;
+    }
+    const last = days.length - 1;
+    const back = Number(range.value);
+    entry.trails.choice.since = back >= last ? null : days[last - back];
+    carry('since', entry.trails.choice.since);
+    showHistory(entry);
+    clearTimeout(entry.trails.settle);
+    entry.trails.settle = setTimeout(() => fetchTrails(entry, entry.trails.choice.since), SETTLE_MS);
 }
 
 function chooseTrails(canvasId, change) {
@@ -207,6 +266,10 @@ document.querySelectorAll('button[data-map-travel]').forEach((button) => {
 
 document.querySelectorAll('button[data-map-flights]').forEach((button) => {
     button.addEventListener('click', () => chooseTrails(button.dataset.mapFor, { flights: button.getAttribute('aria-pressed') !== 'true' }));
+});
+
+document.querySelectorAll('[data-map-history] input').forEach((range) => {
+    range.addEventListener('input', () => slideTrails(range.closest('[data-map-history]').dataset.mapFor, range));
 });
 
 document.querySelectorAll('a[data-map-sheet]').forEach((link) => {

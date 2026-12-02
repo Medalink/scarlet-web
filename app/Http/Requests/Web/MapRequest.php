@@ -6,6 +6,7 @@ use App\Http\Requests\Web\Concerns\ReadsEarningsChoices;
 use App\Models\Account;
 use App\Support\MapPlacesQuery;
 use App\Support\WorldLayer;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,6 +47,7 @@ class MapRequest extends FormRequest
             'sort' => ['nullable', 'string', 'max:16'],
             'page' => ['nullable', 'string', 'max:8'],
             'prices' => ['nullable', 'string', 'max:8'],
+            'since' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
 
@@ -77,6 +79,12 @@ class MapRequest extends FormRequest
         $name = $this->validated('character');
 
         return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    /** The first UTC day of the sessions a personal map's trails keep (`?since=2026-11-14`), null for all of them. */
+    public function since(): ?CarbonInterface
+    {
+        return $this->date('since', '!Y-m-d', 'UTC');
     }
 
     /** Whether a signed-in viewer asks for their own map with `?scope=mine`. */
