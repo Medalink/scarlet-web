@@ -171,7 +171,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
 
     refresh("Ashen-Quill");
     expectEqual(row("Ashen-Quill", "battlenet_id || ',' || level || ',' || class_id || ',' || race_id || ',' || gender || ',' || faction || ',' || ruleset_id || ',' || achievement_points || ',' || misses"), "6699,60,2,1,female,alliance,4,120,0", "the profile's fields");
-    expectEqual(row("Ashen-Quill", "guild_id is null and guild_slug is null and guild_name is null"), "t", "the character row no longer holds a guild");
+    expectEqual(q("select count(*) from information_schema.columns where (table_name = 'bnet_characters' and column_name in ('guild_id', 'guild_slug', 'guild_name')) or (table_name = 'characters' and column_name like 'armory%')"), 0, "the character tables hold no Armory or guild column");
     expectEqual(q(`select g.battlenet_id || ',' || g.name || ',' || g.region || ',' || coalesce(g.roster_at::text, 'none') || ',' || m.level || ',' || m.class_id || ',' || m.race_id || ',' || coalesce(m.rank::text, 'none') from bnet_guilds g join bnet_guild_members m on m.guild_id = g.id where m.name_key = 'ashen-quill'`), `${GUILD_ID},Lantern Hall,us,none,60,2,1,none`, "the profile's guild and the member row, with no rank until a roster is read");
     expect(row("Ashen-Quill", "last_modified is not null and sections_login_at = last_login_at and checked_at is not null") === "t", "a stored read keeps the Last-Modified, the login its sections follow and the time it was read");
     expectEqual(hoursAhead("Ashen-Quill"), 24, "an Uploader who logged in lately is read again in a day");

@@ -1930,8 +1930,8 @@ character's sessions under it (all sessions when the realm's kind changed). A 30
 The daily `rulesets:refile` first puts every realm to its characters' vote again (`LearnRealms`), so a realm follows
 rulesets that were stored before any of them changed, such as those read before this order existed.
 
-The Armory scrape that once named rulesets is gone: its job, the `rulesets:detect` command and its queue are deleted. The
-`characters.armory_*` columns hold what it left and nothing reads or writes them; a later migration drops them.
+The Armory scrape that once named rulesets is gone, with its job, the `rulesets:detect` command, its queue and the
+`characters.armory_*` columns it wrote.
 
 A character with no answer is "Not identified". A ruleset is its kind and nothing else: `rulesets` has one row
 for each kind (key and slug `normal`, `pvp`, `roleplay`, `roleplay-pvp`, `hardcore`) and one for characters whose kind
@@ -2029,9 +2029,8 @@ means the name changed hands since the last read: the stored sections and the pr
 | `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
 | `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
 
-`bnet_characters` has three older columns, `guild_id`, `guild_slug` and `guild_name`. Nothing writes or reads them any
-more: a character's guild is the `bnet_guild_members` row for its `name_key` in a guild of its region. A later contract
-migration drops them together with the `characters.armory_*` columns.
+A character's guild is the `bnet_guild_members` row for its `name_key` in a guild of its region; `bnet_characters` holds
+no guild.
 
 `ruleset_id` is the API's ruleset id. It is the one place a character's ruleset from Blizzard lives (Rulesets): the profile
 read writes it, and the kind resolver, the realm vote and the session refile read it.
