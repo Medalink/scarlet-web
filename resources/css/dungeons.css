@@ -50,7 +50,7 @@
 .dg-hero.has-rail .dg-stage { grid-template-columns: minmax(0, 1fr) 250px; }
 .dg-hero .floor { display: block; margin-top: 0; }
 .dg-hero .floor figcaption { margin-top: 0.5rem; }
-.dg-hero.is-live .floor-map { overflow: hidden; max-height: 76vh; touch-action: pan-y; cursor: grab; user-select: none; }
+.dg-hero.is-live .floor-map { overflow: clip; max-height: 76vh; touch-action: pan-y; cursor: grab; user-select: none; }
 .dg-hero.is-live .floor-map.zoomed, .dg-hero.is-live .floor-map.grab { touch-action: none; }
 .dg-hero.is-live .floor-map.grab { cursor: grabbing; }
 .dg-hero.is-live .floor-pin { display: none; }

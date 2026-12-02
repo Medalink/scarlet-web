@@ -51,7 +51,7 @@ class DungeonPlaceLayers
 
         $duration = $places['duration'] ?? null;
         $every = $wing === null ? $places : $this->places->handle($instance);
-        $replay = $this->replay->handle($instance, $wing, $every, $duration);
+        $replay = $this->replay->handle($instance, $wing, $every);
 
         return [
             'cell' => $places['cell'], 'kills' => $places['kills'], 'creatures' => $places['creatures'],

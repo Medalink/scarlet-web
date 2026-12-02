@@ -1,6 +1,6 @@
 // A dungeon's map plays the progression of its runs: the party's route, the kills as they fall, the bosses and wipes.
 // One state object drives the camera, the canvas, the pins, the rail and the timeline through one projection.
-import { clampCam, drawPlot, drawScene, project, sprite, toImage } from './dungeon-draw.js';
+import { MAX_ZOOM, clampCam, drawPlot, drawScene, project, sprite, toImage } from './dungeon-draw.js';
 import { along, clock, offset, orderOf, recent, reached, routeFor, statusOf } from './dungeon-model.js';
 import { buildMiles, buildPins, buildRail, mountView, setText, staticBosses } from './dungeon-ui.js';
 
@@ -202,7 +202,7 @@ const setup = (hero) => {
         const v = active();
         const { kills } = readout();
         if (v) {
-            v.map.classList.toggle('zoomed', s.cam.zoom > 1.02);
+            v.map.classList.toggle('zoomed', !s.follow && s.cam.zoom > 1.02);
             const view = viewOf(v);
             placeOverlay(v, view);
             const pxPerYard = v.across ? (v.w * view.scale) / v.across : 0;
@@ -270,7 +270,7 @@ const setup = (hero) => {
     const zoomAt = (v, factor, sx, sy) => {
         const view = viewOf(v);
         const [px, py] = toImage(view, sx, sy);
-        const zoom = Math.min(3.5, Math.max(1, s.cam.zoom * factor));
+        const zoom = Math.min(MAX_ZOOM, Math.max(1, s.cam.zoom * factor));
         const scale = view.scale * (zoom / s.cam.zoom);
         const { vw, vh } = size(v);
         manual({ cx: px + (vw / 2 - sx) / (v.w * scale), cy: py + (vh / 2 - sy) / (v.h * scale), zoom });
@@ -282,7 +282,7 @@ const setup = (hero) => {
             if (event.target.closest('.dg-pin, .dg-hud')) {
                 return;
             }
-            drag = { x: event.clientX, y: event.clientY };
+            drag = { x: event.clientX, y: event.clientY, following: s.follow };
             v.map.setPointerCapture(event.pointerId);
             v.map.classList.add('grab');
         });
@@ -292,7 +292,7 @@ const setup = (hero) => {
             }
             const view = viewOf(v);
             const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
-            drag = { x: event.clientX, y: event.clientY };
+            drag = { ...drag, x: event.clientX, y: event.clientY };
             manual({ cx: s.cam.cx - dx / (v.w * view.scale), cy: s.cam.cy - dy / (v.h * view.scale), zoom: s.cam.zoom });
         });
         const release = () => {
@@ -300,7 +300,12 @@ const setup = (hero) => {
             v.map.classList.remove('grab');
         };
         v.map.addEventListener('pointerup', release);
-        v.map.addEventListener('pointercancel', release);
+        v.map.addEventListener('pointercancel', () => {
+            if (drag?.following) {
+                setFollow(true);
+            }
+            release();
+        });
         v.map.addEventListener('wheel', (event) => {
             if (!event.ctrlKey && !event.metaKey) {
                 return;

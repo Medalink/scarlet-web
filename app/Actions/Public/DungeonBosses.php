@@ -20,7 +20,7 @@ class DungeonBosses
     /**
      * The bosses of one instance with their kills and what each dropped. Bosses come in the order of `$order` (the
      * catalog's game order, matched by name), a catalog boss with no kill recorded still listed with none, and the
-     * encounters the catalog does not name after them, most killed first. A kill counts once per
+     * encounters the catalog does not name after them, by `median_at_s`. A kill counts once per
      * {@see BossDrops::GROUP_WINDOW_SECONDS}, as a drop does, so a group's members do not each add one. An encounter is
      * kept when `scarlet.min_characters` characters killed it. `drop_kills` are the kills over every ruleset, which the
      * drops are over, so a rate divides alike. `wipes` are the lost fights of the encounter and `median_ms` the middle
@@ -28,13 +28,14 @@ class DungeonBosses
      * fills from the encounter id; an encounter only wiped on is listed too, by the name of its wipes.
      *
      * `median_at_s` is the middle of the seconds from a run's entry to its first kill of the encounter, over the merged
-     * runs ({@see MergedRuns}), which is the order the bosses fall in. Catalog bosses keep the catalog's order; the
+     * runs ({@see MergedRuns}), which is the order the bosses fall in, and `median_progress` the middle share of the run
+     * (entry to last leave) gone by at that kill, in thousandths. Catalog bosses keep the catalog's order; the
      * encounters the catalog does not name are ordered by it, those without one last. With `$wing`, the kills and wipes
      * are those inside runs of that wing, and a boss with neither is left out unless no boss has any.
      *
      * @param  list<string>  $order
      * @param  int|list<int>|null  $rulesetId
-     * @return list<array{name: string, encounter_id: int|null, kills: int, characters: int, median_ms: int|null, median_at_s: int|null, wipes: int, drop_kills: int, drops: list<array{item_id: int, item: string, quality: int|null, dropped: int, drops: int, characters: int}>}>
+     * @return list<array{name: string, encounter_id: int|null, kills: int, characters: int, median_ms: int|null, median_at_s: int|null, median_progress: int|null, wipes: int, drop_kills: int, drops: list<array{item_id: int, item: string, quality: int|null, dropped: int, drops: int, characters: int}>}>
      */
     public function handle(int $instance, array $order, int|array|null $rulesetId, ?string $wing = null, bool $withLoot = true): array
     {
@@ -70,7 +71,7 @@ class DungeonBosses
                 $rest[] = $row;
             }
         }
-        usort($rest, fn (array $a, array $b): int => ($at[$a['encounter_id']] ?? PHP_INT_MAX) <=> ($at[$b['encounter_id']] ?? PHP_INT_MAX));
+        usort($rest, fn (array $a, array $b): int => ($at[$a['encounter_id']]['seconds'] ?? PHP_INT_MAX) <=> ($at[$b['encounter_id']]['seconds'] ?? PHP_INT_MAX));
         $rows = [...$rows, ...$rest];
         foreach ($wiped as $encounter => $wipe) {
             if (! isset($listed[$encounter])) {
@@ -82,7 +83,8 @@ class DungeonBosses
 
         return array_map(fn (array $row): array => [
             ...$row,
-            'median_at_s' => $row['encounter_id'] === null ? null : ($at[$row['encounter_id']] ?? null),
+            'median_at_s' => $row['encounter_id'] === null ? null : ($at[$row['encounter_id']]['seconds'] ?? null),
+            'median_progress' => $row['encounter_id'] === null ? null : ($at[$row['encounter_id']]['progress'] ?? null),
             'wipes' => $row['encounter_id'] === null ? 0 : ($wiped[$row['encounter_id']]['wipes'] ?? 0),
             'drop_kills' => $row['encounter_id'] === null ? 0 : ($every[$row['encounter_id']]['kills'] ?? 0),
             'drops' => $row['encounter_id'] === null ? [] : ($loot[$row['encounter_id']] ?? []),
@@ -136,12 +138,13 @@ class DungeonBosses
     }
 
     /**
-     * The middle seconds from a run's entry to its first kill of each encounter, over the runs of the instance (and wing),
+     * The middle seconds from a run's entry to its first kill of each encounter, and the middle share of the run gone by
+     * then in thousandths, over the runs of the instance (and wing),
      * kept for an encounter where `scarlet.min_characters` characters killed it. The percentile has no query-builder
      * form, so `selectRaw` carries it.
      *
      * @param  int|list<int>|null  $rulesetId
-     * @return array<int, int> by encounter id
+     * @return array<int, array{seconds: int, progress: int|null}> by encounter id
      */
     private function offsets(int $instance, int|array|null $rulesetId, ?string $wing): array
     {
@@ -150,16 +153,20 @@ class DungeonBosses
             ->where('b.counted', true)->where('b.instance_id', $instance)->whereNotNull('b.encounter_id')
             ->when(is_int($rulesetId), fn (Builder $query): Builder => $query->where('b.ruleset_id', $rulesetId))
             ->when(is_array($rulesetId), fn (Builder $query): Builder => $query->whereIn('b.ruleset_id', $rulesetId))
-            ->groupBy('m.character_id', 'm.at', 'b.encounter_id')
-            ->selectRaw('m.character_id, b.encounter_id, extract(epoch from min(b.at) - m.at) as seconds');
+            ->groupBy('m.character_id', 'm.at', 'm.end_at', 'b.encounter_id')
+            ->selectRaw('m.character_id, b.encounter_id, extract(epoch from min(b.at) - m.at) as seconds, extract(epoch from m.end_at - m.at) as span');
         $rows = DB::query()->fromSub($first, 'o')
             ->groupBy('encounter_id')
             ->havingRaw('count(distinct character_id) >= ?', [(int) config('scarlet.min_characters')])
             ->selectRaw('encounter_id, percentile_cont(0.5) within group (order by seconds) as seconds')
+            ->selectRaw('percentile_cont(0.5) within group (order by least(1.0, seconds / span)::float8) filter (where span > 0) as progress')
             ->get();
         $answer = [];
         foreach ($rows as $row) {
-            $answer[(int) $row->encounter_id] = max(0, (int) round((float) $row->seconds));
+            $answer[(int) $row->encounter_id] = [
+                'seconds' => max(0, (int) round((float) $row->seconds)),
+                'progress' => $row->progress === null ? null : max(0, min(1000, (int) round((float) $row->progress * 1000))),
+            ];
         }
 
         return $answer;

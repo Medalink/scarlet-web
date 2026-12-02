@@ -30,23 +30,23 @@ class DungeonReplay
     /**
      * The bosses and wipes of an instance (and wing) placed on its floors and in time, for the progression replay:
      * `floor`, `x` and `y` are the index of the floor of {@see DungeonPlaceLayers} and the share across and down in
-     * thousandths of the boss's pin; `at_s` is the middle seconds from a run's entry to its kill and `t` that over
-     * `$duration`, in thousandths; `rate` is the percent of runs that killed it. A boss with no pin is left out. A
+     * thousandths of the boss's pin; `at_s` is the middle seconds from a run's entry to its kill and `t` the middle share
+     * of the run gone by then, in thousandths ({@see DungeonBosses} `median_progress`); `rate` is the percent of runs that killed it. A boss with no pin is left out. A
      * wipe is placed at the pin of its boss, just before its kill.
      *
      * @param  array{cell: int, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>}  $places
      * @return array{bosses: list<array{name: string, npc_id: int|null, floor: int, x: int, y: int, t: int|null, at_s: int|null, kills: int, wipes: int, rate: int|null, fight_s: int|null, href: string|null}>, wipes: list<array{name: string, floor: int, x: int, y: int, t: int|null, at_s: int|null, count: int}>}
      */
-    public function handle(int $instance, ?string $wing, array $places, ?int $duration): array
+    public function handle(int $instance, ?string $wing, array $places): array
     {
-        return Cache::remember(self::cacheKey($instance, $wing), self::CACHE_SECONDS, fn (): array => $this->read($instance, $wing, $places, $duration));
+        return Cache::remember(self::cacheKey($instance, $wing), self::CACHE_SECONDS, fn (): array => $this->read($instance, $wing, $places));
     }
 
     /**
      * @param  array{cell: int, cells: list<array{0: int, 1: int, 2: int, 3: int, 4?: int|null}>}  $places
      * @return array{bosses: list<array{name: string, npc_id: int|null, floor: int, x: int, y: int, t: int|null, at_s: int|null, kills: int, wipes: int, rate: int|null, fight_s: int|null, href: string|null}>, wipes: list<array{name: string, floor: int, x: int, y: int, t: int|null, at_s: int|null, count: int}>}
      */
-    private function read(int $instance, ?string $wing, array $places, ?int $duration): array
+    private function read(int $instance, ?string $wing, array $places): array
     {
         $floors = DungeonMaps::floors($instance);
         $catalog = DungeonMaps::instance($instance)['bosses'] ?? [];
@@ -76,7 +76,7 @@ class DungeonReplay
             }
             $x = (int) round($pin['x'] * 1000);
             $y = (int) round($pin['y'] * 1000);
-            $t = $boss['median_at_s'] === null || ($duration ?? 0) <= 0 ? null : max(0, min(1000, (int) round($boss['median_at_s'] / $duration * 1000)));
+            $t = $boss['median_progress'];
             $npc = $known[$key] ?? null;
             $out[] = [
                 'name' => $boss['name'], 'npc_id' => $npc, 'floor' => $pin['floor'], 'x' => $x, 'y' => $y, 't' => $t, 'at_s' => $boss['median_at_s'],

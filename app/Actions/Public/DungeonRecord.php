@@ -213,7 +213,7 @@ class DungeonRecord
      * instance (`kill_places`), so a creature killed here and met nowhere else is not left at none. The candidates are
      * the {@see self::CANDIDATES} creatures met most, the ones killed here and the ones whose corpses were looted most;
      * `looted` counts the corpses opened for loot (every ruleset). A creature with no level, kind or sightings came from
-     * the last two. `critter` is a creature of level 1 or less with no classification.
+     * the last two. `critter` is a creature seen anywhere as the critter creature type.
      *
      * @param  list<int>  $zones
      * @param  int|list<int>|null  $ids
@@ -230,19 +230,23 @@ class DungeonRecord
         $met = array_map('intval', array_column($rows, 'npc_id'));
         $looted = $this->looted($zones, null);
         $placed = $this->placed($instance, $ids);
-        $extra = array_values(array_diff([...array_map('intval', array_keys($looted)), ...array_keys($placed)], $met));
-        $rest = array_values(array_diff([...$met, ...array_keys($placed)], array_map('intval', array_keys($looted))));
+        $extra = array_values(array_diff(array_unique([...array_map('intval', array_keys($looted)), ...array_keys($placed)]), $met));
+        $rest = array_values(array_diff(array_unique([...$met, ...array_keys($placed)]), array_map('intval', array_keys($looted))));
         $looted += $rest === [] ? [] : $this->looted($zones, $rest);
         $names = $extra === [] ? [] : $this->names->handle(NameKind::Npc, $extra);
         $rows = [...$rows, ...array_map(fn (int $npc): array => ['npc_id' => $npc, 'name' => $names[$npc] ?? null, 'sightings' => null, 'level_min' => null, 'level_max' => null, 'classification' => null], $extra)];
         $kills = $rows === [] ? [] : array_column($this->read->rows($this->read->shown(
             $this->read->from(Rollup::KillsDailyRuleset, $ids)->selectRaw('npc_id, sum(kills) as kills, distinct_count(rollup(characters)) as characters')->whereIn('npc_id', array_column($rows, 'npc_id'))->groupBy('npc_id'),
         )), 'kills', 'npc_id');
+        $critters = $rows === [] ? [] : array_map('intval', array_column($this->read->rows(
+            $this->read->from(Rollup::CreatureFactsDaily, null)->select('npc_id')->whereIn('npc_id', array_column($rows, 'npc_id'))
+                ->groupBy('npc_id')->havingRaw("bool_or(lower(creature_type) = 'critter')"),
+        ), 'npc_id'));
         $rows = array_map(fn (array $row): array => [
             ...$row,
             'kills' => max((int) ($kills[$row['npc_id']] ?? 0), $placed[(int) $row['npc_id']] ?? 0),
             'looted' => (int) ($looted[$row['npc_id']] ?? 0),
-            'critter' => $row['level_max'] !== null && (int) $row['level_max'] <= 1 && $row['classification'] === null,
+            'critter' => in_array((int) $row['npc_id'], $critters, true),
         ], $rows);
         usort($rows, fn (array $a, array $b): int => [$b['kills'], (int) $b['sightings'], $b['looted']] <=> [$a['kills'], (int) $a['sightings'], $a['looted']]);
 
