@@ -8,9 +8,11 @@
 // tone range, so no zone seams show. The drawing's open sea is a hair different inside each continent's frame than
 // outside it; every pixel within FLAT_WITHIN of the sheet's ground colour is set to that colour, so no frame edge
 // shows. Two kinds of map are not in the drawing and are laid on it from their own sheets, cut to OpenMap's masks:
-// Ironforge (1455) and Undercity (1458), older traced plans inside a model, cut by MapCityMask and laid over their
-// zones, and a zone that lies apart from both continents (Zephras Isle, placed by rects.mjs's AWAY), cut by MapCore
-// and laid with its whole faded rectangle; it is laid on the far levels too, since the world's sheet does not draw it.
+// Ironforge (1455) and Undercity (1458), floor plans of the building each stands in, cut by MapCityMask and, inside
+// it, to the plan itself with a soft margin of PLAN.units world units (the rest of such a sheet is one flat tone, read
+// from its first pixel, and would cover the zone under it), and a zone that lies apart from both continents (Zephras
+// Isle, placed by rects.mjs's AWAY), cut by MapCore and laid with its whole faded rectangle; it is laid on the far
+// levels too, since the world's sheet does not draw it.
 // Each other level is that picture scaled down, mixed with the app's world sheet (uiMap 947, small) by ZONES_AT: the
 // drawing is noise when it is a thumbnail, so the far levels are the world's sheet alone. The levels are cut into
 // 256 px tiles, as build.mjs does for the game's art. Writes <out>/<version>/survey/<z>/<x>/<y>.webp and
@@ -34,13 +36,14 @@ import sharp from 'sharp';
 import { TILE, zoomCount } from './pyramid.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const RECIPE = 'sheet-tiles-9';
+const RECIPE = 'sheet-tiles-10';
 const WORLD_MAP = 947;
 const WORLD = { width: 1002, height: 668 };
 const PX_PER_UNIT = 16;
 const LOOK = 'survey';
 const SHORE = { units: 7, clear: 0.01, solid: 0.2 };
 const LAND = { units: 1.2, clear: 0.25, solid: 0.75 };
+const PLAN = { units: 0.8, clear: 0.04, solid: 0.3, differs: 10 };
 const EDGE_FADE = 0.09;
 const ZONES_AT = { 6: 1, 5: 1, 4: 0.5 };
 const APART_PX_PER_UNIT = 2;
@@ -104,6 +107,23 @@ async function coverage(land, { units, clear, solid }, w, h) {
     return soft;
 }
 
+async function planCoverage(sheet, w, h, id) {
+    const far = (p) => Math.max(Math.abs(sheet[p * 3] - sheet[0]), Math.abs(sheet[p * 3 + 1] - sheet[1]), Math.abs(sheet[p * 3 + 2] - sheet[2]));
+    if ([w - 1, (h - 1) * w, w * h - 1].some((corner) => far(corner) > PLAN.differs)) {
+        throw new Error(`sheet ${id}: its corners are not one flat tone, so the plan cannot be told from the tone around it`);
+    }
+    const drawn = Buffer.alloc(w * h);
+    for (let p = 0; p < drawn.length; p++) {
+        drawn[p] = far(p) > PLAN.differs ? 255 : 0;
+    }
+    const soft = await sharp(drawn, { raw: { width: w, height: h, channels: 1 } }).blur(PLAN.units * PX_PER_UNIT).toColourspace('b-w').raw().toBuffer();
+    for (let p = 0; p < soft.length; p++) {
+        const t = Math.min(1, Math.max(0, (soft[p] / 255 - PLAN.clear) / (PLAN.solid - PLAN.clear)));
+        soft[p] = Math.round(t * t * (3 - 2 * t) * 255);
+    }
+    return soft;
+}
+
 async function lay(world, zone, edge, rectangle = false) {
     const x0 = Math.round(zone.rect[0] * width);
     const y0 = Math.round(zone.rect[1] * height);
@@ -113,6 +133,12 @@ async function lay(world, zone, edge, rectangle = false) {
     const cover = await coverage(rectangle ? WHOLE : (zone.land ?? WHOLE), edge, w, h);
     if (zone.apart) {
         await keepOnFarLevels(cover, w, h, zone.rect);
+    }
+    if (zone.city) {
+        const plan = await planCoverage(sheet, w, h, zone.id);
+        for (let p = 0; p < cover.length; p++) {
+            cover[p] = Math.round((cover[p] * plan[p]) / 255);
+        }
     }
     for (let y = Math.max(0, -y0); y < h && y0 + y < height; y++) {
         for (let x = Math.max(0, -x0); x < w && x0 + x < width; x++) {
@@ -245,7 +271,7 @@ async function main() {
         rects.set(Number(id), rect.map(Number));
     }
 
-    const hash = createHash('sha1').update(JSON.stringify({ RECIPE, WORLD, PX_PER_UNIT, SHORE, LAND, EDGE_FADE, ZONES_AT, APART_PX_PER_UNIT, FLAT_WITHIN, OWN_SHEET_CITIES, ENCODE }));
+    const hash = createHash('sha1').update(JSON.stringify({ RECIPE, WORLD, PX_PER_UNIT, SHORE, LAND, PLAN, EDGE_FADE, ZONES_AT, APART_PX_PER_UNIT, FLAT_WITHIN, OWN_SHEET_CITIES, ENCODE }));
     const worldSheet = readFileSync(join(sheetsDir, `${WORLD_MAP}.webp`));
     hash.update(worldSheet).update(readFileSync(drawingFile));
     const zones = [];
