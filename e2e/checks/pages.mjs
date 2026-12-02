@@ -15,7 +15,7 @@ const PAGES = [
   { path: "/camps", shows: heading("Camps") },
   { path: "/search?q=Testa", shows: new RegExp(`<h1[^>]*>\\s*Search\\s*<[\\s\\S]*${NAME}`) },
   { path: "/developers", shows: heading("API") },
-  { path: "/download", shows: heading("Scarlet for Windows") },
+  { path: "/download", shows: heading("Every kill, drop, and mile") },
   { path: "/leaderboards", shows: heading("Leaderboards") },
   { path: "/atlas", shows: heading("Atlas") },
   { path: "/atlas?view=creatures", shows: heading("Atlas") },

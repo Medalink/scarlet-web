@@ -1,66 +1,214 @@
 @php
 $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Scarlet', 'url' => rtrim((string) config('app.url'), '/').'/'];
+$channels = $page['channels'];
+$first = $page['selected'];
+$preview = $page['preview'];
+$xpMax = max(array_map(array_sum(...), $preview['xpLevels']));
+$arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 @endphp
-<x-layouts.sc :title="$app['installer'] ? 'Scarlet for Windows, version '.$app['version'] : 'Scarlet for Windows'" description="Scarlet is an addon and desktop app for WoW Forever. The addon writes a timestamped line for each thing you do and keeps it on your PC." current="download" :brand="false">
+<x-layouts.sc :title="$app['installer'] ? 'Scarlet for Windows, version '.$app['version'] : 'Scarlet for Windows'" description="Scarlet is an addon and desktop app for WoW Forever. The addon writes a timestamped line for each thing you do and keeps it on your PC." current="download" :brand="false" :styles="['resources/css/download.css']" :scripts="['resources/js/download.js']">
 <script type="application/ld+json">@json($website)</script>
-<div class="wrap pb-20 dl">
-  <section class="border-b border-line pb-8 pt-10" aria-labelledby="h1">
-    <h1 id="h1" class="sc-title" style="font-size:clamp(48px,6vw,66px)">Scarlet for Windows{{ $app['installer'] ? ', version '.$app['version'] : '' }}</h1>
-    <p class="mt-3 max-w-[62ch] text-[17.5px]">Scarlet records what you do in WoW Forever and keeps it on your PC. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights. The app installs the addon for WoW Forever and keeps it current, unless you installed the addon yourself or with an addon manager.@endif</p>
-    <div class="dl-get mt-6">
-      <x-get-app :version="false" class="dl-btn-lg" />
-      @if ($app['installer'])
-      <p class="dl-meta">{{ $app['prerelease'] ? 'Beta version' : 'Version' }} {{ $app['version'] }}@if ($app['date']) · {{ \App\View\Dates::day($app['date']) }}@endif · Windows only{{ $app['installer_size'] ? ' · '.number_format($app['installer_size'] / 1048576, 1).' MB' : '' }} · Signed with Authenticode</p>
-      @else
-      <p class="dl-meta">The newest version could not be looked up just now.</p>
-      @endif
-      <p class="dl-links">@if ($app['zip'])<a href="{{ $app['zip'] }}">Addon zip</a>@endif @if ($app['sums'])<a href="{{ $app['sums'] }}">SHA256SUMS.txt</a>@endif <a href="{{ $app['releases'] }}">All releases on GitHub</a></p>
+<div class="wrap pb-20 dl-page">
+  <section class="dl-hero" aria-labelledby="h1">
+    <div class="dl-hero-copy">
+      <p @class(['dl-pill', 'is-beta' => $first['isBeta']]) data-dl-pill>{{ $first['pill'] }}</p>
+      <h1 id="h1" class="sc-title dl-h1">Every kill, drop, and mile.<br><em>Yours to keep.</em></h1>
+      <p class="dl-lead">Scarlet records what you do in WoW Forever and keeps it on your PC: sessions, maps, loot and {{ $page['featCount'] }} rarity feats. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights.@endif</p>
+      <div class="dl-dock"@if (count($channels) > 1) data-dl-channels="{{ json_encode($channels, JSON_THROW_ON_ERROR) }}"@endif>
+        @if (count($channels) > 1)
+        <div class="dl-tabs" role="group" aria-label="Channel">
+          @foreach ($channels as $channel)
+          @php($active = $channel['key'] === $first['key'])
+          <a href="{{ $channel['tabHref'] }}" data-dl-ch="{{ $channel['key'] }}"@if ($active) aria-current="true"@endif @class(['on' => $active, 'beta' => $channel['isBeta']])>{{ $channel['label'] }}@if ($channel['version']) <span class="dl-tab-ver sc-mono">{{ $channel['version'] }}</span>@endif</a>
+          @endforeach
+        </div>
+        @endif
+        <a href="{{ $first['href'] }}" @class(['sc-btn', 'dl-cta', 'beta' => $first['isBeta']]) data-dl-cta>{{ $first['buttonLabel'] }} {!! $arrow !!}</a>
+        <p class="dl-meta" data-dl-meta>{{ $first['meta'] }}</p>
+        <p class="dl-links" data-dl-links>@foreach ($first['links'] as $link)<a href="{{ $link['href'] }}">{{ $link['label'] }}</a> @endforeach</p>
+      </div>
+      <ul class="dl-facts">
+        @foreach (['No admin rights needed', 'Auto-updates the addon', 'Uploading off by default', '100% free & open source'] as $fact)
+        <li>{{ $fact }}</li>
+        @endforeach
+      </ul>
     </div>
-    @if ($app['beta'])
-    @php($beta = $app['beta'])
-    <div class="dl-get mt-8">
-      <a class="sc-btn beta" href="{{ $beta['installer'] }}">Download beta for Windows
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </a>
-      <p class="dl-meta">Beta version {{ $beta['version'] }}@if ($beta['date']) · {{ \App\View\Dates::day($beta['date']) }}@endif · Windows only{{ $beta['installer_size'] ? ' · '.number_format($beta['installer_size'] / 1048576, 1).' MB' : '' }}</p>
-      <p class="dl-links">@if ($beta['zip'])<a href="{{ $beta['zip'] }}">Addon zip</a>@endif @if ($beta['sums'])<a href="{{ $beta['sums'] }}">SHA256SUMS.txt</a>@endif <a href="/download?channel={{ \App\View\Pages\ReleaseNotesPage::CHANNEL_BETA }}#release-notes">Beta release notes</a></p>
+
+    <div class="dl-win" data-dl-win>
+      <div class="dl-win-bar">
+        <b>Scarlet App</b>
+        <div class="dl-win-tabs" role="group" aria-label="Preview">
+          @foreach (['overview' => 'Overview', 'trail' => 'Trail', 'feats' => 'Feats'] as $key => $label)
+          <button type="button" data-dl-tab="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" @class(['on' => $loop->first])>{{ $label }}</button>
+          @endforeach
+        </div>
+      </div>
+
+      <div class="dl-pane" data-dl-pane="overview">
+        <div class="dl-who">
+          <b>{{ $preview['character']['name'] }}</b>
+          <span>{{ $preview['character']['line'] }}</span>
+        </div>
+        <div class="dl-xp" role="img" aria-label="{{ $preview['character']['progressPct'] }}% of the way to the next level"><i style="width:{{ $preview['character']['progressPct'] }}%"></i></div>
+        <dl class="dl-eta">
+          <div><dt>Next level</dt><dd>{{ $preview['character']['nextLevel'] }}</dd></div>
+          <div><dt>Pace</dt><dd class="is-good">{{ $preview['character']['pace'] }}</dd></div>
+          <div><dt>Treasury</dt><dd class="is-gold">{{ $preview['character']['treasury'] }}</dd></div>
+        </dl>
+        <p class="dl-cap">Experience by level</p>
+        <div class="dl-bars" role="img" aria-label="Experience by level, stacked by kills, dungeon, quests and exploration">
+          @foreach ($preview['xpLevels'] as $level)
+          <div class="dl-col">@foreach ([['kill', 0], ['dungeon', 1], ['quest', 2], ['explore', 3]] as [$name, $i])<i class="c-{{ $name }}" style="height:{{ round($level[$i] / $xpMax * 100, 1) }}%"></i>@endforeach</div>
+          @endforeach
+        </div>
+        <div class="sc-key dl-legend"><span style="--c:var(--s-kill)">Kills</span><span style="--c:var(--s-dungeon)">Dungeon</span><span style="--c:var(--s-quest)">Quests</span><span style="--c:var(--s-explore)">Explore</span></div>
+        <div class="dl-toast">
+          <x-crest :glyph="$preview['toast']['glyph']" :feat-key="$preview['toast']['key']" :tier="$preview['toast']['tier']" :size="36" :label="$preview['toast']['name'].', '.ucfirst(strtolower($preview['toast']['tierLabel']))" />
+          <span><small>{{ $preview['toast']['tierLabel'] }} FEAT</small><b>{{ $preview['toast']['name'] }}</b><em>{{ $preview['toast']['desc'] }}</em></span>
+        </div>
+      </div>
+
+      <div class="dl-pane" data-dl-pane="trail" hidden>
+        <div class="dl-map">
+          <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-label="Route through {{ $preview['trail']['zone'] }}" role="img">
+            <path d="M18 150 C60 140 70 90 110 96 S170 150 200 110 S250 40 300 36" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+            @foreach ([[60, 118], [110, 96], [150, 128], [198, 112], [236, 70]] as [$x, $y])
+            <circle cx="{{ $x }}" cy="{{ $y }}" r="4" fill="var(--s-kill)"/>
+            @endforeach
+            <rect x="170" y="140" width="8" height="8" transform="rotate(45 174 144)" fill="var(--s-quest)"/>
+            <path d="M296 30l8 8-8 8-8-8z" fill="var(--s-dungeon)"/>
+          </svg>
+          <p class="dl-zone">{{ $preview['trail']['zone'] }}</p>
+          <p class="dl-sum sc-mono">{{ $preview['trail']['summary'] }}</p>
+        </div>
+        <div class="dl-tape sc-mono" aria-label="scarlet.txt">
+          <p>scarlet.txt</p>
+          @foreach ($preview['trail']['tape'] as $line)<p>{{ $line }}</p>@endforeach
+        </div>
+      </div>
+
+      <div class="dl-pane" data-dl-pane="feats" hidden>
+        <div class="dl-feat-grid">
+          @foreach ($preview['feats'] as $feat)
+          <div class="dl-feat">
+            <x-crest :glyph="$feat['glyph']" :feat-key="$feat['key']" :tier="$feat['tier']" :size="44" :label="$feat['name'].', '.$feat['tierLabel']" />
+            <span><b>{{ $feat['name'] }}</b><small class="t{{ $feat['tier'] }}">{{ $feat['tierLabel'] }}</small></span>
+            <div class="dl-xp t{{ $feat['tier'] }}" role="img" aria-label="{{ $feat['pct'] }}% done"><i style="width:{{ $feat['pct'] }}%"></i></div>
+          </div>
+          @endforeach
+        </div>
+        <a href="/feats" class="dl-browse">Browse all {{ $page['featCount'] }} feats</a>
+      </div>
     </div>
-    @endif
-    @if ($app['zip'])<p class="mt-4 max-w-[72ch] text-muted">The addon zip holds the addon alone: unzip the <code>Scarlet</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</p>@endif
   </section>
 
-  <section class="mt-14" aria-labelledby="h-records">
-    <h2 id="h-records" class="sc-h" style="font-size:36.5px">What Scarlet records</h2>
-    <div class="mt-4">
-      @foreach ([['The addon', 'Writes a timestamped line for each thing that happens in game: a step, a cast, a kill, a death, a coin looted. It saves the lines in the game\'s SavedVariables folder and turns on the game\'s combat log at login unless you turn that off in the addon\'s settings.', '/leaderboards'], ['The app', 'Reads those lines and the combat log, keeps its own copy in Documents\\Scarlet\\out and draws your characters, sessions, feats, maps, charts and loot tables. It runs on your PC.', '/stats'], ['The website', 'Shows what players chose to upload: levelling, deaths, feats, loot and maps for everyone, and your own characters once you link the app.', '/']] as [$name, $text, $href])
-        <div class="sc-dir"><span class="nm">{{ $name }}</span><span class="fact">{{ $text }}</span><span></span></div>
+  <section class="dl-strip" aria-label="Highlights">
+    @foreach ([[$page['featCount'].' Feats', 'Across 5 rarity tiers'], ['DPS Math', 'Before/after every upgrade'], ['Atlas Firsts', 'Claim server discoveries'], ['100% Local', 'Sync only when you opt in']] as [$big, $small])
+    <div><b>{{ $big }}</b><span>{{ $small }}</span></div>
+    @endforeach
+  </section>
+
+  <section class="dl-pipe-sec" id="records" aria-labelledby="h-records">
+    <h2 id="h-records" class="sc-h dl-h2">Three parts. Ready before your next login.</h2>
+    <ol class="dl-pipe">
+      <li class="dl-step">
+        <span class="dl-n sc-mono">01</span>
+        <h3>The addon</h3>
+        <p>Writes a timestamped line for each thing that happens in game: a step, a cast, a kill, a death, a coin looted. It saves the lines in the game's SavedVariables folder and turns on the game's combat log at login unless you turn that off in the addon's settings.</p>
+        <p class="dl-chip sc-mono">SavedVariables · compressed chunks</p>
+      </li>
+      <li class="dl-step">
+        <span class="dl-n sc-mono">02</span>
+        <h3>The desktop app</h3>
+        <p>Reads those lines and the combat log into <code>Documents\Scarlet\out</code>, installs and updates the addon unless you installed it manually or with an addon manager, and draws your characters, sessions, feats, maps, charts and loot tables on your PC.</p>
+        <p class="dl-chip sc-mono">Auto-updates the addon · history stays on your PC</p>
+      </li>
+      <li class="dl-step">
+        <span class="dl-n sc-mono">03</span>
+        <h3>The website</h3>
+        <p>Optional community sync for levelling, deaths, feats, loot, maps, leaderboards and Atlas firsts once you link the app.</p>
+        <button type="button" class="dl-switch" role="switch" aria-checked="false" data-dl-optin>
+          <span class="dl-knob" aria-hidden="true"></span>
+          <span><b data-dl-optin-state>Uploading: OFF</b><small data-dl-optin-note>Stays 100% on your PC</small></span>
+        </button>
+      </li>
+    </ol>
+  </section>
+
+  <section class="dl-bento-sec" aria-labelledby="h-action">
+    <h2 id="h-action" class="sc-h dl-h2">Get in on the action</h2>
+    <div class="dl-bento">
+      <article class="dl-card is-accent">
+        <h3>Prove every gear upgrade</h3>
+        <dl class="dl-delta">
+          @foreach ($page['impact'] as $row)
+          <div><dt>{{ $row['label'] }}</dt><dd class="sc-mono">{{ $row['from'] }} → {{ $row['to'] }} <b>{{ $row['change'] }}</b></dd></div>
+          @endforeach
+        </dl>
+      </article>
+      <article class="dl-card is-gold">
+        <h3>Put your name on the Atlas</h3>
+        <p>Be the first to record a custom item, creature or quest, and climb the boards.</p>
+        <ul class="dl-links-pills">
+          @foreach ([['Fastest to 60', '/leaderboards/fastest-to-60'], ['Hardcore deaths', '/hardcore-deaths'], ['World map', '/map'], ['Where to farm', '/market/farming'], ['Atlas', '/atlas']] as [$label, $href])
+          <li><a href="{{ $href }}">{{ $label }}</a></li>
+          @endforeach
+        </ul>
+      </article>
+      @if ($app['zip'])
+      <article class="dl-card dl-wide" id="addon-zip">
+        <h3>Prefer the addon alone?</h3>
+        <p>Unzip the <code>Scarlet</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>. The app detects a manual install and won't overwrite it.</p>
+        <div class="dl-zip-row">
+          <a class="sc-btn quiet" href="{{ $app['zip'] }}">Download addon zip</a>
+          <button type="button" class="dl-copy sc-mono" data-dl-copy="World of Warcraft\_forever_\Interface\AddOns"><span>World of Warcraft\_forever_\Interface\AddOns</span><b data-dl-copy-state>Copy</b></button>
+        </div>
+      </article>
+      @endif
+    </div>
+  </section>
+
+  <section class="dl-privacy" id="never" aria-labelledby="h-never">
+    <h2 id="h-never" class="sc-h dl-h2">Private by design: what Scarlet never records</h2>
+    <p class="dl-intro">Scarlet keeps no text another player wrote. Where a window holds someone's words, it keeps a count, a name or a price instead. The only text it keeps is the note you type after <code>/scarlet pin</code>, the server's hardcore death notices, Scarlet's own error messages, and the game's own wording of items, spells, talents and quest objectives.</p>
+    <div class="dl-guards">
+      @foreach ([['Off until you say go', 'Nothing leaves your PC until you turn uploading on.'], ['No other player\'s text', 'Chat, mail and notes become counts, names and prices.'], ['Screenshots stay local', 'The app keeps small copies on your PC. No image is uploaded.']] as [$title, $text])
+      <div class="dl-guard"><b>{{ $title }}</b><span>{{ $text }}</span></div>
       @endforeach
     </div>
-  </section>
-
-  <section class="mt-14" id="never" aria-labelledby="h-never">
-    <h2 id="h-never" class="sc-h" style="font-size:36.5px">What Scarlet never records</h2>
-    <p class="mt-2 max-w-[70ch]">Scarlet keeps no text another player wrote. Where a window holds someone's words, it keeps a count, a name or a price instead. The only text it keeps is the note you type after <code>/scarlet pin</code>, the server's hardcore death notices, Scarlet's own error messages, and the game's own wording of items, spells, talents and quest objectives.</p>
     <div class="scroll-x mt-4"><table class="data">
       <thead><tr><th scope="col">Not recorded</th><th scope="col">Kept instead</th></tr></thead>
       <tbody>
-        <tr><td>Chat text and whispers</td><td>Message and word counts per channel.</td></tr>
-        <tr><td>Mail subjects and bodies</td><td>Who sent or received it, the money and the items.</td></tr>
-        <tr><td>Auction notification text</td><td>The item, the count and the price.</td></tr>
-        <tr><td>The text of UI errors</td><td>The error's name and how often it appeared.</td></tr>
-        <tr><td>Support ticket and report text, and who a report was about</td><td>That a report was sent, and its type.</td></tr>
-        <tr><td>Guild notes, the message of the day and rank names</td><td>Your rank number, and whether you are an officer or the leader.</td></tr>
-        <tr><td>Calendar titles, friend notes and group finder comments</td><td>Counts: invites waiting, list sizes, listings found.</td></tr>
-        <tr><td>Other players' account names and account friend tags</td><td class="wrap-cell">Character names, with their guild where the game shows it: players you group, trade, mail or roll against, friends and ignored players, players you inspect and the gear they wear, players a /who search lists, other rows of a battleground scoreboard, and the character a hardcore death notice names. For players in your fights, the character GUID the combat log gives too.</td></tr>
-        <tr><td>Screenshot images</td><td class="wrap-cell">The file name and the time. Scarlet takes screenshots only if you turn on "Take screenshots at key moments" in Settings. The app shows your screenshots on your PC and keeps small copies there; no image is uploaded.</td></tr>
+        @foreach ($page['privacy']['highlights'] as $row)
+        <tr><td>{{ $row['what'] }}</td><td @class(['wrap-cell' => $row['wrap']])>{{ $row['kept'] }}</td></tr>
+        @endforeach
       </tbody>
     </table></div>
-    <p class="mt-4 max-w-[70ch] text-fg">Your own chat is kept as counts too. Scarlet counts each <code>lol</code> and <code>rip</code> you type and stores the number, not the sentence.</p>
+    <details class="dl-priv-more">
+      <summary>Show all {{ count($page['privacy']['more']) }} remaining privacy rules (screenshots, auctions, UI errors, tickets, guild notes, calendar)</summary>
+      <div class="scroll-x"><table class="data">
+        <thead><tr><th scope="col">Not recorded</th><th scope="col">Kept instead</th></tr></thead>
+        <tbody>
+          @foreach ($page['privacy']['more'] as $row)
+          <tr><td>{{ $row['what'] }}</td><td @class(['wrap-cell' => $row['wrap']])>{{ $row['kept'] }}</td></tr>
+          @endforeach
+        </tbody>
+      </table></div>
+    </details>
+    <p class="dl-note">Your own chat is kept as counts too. Scarlet counts each <code>lol</code> and <code>rip</code> you type and stores the number, not the sentence.</p>
   </section>
 
   <section class="mt-14" id="release-notes" aria-labelledby="h-release-notes">
     <h2 id="h-release-notes" class="sc-h" style="font-size:36.5px">Release notes</h2>
     <x-release-notes :d="$notes" />
+  </section>
+
+  <section class="dl-band" aria-labelledby="h-band">
+    <h2 id="h-band" class="sc-h">Jump in before your next login.</h2>
+    <div class="dl-band-cta">
+      <x-get-app :version="false" class="dl-band-btn" />
+      <a href="/stats" class="sc-btn quiet">Browse live stats</a>
+    </div>
   </section>
 </div>
 </x-layouts.sc>
