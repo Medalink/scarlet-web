@@ -71,7 +71,7 @@ const CACHE_RULES = [
   },
   {
     description: 'Public art and preview card PHP answers for visitors without a session',
-    expression: `${HOST} and (http.request.uri.path starts_with "/scene-art/" and http.request.uri.path ends_with "/models.json" or starts_with(http.request.uri.path, "/dungeon-maps/") or starts_with(http.request.uri.path, "/cards/")) and ${NO_CREDENTIALS}`,
+    expression: `${HOST} and (http.request.uri.path starts_with "/scene-art/" and http.request.uri.path ends_with "/models.json" or starts_with(http.request.uri.path, "/dungeon-maps/") or starts_with(http.request.uri.path, "/item-icons/item/") or starts_with(http.request.uri.path, "/cards/")) and ${NO_CREDENTIALS}`,
   },
   {
     description: 'Public pages for visitors without a session',
