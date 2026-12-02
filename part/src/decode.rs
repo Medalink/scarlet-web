@@ -13,7 +13,7 @@ use crate::class::{Class, Now, OPEN_WORLD, place_of};
 use crate::death::Hit;
 use crate::dungeon_npcs::{self, DungeonNpcs};
 use crate::dungeons_ref;
-use crate::fights::CombatFights;
+use crate::fights::{self, CombatFights};
 use crate::group::{GroupBook, Rule};
 use crate::peer::Peers;
 use crate::plausibility::{Plausibility, Totals};
@@ -931,7 +931,7 @@ impl Dec<'_> {
                     _ => self.social.on_bo(&ctx, &mut self.w, &f),
                 }
             }
-            "FT" | "FP" | "FZ" | "FS" | "FE" | "FI" | "FD" | "FA" => {
+            code if fights::is_code(code) => {
                 let ctx = Ctx {
                     session: self.session,
                     at: t,

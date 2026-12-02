@@ -871,8 +871,8 @@ swing), `amount`, `overflow` (overkill or overheal), `count`, `crits`, `misses`,
 `fight_auras` (`FA`): `fight_no`, `p`, `type` (`b` buff, `d` debuff), `spell_id`, `seconds`, `applies`, `max_stacks`
 (int or null).
 
-The canonical tables `fights`, `fight_sources`, `fight_combatants` and `combatants` are not decoder rows: ingest builds
-them from the counted `fight_*` rows of all uploaders (DESIGN.md, Combat log fights), and a page reads them, never the
+The canonical tables `fights`, `fight_sources`, `fight_combatants`, `combatants` and `combatant_votes` are not decoder
+rows: ingest builds them from the counted `fight_*` rows of all uploaders (DESIGN.md, Combat log fights), and a page reads them, never the
 rows above, to count a fight once. A session with no `combatlog` part writes no `fight_*` row and nothing is nulled
 for it: the group has no column in another table.
 

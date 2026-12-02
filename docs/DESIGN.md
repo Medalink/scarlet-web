@@ -1445,7 +1445,7 @@ the session decoded again.
 | `fight_actions` | `FI` | combatlog | a player's interrupts, dispels, steals and resurrections in the fight, by spell |
 | `fight_deaths` | `FD` | combatlog | a player's death in the fight: seconds in, last position, and the last up to 5 hits taken, as jsonb |
 | `fight_auras` | `FA` | combatlog | a player's aura uptime in the fight: type, spell, seconds, applies, highest stack |
-| `fights`, `fight_sources`, `fight_combatants`, `combatants` (plain) | none: made from the `fight_*` rows above | combatlog | the canonical layer: one row per real fight however many uploaders saw it, the map from each upload's fight to it, the upload each player's figures are taken from, and each player of the log by GUID. Rebuilt by `ReconcileFights`, never by the decoder (Combat log fights) |
+| `fights`, `fight_sources`, `fight_combatants`, `combatants`, `combatant_votes` (plain) | none: made from the `fight_*` rows above | combatlog | the canonical layer: one row per real fight however many uploaders saw it, the map from each upload's fight to it, the upload each player's figures are taken from, and each player of the log by GUID. Rebuilt by `ReconcileFights`, never by the decoder (Combat log fights) |
 
 Game reference tables, the same for every uploader: `items`, `zones`, `recipes` and `recipe_reagents` (`RQ`: what a
 recipe makes and needs) and `spells` (`SI`, `SD`: icon id, cast time, ranges, costs, passive, description). Every
@@ -1538,7 +1538,8 @@ page reads the plain canonical layer:
 | `fights` | one real fight: kind, instance key, encounter ids, difficulty, group size, success, name, seconds, events, the first and last start any upload gave, the end of the longest upload, the number of uploads, and the upload its own figures come from |
 | `fight_sources` | one row per counted upload of a fight, keyed by `(character_id, session_start, fight_no)`, with the fight it belongs to, the upload's start and end and its event count |
 | `fight_combatants` | one row per player of a fight: the combatant and the upload and `p` whose rows are the player's figures in that fight |
-| `combatants` | one row per player GUID: the `Name-Surname` as the log gave it last, the class file, when first and last seen. A player who never uploaded has a row |
+| `combatants` | one row per player GUID: the `Name-Surname` and class file its uploaders elect (Names), when first and last seen. A player who never uploaded has a row |
+| `combatant_votes` | one row per counted session and GUID: the name and class file that session's log gave and whether the line was the uploader's own. What the election reads; a page does not |
 
 `fight_no` is the fight's number inside one upload. It joins an upload's `fight_*` rows to each other and to
 `fight_sources`, and is never compared between uploads or used as a fight's identity. The same holds for `p`: it names
@@ -1558,47 +1559,81 @@ the same fight: a fight of one uploader joins the fight of another that began cl
 before and after it. One exception is FORMAT.md's merge of differently cut trash: a `t` upload that truly overlaps
 (no 30 seconds of slack) fights of two or more others, with a player in common, joins them into one fight. Only counted
 uploads take part: an upload whose session carries a plausibility flag (`counted` false) has its `fight_*` rows and no
-canonical row, and counts again when its flag clears. Matching reads one instance key at a time, over every counted
-upload with that key.
+canonical row, and counts again when its flag clears. Matching reads one instance key at a time, over the counted
+uploads of the stretch of time a change touched (Keeping the canonical layer in step), never over every upload of the
+key.
 
-**Whose figures a fight keeps.** Each client logs only what is in its range, so no upload is complete, and the one that
-saw the most is the best account. The fight's own figures (kind, ids, success, name, seconds, events, difficulty, group
-size) come from the upload with the most events, ties to the earliest session start and then the lowest character id.
-Each player's figures come from the upload whose rows for that player have the largest summed `fight_spells` count,
-FORMAT.md's rule, ties to the fight's own upload if it saw the player, else the earliest. Rows of other uploads for the
-same player are kept in the `fight_*` tables and are not read, so nothing stacks. The loadout of a player comes from the
-same upload as their other figures; a player with no loadout there (an upload cut in the middle of an encounter) has
-none.
+**Whose figures a fight keeps.** Each client logs only what is in its range, so no upload is complete, but a count an
+uploader writes about itself (`events` of the `FT` line, the counts of `FS` lines) is the uploader's to forge, so it
+never picks the winner. The uploads of a fight are ranked by how many of the others agree with each, and the best one
+is kept:
+
+1. An upload agrees with another when both carry the same kind, encounter ids, difficulty, group size and success, and
+   at least half of the smaller player set (by GUID) is in both. An upload agrees with itself, so a fight of one upload
+   keeps that upload.
+2. More agreeing uploads first; then the event count nearest the median of the fight's uploads (a count far above or
+   below what the others saw never wins on its size); then the earliest stored session (`sessions.id`); then the lowest
+   character id, session start and fight number. Never the largest count.
+
+The fight's own figures (kind, ids, success, name, seconds, events, difficulty, group size) come from the first upload
+in that order. Each player's figures come from the first upload in that order that has the player, with the loadout
+and every other row from the same upload; a player with no loadout there (an upload cut in the middle of an encounter)
+has none. FORMAT.md's rule for the player's upload is the summed `FS` count; this design does not read it, because a
+count the uploader writes about itself is what a forger inflates. Rows of the other uploads for the same player are
+kept in the `fight_*` tables and are not read, so nothing stacks.
 
 **Keeping the canonical layer in step.** `ReconcileFights` makes it agree with the `fight_*` rows of some characters,
 inside the transaction that changes them, and is safe to run twice. It runs after `StoreDecodedSession` replaced a
 session (and after the plausibility judgement, which can flip `counted` on any session of the character), and from
-`DeleteFactRows` for the `combatlog` group and for "delete everything". It takes one advisory lock first, only when a
-character has or had fight rows, so two uploaders of one fight stored at the same moment cannot each make a fight of
-their own. The steps:
+`DeleteFactRows` for the `combatlog` group and for "delete everything". `StoreDecodedSession` calls it last, so the
+advisory lock it takes (one global lock, only when a character has or had fight rows, so two uploaders of one fight
+stored at the same moment cannot each make a fight of their own) is held for the reconcile and not for the rest of the
+decode. The steps:
 
 1. Remove the `fight_sources` rows whose upload is gone or no longer counted, and every row of the session just
-   stored (its fight numbers mean other fights now).
-2. Collect the instance keys of the canonical fights that lost a source and of the counted uploads that have no
-   source. For each key, take every counted upload with that key, whoever sent it, and group them again as the
-   groups of the rule above, so a fight an upload bridged falls apart when that upload goes. A
-   group keeps the lowest id among the old fights of its uploads, so a fight page keeps its address; it gets a
-   new id when none of its uploads had one. An upload with no instance key matches nothing: it is a fight of its own,
-   and a fight that lost its only source is deleted.
-3. Write each component's `fights` row, its `fight_sources` and the election of `fight_combatants`; delete the
-   dissolved fights nothing took over, and the combatants no fight names any longer.
+   stored (its fight numbers mean other fights now), after noting which fight each of that session's sources was in.
+2. Rewrite the name votes of the sessions that changed (Names).
+3. Per instance key, make a window of time from each counted upload that has no source and from each fight that lost
+   a source: its start to its end, 30 seconds either side; windows of one key that come within 30 seconds of each
+   other become one. The fights of that key that overlap a window, and the counted uploads that are their sources,
+   are read again and grouped as the rule above groups them, so a fight an upload bridged falls apart when that
+   upload goes. Reads and writes take 100 windows at a time, in chunks of 1,000 ids, so the work depends on the
+   time the change touched and not on how many uploads the key has: an open-world key with thousands of uploads costs
+   a reconcile what a key with a few does. An upload with no instance key matches nothing, and is a fight of its own.
+4. A group keeps the lowest id among the old fights its uploads were sources of. An upload of the session just
+   stored takes the id of the fight its old source was in that overlaps it and began nearest to it, so a session
+   decoded again, or a fight only that uploader saw, keeps its fight id while the fight exists by the rule. A fight
+   gets a new id only when none of its uploads had one; an old fight no group took over is deleted, with the
+   combatants no fight names any longer. Two groups never take one id.
+5. Write each group's `fights` row, `fight_sources` and `fight_combatants` (Whose figures a fight keeps), and apply the
+   names of the GUIDs it touched.
+
+A fight with no counted upload left is deleted set-based, in chunks of 1,000, so deleting an account of any size runs
+statements of at most 1,000 bound values (PostgreSQL allows 65,535).
 
 Deleting what one uploader sent therefore takes that uploader's rows out of the canonical layer and leaves the fight
-with its other uploaders: when the removed upload was the one whose figures were read, the next best upload's are read
-instead (re-homing), and a fight no counted upload is left of is deleted. Removing the `combatlog` group, deleting a
-character's data or "delete everything" runs the same path. A player's own GUID stays as a combatant of fights that
-other uploaders sent: deleting what you uploaded removes your upload, not the appearances of your character in a
-group mate's log, which belong to that upload (the uploader's own record of who stood next to them).
+with its other uploaders: when the removed upload was the one whose figures were read, the next ranked upload's are
+read instead (re-homing). Removing the `combatlog` group, deleting a character's data or "delete everything" runs
+the same path. A player's own GUID stays as a combatant of fights that other uploaders sent: deleting what you
+uploaded removes your upload, not the appearances of your character in a group mate's log, which belong to that
+upload (the uploader's own record of who stood next to them).
 
 **Names.** `Name-Surname` is stored as the log gives it, in `fight_players` and `combatants`, with no pseudonym: the
 log names the player and the player's GUID, and the owner decided that fight pages show them for real. No other line
 in the group names a player, and the names of this group are not read by the pseudonym rules (`player-fields.tsv` has
-no row for `FP`).
+no row for `FP`). The log of any client can call a GUID anything, so the name and class a `combatants` row shows are
+elected, not taken from the latest line. `combatant_votes` holds one row per counted session and GUID with what that
+session's `FP` line gave (name, class file, and `logger`, which says the line is the uploader's own), so an election
+reads a plain table and not the compressed `fight_players` chunks. The election per GUID and column:
+
+1. The value the player's own client gave: a vote with `logger` 1 whose uploader's own GUID (`characters.guid`) is the
+   GUID of the row. The newest such session wins. Only a client can say its own character's name, and a line that
+   claims `logger` for another GUID is not trusted.
+2. Else the value most distinct uploaders gave.
+3. Ties go to the earliest stored session, then to the value itself.
+
+A GUID with no vote keeps the name it has. Deleting a session or an upload removes its votes, and a GUID no counted
+upload names any longer keeps its last elected name until no fight names it.
 
 **Decoder version.** Version 33 adds the eight tables. It changes nothing for a session with no `combatlog` part, so
 the scheduled outdated pass (Re-decode) skips a session or an addon day whose `decoder_version` is 32 unless the

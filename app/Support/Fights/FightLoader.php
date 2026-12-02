@@ -8,72 +8,116 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
-/** Reads counted uploads of fights, with their players, from the `fight_*` fact tables. */
+/**
+ * Reads counted uploads of fights, with their players, from the `fight_*` fact tables. Every read is bound by
+ * characters and by the time the rows lie in, so a read touches the chunks of the fights asked for and no others.
+ */
 final class FightLoader
 {
     private const array COLUMNS = ['character_id', 'session_start', 'fight_no', 'kind', 'encounter_ids', 'difficulty_id', 'group_size', 'success', 'seconds', 'instance_key', 'events', 'name'];
+
+    private const int ROWS_PER_READ = 1000;
+
+    private const int WINDOWS_PER_READ = 150;
 
     /**
      * The counted uploads of these characters that no fight has as a source yet.
      *
      * @param  list<int>  $characterIds
-     * @return Collection<int, stdClass>
+     * @return list<FightUpload>
      */
-    public function unsourced(array $characterIds): Collection
+    public function unsourced(array $characterIds): array
     {
-        return $this->unsourcedQuery($characterIds)->get(['fight_uploads.instance_key']);
-    }
-
-    /**
-     * Every counted upload with one of these instance keys, whoever sent it.
-     *
-     * @param  list<string>  $keys
-     */
-    public function forKeys(array $keys): FightBatch
-    {
-        return $this->hydrate($this->uploads()->whereIn('fight_uploads.instance_key', $keys)->get());
-    }
-
-    /**
-     * The counted uploads of these characters that have no instance key and no fight yet.
-     *
-     * @param  list<int>  $characterIds
-     */
-    public function singles(array $characterIds): FightBatch
-    {
-        return $this->hydrate($this->uploads($this->unsourcedQuery($characterIds)->whereNull('fight_uploads.instance_key'))->get());
-    }
-
-    /** @param  list<int>  $characterIds */
-    private function unsourcedQuery(array $characterIds): Builder
-    {
-        return DB::table('fight_uploads')
+        $rows = DB::table('fight_uploads')
             ->where('fight_uploads.counted', true)
             ->whereIn('fight_uploads.character_id', $characterIds)
             ->whereNotExists(fn (Builder $source) => $source->selectRaw('1')->from('fight_sources')
                 ->whereColumn('fight_sources.character_id', 'fight_uploads.character_id')
                 ->whereColumn('fight_sources.session_start', 'fight_uploads.session_start')
                 ->whereColumn('fight_sources.fight_no', 'fight_uploads.fight_no'));
+
+        return $this->hydrate($this->select($rows)->get());
     }
 
-    private function uploads(?Builder $query = null): Builder
+    /**
+     * The counted uploads that are the sources of these fights.
+     *
+     * @param  list<int>  $fightIds
+     * @return list<FightUpload>
+     */
+    public function ofFights(array $fightIds): array
     {
-        return ($query ?? DB::table('fight_uploads')->where('fight_uploads.counted', true))
+        $uploads = [];
+        foreach (array_chunk($fightIds, self::ROWS_PER_READ) as $chunk) {
+            $sources = DB::table('fight_sources')->whereIn('fight_id', $chunk)
+                ->selectRaw('character_id, session_start, fight_no, (extract(epoch from started_at) * 1000)::bigint as start_ms')
+                ->get();
+            if ($sources->isEmpty()) {
+                continue;
+            }
+            $wanted = [];
+            foreach ($sources as $source) {
+                $wanted[FightUpload::keyOf((int) $source->character_id, (int) $source->session_start, (int) $source->fight_no)] = true;
+            }
+            $rows = $this->select(DB::table('fight_uploads')->where('fight_uploads.counted', true)
+                ->whereIn('fight_uploads.character_id', $sources->pluck('character_id')->unique()->values()->all())
+                ->whereIn('fight_uploads.session_start', $sources->pluck('session_start')->unique()->values()->all())
+                ->whereBetween('fight_uploads.at', [FactTable::instant((int) $sources->min('start_ms')), FactTable::instant((int) $sources->max('start_ms'))]))
+                ->get()
+                ->filter(fn (stdClass $row): bool => isset($wanted[FightUpload::keyOf((int) $row->character_id, (int) $row->session_start, (int) $row->fight_no)]));
+            $uploads = [...$uploads, ...$this->hydrate($rows)];
+        }
+
+        return $uploads;
+    }
+
+    /**
+     * The fights that hold an instance key of these windows and overlap its padded span.
+     *
+     * @param  list<FightWindow>  $windows
+     * @return list<int>
+     */
+    public function fightsIn(array $windows): array
+    {
+        $ids = [];
+        foreach (array_chunk($windows, self::WINDOWS_PER_READ) as $chunk) {
+            $found = DB::table('fights')->where(function (Builder $query) use ($chunk): void {
+                foreach ($chunk as $window) {
+                    $query->orWhere(fn (Builder $one) => $one->where('instance_key', $window->instanceKey)
+                        ->where('ended_at', '>=', FactTable::instant($window->fromMs - FightMatcher::WINDOW_MS))
+                        ->where('first_start_at', '<=', FactTable::instant($window->untilMs + FightMatcher::WINDOW_MS)));
+                }
+            })->pluck('id');
+            foreach ($found as $id) {
+                $ids[(int) $id] = (int) $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    private function select(Builder $query): Builder
+    {
+        return $query
             ->select(array_map(fn (string $column): string => "fight_uploads.{$column}", self::COLUMNS))
             ->selectRaw('(extract(epoch from fight_uploads.at) * 1000)::bigint as start_ms');
     }
 
-    /** @param  Collection<int, stdClass>  $rows */
-    private function hydrate(Collection $rows): FightBatch
+    /**
+     * @param  Collection<int, stdClass>  $rows
+     * @return list<FightUpload>
+     */
+    private function hydrate(Collection $rows): array
     {
         if ($rows->isEmpty()) {
-            return new FightBatch([], []);
+            return [];
         }
         $wanted = [];
         foreach ($rows as $row) {
             $wanted[FightUpload::keyOf((int) $row->character_id, (int) $row->session_start, (int) $row->fight_no)] = true;
         }
         $players = $this->players($rows, $wanted);
+        $stored = $this->stored($rows);
 
         $uploads = [];
         foreach ($rows as $row) {
@@ -93,60 +137,53 @@ final class FightLoader
                 success: $row->success === null ? null : (bool) $row->success,
                 name: $row->name,
                 seconds: $row->seconds,
-                guids: array_fill_keys(array_keys($players[$key] ?? []), true),
+                guids: $players[$key] ?? [],
+                stored: $stored[$row->character_id.':'.$row->session_start] ?? PHP_INT_MAX,
             );
         }
 
-        return new FightBatch($uploads, $players);
+        return $uploads;
     }
 
     /**
      * @param  Collection<int, stdClass>  $rows
      * @param  array<string, true>  $wanted  upload keys
-     * @return array<string, array<string, FightPlayer>>
+     * @return array<string, array<string, int>> upload key => guid => the player's number in that upload
      */
     private function players(Collection $rows, array $wanted): array
     {
-        $characters = $rows->pluck('character_id')->unique()->values()->all();
-        $sessions = $rows->pluck('session_start')->unique()->values()->all();
-        $first = (int) $rows->min('start_ms');
-        $last = (int) $rows->max('start_ms');
-
-        $weights = [];
-        $spells = DB::table('fight_spells')
-            ->whereIn('character_id', $characters)->whereIn('session_start', $sessions)
-            ->whereBetween('at', [$this->instant($first), $this->instant($last)])
-            ->groupBy('character_id', 'session_start', 'fight_no', 'p')
-            ->selectRaw('character_id, session_start, fight_no, p, sum(count)::bigint as weight')
-            ->get();
-        foreach ($spells as $spell) {
-            $weights[FightUpload::keyOf((int) $spell->character_id, (int) $spell->session_start, (int) $spell->fight_no)][(int) $spell->p] = (int) $spell->weight;
-        }
+        $found = DB::table('fight_players')
+            ->whereIn('character_id', $rows->pluck('character_id')->unique()->values()->all())
+            ->whereIn('session_start', $rows->pluck('session_start')->unique()->values()->all())
+            ->whereBetween('at', [FactTable::instant((int) $rows->min('start_ms')), FactTable::instant((int) $rows->max('start_ms'))])
+            ->get(['character_id', 'session_start', 'fight_no', 'p', 'guid']);
 
         $players = [];
-        $found = DB::table('fight_players')
-            ->whereIn('character_id', $characters)->whereIn('session_start', $sessions)
-            ->whereBetween('at', [$this->instant($first), $this->instant($last)])
-            ->get(['character_id', 'session_start', 'fight_no', 'p', 'guid', 'name', 'class_file']);
         foreach ($found as $player) {
             $key = FightUpload::keyOf((int) $player->character_id, (int) $player->session_start, (int) $player->fight_no);
-            if (! isset($wanted[$key]) || isset($players[$key][$player->guid])) {
-                continue;
+            if (isset($wanted[$key])) {
+                $players[$key][$player->guid] ??= (int) $player->p;
             }
-            $players[$key][$player->guid] = new FightPlayer(
-                p: (int) $player->p,
-                guid: $player->guid,
-                name: $player->name,
-                classFile: $player->class_file,
-                weight: $weights[$key][(int) $player->p] ?? 0,
-            );
         }
 
         return $players;
     }
 
-    private function instant(int $milliseconds): string
+    /**
+     * @param  Collection<int, stdClass>  $rows
+     * @return array<string, int> "character:session" => session row id
+     */
+    private function stored(Collection $rows): array
     {
-        return FactTable::instant($milliseconds);
+        $ids = [];
+        $sessions = DB::table('sessions')
+            ->whereIn('character_id', $rows->pluck('character_id')->unique()->values()->all())
+            ->whereIn('session_start', $rows->pluck('session_start')->unique()->values()->all())
+            ->get(['id', 'character_id', 'session_start']);
+        foreach ($sessions as $session) {
+            $ids[$session->character_id.':'.$session->session_start] = (int) $session->id;
+        }
+
+        return $ids;
     }
 }

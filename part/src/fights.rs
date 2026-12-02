@@ -13,8 +13,10 @@ const MAX_GEAR: usize = 40;
 const MAX_AURAS: usize = 400;
 const MAX_HITS: usize = 5;
 
-/// The line codes this module reads.
-pub const CODES: [&str; 8] = ["FT", "FP", "FZ", "FS", "FE", "FI", "FD", "FA"];
+/// Whether `code` is a line code this module reads.
+pub fn is_code(code: &str) -> bool {
+    matches!(code, "FT" | "FP" | "FZ" | "FS" | "FE" | "FI" | "FD" | "FA")
+}
 
 #[derive(Default)]
 pub struct CombatFights {
