@@ -205,7 +205,7 @@ Object.assign(MEANING, {
   CF: "What happened to you in a fight as counts: dodges, parries, misses, resists, crits and the like",
   DX: "A group member died in a fight, with the killing blow",
   SV: "A header of the skills list and whether it was collapsed",
-  LU: "A loot toast: an item you hold was upgraded, or a boss's loot was rolled",
+  LU: "A loot toast: an item you hold was upgraded, or the client rolled the top tier for an item in a boss's loot",
   YU: "Imported history: an auction that came back unsold or cancelled, booked by another addon",
   YC: "Imported history: a count another addon keeps, such as fishing casts and catches",
   IH: "The honor and guild numbers of a player you inspected",
@@ -214,7 +214,7 @@ Object.assign(MEANING, {
   RJ: "The run token your group shares for the dungeon or raid you are in",
   PRK: "Your PvP renown: the rank, its points and the best ranks this week and season",
   LE: "What a Legacy talent does at one rank, as its tooltip words it",
-  HW: "The screen, the interface scale and the platform",
+  HW: "Your screen, interface, game pad and setup, as counts and settings",
   ER: "Scarlet itself failed: a Lua error or a blocked call",
 });
 
