@@ -13,7 +13,6 @@ class AuthRedirectController extends Controller
 {
     public function __invoke(Request $request, IdentityProvider $provider, SignInDriver $drivers): Response
     {
-        abort_unless($provider->isReal(), 404);
         abort_unless($provider->isConfigured(), 503, "{$provider->label()} sign-in is not set up on this server.");
 
         $request->session()->forget(AuthClaimController::INTENT);

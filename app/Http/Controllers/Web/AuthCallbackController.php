@@ -26,7 +26,7 @@ class AuthCallbackController extends Controller
 
     public function __invoke(OAuthCallbackRequest $request, IdentityProvider $provider, SignInDriver $drivers, SignIn $signIn, ClaimWithBattlenet $claims, AuthCompletion $completion): RedirectResponse
     {
-        abort_unless($provider->isReal() && $provider->isConfigured(), 404);
+        abort_unless($provider->isConfigured(), 404);
 
         $claiming = $request->session()->pull(AuthClaimController::INTENT) === true && $provider === IdentityProvider::Battlenet;
 

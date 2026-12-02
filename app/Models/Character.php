@@ -66,6 +66,12 @@ class Character extends Model
         return ($this->is_public && $this->show_sessions) || ($accountId !== null && $this->account_id === $accountId);
     }
 
+    /** The character id Battle.net knows a GUID by: its last 8 hex digits. Null for text that is not a player GUID. */
+    public static function guidTail(string $guid): ?int
+    {
+        return preg_match('/^Player-\d+-([0-9A-Fa-f]{8})$/', $guid, $found) === 1 ? (int) hexdec($found[1]) : null;
+    }
+
     /** The key two spellings of one name share. */
     public static function keyFor(string $name): string
     {

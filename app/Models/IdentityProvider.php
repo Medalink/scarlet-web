@@ -26,9 +26,10 @@ enum IdentityProvider: string
         return $this !== self::Development;
     }
 
-    public function isReal(): bool
+    /** @return list<string> the route values of {@see self::REAL} */
+    public static function realValues(): array
     {
-        return in_array($this, self::REAL, true);
+        return array_map(fn (self $provider): string => $provider->value, self::REAL);
     }
 
     /** True when the server has a client id for the provider. */

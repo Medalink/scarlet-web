@@ -66,7 +66,7 @@ final class FightTotals
         $combatants = DB::table('combatants')->whereIn('id', array_column($best, 'combatant'))->get(['id', 'name', 'guid'])->keyBy('id');
         $hidden = app(HiddenPlayers::class);
 
-        return array_map(fn (array $one): array => ['name' => $hidden->shown((string) ($combatants[$one['combatant']]->name ?? ''), (string) ($combatants[$one['combatant']]->guid ?? '')), 'damage' => $one['damage']], $best);
+        return array_map(fn (array $one): array => ['name' => $hidden->shown((string) ($combatants[$one['combatant']]->name ?? '')), 'damage' => $one['damage']], $best);
     }
 
     /** @param list<int> $fightIds */

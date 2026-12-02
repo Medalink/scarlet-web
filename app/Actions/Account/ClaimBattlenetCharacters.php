@@ -5,7 +5,7 @@ namespace App\Actions\Account;
 use App\Models\Character;
 use App\Models\CharacterClaim;
 use App\Models\Identity;
-use App\Support\HiddenPlayers;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,54 +24,42 @@ class ClaimBattlenetCharacters
             $byKey[Character::keyFor($entry['name'])] ??= $entry;
         }
 
-        DB::transaction(function () use ($identity, $byKey): void {
-            $own = CharacterClaim::query()->where('identity_id', $identity->id)->lockForUpdate()->get()->keyBy('name_key');
-            foreach ($byKey as $key => $entry) {
-                $row = $own->get($key);
-                if ($row !== null) {
-                    $this->write($row, $identity, $key, $entry, $row->hidden);
-                }
-            }
-            $left = $own->reject(fn (CharacterClaim $row): bool => isset($byKey[$row->name_key]))->keyBy('battlenet_id');
-            foreach ($byKey as $key => $entry) {
-                if ($own->has($key)) {
-                    continue;
-                }
-                $renamed = $left->pull($entry['battlenet_id']);
-                if ($renamed !== null) {
-                    CharacterClaim::query()->where('name_key', $key)->delete();
-                    $this->write($renamed, $identity, $key, $entry, $renamed->hidden);
-
-                    continue;
-                }
-                $other = CharacterClaim::query()->where('name_key', $key)->first();
-                $this->write($other ?? new CharacterClaim, $identity, $key, $entry, false);
-            }
-            CharacterClaim::query()->where('identity_id', $identity->id)->whereNotIn('name_key', array_keys($byKey))->delete();
-            $this->takeCharacters($identity, $byKey);
-        });
+        try {
+            $this->replace($identity, $byKey);
+        } catch (UniqueConstraintViolationException) {
+            $this->replace($identity, $byKey);
+        }
 
         return new BattlenetClaimResult(count($byKey));
     }
 
-    /** @param  array{battlenet_id: int, name: string, wow_account_id: int, profile: array<string, mixed>}  $entry */
-    private function write(CharacterClaim $row, Identity $identity, string $key, array $entry, bool $hidden): void
+    /** @param  array<string, array{battlenet_id: int, name: string, wow_account_id: int, profile: array<string, mixed>}>  $byKey */
+    private function replace(Identity $identity, array $byKey): void
     {
-        $row->fill([
-            'identity_id' => $identity->id,
-            'battlenet_id' => $entry['battlenet_id'],
-            'name' => $entry['name'],
-            'name_key' => $key,
-            'hidden' => $hidden,
-            'claimed_at' => now(),
-            'wow_account_id' => $entry['wow_account_id'],
-            'profile' => $entry['profile'],
-        ])->save();
+        DB::transaction(function () use ($identity, $byKey): void {
+            $hidden = CharacterClaim::query()->where('identity_id', $identity->id)->lockForUpdate()->pluck('hidden', 'battlenet_id');
+            CharacterClaim::query()->where('identity_id', $identity->id)->delete();
+            CharacterClaim::query()->whereIn('name_key', array_keys($byKey))->delete();
+            foreach ($byKey as $key => $entry) {
+                CharacterClaim::query()->create([
+                    'identity_id' => $identity->id,
+                    'battlenet_id' => $entry['battlenet_id'],
+                    'name' => $entry['name'],
+                    'name_key' => $key,
+                    'hidden' => (bool) ($hidden[$entry['battlenet_id']] ?? false),
+                    'claimed_at' => now(),
+                    'wow_account_id' => $entry['wow_account_id'],
+                    'profile' => $entry['profile'],
+                ]);
+            }
+            $this->takeCharacters($identity, $byKey);
+        });
     }
 
     /**
-     * The `characters` row of a claimed name becomes the claimant's when it has no GUID or its GUID tail is the claim's
-     * `battlenet_id`; a row whose tail differs is an older character that held the name.
+     * The `characters` row of each claimed name becomes the claimant's, whatever GUID an upload gave it: a GUID is the
+     * uploader's word and Battle.net's list is not. A GUID whose tail is not the claim's id is cleared, and the installs of
+     * other accounts lose the character, so none of them can upload to it, rename it or delete it again.
      *
      * @param  array<string, array{battlenet_id: int, name: string, wow_account_id: int, profile: array<string, mixed>}>  $byKey
      */
@@ -80,15 +68,21 @@ class ClaimBattlenetCharacters
         if ($byKey === []) {
             return;
         }
-        $ids = [];
-        foreach (Character::query()->whereIn('name_key', array_keys($byKey))->get(['id', 'name_key', 'guid', 'account_id']) as $character) {
-            $tail = $character->guid === null ? null : HiddenPlayers::tail($character->guid);
-            if ($character->account_id !== $identity->account_id && ($character->guid === null || $tail === $byKey[$character->name_key]['battlenet_id'])) {
-                $ids[] = $character->id;
+        $characters = Character::query()->whereIn('name_key', array_keys($byKey))->lockedInOrder()->get(['id', 'name_key', 'guid']);
+        foreach ($characters as $character) {
+            $tail = $character->guid === null ? null : Character::guidTail($character->guid);
+            $update = ['account_id' => $identity->account_id];
+            if ($character->guid !== null && $tail !== $byKey[$character->name_key]['battlenet_id']) {
+                $update['guid'] = null;
             }
+            Character::query()->whereKey($character->id)->update($update);
         }
-        if ($ids !== []) {
-            Character::query()->whereKey($ids)->update(['account_id' => $identity->account_id]);
+        $ids = $characters->pluck('id')->all();
+        if ($ids === []) {
+            return;
         }
+        $outside = DB::table('installs')->where(fn ($query) => $query->whereNull('account_id')->orWhere('account_id', '!=', $identity->account_id))->select('id');
+        DB::table('install_character')->whereIn('character_id', $ids)->whereIn('install_id', $outside)->delete();
+        Character::query()->whereKey($ids)->whereIn('first_install_id', $outside)->update(['first_install_id' => null]);
     }
 }

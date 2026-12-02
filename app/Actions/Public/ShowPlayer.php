@@ -33,7 +33,7 @@ class ShowPlayer
     public function handle(string $name, ?FightCursor $cursor): ?array
     {
         $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first();
-        if ($player === null || $this->hidden->hides((string) $player->name, (string) $player->guid)) {
+        if ($player === null || $this->hidden->hides((string) $player->name)) {
             return null;
         }
         $page = $this->fights((int) $player->id, $cursor);

@@ -44,7 +44,7 @@ final class FightDetails
             }
             $named = [];
             foreach (DB::table('fight_players')->where($where)->get(['p', 'name', 'guid']) as $one) {
-                $named[(int) $one->p] = $one->name === null ? null : app(HiddenPlayers::class)->shown((string) $one->name, (string) $one->guid);
+                $named[(int) $one->p] = $one->name === null ? null : app(HiddenPlayers::class)->shown((string) $one->name);
             }
             foreach ($this->deaths($where, array_keys($byP), $named) as $p => $deaths) {
                 $out[$byP[$p]] = [...$out[$byP[$p]], 'deaths' => $deaths];

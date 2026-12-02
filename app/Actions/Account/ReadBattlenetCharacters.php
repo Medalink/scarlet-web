@@ -21,7 +21,7 @@ class ReadBattlenetCharacters
     private const string CHINA_HOST = 'https://gateway.battlenet.com.cn';
 
     /**
-     * Null when Battle.net did not answer 200 (no Forever license, an error, a timeout), and an empty list for a 200 with no
+     * Null when Battle.net did not answer 200 with a `wow_accounts` list (no Forever license, an error, a timeout, a page that is not the answer), and an empty list for a 200 with no
      * character. A character without `id`, `name` or `surname` is skipped.
      *
      * @return list<array{battlenet_id: int, name: string, wow_account_id: int, profile: array<string, mixed>}>|null
@@ -41,9 +41,13 @@ class ReadBattlenetCharacters
             return null;
         }
 
-        $out = [];
         $accounts = $response->json('wow_accounts');
-        foreach (is_array($accounts) ? $accounts : [] as $account) {
+        if (! is_array($accounts)) {
+            return null;
+        }
+
+        $out = [];
+        foreach ($accounts as $account) {
             $characters = is_array($account) ? ($account['characters'] ?? null) : null;
             foreach (is_array($characters) ? $characters : [] as $entry) {
                 $claim = is_array($entry) ? $this->entry($entry, is_array($account) ? $account['id'] ?? null : null) : null;

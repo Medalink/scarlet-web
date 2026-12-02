@@ -34,7 +34,6 @@ async function signInAs(ctx, jar, as) {
   }
 }
 
-/** Claims `characters` ({id, name}) for the signed-in development Battle.net identity of `jar`; the number the server says it claimed. */
 async function claim(ctx, jar, characters) {
   const page = expectStatus(await ctx.http.request(PRIVACY, { jar, headers: { Accept: "text/html" } }), 200, `GET ${PRIVACY}`);
   const answer = await ctx.http.request("/auth/development/claim", {
@@ -46,13 +45,11 @@ async function claim(ctx, jar, characters) {
   return expectJson(expectStatus(answer, 200, "POST /auth/development/claim"), "the claim answer").claimed;
 }
 
-/** The claims the privacy page of `jar` lists: claimed name to the id its switch carries. */
 async function listed(ctx, jar) {
   const page = expectStatus(await ctx.http.request(PRIVACY, { jar, headers: { Accept: "text/html" } }), 200, `GET ${PRIVACY}`);
   return new Map([...page.text.matchAll(CLAIM_ROW)].map(([, id, name]) => [name, Number(id)]));
 }
 
-/** Calls `setHidden` of the claims module on the privacy page, as the switch of that claim does. */
 async function setHidden(ctx, jar, name, hidden) {
   const id = (await listed(ctx, jar)).get(name);
   if (id === undefined) throw new Error(`the privacy page lists no claim of ${name} to switch`);
@@ -90,8 +87,8 @@ async function forgetAll(ctx, jars) {
 
 /**
  * A claimed name that the player hides leaves the pages of other players: its player page is a 404 and the boss fight it
- * fought shows "a player", with no name and no link, and still counts its 18,000 damage. A claim whose id does not match the
- * GUID's tail leaves the fight row alone, and showing the name brings the page back.
+ * fought shows "a player", with no name and no link, and still counts its 18,000 damage. A claim whose id is not the tail of
+ * the log's GUID hides the name too, since a log's GUID is its uploader's word, and showing the name brings the page back.
  */
 export async function aHiddenClaimedNameLeavesTheFightAndThePlayerPage(ctx) {
   const jar = new Jar();
@@ -105,7 +102,7 @@ export async function aHiddenClaimedNameLeavesTheFightAndThePlayerPage(ctx) {
     if ((await claim(ctx, jar, [{ id: HIDDEN_WRONG_ID, name: HIDDEN }])) !== 1) throw new Error("the claim of one character should say it claimed 1");
     await setHidden(ctx, jar, HIDDEN, true);
     const wrong = await fightText(ctx, route);
-    if (!wrong.text.includes(shown(HIDDEN))) throw new Error(`${route} should keep the row of ${shown(HIDDEN)} when the claim's id is not the tail of its GUID`);
+    if (wrong.text.includes(shown(HIDDEN))) throw new Error(`${route} should hide ${shown(HIDDEN)} even when the claim's id is not the tail of the log's GUID`);
 
     await claim(ctx, jar, [{ id: HIDDEN_ID, name: HIDDEN }]);
     await setHidden(ctx, jar, HIDDEN, true);

@@ -39,7 +39,7 @@ class ShowFight
         foreach ($rows as $row) {
             $players[] = [
                 'id' => (int) $row->id,
-                'name' => $this->hidden->shown((string) $row->name, (string) $row->guid),
+                'name' => $this->hidden->shown((string) $row->name),
                 'class' => $row->class_file,
                 'figures' => $figures[(int) $row->id] ?? FightTotals::ZERO,
                 ...$details['players'][(int) $row->id],

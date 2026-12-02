@@ -83,6 +83,6 @@ class ShowCharacter
     {
         $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first(['name', 'guid']);
 
-        return $player !== null && ! $this->hidden->hides((string) $player->name, (string) $player->guid);
+        return $player !== null && ! $this->hidden->hides((string) $player->name);
     }
 }

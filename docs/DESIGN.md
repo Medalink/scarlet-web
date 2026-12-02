@@ -2256,8 +2256,9 @@ behind `character.href` answers 404 under level 10, so a claim reads the list on
 the character's GUID: `Player-4725-0A000004` is `id` 167772164 (`0x0A000004`), checked against two characters whose
 GUIDs the addon recorded. The `<server>` part of the GUID is not in the answer, and the `id` alone is not unique: in
 the owner's local Forever combat logs (63,695 player GUIDs on 10 servers), 37 tails belong to two different players on
-two servers. A claim is therefore the pair (`id`, `Name-Surname`), and a GUID matches it only when its tail and its name
-both do. Names are unique on Forever at a time, so the pair is one character. Community reports say the list trails a
+two servers. A claim is therefore the pair (`id`, `Name-Surname`); names are unique on Forever at a time, so the pair is one
+character. Pages and uploads still go by the name alone (A claimed character, Hidden), since a GUID in an upload is the
+uploader's word. Community reports say the list trails a
 logout by 20 to 40 minutes, so a character made today may need a later claim. `profile-forever-{region}` follows
 `BATTLENET_REGION`; only `us` is proven. The same answer under `profile-us` lists the retail characters, and
 `profile-classic-us` and `profile-classic1x-us` answer 404 for this account.
@@ -2288,15 +2289,22 @@ rewritten at every claim. `name_key` is unique: one player holds a name. The Bat
 goes to the identity (Accounts). Not stored: the token, which is a credential and not information about the player,
 and which nothing needs after the one read. `protected_character` (gold and position) is never read.
 
-Replacing a claim set, per character of the answer: a row of this identity with the same `battlenet_id` keeps its id
-and `hidden` and takes the name of the answer (a rename in game); a row of another identity with the same `name_key`
-moves to this one with `hidden` off, since Blizzard's newer answer says who has the name now; otherwise a new row.
-Rows of this identity that the answer no longer lists are deleted. Deleting the account deletes the identity and
+Replacing a claim set, in one transaction: the identity's rows are deleted and written again from the answer, and
+each keeps the `hidden` of this identity's earlier row with the same `battlenet_id` (a rename in game keeps the
+switch with the character, not with the name); a row of another identity with the same `name_key` is deleted, since
+Blizzard's newer answer says who has the name now, and the name starts shown. A claim id therefore changes at each
+claim. Two identities that claim one new name at the same moment meet the unique `name_key`; the loser runs once
+more and moves it. Deleting the account deletes the identity and
 with it its claims, so the names show again.
 
-**A claimed character.** A claim takes the `characters` row of its `name_key` when that row has no GUID or a GUID
-whose tail is the claim's `battlenet_id`: `characters.account_id` becomes the claimant's account, in the same
-transaction. A row whose GUID tail differs is an older character that held the name, and the claim leaves it alone.
+**A claimed character.** A claim takes the `characters` row of its `name_key`, in the same transaction:
+`characters.account_id` becomes the claimant's account, whatever GUID the row has, because an upload's GUID is the
+uploader's word and anyone can send one, and a squatter who sent a made-up GUID would otherwise keep the name from its
+player. A GUID whose tail is not the claim's `battlenet_id` is cleared, and the claimant's next upload sets it. The
+installs of other accounts and of none lose the character (their `install_character` rows, and `first_install_id` when
+it is one of them), so none can upload to it, rename it through its GUID, read it through the install API or delete it.
+An older character that held the name before its player deleted it is taken with the name too, and its pages show
+its history under the claimant until the claimant makes it private.
 `ClaimCharacter` checks claims first: an install may upload a claimed name only when it belongs to the claimant's
 account. An install that already held the name, of another account or of none, gets `409 name_held` at its next
 manifest, sync or batch that names it. What it uploaded before stays with the character, whose switches (public page,
@@ -2317,10 +2325,11 @@ A hidden name:
   stats. The player's figures still count: a fight keeps the row, its class colour and its numbers.
 - `/c/{name}` follows its own switches as before; hiding changes neither them nor the character's own pages.
 
-One check decides it, `App\Support\HiddenPlayers`: the hidden claims (`name_key` and `battlenet_id`) read once per
-request. A row read from the combat log (`combatants`, `fight_players`) carries a GUID and is hidden when its name's key
-and its GUID's tail both match a hidden claim. A name with no GUID (a `deaths.killer`, a `loot_rolls.who`, a
-`battleground_scores` row, a pseudonym resolved by `ResolvePlayerName`) is hidden when its key matches. Strings pass
+One check decides it, `App\Support\HiddenPlayers`: the `name_key` of the hidden claims, read once per request. A name
+is hidden when its key matches, whatever GUID a log gives it (a `combatants` or `fight_players` row) or none (a
+`deaths.killer`, a `loot_rolls.who`, a `battleground_scores` row, a pseudonym resolved by `ResolvePlayerName`). A
+log's GUID is its uploader's word, so matching the tail too would let anyone show a hidden name by uploading a log
+that gives it another GUID; an older character that held the name is hidden with it. Strings pass
 through `PlayerNameShape::display` and the combat log reads (`ShowFight`, `ShowPlayer`, `FightTotals::top`,
 `FightDetails`); the readers that print a name without either (`Timeline`, `Recap\Top`, `CharacterBattlegrounds`,
 `RunShared`) call it themselves. `RunShared` returns a hidden member of another account unnamed and not public, so
@@ -2332,8 +2341,8 @@ minute to reach every page. The account's own private pages (`/account/sessions`
 the players the uploader grouped with) keep the names, since only the uploader sees them.
 
 **Limits.** A player renamed in game is hidden under the new name only after another claim; the old name stays
-hidden until then. A log name from before the claim that no GUID backs (a killer, a scoreboard row) is matched by name
-alone, so a name that changed hands is hidden for whoever holds it now. A character the list lacks (made in the last
+hidden until then. A name that changed hands is hidden for every holder while its claim is hidden. A Battle.net answer
+of 200 without a `wow_accounts` list changes nothing, like an error. A character the list lacks (made in the last
 40 minutes) cannot be claimed until it appears.
 
 **Development.** `POST /auth/development/claim` (behind the development sign-in's gate) takes `characters`, a list of
