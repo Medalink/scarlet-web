@@ -699,7 +699,7 @@ nobody else does.
 - Nothing but `/admin/errors` and its error report reads `addon_errors` or the group's parts: no character page,
   timeline, session list, public API answer, account page, share, export or cache holds an error's text.
 - **Error report.** `addon-errors:report` runs hourly and logs one `warning` for each row of `/admin/errors` that waits
-  on a fix: `state=unfixed` when `config/addon_errors.php` has no row for it, `state=again` when an addon version at or
+  on a fix: `state=unfixed` when `config/addon_errors.json` has no row for it, `state=again` when an addon version at or
   after the fix's version raised it. The line is `Scarlet addon error id=<id> state=<state> kind=<kind> place=<place>`
   with the message, the versions (for `again`, only those at or after the fix), the fix and the latest stack in its
   context, which the one-line log format keeps up to 1,200 characters so the message and stack arrive whole. It logs 10
@@ -708,7 +708,7 @@ nobody else does.
   signature: the operator's error watch blanks digits and hex before it fingerprints a line, so the place's line number
   could not tell two errors apart, and the state in it gives an error whose fix did not hold a run of its own. The watch
   (`docs/HOSTING.md`, Error watch) starts one agent run per new `id`, which fixes the addon in Medalink/scarlet and adds
-  or corrects the error's row in `config/addon_errors.php`; the row's line stops once that ships. The lines go only to
+  or corrects the error's row in `config/addon_errors.json`; the row's line stops once that ships. The lines go only to
   the droplet's log and the operator's watch, and stay out of the `logs` watch, which takes `ERROR` and above. The account's storage page lists the
   group's parts and bytes beside the others, and the sharing page describes the group.
 
@@ -2216,12 +2216,15 @@ times raised, sessions, characters) and one table with a row per signature: the 
 kind (Lua error, Blocked call, Forbidden call), the times raised (the sum over sessions of the highest count each wrote),
 the sessions and characters it came from, the addon versions of those sessions, the version that fixed it ("Fixed
 in"), when it was first and last seen, and the stack of the last line under a "Latest stack" disclosure. The fixes are
-rows of `config/addon_errors.php` (`fixes`: `kind`, `place`, `message`, `version`, `commit`), committed with the code
+rows of `config/addon_errors.json` (`fixes`: `kind`, `place`, `message`, `version`, `commit`), committed with the code
 because the data cannot be written from outside; `version` is the first published addon release that holds the fix and
 `commit` is its short SHA in Medalink/scarlet. A fix written before any release holds it names the next release
 after the latest stable one; when that release turns out not to hold the commit (its notes' `Addon commit:` line), the
 error shows as seen again there and the row's version moves on. A row matches an error when its kind, place and message equal the
-signature exactly, and a row missing one of the five as a non-empty string fails the page. "Fixed in" is empty for an
+signature exactly, and a row missing one of the five as a non-empty string fails the page. The Scarlet app reads the
+same file from GitHub (`raw.githubusercontent.com/Medalink/scarlet-web/main/config/addon_errors.json`) to show a
+player which of their own errors a release fixed (scarlet-app, Settings > Addon), so it stays JSON at that path and holds
+only Scarlet's code and versions, never a player's data. "Fixed in" is empty for an
 error with no row, and otherwise shows the version with the commit beside it; when any addon version reported for the
 error is that version or newer (`version_compare`; `0.0.0-dev` is lower), the note reads "Seen again in" those
 versions instead. It is read on each request and never cached, and prints every text escaped.

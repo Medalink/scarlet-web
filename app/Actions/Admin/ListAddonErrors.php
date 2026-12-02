@@ -75,7 +75,7 @@ class ListAddonErrors
     }
 
     /**
-     * The rows of config/addon_errors.php by signature. A row that lacks one of its five keys as a non-empty string
+     * The rows of config/addon_errors.json by signature. A row that lacks one of its five keys as a non-empty string
      * fails the page.
      *
      * @return array<string, array{version: string, commit: string}>
@@ -88,7 +88,7 @@ class ListAddonErrors
             foreach (['kind', 'place', 'message', 'version', 'commit'] as $name) {
                 $value = is_array($fix) ? ($fix[$name] ?? null) : null;
                 if (! is_string($value) || $value === '') {
-                    throw new \UnexpectedValueException("config/addon_errors.php fixes[{$i}]: '{$name}' must be a non-empty string");
+                    throw new \UnexpectedValueException("config/addon_errors.json fixes[{$i}]: '{$name}' must be a non-empty string");
                 }
                 $values[$name] = $value;
             }

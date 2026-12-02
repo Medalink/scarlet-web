@@ -2,28 +2,6 @@
 
 return [
 
-    'fixes' => [
-        [
-            'kind' => 'e',
-            'place' => 'XPBar.lua:527',
-            'message' => 'XPBar.lua:527: attempt to call a nil value',
-            'version' => '1.1.4',
-            'commit' => '0d4b637',
-        ],
-        [
-            'kind' => 'e',
-            'place' => 'Capture.lua:845',
-            'message' => "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Scarlet' Lua Taint: Scarlet",
-            'version' => '1.1.5',
-            'commit' => 'b69ed0f',
-        ],
-        [
-            'kind' => 'e',
-            'place' => 'Capture.lua:849',
-            'message' => "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Scarlet' Lua Taint: Scarlet",
-            'version' => '1.1.5',
-            'commit' => 'b69ed0f',
-        ],
-    ],
+    'fixes' => json_decode((string) file_get_contents(__DIR__.'/addon_errors.json'), true, flags: JSON_THROW_ON_ERROR)['fixes'],
 
 ];

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Logs one warning per /admin/errors row that waits on a fix, for the operator's error watch (docs/DESIGN.md, Scarlet
- * errors): `unfixed` when config/addon_errors.php has no row for it, `again` when a version at or after its fix raised
+ * errors): `unfixed` when config/addon_errors.json has no row for it, `again` when a version at or after its fix raised
  * it. The `id` is letters only, because the watch blanks digits and hex before it fingerprints a line, and it names the
  * state with the signature, so an error whose fix did not hold starts a run of its own.
  */
