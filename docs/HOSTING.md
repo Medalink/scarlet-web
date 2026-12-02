@@ -109,13 +109,13 @@ scarlet-db	db
 | --- | --- |
 | `web` | nginx and the blue/green php-fpm slots, the maps, the origin certificate |
 | `ingest` | Horizon with `supervisor-ingest`, which works the `ingest` queue |
-| `scheduler` | `schedule`, Redis (both instances), the registry and the migrations of a release, and Horizon with `supervisor-backfill`, `-rollups`, `-armory`, `-battlenet`, `-battlenet-bulk` and `-default` |
+| `scheduler` | `schedule`, Redis (both instances), the registry and the migrations of a release, and Horizon with `supervisor-backfill`, `-rollups`, `-battlenet`, `-battlenet-bulk` and `-default` |
 | `db` | Postgres alone (`bin/deploy db-server`) |
 
 Exactly one host has `scheduler` and exactly one has `db`; `bin/deploy` refuses any other inventory before it touches a
 host. The scheduler's entries also use `onOneServer()`. Settings are `KEY=value` pairs separated by commas, written into
 that host's `.env` on each release: `SCARLET_INGEST_PROCESSES` (default 2, the supervisor's `maxProcesses`),
-`SCARLET_BACKFILL_PROCESSES` (default 1), `SCARLET_ROLLUPS_PROCESSES`, `SCARLET_ARMORY_PROCESSES` and
+`SCARLET_BACKFILL_PROCESSES` (default 1), `SCARLET_ROLLUPS_PROCESSES` and
 `SCARLET_DEFAULT_PROCESSES`. Horizon starts only the
 supervisors of the host's roles (`SCARLET_ROLES`, which `rollout.sh` keeps in `release.env`); a host that sets none runs all
 three roles, which is the one-droplet stack.
@@ -175,7 +175,7 @@ used `deploy/provision.mjs ... --env load --set roles` and a hosts file with one
 - 800 `IngestSession` jobs queued from the app host: 576 ran on the app host and 224 on the ingest host, none failed. After a
   reboot of the app host (Redis came back on its VPC address), 400 more split 260 and 140.
 - A second `schedule` started by hand on the ingest host next to the first: at 03:30:00 `horizon:snapshot` ran on one,
-  `ingest:sweep` and `rulesets:detect` on the other, and each said it skipped the entries the first had taken.
+  `ingest:sweep` on the other, and each said it skipped the entries the first had taken.
 - Ports 6379, 6380 and 5432 on the app host's public address were closed.
 - An inventory with no scheduler host, two scheduler hosts, an unknown role, a duplicate host or a database host with other
   roles is refused before any host is touched.

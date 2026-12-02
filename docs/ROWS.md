@@ -1231,11 +1231,11 @@ One per decode, last. Keys in order:
 | `xp_off` | bool or null | the first `XD` line |
 | `game_mode` | int or null | the first `GA` line |
 | `mode_record` | int or null | `RU` record, the game mode record id the realm picker switches by; the first one in the session |
-| `server_id` | int or null | `RU` server, the realm id inside the character's GUID; the first one in the session. The latest one of a character is its `home_realm_id`, which names its ruleset when the Armory has not (docs/DESIGN.md, Rulesets) |
+| `server_id` | int or null | `RU` server, the realm id inside the character's GUID; the first one in the session. The latest one of a character is its `home_realm_id`, which names its ruleset when Blizzard's profile has not (docs/DESIGN.md, Rulesets) |
 | `sex`, `class_id`, `race_id` | int or null | the first `CD` line |
 | `flags` | string[] | plausibility flags, below |
 
-**Ruleset** of a session: the kind of its character (hardcore flag, then Armory, declared kind, home realm), DESIGN.md
+**Ruleset** of a session: the kind of its character (hardcore flag, then declared kind, Blizzard's profile, home realm), DESIGN.md
 "Rulesets". The `rulesets` row of that kind is looked up or created. `gr_preset`, `gr_hardcore`, `war_mode`, `game_mode`
 and `mode_record` stay in the session's `extra`; `xp_off` is the column `sessions.xp_off`.
 

@@ -79,7 +79,6 @@ return [
         'ingest' => 'ingest',
         'backfill' => 'backfill',
         'rollups' => 'rollups',
-        'armory' => 'armory',
         'battlenet' => 'battlenet',
         'battlenet_bulk' => 'battlenet-bulk',
         'default' => 'default',
@@ -106,15 +105,8 @@ return [
         'plausible_session_min' => 1_566_691_200,
         'plausible_session_future' => 86_400,
     ],
-    // The Forever Armory names the ruleset of a character (docs/DESIGN.md, Rulesets). One request at a time.
-    'armory' => [
-        'region' => env('SCARLET_ARMORY_REGION', 'us'),
-        'user_agent' => 'scarletweb.io ruleset lookup (https://scarletweb.io)',
-        'timeout' => 20,
-        'pause_ms' => 2000,
-        // How long one run of the job looks characters up before the next run takes the rest.
-        'job_seconds' => 200,
-        'realm_quorum' => (int) env('SCARLET_ARMORY_REALM_QUORUM', 2),
+    'rulesets' => [
+        'realm_quorum' => (int) env('SCARLET_REALM_QUORUM', 2),
     ],
     'battlenet' => [
         'api_url' => env('SCARLET_BATTLENET_API_URL', 'https://{region}.api.blizzard.com'),

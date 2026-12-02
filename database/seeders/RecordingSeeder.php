@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Actions\Rollups\RefreshAggregates;
+use App\Models\BnetCharacter;
 use App\Models\Character;
+use App\Support\Battlenet\Subject;
 use Database\Seeders\Population\CharacterPlan;
 use Database\Seeders\Population\Recorder;
 use Database\Seeders\Population\Roster;
@@ -58,13 +60,18 @@ class RecordingSeeder extends Seeder
         $this->refreshRollups(min(array_column($pending, 1)), $now);
     }
 
-    /** The ruleset of the plan stands in for the Armory's answer, so the ruleset job never asks the real Armory about an invented name. */
+    /** The ruleset of the plan stands in for Blizzard's profile of the invented name, which holds none. */
     private function settleKind(CharacterPlan $one): void
     {
-        Character::query()
-            ->where('name_key', Character::keyFor($one->name))
-            ->whereNull('armory_kind')
-            ->update(['armory_kind' => $one->kind->value, 'armory_slug' => $one->kind->value, 'armory_checked_at' => now()]);
+        $rulesetId = $one->kind->battlenetId();
+        if ($rulesetId === null) {
+            return;
+        }
+        $key = Character::keyFor($one->name);
+        BnetCharacter::query()->firstOrCreate(
+            ['region' => (string) config('scarlet.battlenet.region'), 'name_key' => $key],
+            ['name' => $one->name, 'tier' => Subject::Uploader, 'ruleset_id' => $rulesetId, 'seen_at' => now()],
+        );
     }
 
     /**

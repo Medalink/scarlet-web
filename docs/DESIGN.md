@@ -816,7 +816,7 @@ when the two share no install and no account, and when they hold different GUIDs
 rows lowest id first, tags every claim of each row's parts with that row's own name (`part_claims.name_key`, any
 install), moves the newer row's parts, install links and former names to the survivor, carries its account and GUID
 when the survivor has none, takes the stricter of the two rows' `is_public`, `show_economy` and `show_sessions`, takes
-the newer row's `pinned_feats`, `declared_kind` and Armory answer when it has them, deletes its decoded rows
+the newer row's `pinned_feats`, and `declared_kind` when it has them, deletes its decoded rows
 (`DeleteFactRows`) and the row itself, marks the addon days as not reconciled and renames the survivor. After the
 commit every session of the survivor's parts without a decoded row decodes again, the rollups refresh over the
 survivor's time and the claims reconcile. Run again once linked, the command changes nothing and does that last step
@@ -1902,36 +1902,44 @@ populations with layers, and names are First-Last.
 | Hardcore | One life; fallen characters can transfer out. Planned, not out yet: the site shows it disabled. |
 
 The game has no call that returns the ruleset, and war mode alone cannot tell Normal with PvP opted in from PvP. The
-ruleset of a character is found outside the recording, in this order:
+ruleset of a character is found outside the recording, in this order (`ResolveCharacterKind`):
 
-1. **The Forever Armory.** `https://worldofwarcraft.blizzard.com/en-us/forever/<region>/armory/character/<first-last>`
-   embeds the character's profile with `"ruleset":{"name":"Normal","rulesetId":2,"slug":"normal"}`. A queued job
-   (`rulesets:detect`, every ten minutes) asks for each character that has no answer yet, one request at a time with a
-   two second pause, under a User-Agent that names scarletweb.io. The answer is permanent, so a character that has one
-   is never asked again. A character the Armory does not hold (it answers 404 or 500) is asked again after a day, and
-   weekly after a week of misses. `RulesetKind::fromArmory()` maps the slug to a kind; a slug it does not know is kept
-   raw in `characters.armory_slug` and the character stays "Not identified". The region is `scarlet.armory.region`
-   (`us`).
-2. **The home realm.** A ruleset is a kind of realm. The realm id inside a character's GUID (`RU` server, kept as
+1. **The player's declaration.** `characters.declared_kind`, set by `rulesets:declare` for the owner's own call on
+   characters recorded before anything could name theirs. A declaration is never overwritten by the sources below.
+2. **Blizzard's profile of the name.** The profile read of Battle.net game data (below) carries
+   `"ruleset":{"id":2}`, kept as `bnet_characters.ruleset_id`. The site reads it by region (`scarlet.battlenet.region`)
+   and `name_key`, so it names the kind of a character with no `characters` row too. `RulesetKind::fromBattlenet()`
+   maps Blizzard's id to a kind: 1 PvP, 2 Normal, 3 Roleplay, 15 Roleplay PvP. Hardcore's id is not known and Hardcore is
+   not out. An id it does not know leaves the character "Not identified" and is logged once a day. When a player claims
+   the character with Battle.net, the claim's stored profile (`character_claims.profile`) is read the same way, after
+   the profile read and before the realm, and only if its entry holds a `ruleset.id`; claims are never changed by it.
+3. **The home realm.** A ruleset is a kind of realm. The realm id inside a character's GUID (`RU` server, kept as
    `characters.home_realm_id` from its latest session that has one) names the realm, and `realms(id, kind, name,
    source)` says which ruleset it is. Two realms are seeded as Normal, the ones the first uploaders were seen on, and
-   a seed keeps its kind. A realm learns its kind once the Armory's answers for characters of distinct voters
-   (`scarlet.armory.realm_quorum`, 2) agree on it, a voter being an account signed in with Google or Battle.net. An
-   install that no account is linked to does not vote, since anyone can register installs, so a realm whose uploaders
-   are all unlinked stays unlearned until accounts upload from it; and one install, one claimed name, or the installs
-   of one account, cannot decide the fact for every character on the realm. A learned kind that a quorum of voters outruns later is re-decided, and the realm's sessions are filed under
-   the new kind. A disagreement below the quorum is logged. The Armory's answer for one character files that
-   character's sessions only through its realm: the name is claimed by one install, so the page of that name proves
-   nothing about who uploaded it, and a character on a realm no quorum has named stays "Not identified" until
-   one does. The addresses installs registered from are not kept, so the quorum does not ask for distinct addresses.
+   a seed keeps its kind. A realm learns its kind (`source` `battlenet`) once the Blizzard kinds of characters of
+   distinct voters (`scarlet.rulesets.realm_quorum`, 2) agree on it, a voter being an account signed in with
+   Battle.net. An install that no account is linked to does not vote, since anyone can register installs, so a realm
+   whose uploaders are all unlinked stays unlearned until accounts upload from it; and one install, one claimed name, or
+   the installs of one account, cannot decide the fact for every character on the realm. A learned kind that a quorum of
+   voters outruns later is re-decided, and the realm's sessions are filed under the new kind. A disagreement below the
+   quorum is logged. Rows learned from the old scrape keep `source` `armory` and are read as they are.
 
-A character with neither answer is "Not identified". A ruleset is its kind and nothing else: `rulesets` has one row
+When a profile read stores a ruleset that is new or changed for a character with an uploaded row (`ApplyRuleset`, after
+the profile is stored and outside its transaction), its home realm learns the kind, and `RefileSessions` files the
+character's sessions under it (all sessions when the realm's kind changed). A 304 or an unchanged ruleset does nothing.
+The daily `rulesets:refile` first puts every realm to its characters' vote again (`LearnRealms`), so a realm follows
+rulesets that were stored before any of them changed, such as those read before this order existed.
+
+The Armory scrape that once named rulesets is gone: its job, the `rulesets:detect` command and its queue are deleted. The
+`characters.armory_*` columns hold what it left and nothing reads or writes them; a later migration drops them.
+
+A character with no answer is "Not identified". A ruleset is its kind and nothing else: `rulesets` has one row
 for each kind (key and slug `normal`, `pvp`, `roleplay`, `roleplay-pvp`, `hardcore`) and one for characters whose kind
 is not known yet (`unidentified`). Every session of a character is filed under the row of its kind, since the kind is
 permanent; a session with the hardcore flag is filed under Hardcore, which is the only signal of a session that names a
 ruleset by itself (`RulesetKind::of()`). When a character's kind becomes known, `RefileSessions` decodes each of its
-sessions again (the ingest files it under the right row and refreshes the rollups); `rulesets:refile` does the same by
-hand, and daily.
+sessions again (the ingest files it under the right row and refreshes the rollups); `rulesets:refile` does the same for every
+session, by hand and daily at 04:30, after re-deciding the realms.
 
 The other signals a session reports are data of the session, not of its ruleset. They stay in the session's `extra`
 (`gr_preset`, `gr_hardcore`, `war_mode`, `game_mode`, `mode_record`), and `sessions.xp_off` carries experience gain:
@@ -2023,10 +2031,10 @@ means the name changed hands since the last read: the stored sections and the pr
 
 `bnet_characters` has three older columns, `guild_id`, `guild_slug` and `guild_name`. Nothing writes or reads them any
 more: a character's guild is the `bnet_guild_members` row for its `name_key` in a guild of its region. A later contract
-migration drops them together with the `armory_*` columns.
+migration drops them together with the `characters.armory_*` columns.
 
-`ruleset_id` is the API's ruleset (2 for Normal on every character read so far). This ship writes it and nothing else
-reads it; the Armory scrape stays the only writer of `characters.armory_kind`.
+`ruleset_id` is the API's ruleset id. It is the one place a character's ruleset from Blizzard lives (Rulesets): the profile
+read writes it, and the kind resolver, the realm vote and the session refile read it.
 
 A section is trimmed before it is stored: `_links`, display strings and transmog are dropped, and the names that
 `bnet_catalog` keeps once (an achievement, statistic, title or reputation name is stored by id, not in every

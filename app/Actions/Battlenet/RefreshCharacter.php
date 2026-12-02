@@ -26,6 +26,7 @@ class RefreshCharacter
         private readonly FetchSections $sections,
         private readonly FetchRenders $renders,
         private readonly RecordGuildMembership $membership,
+        private readonly ApplyRuleset $ruleset,
     ) {}
 
     /**
@@ -67,6 +68,7 @@ class RefreshCharacter
         if ($character->battlenet_id !== null && $character->battlenet_id !== $profile->id) {
             $this->forget($character);
         }
+        $was = $character->ruleset_id;
         $character->fill([
             'battlenet_id' => $profile->id,
             'level' => $profile->level,
@@ -80,6 +82,10 @@ class RefreshCharacter
             'last_modified' => $result->lastModified,
         ]);
         $this->membership->handle($character, $profile);
+        if ($profile->rulesetId !== null && $profile->rulesetId !== $was) {
+            $character->save();
+            $this->ruleset->handle($character);
+        }
 
         return $this->stored($character);
     }

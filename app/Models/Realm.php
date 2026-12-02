@@ -18,7 +18,7 @@ class Realm extends Model
 {
     public const string SOURCE_SEED = 'seed';
 
-    public const string SOURCE_ARMORY = 'armory';
+    public const string SOURCE_BATTLENET = 'battlenet';
 
     protected $guarded = [];
 

@@ -177,6 +177,13 @@ const CHARACTERS = {
   "red-thorn": { id: 222, then: { id: 223, modified: "Wed, 02 Dec 2026 10:00:00 GMT" } },
   "wrong-hand": { id: 999 },
   "guild-hopper": { id: 15, guild: { key: link.self, id: 900099, ...name("Quiet Court"), slug: "quiet-court" } },
+  "pvp-walker": { id: 21, ruleset: 1, guild: null },
+  "plain-walker": { id: 22, ruleset: 2, guild: null },
+  "role-walker": { id: 23, ruleset: 3, guild: null },
+  "rppvp-walker": { id: 24, ruleset: 15, guild: null },
+  "declared-walker": { id: 25, ruleset: 2, guild: null },
+  "pvp-mate": { id: 26, ruleset: 1, guild: null },
+  "odd-walker": { id: 27, ruleset: 77, guild: null },
 };
 
 function serve(port) {
@@ -245,6 +252,7 @@ function serve(port) {
       if (request.headers["if-modified-since"] === modified) return send(304, null, { "last-modified": modified });
       const body = profile(who.id, match[1], who.guild ? { guild: who.guild } : {});
       if (who.guild === null) delete body.guild;
+      if (who.ruleset !== undefined) body.ruleset = { id: who.ruleset, ...name("Forever") };
       if (who.then) Object.assign(who, who.then, { then: undefined });
       return send(200, body, { "last-modified": modified });
     }

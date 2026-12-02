@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\Battlenet\Refusals;
+
 /**
  * The rulesets of WoW Forever. A ruleset is a permanent choice for each character: the game has no call that
- * names it, so a character's kind comes from the Forever Armory or from its home realm (docs/DESIGN.md, Rulesets),
- * and a `rulesets` row carries the kind of the characters filed under it.
+ * names it, so a character's kind comes from Blizzard's profile of it or from its home realm (docs/DESIGN.md,
+ * Rulesets), and a `rulesets` row carries the kind of the characters filed under it.
  */
 enum RulesetKind: string
 {
@@ -14,6 +16,14 @@ enum RulesetKind: string
     case Roleplay = 'roleplay';
     case RoleplayPvp = 'roleplay-pvp';
     case Hardcore = 'hardcore';
+
+    /** Blizzard's ids of the rulesets that are out. Hardcore's id is not known and Hardcore is not out. */
+    private const array BATTLENET_IDS = [
+        1 => self::Pvp,
+        2 => self::Normal,
+        3 => self::Roleplay,
+        15 => self::RoleplayPvp,
+    ];
 
     public function label(): string
     {
@@ -48,17 +58,40 @@ enum RulesetKind: string
         };
     }
 
-    /** The kind the Forever Armory's ruleset slug means, or null for a slug this code does not know. */
-    public static function fromArmory(string $slug): ?self
+    /** The kind of a Blizzard ruleset id. An id this code has no kind for gives null and is logged once a day. */
+    public static function fromBattlenet(int $id): ?self
     {
-        return match (str_replace('_', '-', strtolower(trim($slug)))) {
-            'normal' => self::Normal,
-            'pvp' => self::Pvp,
-            'roleplay', 'rp' => self::Roleplay,
-            'roleplay-pvp', 'rp-pvp' => self::RoleplayPvp,
-            'hardcore' => self::Hardcore,
-            default => null,
-        };
+        $kind = self::BATTLENET_IDS[$id] ?? null;
+        if ($kind === null) {
+            Refusals::warn("ruleset id {$id}");
+        }
+
+        return $kind;
+    }
+
+    /** The Blizzard ruleset id of a kind, null for a kind that has none. */
+    public function battlenetId(): ?int
+    {
+        $id = array_search($this, self::BATTLENET_IDS, true);
+
+        return $id === false ? null : $id;
+    }
+
+    /**
+     * SQL for the kind of a Blizzard ruleset id held in a column or expression, null for an id with no kind. The
+     * expression is compared as text, so a value read out of JSON needs no cast.
+     *
+     * @param  literal-string  $expression
+     * @return literal-string
+     */
+    public static function battlenetSql(string $expression): string
+    {
+        $arms = '';
+        foreach (self::BATTLENET_IDS as $id => $kind) {
+            $arms .= " when '{$id}' then '{$kind->value}'";
+        }
+
+        return "(case ({$expression})::text{$arms} end)";
     }
 
     /** What the rulesets page says the ruleset is. */
@@ -81,7 +114,7 @@ enum RulesetKind: string
 
     /**
      * The kind a combination of recorded signals names by itself, or null. Only the hardcore flag does. The kind of
-     * everything else is the kind of its character (`rulesets.kind`), which the Armory or the realm gives.
+     * everything else is the kind of its character (`rulesets.kind`), which Blizzard's profile or the realm gives.
      */
     public static function of(?bool $hardcore, ?int $modeRecord): ?self
     {

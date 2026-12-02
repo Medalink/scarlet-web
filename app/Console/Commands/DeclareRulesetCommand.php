@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('rulesets:declare {kind : normal, pvp, roleplay or roleplay-pvp} {ids?* : character ids; none means every character with no answer whose sessions all sit under rows of this kind}')]
-#[Description('Records the ruleset the site owner confirmed for characters recorded before the Armory or a realm could name it')]
+#[Description('Records the ruleset the site owner confirmed for characters recorded before Blizzard or a realm could name it')]
 class DeclareRulesetCommand extends Command
 {
     public function handle(DeclareCharacterKind $declare, RefileSessions $refile): int

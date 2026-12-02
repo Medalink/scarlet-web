@@ -2,33 +2,35 @@
 
 namespace App\Actions\Rulesets;
 
-use App\Models\Character;
 use App\Models\Realm;
 use App\Models\RulesetKind;
+use App\Support\Battlenet\Kinds;
+use Illuminate\Support\Facades\DB;
 
 class ResolveCharacterKind
 {
     /**
      * The ruleset a character plays, or null while nothing names it: the kind the site's owner declared for it, else
-     * the ruleset of its home realm. What the Forever Armory said for the character counts only through its realm
-     * (`LearnRealm`), where accounts agree on it, because the character's name is the claim of one
-     * install and the page of that name is not tied to who uploaded it. A session that arrives before the character has a
-     * home realm brings its own realm id, so the first session of a character on a known realm is filed under its kind
-     * at once.
+     * the kind Blizzard's profile of its name gives (`Kinds`), else the ruleset of its home realm. A session that
+     * arrives before the character has a home realm brings its own realm id, so the first session of a character on a
+     * known realm is filed under its kind at once.
      */
     public function handle(int $characterId, ?int $sessionRealmId = null): ?RulesetKind
     {
-        $character = Character::query()->whereKey($characterId)->first(['id', 'declared_kind', 'home_realm_id']);
+        $character = Kinds::join(DB::table('characters'), 'characters')
+            ->where('characters.id', $characterId)
+            ->select(['characters.declared_kind', 'characters.home_realm_id', Kinds::named('named_kind')])
+            ->first();
         if ($character === null) {
             return null;
         }
-        $named = RulesetKind::tryFrom((string) $character->declared_kind);
+        $named = RulesetKind::tryFrom((string) $character->declared_kind) ?? RulesetKind::tryFrom((string) $character->named_kind);
         if ($named !== null) {
             return $named;
         }
 
         $realmId = $character->home_realm_id ?? $sessionRealmId;
 
-        return $realmId === null ? null : Realm::query()->find($realmId)?->kind();
+        return $realmId === null ? null : Realm::query()->find((int) $realmId)?->kind();
     }
 }

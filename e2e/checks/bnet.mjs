@@ -19,7 +19,23 @@ import { Skip } from "../support.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
 const GUID_PREFIX = "Player-6099-";
-const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper"];
+const WALKERS = [
+  ["Pvp-Walker", "00000015"],
+  ["Plain-Walker", "00000016"],
+  ["Role-Walker", "00000017"],
+  ["Rppvp-Walker", "00000018"],
+  ["Declared-Walker", "00000019"],
+  ["Pvp-Mate", "0000001A"],
+  ["Odd-Walker", "0000001B"],
+  ["Realm-Mate", null],
+];
+const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper", ...WALKERS.map(([name]) => name)];
+const REALM_ID = 9990001;
+const ACCOUNT_IDS = [9990001, 9990002];
+const JOB = String.raw`App\Jobs\IngestSession`;
+const UNIQUE = String.raw`Illuminate\Bus\UniqueLock`;
+const CACHE = String.raw`Illuminate\Contracts\Cache\Repository`;
+const RESOLVER =String.raw`App\Actions\Rulesets\ResolveCharacterKind`;
 const GUILD_IDS = [GUILD_ID, 900088, 900099, 900066];
 const UPLOADED = [
   ["Ashen-Quill", "00001A2B"],
@@ -119,7 +135,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
   const quoted = NAMES.map((name) => `'${name.toLowerCase()}'`).join(", ");
   const started = q("select now() - interval '1 second'");
   const clean = () => {
-    run(`delete from bnet_characters where created_at >= '${started}'; delete from bnet_characters where name_key in (${quoted}); delete from characters where name_key in (${quoted}); delete from combatants where guid like '${GUID_PREFIX}%'; delete from bnet_catalog where id >= 900000; delete from bnet_guilds where battlenet_id in (${GUILD_IDS.join(", ")});`);
+    run(`delete from sessions where character_id in (select id from characters where name_key in (${quoted})); delete from install_character where character_id in (select id from characters where name_key in (${quoted})); delete from installs where account_id in (${ACCOUNT_IDS.join(", ")}); delete from accounts where id in (${ACCOUNT_IDS.join(", ")}); update characters set home_realm_id = null where home_realm_id = ${REALM_ID}; delete from realms where id = ${REALM_ID}; delete from bnet_characters where created_at >= '${started}'; delete from bnet_characters where name_key in (${quoted}); delete from characters where name_key in (${quoted}); delete from combatants where guid like '${GUID_PREFIX}%'; delete from bnet_catalog where id >= 900000; delete from bnet_guilds where battlenet_id in (${GUILD_IDS.join(", ")});`);
   };
   const stub = await startStub();
   const settings = {
@@ -280,6 +296,8 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(stub.profileRequests("pale-ember").length, profilesBefore + 1, "enqueue picks the due character and its job reads it");
     expectEqual(row("Pale-Ember", "next_at > now() + interval '23 hours'"), "t", "the job set the next read");
 
+    await rulesets({ run, q, row, settings });
+
     const requestsBefore = stub.requests().length;
     const rowsBefore = q("select count(*) from bnet_characters");
     const guildsBefore = q("select count(*) || ',' || (select count(*) from bnet_guild_members) from bnet_guilds");
@@ -295,6 +313,58 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     artisanWith({}, "cache:forget", "battlenet:token");
     stub.close();
   }
+}
+
+async function rulesets({ run, q, row, settings }) {
+  const tinker = (code) => artisanWith(settings, "tinker", `--execute=${code}`).trim();
+  const keys = WALKERS.map(([name]) => `'${name.toLowerCase()}'`).join(", ");
+  const id = (name) => Number(q(`select id from characters where name_key = '${name.toLowerCase()}'`));
+  const mine = new Set();
+  const kind = (name) => tinker(`echo app(${RESOLVER}::class)->handle(${id(name)})?->value ?? 'none';`);
+  const refreshed = (name) => {
+    const queued = tinker(`Queue::fake(); Artisan::call('battlenet:refresh', ['name' => '${name.toLowerCase()}']); $jobs = Queue::pushed(${JOB}::class); $unique = new ${UNIQUE}(app(${CACHE}::class)); foreach ($jobs as $job) { $unique->release($job); } echo $jobs->map(fn ($job) => $job->characterId)->unique()->sort()->implode(',');`);
+    return queued === "" ? [] : queued.split(",").map(Number).filter((characterId) => mine.has(characterId));
+  };
+
+  run(`insert into realms (id, kind, source) values (${REALM_ID}, null, 'battlenet'); insert into characters (name, name_key, guid) values ${WALKERS.map(([name, tail]) => `('${name}', '${name.toLowerCase()}', ${tail === null ? "null" : `'${GUID_PREFIX}${tail}'`})`).join(", ")}; update characters set home_realm_id = ${REALM_ID} where name_key in ('pvp-walker', 'pvp-mate', 'realm-mate'); update characters set declared_kind = 'hardcore' where name_key = 'declared-walker';`);
+  for (const [name] of WALKERS) mine.add(id(name));
+  run(`insert into rulesets (key, war_mode, kind) values ('unidentified', 'unknown', null), ('hardcore', 'unknown', 'hardcore') on conflict (key) do nothing; insert into sessions (character_id, session_start, ruleset_id, start_at, end_at, played_ms, lines, has_start, ended, groups, extra, decoded_at, decoder_version) select c.id, 1000, (select id from rulesets where key = case when c.name_key = 'declared-walker' then 'hardcore' else 'unidentified' end), now(), now(), 0, 0, true, true, '{}', '{}', now(), 32767 from characters c where c.name_key in (${keys}) and c.name_key not in ('role-walker', 'rppvp-walker')`);
+  run(`insert into accounts (id) values (${ACCOUNT_IDS[0]}), (${ACCOUNT_IDS[1]}); insert into installs (id, public_key, account_id) values (gen_random_uuid(), decode(md5(random()::text), 'hex'), ${ACCOUNT_IDS[0]}), (gen_random_uuid(), decode(md5(random()::text), 'hex'), ${ACCOUNT_IDS[1]}); insert into install_character (install_id, character_id) select i.id, c.id from installs i, characters c where (i.account_id = ${ACCOUNT_IDS[0]} and c.name_key = 'pvp-walker') or (i.account_id = ${ACCOUNT_IDS[1]} and c.name_key = 'pvp-mate')`);
+  artisanWith(settings, "battlenet:enroll");
+
+  expectEqual(kind("Plain-Walker"), "none", "a character Blizzard has not been asked about has no kind");
+  expectEqual(refreshed("Plain-Walker").join(), id("Plain-Walker"), "a Normal profile files the character's sessions under Normal");
+  expectEqual(`${row("Plain-Walker", "ruleset_id")},${kind("Plain-Walker")}`, "2,normal", "Blizzard's id 2 is Normal");
+
+  expectEqual(refreshed("Role-Walker").length, 0, "a character with no session queues nothing");
+  expectEqual(`${row("Role-Walker", "ruleset_id")},${kind("Role-Walker")}`, "3,roleplay", "Blizzard's id 3 is Roleplay");
+  refreshed("Rppvp-Walker");
+  expectEqual(`${row("Rppvp-Walker", "ruleset_id")},${kind("Rppvp-Walker")}`, "15,roleplay-pvp", "Blizzard's id 15 is Roleplay PvP");
+
+  expectEqual(refreshed("Declared-Walker").length, 0, "a declared kind keeps its sessions where they are");
+  expectEqual(`${row("Declared-Walker", "ruleset_id")},${kind("Declared-Walker")}`, "2,hardcore", "a declaration wins over Blizzard's profile");
+
+  expectEqual(refreshed("Odd-Walker").length, 0, "an id Blizzard has no kind for queues nothing");
+  expectEqual(`${row("Odd-Walker", "ruleset_id")},${kind("Odd-Walker")}`, "77,none", "an unknown id is stored and leaves the kind unknown");
+
+  const mateQueued = refreshed("Pvp-Mate").join();
+  const mateState = q(`select (select count(*) from sessions where character_id = ${id("Pvp-Mate")}) || ',' || coalesce((select ruleset_id::text from bnet_characters where name_key = 'pvp-mate'), 'norow') || ',' || coalesce((select last_modified::text from bnet_characters where name_key = 'pvp-mate'), 'nolm')`);
+  expectEqual(mateQueued, id("Pvp-Mate"), `${mateState} one voter refiles the character's own sessions only`);
+  expectEqual(`${row("Pvp-Mate", "ruleset_id")},${kind("Pvp-Mate")}`, "1,pvp", "Blizzard's id 1 is PvP");
+  expectEqual(q(`select coalesce(kind, 'none') from realms where id = ${REALM_ID}`), "none", "one voter does not teach the realm");
+  expectEqual(kind("Realm-Mate"), "none", "a character with no profile on an unlearned realm has no kind");
+
+  const widened = refreshed("Pvp-Walker");
+  expectEqual(q(`select kind || ',' || source from realms where id = ${REALM_ID}`), "pvp,battlenet", "two voters teach the realm the kind");
+  expectEqual(kind("Realm-Mate"), "pvp", "a character with no profile takes its learned realm's kind");
+  expect([id("Pvp-Walker"), id("Pvp-Mate"), id("Realm-Mate")].every((characterId) => widened.includes(characterId)), `a learned realm refiles the sessions of every character on it (queued ${widened.join()} of ${[...mine].join()}; sessions ${q(`select string_agg(character_id || ':' || ruleset_id, ' ') from sessions where character_id in (${[...mine].join(",")})`)})`);
+
+  expectEqual(refreshed("Pvp-Walker").length, 0, "a 304 refiles nothing");
+  expectEqual(refreshed("Pvp-Mate").length, 0, "a second read with the same ruleset refiles nothing");
+
+  run(`update realms set kind = null where id = ${REALM_ID}`);
+  const daily = tinker(`Queue::fake(); Artisan::call('rulesets:refile'); echo Artisan::output();`);
+  expectEqual(`${/(\d+) realms re-decided/.exec(daily)?.[1] ?? daily},${q(`select coalesce(kind, 'none') from realms where id = ${REALM_ID}`)}`, "1,pvp", "the daily refile re-decides a realm from rulesets stored before");
 }
 
 async function guilds({ run, q, row, stub, settings, forgetPause }) {
