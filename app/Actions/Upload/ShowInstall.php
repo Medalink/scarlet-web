@@ -4,6 +4,7 @@ namespace App\Actions\Upload;
 
 use App\Models\Install;
 use App\Models\LinkCode;
+use App\Support\LinkJudge;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,7 @@ class ShowInstall
                 'last_seen_at' => $this->time($install->last_seen_at),
             ],
             'linked' => $install->account_id !== null,
+            'relink' => $install->account_id !== null && ! LinkJudge::holdsBattlenet($install->account_id),
             'link_code_expires_at' => $code === null ? null : $this->time($code->expires_at),
             'characters' => DB::table('install_character')->where('install_id', $install->id)->count(),
         ];

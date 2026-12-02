@@ -2173,7 +2173,10 @@ install still belongs to the old account, so `LinkJudge` lets a link code of an 
 Battle.net identity be redeemed by another account (`Ready` instead of `OtherAccount`), and `LinkInstall` moves the
 install, and the characters it sent that the old account held, to the new account. Only the install's own key signs a
 link code (Linking the app), so only the player's PC can ask for the move; `IssueLinkCode` issues a code for an install
-of such an account too, and answers `409 already_linked` only when the owner holds Battle.net.
+of such an account too, and answers `409 already_linked` only when the owner holds Battle.net. `GET /installs/me`
+answers `relink` true for an install whose account holds no Battle.net, and the app offers "Link to my account" while
+`linked` is false or `relink` is true. `linked` keeps its meaning (an account owns the install), so an older app reads
+it as before and does not offer the move.
 
 Stored per identity: provider and the provider's subject id, and for Battle.net the BattleTag
 (`identities.battletag`, from `/oauth/userinfo`, written at every Battle.net sign-in and claim; the subject is the

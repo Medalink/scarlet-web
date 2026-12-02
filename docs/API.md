@@ -139,10 +139,13 @@ that already exists answers `200` with the same install, so a retry after a lost
 
 ```json
 {"install": {"id": "...", "name": "...", "created_at": "...", "last_seen_at": "..."},
- "linked": false, "link_code_expires_at": null, "characters": 3}
+ "linked": false, "relink": false, "link_code_expires_at": null, "characters": 3}
 ```
 
-`linked` turns true once the player confirms a link code in the browser; the app polls this.
+`linked` turns true once the player confirms a link code in the browser; the app polls this. `relink` is true for a
+linked install whose account has no Battle.net sign-in (an account that signed in only with Google, which was removed):
+`POST /installs/link-code` gives such an install a code, and redeeming it moves the install to the account that
+redeems it, so the app offers the link again.
 `link_code_expires_at` is set while an unused code is waiting.
 
 ### `GET /installs/me/feats`
