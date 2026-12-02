@@ -4,6 +4,7 @@ namespace App\Actions\Battlenet;
 
 use App\Models\BnetCharacter;
 use App\Models\BnetCharacterSection;
+use App\Models\BnetGuildMember;
 use App\Support\Battlenet\Client;
 use App\Support\Battlenet\DueRules;
 use App\Support\Battlenet\Outcome;
@@ -16,8 +17,7 @@ class RefreshCharacter
 {
     private const array HOLDER_FIELDS = [
         'battlenet_id', 'level', 'class_id', 'race_id', 'gender', 'faction', 'ruleset_id', 'achievement_points',
-        'last_login_at', 'last_modified', 'sections_login_at', 'guild_id', 'guild_slug', 'guild_name',
-        'main_file', 'avatar_file',
+        'last_login_at', 'last_modified', 'sections_login_at', 'main_file', 'avatar_file',
     ];
 
     public function __construct(
@@ -25,6 +25,7 @@ class RefreshCharacter
         private readonly DueRules $rules,
         private readonly FetchSections $sections,
         private readonly FetchRenders $renders,
+        private readonly RecordGuildMembership $membership,
     ) {}
 
     /**
@@ -77,10 +78,8 @@ class RefreshCharacter
             'achievement_points' => $profile->achievementPoints,
             'last_login_at' => $profile->lastLogin,
             'last_modified' => $result->lastModified,
-            'guild_id' => $profile->guildId,
-            'guild_slug' => $profile->guildSlug,
-            'guild_name' => $profile->guildName,
         ]);
+        $this->membership->handle($character, $profile);
 
         return $this->stored($character);
     }
@@ -130,6 +129,7 @@ class RefreshCharacter
     private function forget(BnetCharacter $character): void
     {
         BnetCharacterSection::query()->where('character_id', $character->id)->delete();
+        BnetGuildMember::query()->ofCharacter($character)->delete();
         $character->fill(array_fill_keys(self::HOLDER_FIELDS, null));
     }
 }

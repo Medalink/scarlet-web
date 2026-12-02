@@ -2015,9 +2015,15 @@ means the name changed hands since the last read: the stored sections and the pr
 
 | Table | Holds |
 | --- | --- |
-| `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, guild id, slug and name, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
+| `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
 | `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
 | `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation` |
+| `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
+| `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
+
+`bnet_characters` has three older columns, `guild_id`, `guild_slug` and `guild_name`. Nothing writes or reads them any
+more: a character's guild is the `bnet_guild_members` row for its `name_key` in a guild of its region. A later contract
+migration drops them together with the `armory_*` columns.
 
 `ruleset_id` is the API's ruleset (2 for Normal on every character read so far). This ship writes it and nothing else
 reads it; the Armory scrape stays the only writer of `characters.armory_kind`.
@@ -2062,6 +2068,37 @@ scheduler host. `FetchCharacter` reads the profile with `If-Modified-Since`; on 
 Sections are read again when the profile's `last_login_at` is newer than `sections_login_at`, or when a section the tier
 keeps is missing; a refused section leaves `sections_login_at` as it was. `battlenet:refresh {name?}` reads one
 character, or the next due rows, by hand; `battlenet:status` prints the counts by tier and what is due.
+
+### Guilds
+
+A character belongs to at most one guild per region, and `bnet_guild_members` is the only place that says which. A
+profile read upserts the guild it names and the character's member row, and removes the character's rows in every other
+guild of the region, or all of them when the profile names no guild. The profile's guild needs an id, a slug and a name
+or it counts as none.
+
+`battlenet:guilds` (every five minutes) queues up to `guild_enqueue_limit` (500) due guilds on `battlenet-bulk`; it is
+its own command because guilds are another table with their own limit and one queue, while `battlenet:enqueue` picks
+characters by tier. `FetchGuild` (unique per guild) asks for `data/wow/guild/{slug}/roster` with the stored
+`Last-Modified`; a 304 changes only `next_at`. On a changed roster it reads the guild's own body, checks both (the guild
+id must match, every member needs a name, id, level, class, race and rank) and replaces the roster whole in one short
+transaction, removing each member from any other guild of the region. A body that fails the check stores nothing, is
+warned about once a day and is read again in 24 hours. The roster keeps every member, below level 10 too.
+
+| After | Next read |
+| --- | --- |
+| Roster read or 304, guild with an Uploader member | 1 day |
+| Roster read or 304, any other guild | 7 days |
+| 404 | like a Logged character: 1 day, weekly after 7 misses; the guild is deleted at the 15th miss unless an Uploader is a member |
+| Refused | 24 hours |
+| 429, 5xx, timeout | 1 hour, or the `Retry-After` when longer |
+
+Budget, as estimates: a guild costs 2 requests on a changed roster and 1 on a 304. About 1,500 guilds is under 3,000
+requests for a first read and 1,500 a day while rosters are unchanged, about 5 minutes of the pace. A live guild of 70
+members stored 176 bytes for the guild and 5.6 kB for its members (about 80 bytes a member), so 1,500 guilds of that size
+are about 8.5 MB and some 20,000 member rows.
+
+The Blizzard stand-in of the e2e lane (`e2e/bnet-stub.mjs`) is checked against the real API by `e2e/bnet-drift.mjs`,
+which compares every key path and JSON type of each fixture with a live body; DEV.md, Checks before a ship, says how to run it.
 
 ### Measured size and requests
 

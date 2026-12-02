@@ -7,6 +7,9 @@
  *   node e2e/bnet-stub.mjs ask <port> <path>   prints the answer of GET <path> from a stub on this machine
  *   node e2e/bnet-stub.mjs stop <port>         stops it
  *
+ * It serves guilds at /data/wow/guild/{slug} and /data/wow/guild/{slug}/roster, whose roster version
+ * /_stub/roster/{slug}/{version} sets ("v1" until then; "bad" is a body a member of which has no level).
+ *
  * It also serves the images the media section points at: /assets/main.png, /assets/avatar-<version>.jpg (the version is
  * "v1" until /_stub/avatar/<version> sets another), /assets/html.jpg (not an image) and /assets/lying.png (jpeg bytes
  * under a png type).
@@ -23,6 +26,7 @@ export const CLIENT_ID = "e2e-client";
 export const CLIENT_SECRET = "e2e-secret";
 export const TOKEN = "e2e-token";
 const LAST_MODIFIED = "Tue, 01 Dec 2026 10:00:00 GMT";
+export const GUILD_ID = 900077;
 const DAY_MS = 86_400_000;
 const LAST_LOGIN = Date.now() - 2 * DAY_MS;
 
@@ -31,7 +35,7 @@ export const JPG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////
 
 const name = (value) => ({ name: value });
 const link = { self: { href: "https://stub.invalid/self" } };
-const character = (id, key) => ({ key: link.self, name: key, id, realm: { id: 1, slug: "stub" } });
+const character = (id, key) => ({ key: link.self, name: key, id });
 
 export function profile(id, key, extra = {}) {
   return {
@@ -42,14 +46,11 @@ export function profile(id, key, extra = {}) {
     faction: { type: "ALLIANCE", ...name("Alliance") },
     race: { id: 1, ...name("Human") },
     character_class: { id: 2, ...name("Paladin") },
-    active_spec: { id: 3 },
-    realm: { id: 1, slug: "stub" },
     level: 60,
     achievement_points: 120,
     last_login_timestamp: LAST_LOGIN,
     ruleset: { id: 4, ...name("Forever") },
-    guild: { id: 77, ...name("Lantern Hall"), slug: "lantern-hall" },
-    equipment: link,
+    guild: { key: link.self, id: GUILD_ID, ...name("Lantern Hall"), slug: "lantern-hall" },
     ...extra,
   };
 }
@@ -113,9 +114,61 @@ export function sections(id, key, assets = "https://render.invalid", avatar = "v
   };
 }
 
+const ROSTER_MODIFIED = { v1: LAST_MODIFIED, v2: "Wed, 02 Dec 2026 10:00:00 GMT", bad: "Thu, 03 Dec 2026 10:00:00 GMT" };
+
+export const GUILDS = {
+  "lantern-hall": { id: GUILD_ID, name: "Lantern Hall", rosters: { v1: [["Ashen", "Quill", 6699, 60, 2, 1, 0], ["Pale", "Ember", 32, 52, 2, 1, 2], ["Tiny", "Sprout", 40, 4, 2, 1, 4], ["Wandering", "Soul", 41, 30, 2, 1, 3]], v2: [["Ashen", "Quill", 6699, 60, 2, 1, 1], ["Tiny", "Sprout", 40, 5, 2, 1, 4], ["New", "Face", 42, 12, 2, 1, 4]], bad: [["Ashen", "Quill", 6699, 60, 2, 1, 0], ["Pale", "Ember", 32, null, 2, 1, 2]] } },
+  "quiet-court": { id: 900099, name: "Quiet Court", rosters: { v1: [["Lone", "Reed", 50, 33, 2, 1, 0], ["Guild", "Hopper", 15, 40, 2, 1, 1]] } },
+  "ember-court": { id: 900088, name: "Ember Court", rosters: { v1: [["Ember", "Warden", 60, 41, 2, 1, 0]] } },
+};
+
+export function guild(slug, entry) {
+  const faction = { type: "ALLIANCE", ...name("Alliance") };
+  const art = { id: 1, media: { key: link.self, id: 1 } };
+  const color = { id: 1, rgba: { r: 1, g: 2, b: 3, a: 1 } };
+  return {
+    _links: link,
+    id: entry.id,
+    name: entry.name,
+    faction,
+    achievement_points: 10,
+    member_count: Object.values(entry.rosters).at(0).length,
+    crest: { emblem: { ...art, color }, border: { ...art, color }, background: { color } },
+    roster: link.self,
+    achievements: link.self,
+    created_timestamp: 1_700_000_000_000,
+    activity: link.self,
+    slug,
+    ruleset: { key: link.self, ...name("Forever"), id: 4 },
+    name_search: entry.name.toLowerCase(),
+  };
+}
+
+export function roster(slug, entry, version) {
+  const rows = entry.rosters[version] ?? entry.rosters.v1;
+  return {
+    _links: link,
+    guild: { key: link.self, ...name(entry.name), id: entry.id, faction: { type: "ALLIANCE", ...name("Alliance") }, slug },
+    members: rows.map(([first, last, id, level, classId, raceId, rank]) => ({
+      character: {
+        key: link.self,
+        ...name(first),
+        id,
+        ...(level === null ? {} : { level }),
+        playable_class: { key: link.self, id: classId },
+        playable_race: { key: link.self, id: raceId },
+        faction: { type: "ALLIANCE" },
+        surname: last,
+        slug: `${first}-${last}`.toLowerCase(),
+      },
+      rank,
+    })),
+  };
+}
+
 const CHARACTERS = {
   "ashen-quill": { id: 6699 },
-  "pale-ember": { id: 32 },
+  "pale-ember": { id: 32, guild: null },
   "dusk-marrow": { id: 10, missing: true },
   "storm-hollow": { id: 11, limited: 120 },
   "late-comer": { id: 12, missing: true },
@@ -123,12 +176,14 @@ const CHARACTERS = {
   "odd-section": { id: 14, brokenSection: "equipment" },
   "red-thorn": { id: 222, then: { id: 223, modified: "Wed, 02 Dec 2026 10:00:00 GMT" } },
   "wrong-hand": { id: 999 },
+  "guild-hopper": { id: 15, guild: { key: link.self, id: 900099, ...name("Quiet Court"), slug: "quiet-court" } },
 };
 
 function serve(port) {
   const log = [];
   const characters = structuredClone(CHARACTERS);
   let avatar = "v1";
+  const versions = {};
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://stub.invalid");
     const send = (status, body, headers = {}) => {
@@ -143,6 +198,11 @@ function serve(port) {
     const set = url.pathname.match(/^\/_stub\/avatar\/(\w+)$/);
     if (set) {
       avatar = set[1];
+      return send(200, {});
+    }
+    const setRoster = url.pathname.match(/^\/_stub\/roster\/([\w-]+)\/(\w+)$/);
+    if (setRoster) {
+      versions[setRoster[1]] = setRoster[2];
       return send(200, {});
     }
     log.push({ method: request.method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: request.headers });
@@ -162,6 +222,15 @@ function serve(port) {
       return send(200, { access_token: TOKEN, token_type: "bearer", expires_in: 86_399 });
     }
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { code: 401, type: "BLZWEBAPI00000401" });
+    const guildMatch = url.pathname.match(/^\/data\/wow\/guild\/([^/]+)(\/roster)?$/);
+    if (guildMatch) {
+      const entry = GUILDS[guildMatch[1]];
+      if (!entry) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
+      const version = versions[guildMatch[1]] ?? "v1";
+      const stamp = guildMatch[2] ? ROSTER_MODIFIED[version] : LAST_MODIFIED;
+      if (request.headers["if-modified-since"] === stamp) return send(304, null, { "last-modified": stamp });
+      return send(200, guildMatch[2] ? roster(guildMatch[1], entry, version) : guild(guildMatch[1], entry), { "last-modified": stamp });
+    }
     const match = url.pathname.match(/^\/profile\/wow\/character\/([^/]+)(?:\/(.+))?$/);
     const who = match ? characters[match[1]] : undefined;
     if (!match || !who || who.missing) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
@@ -174,7 +243,8 @@ function serve(port) {
         return send(200, body, { "last-modified": modified });
       }
       if (request.headers["if-modified-since"] === modified) return send(304, null, { "last-modified": modified });
-      const body = profile(who.id, match[1]);
+      const body = profile(who.id, match[1], who.guild ? { guild: who.guild } : {});
+      if (who.guild === null) delete body.guild;
       if (who.then) Object.assign(who, who.then, { then: undefined });
       return send(200, body, { "last-modified": modified });
     }

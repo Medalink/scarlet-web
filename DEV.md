@@ -129,6 +129,15 @@ flag on its pages show Scarlet 0 and from addons 65, 56 and 65, with it off they
 `ADDON_PAGES_DIR=<folder>` writes the pages it read there (`only-` before the name for that character), so two runs can
 be compared with `diff` after the per-run tokens and the port are replaced.
 
+`node e2e/bnet-drift.mjs` checks the Blizzard stand-in of the Battle.net lane (`e2e/bnet-stub.mjs`) against the real WoW
+Forever API. Export `BATTLENET_CLIENT_ID`, `BATTLENET_CLIENT_SECRET` and `BATTLENET_REGION` (the values of the app's
+`.env`) and run it with Node 24, no server and no install; without them it prints `skip:` and exits 0. It reads the
+public pages of https://scarletweb.io (`DRIFT_SITE` points it elsewhere) for up to five characters of level 10 or more,
+runs the stub's scenarios against the API (token, profile, every section, a render asset, a guild and its roster, an
+unknown name, `If-Modified-Since`) and prints one `ok` or `drift` line each, with the key path that differs and no
+character name. Exit 0 means no drift, 1 drift, 2 that Blizzard or the site could not be reached. A key the app reads
+with a default and that no sampled character has is listed on its `ok` line. A run makes about 100 requests, paced at 120 ms.
+
 `node e2e/class-rows.mjs` is a third check that needs no server and runs in under a second. It decodes the Spell-Ledger
 fixture (`e2e/ledger-lines.mjs`, a rogue of the second install: seven fights, two deaths and a level-up) with the real
 `scarlet-part` binary and compares the 130 rows of the six class tables (docs/ROWS.md, "The class tables") with

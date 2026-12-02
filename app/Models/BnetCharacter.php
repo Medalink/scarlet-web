@@ -29,9 +29,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_login_at
  * @property string|null $last_modified the profile's Last-Modified, sent back as If-Modified-Since
  * @property Carbon|null $sections_login_at the last login the stored sections were read at
- * @property int|null $guild_id
- * @property string|null $guild_slug
- * @property string|null $guild_name
  * @property string|null $main_file the stored full-body render, named by the sha1 of its address
  * @property string|null $avatar_file the stored avatar
  * @property Carbon|null $seen_at

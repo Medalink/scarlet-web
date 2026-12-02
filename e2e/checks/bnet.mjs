@@ -14,12 +14,13 @@ import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import path from "node:path";
 import { runner } from "../market-seed.mjs";
-import { CLIENT_ID, CLIENT_SECRET, JPG, PNG } from "../bnet-stub.mjs";
+import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, JPG, PNG } from "../bnet-stub.mjs";
 import { Skip } from "../support.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
 const GUID_PREFIX = "Player-6099-";
-const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand"];
+const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper"];
+const GUILD_IDS = [GUILD_ID, 900088, 900099, 900066];
 const UPLOADED = [
   ["Ashen-Quill", "00001A2B"],
   ["Dusk-Marrow", "0000000A"],
@@ -28,6 +29,7 @@ const UPLOADED = [
   ["Odd-Section", "0000000E"],
   ["Red-Thorn", null],
   ["Wrong-Hand", "00000001"],
+  ["Guild-Hopper", "0000000F"],
 ];
 const LOGGED = [
   ["Pale-Ember", "00000020"],
@@ -77,6 +79,8 @@ async function startStub() {
     profileRequests: (key) => requests().filter((entry) => entry.path === `/profile/wow/character/${key}`),
     sectionRequests: (key) => requests().filter((entry) => entry.path.startsWith(`/profile/wow/character/${key}/`)),
     setAvatar: (version) => ask(["ask", port, `/_stub/avatar/${version}`]),
+    guildRequests: (slug, tail = "") => requests().filter((entry) => entry.path === `/data/wow/guild/${slug}${tail}`),
+    setRoster: (slug, version) => ask(["ask", port, `/_stub/roster/${slug}/${version}`]),
     assetRequests: () => requests().filter((entry) => entry.path.startsWith("/assets/")),
     close: () => {
       try {
@@ -115,7 +119,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
   const quoted = NAMES.map((name) => `'${name.toLowerCase()}'`).join(", ");
   const started = q("select now() - interval '1 second'");
   const clean = () => {
-    run(`delete from bnet_characters where created_at >= '${started}'; delete from bnet_characters where name_key in (${quoted}); delete from characters where name_key in (${quoted}); delete from combatants where guid like '${GUID_PREFIX}%'; delete from bnet_catalog where id >= 900000;`);
+    run(`delete from bnet_characters where created_at >= '${started}'; delete from bnet_characters where name_key in (${quoted}); delete from characters where name_key in (${quoted}); delete from combatants where guid like '${GUID_PREFIX}%'; delete from bnet_catalog where id >= 900000; delete from bnet_guilds where battlenet_id in (${GUILD_IDS.join(", ")});`);
   };
   const stub = await startStub();
   const settings = {
@@ -151,7 +155,8 @@ export async function commandsReadTheProfilesAndSections(ctx) {
 
     refresh("Ashen-Quill");
     expectEqual(row("Ashen-Quill", "battlenet_id || ',' || level || ',' || class_id || ',' || race_id || ',' || gender || ',' || faction || ',' || ruleset_id || ',' || achievement_points || ',' || misses"), "6699,60,2,1,female,alliance,4,120,0", "the profile's fields");
-    expectEqual(row("Ashen-Quill", "guild_id || ',' || guild_slug || ',' || guild_name"), "77,lantern-hall,Lantern Hall", "the guild on the character row");
+    expectEqual(row("Ashen-Quill", "guild_id is null and guild_slug is null and guild_name is null"), "t", "the character row no longer holds a guild");
+    expectEqual(q(`select g.battlenet_id || ',' || g.name || ',' || g.region || ',' || coalesce(g.roster_at::text, 'none') || ',' || m.level || ',' || m.class_id || ',' || m.race_id || ',' || coalesce(m.rank::text, 'none') from bnet_guilds g join bnet_guild_members m on m.guild_id = g.id where m.name_key = 'ashen-quill'`), `${GUILD_ID},Lantern Hall,us,none,60,2,1,none`, "the profile's guild and the member row, with no rank until a roster is read");
     expect(row("Ashen-Quill", "last_modified is not null and sections_login_at = last_login_at and checked_at is not null") === "t", "a stored read keeps the Last-Modified, the login its sections follow and the time it was read");
     expectEqual(hoursAhead("Ashen-Quill"), 24, "an Uploader who logged in lately is read again in a day");
     expectEqual(sectionCount("Ashen-Quill"), SECTIONS, "an Uploader keeps every section");
@@ -267,6 +272,8 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(hoursAhead("Odd-Section"), 24, "a refused section puts the character back a day");
     expectEqual(artisanWith({}, "tinker", "--execute=echo cache()->has('battlenet:unreadable:equipment') ? 'warned' : 'silent';").trim(), "warned", "the refused section is warned about once a day");
 
+    await guilds({ run, q, row, stub, settings, forgetPause });
+
     run("update bnet_characters set next_at = now() + interval '1 day' where name_key <> 'pale-ember'; update bnet_characters set next_at = now() - interval '1 minute' where name_key = 'pale-ember'");
     const profilesBefore = stub.profileRequests("pale-ember").length;
     artisanWith({ ...settings, QUEUE_CONNECTION: "sync" }, "battlenet:enqueue");
@@ -275,10 +282,12 @@ export async function commandsReadTheProfilesAndSections(ctx) {
 
     const requestsBefore = stub.requests().length;
     const rowsBefore = q("select count(*) from bnet_characters");
+    const guildsBefore = q("select count(*) || ',' || (select count(*) from bnet_guild_members) from bnet_guilds");
     const off = { ...settings, BATTLENET_CLIENT_ID: "" };
-    for (const command of [["battlenet:enroll"], ["battlenet:enqueue"], ["battlenet:refresh", "ashen-quill"]]) artisanWith(off, ...command);
+    for (const command of [["battlenet:enroll"], ["battlenet:enqueue"], ["battlenet:guilds"], ["battlenet:refresh", "ashen-quill"]]) artisanWith(off, ...command);
     expectEqual(stub.requests().length, requestsBefore, "without a client id no command asks Blizzard");
     expectEqual(q("select count(*) from bnet_characters"), rowsBefore, "without a client id no command changes a row");
+    expectEqual(q("select count(*) || ',' || (select count(*) from bnet_guild_members) from bnet_guilds"), guildsBefore, "without a client id no command changes a guild");
   } finally {
     forgetRenders();
     clean();
@@ -286,4 +295,82 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     artisanWith({}, "cache:forget", "battlenet:token");
     stub.close();
   }
+}
+
+async function guilds({ run, q, row, stub, settings, forgetPause }) {
+  const artisan = (...args) => artisanWith({ ...settings, QUEUE_CONNECTION: "sync" }, ...args);
+  const guild = (slug, columns) => q(`select ${columns} from bnet_guilds where slug = '${slug}'`);
+  const members = (slug) => q(`select coalesce(string_agg(m.name_key, ',' order by m.name_key), '') from bnet_guild_members m join bnet_guilds g on g.id = m.guild_id where g.slug = '${slug}'`);
+  const memberOf = (key, columns) => q(`select coalesce(string_agg((${columns})::text, ' ' order by g.battlenet_id), '') from bnet_guild_members m join bnet_guilds g on g.id = m.guild_id where m.name_key = '${key}'`);
+  const hoursAhead = (slug) => guild(slug, "round(extract(epoch from next_at - now()) / 3600.0)::int");
+  const fetch = (slug) => {
+    run(`update bnet_guilds set next_at = case when slug = '${slug}' then now() - interval '1 minute' else now() + interval '2 days' end`);
+    artisan("battlenet:guilds");
+  };
+  const addGuild = (id, slug, name) => run(`insert into bnet_guilds (battlenet_id, region, slug, name, next_at, created_at, updated_at) values (${id}, 'us', '${slug}', '${name}', now() + interval '2 days', now(), now())`);
+  const addMember = (id, key, name) => run(`insert into bnet_guild_members (guild_id, name_key, name, level, class_id, race_id) select id, '${key}', '${name}', 30, 2, 1 from bnet_guilds where region = 'us' and battlenet_id = ${id}`);
+  forgetPause();
+
+  expectEqual(members("lantern-hall"), "ashen-quill,odd-section,red-thorn", "a profile makes its character a member of its guild");
+  expectEqual(guild("lantern-hall", "roster_at is null and next_at <= now()"), "t", "a guild a profile named waits for its roster");
+
+  addGuild(900088, "ember-court", "Ember Court");
+  addMember(900088, "wandering-soul", "Wandering-Soul");
+  fetch("lantern-hall");
+  expectEqual(members("lantern-hall"), "ashen-quill,pale-ember,tiny-sprout,wandering-soul", "the roster replaces the stored members whole");
+  expectEqual(memberOf("tiny-sprout", "m.level"), 4, "a member below level 10 is kept");
+  expectEqual(memberOf("ashen-quill", "m.rank"), 0, "the roster gives the rank");
+  expectEqual(memberOf("wandering-soul", "g.battlenet_id"), GUILD_ID, "a member who left another guild is removed from it");
+  expectEqual(guild("lantern-hall", "faction || ',' || ruleset_id || ',' || member_count || ',' || (created_ts is not null) || ',' || (roster_at is not null) || ',' || misses"), "alliance,4,4,true,true,0", "the guild's own body is stored");
+  expectEqual(hoursAhead("lantern-hall"), 24, "a guild with an Uploader member is read again in a day");
+  expectEqual(`${stub.guildRequests("lantern-hall").length},${stub.guildRequests("lantern-hall", "/roster").length}`, "1,1", "one request for the guild and one for its roster");
+  expect(stub.guildRequests("lantern-hall", "/roster").every((request) => request.headers["battlenet-namespace"] === "profile-forever-us" && request.headers.authorization === "Bearer e2e-token"), "a roster request carries the namespace and the token");
+
+  fetch("ember-court");
+  expectEqual(members("ember-court"), "ember-warden", "a guild's roster is stored under the guild whose profile named it");
+  expectEqual(hoursAhead("ember-court"), 168, "a guild with no Uploader member is read again in a week");
+
+  addMember(GUILD_ID, "guild-hopper", "Guild-Hopper");
+  artisanWith(settings, "battlenet:refresh", "guild-hopper");
+  expectEqual(memberOf("guild-hopper", "g.battlenet_id"), 900099, "a profile that names another guild removes the member from the old one");
+  expectEqual(guild("quiet-court", "battlenet_id"), 900099, "the other guild is stored from the profile");
+
+  run("update bnet_characters set last_modified = null where name_key = 'pale-ember'");
+  artisanWith(settings, "battlenet:refresh", "pale-ember");
+  expectEqual(memberOf("pale-ember", "g.battlenet_id"), "", "a profile that names no guild removes the member");
+
+  fetch("lantern-hall");
+  const rosterAsks = stub.guildRequests("lantern-hall", "/roster");
+  expect(rosterAsks.length === 2 && rosterAsks[1].headers["if-modified-since"] !== undefined, "the second roster read asks with If-Modified-Since");
+  expectEqual(stub.guildRequests("lantern-hall").length, 1, "a 304 reads no guild body");
+  expectEqual(members("lantern-hall"), "ashen-quill,tiny-sprout,wandering-soul", "a 304 keeps the stored roster");
+
+  stub.setRoster("lantern-hall", "v2");
+  fetch("lantern-hall");
+  expectEqual(members("lantern-hall"), "ashen-quill,new-face,tiny-sprout", "a changed roster replaces the old one and drops who left");
+  expectEqual(`${memberOf("tiny-sprout", "m.level")},${memberOf("ashen-quill", "m.rank")}`, "5,1", "a member's level and rank follow the roster");
+  expectEqual(memberOf("wandering-soul", "g.battlenet_id"), "", "a member of no roster is in no guild");
+
+  const before = guild("lantern-hall", "roster_at || ',' || last_modified");
+  artisanWith({}, "cache:forget", "battlenet:unreadable:guild roster");
+  stub.setRoster("lantern-hall", "bad");
+  const bodiesBefore = stub.guildRequests("lantern-hall").length;
+  fetch("lantern-hall");
+  expectEqual(members("lantern-hall"), "ashen-quill,new-face,tiny-sprout", "a roster body with a member that lacks a field stores nothing");
+  expectEqual(memberOf("ashen-quill", "m.rank"), 1, "a refused roster leaves every rank");
+  expectEqual(guild("lantern-hall", "roster_at || ',' || last_modified"), before, "a refused roster leaves the roster time and its Last-Modified");
+  expectEqual(stub.guildRequests("lantern-hall").length, bodiesBefore, "a refused roster asks for no guild body");
+  expectEqual(hoursAhead("lantern-hall"), 24, "a refused roster is read again in a day");
+  expectEqual(artisanWith({}, "tinker", "--execute=echo cache()->has('battlenet:unreadable:guild roster') ? 'warned' : 'silent';").trim(), "warned", "a refused roster is warned about once a day");
+
+  addGuild(900066, "gone-guild", "Gone Guild");
+  fetch("gone-guild");
+  expectEqual(guild("gone-guild", "misses"), 1, "a guild the API does not hold counts a miss");
+  expectEqual(hoursAhead("gone-guild"), 24, "a missing guild is asked for again in a day");
+  run("update bnet_guilds set misses = 14 where slug = 'gone-guild'");
+  fetch("gone-guild");
+  expectEqual(q("select count(*) from bnet_guilds where slug = 'gone-guild'"), 0, "a guild with no Uploader member is dropped after 15 misses");
+
+  expect(artisanWith(settings, "battlenet:status").includes("guilds: "), "the status counts the guilds");
+  run("update bnet_guilds set next_at = now() + interval '1 day'");
 }

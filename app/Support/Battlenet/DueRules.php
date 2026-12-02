@@ -17,6 +17,12 @@ final class DueRules
         return Carbon::now()->addDays((int) config($active ? 'scarlet.battlenet.active_days' : 'scarlet.battlenet.idle_days'));
     }
 
+    /** A guild whose roster was read, or found unchanged: daily when an Uploader is a member, weekly otherwise. */
+    public function afterGuildRead(bool $hasUploader): Carbon
+    {
+        return Carbon::now()->addDays((int) config($hasUploader ? 'scarlet.battlenet.active_days' : 'scarlet.battlenet.idle_days'));
+    }
+
     /**
      * The API holds no profile: asked daily, weekly once it was missed often. A level known to be under the lowest the
      * API holds is not asked daily at all.

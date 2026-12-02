@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\BnetCatalog;
 use App\Models\BnetCharacter;
 use App\Models\BnetCharacterSection;
+use App\Models\BnetGuild;
+use App\Models\BnetGuildMember;
 use App\Support\Battlenet\Client;
 use App\Support\Battlenet\Pacer;
 use App\Support\Battlenet\Subject;
@@ -32,6 +34,13 @@ class BattlenetStatusCommand extends Command
                 (clone $rows)->where('misses', '>', 0)->count(),
             ));
         }
+        $this->line(sprintf(
+            'guilds: %d rows, %d due, %d missing, %d members',
+            BnetGuild::query()->count(),
+            BnetGuild::query()->where('next_at', '<=', now())->count(),
+            BnetGuild::query()->where('misses', '>', 0)->count(),
+            BnetGuildMember::query()->count(),
+        ));
         $this->line(BnetCharacterSection::query()->count().' sections, '.BnetCatalog::query()->count().' catalog names');
 
         return self::SUCCESS;

@@ -130,6 +130,7 @@ return [
         'auth_pause_seconds' => 600,
         'default_retry_after' => 60,
         'enqueue_limit' => 3000,
+        'guild_enqueue_limit' => 500,
         'active_days' => 1,
         'idle_days' => 7,
         'active_login_days' => 14,
