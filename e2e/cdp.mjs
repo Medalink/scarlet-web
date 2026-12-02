@@ -8,10 +8,13 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { ORIGIN_COOKIE, sleep } from "./support.mjs";
 
 const NOISE = /fonts\.g/;
+const SCRATCH_PREFIX = "scarlet-web-e2e-browser-";
+const OLD_SCRATCH_AGE_MS = 6 * 60 * 60 * 1000;
 const BOOT_MS = 15_000;
 const LOAD_MS = 10_000;
 const POLL_MS = 25;
@@ -24,6 +27,68 @@ export function browserCommand(explicit) {
   if (process.platform === "win32") return "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
   if (process.platform === "linux") return "chromium";
   throw new Error(`no browser is known for ${process.platform}: pass --browser <path>`);
+}
+
+/** Makes the profile folder for one run, named for the run's pid so a later run can sweep what this one left. */
+export function browserScratch() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), `${SCRATCH_PREFIX}${process.pid}-`));
+}
+
+function pidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function killProcessesUsing(what, ownPid) {
+  if (process.platform === "win32") {
+    spawnSync(
+      "pwsh",
+      ["-NoProfile", "-Command", `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${what}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`],
+      { stdio: "ignore", windowsHide: true, timeout: 30_000 },
+    );
+    return;
+  }
+  for (const entry of fs.readdirSync("/proc", { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^\d+$/.test(entry.name) || Number(entry.name) === ownPid) continue;
+    let commandLine;
+    try {
+      commandLine = fs.readFileSync(`/proc/${entry.name}/cmdline`, "utf8");
+    } catch {
+      continue;
+    }
+    if (commandLine.includes(what)) {
+      try {
+        process.kill(Number(entry.name), "SIGKILL");
+      } catch {}
+    }
+  }
+}
+
+function removeScratch(scratch) {
+  try {
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } catch (error) {
+    console.error(`the browser profile ${scratch} could not be removed: ${error.message}`);
+  }
+}
+
+function sweepAbandonedScratches() {
+  for (const entry of fs.readdirSync(os.tmpdir())) {
+    if (!entry.startsWith(SCRATCH_PREFIX)) continue;
+    const scratch = path.join(os.tmpdir(), entry);
+    const pid = Number(/^(\d+)-/.exec(entry.slice(SCRATCH_PREFIX.length))?.[1] ?? NaN);
+    if (Number.isInteger(pid)) {
+      if (pid === process.pid || pidAlive(pid)) continue;
+    } else if (Date.now() - fs.statSync(scratch).mtimeMs < OLD_SCRATCH_AGE_MS) {
+      continue;
+    }
+    killProcessesUsing(scratch, process.pid);
+    removeScratch(scratch);
+  }
 }
 
 function killTree(pid) {
@@ -64,6 +129,7 @@ export class Browser {
 
   /** Starts a headless browser with its profile in `scratch`, a folder the caller made for it alone and stopNow() removes, and waits until the debug port answers. */
   static async start(scratch, command, onRequest = () => {}) {
+    sweepAbandonedScratches();
     const port = await freePort();
     const profile = path.join(scratch, "profile");
     fs.mkdirSync(profile, { recursive: true });
@@ -114,11 +180,7 @@ export class Browser {
     this.#stopped = true;
     process.off("exit", this.#onExit);
     if (this.pid !== undefined) killTree(this.pid);
-    try {
-      fs.rmSync(this.#scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-    } catch (error) {
-      console.error(`the browser profile ${this.#scratch} could not be removed: ${error.message}`);
-    }
+    removeScratch(this.#scratch);
   }
 
   async stop() {
