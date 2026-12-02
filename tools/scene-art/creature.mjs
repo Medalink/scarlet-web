@@ -1,6 +1,6 @@
 import { readModel } from './m2.mjs';
 
-const BUILD = '1.60.1.71037';
+const BUILD = '1.60.1.71139';
 const SKIN_TYPES = [11, 12, 13];
 
 /**

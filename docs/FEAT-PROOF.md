@@ -1,8 +1,8 @@
 # Feat proof map
 
-Every class, talent-tree and role feat, with the evidence that a player can earn it on client build 1.60.1.71037.
+Every class, talent-tree and role feat, with the evidence that a player can earn it on client build 1.60.1.71139.
 The tables below are written by `bin/artisan feats:proof <tables> --write`; the text above them is written by hand.
-The 74 general feats were audited the same day against the client's tables and are described in
+The 74 general feats were audited against the tables of client build 1.60.1.71037 and are described in
 [DESIGN.md](DESIGN.md) ("Feats").
 
 ## What "can be earned" means
@@ -12,12 +12,12 @@ A feat is in reach when three things hold.
 1. **The count reaches the site.** The addon writes a line for it, the decoder stores it and the counter reads it.
 2. **The class has the spell.** For a cast feat, every class that can hold it can learn, by level 60, at least one
    spell the rule names, and no name in the rule is missing from the client.
-3. **The legend fits the game.** A player who cast the rule's spells every time their cooldowns allowed would reach
-   the legend in at most 300 hours. When every spell of the rule has a cooldown of ten minutes or more, the limit is
-   100 hours, since nobody uses such a spell each time it is ready. A spell with no cooldown counts as one cast every
-   1.5 seconds. This is a floor, not a forecast: real play is several times slower.
+3. **The scarlet tier fits the game.** A player who cast the rule's spells every time their cooldowns allowed would
+   reach the scarlet tier in at most 300 hours. When every spell of the rule has a cooldown of ten minutes or more,
+   the limit is 100 hours, since nobody uses such a spell each time it is ready. A spell with no cooldown counts as one
+   cast every 1.5 seconds. This is a floor, not a forecast: real play is several times slower.
 
-`feats:proof` checks 2 and 3 for all 184 feats and exits with an error when one fails.
+`feats:proof` checks 2 and 3 for all 169 feats and exits with an error when one fails.
 
 ## How each count reaches the site
 
@@ -37,8 +37,8 @@ A feat is in reach when three things hold.
 - Only the player's own casts count. A pet's casts do not.
 - Spells are matched by their English name.
 - Sessions imported from an older archive carry no casts and no meter lines.
-- The single-fight legends (Onslaught, Barrage, Unbreakable at 250,000 and Miracle Worker at 150,000) are estimates
-  of a long raid boss fight at level 60. No level 60 fight was measured for them.
+- The single-fight scarlet tiers (Onslaught, Barrage, Unbreakable at 250,000 and Miracle Worker at 150,000) are
+  estimates of a long raid boss fight at level 60. No level 60 fight was measured for them.
 - Twice Born is the one cast feat no evidence covers end to end. A Shaman learns Reincarnation at level 30, but no
   log read so far holds a Shaman who took one, so it is not shown that the client reports it as a cast.
 - "Fastest possible" ignores what a spell needs besides its cooldown: a target under 20% health, a dodge, a dead
@@ -66,7 +66,7 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 `bin/artisan feats:proof storage/app/client-tables --write`. The tables are the game's and are never committed.
 
 <!-- feats:proof start -->
-184 feats, 122 cast rules, 139 class checks, 0 failed.
+169 feats, 122 cast rules, 139 class checks, 0 failed.
 
 ## Warrior
 
@@ -187,7 +187,7 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Stormcaller | Shaman, Elemental | played time of the sessions that logged in with this spec; no ceiling | - | 1,500 | - | in reach |
 | Stormstriker | Shaman, Enhancement | casts of Stormstrike | Stormstrike (level 40, 8s cooldown) | 100,000 | 222.2 | in reach |
 | Weapon Imbuer | Shaman, Enhancement | casts of * Weapon | Flametongue Weapon, Frostbrand Weapon, Rockbiter Weapon, Windfury Weapon (level 30) | 25,000 | 2.6 | in reach |
-| Charged | Shaman, Enhancement | casts of Lightning Shield | Lightning Shield (level 8) | 25,000 | 10.4 | in reach |
+| Live Wire | Shaman, Enhancement | casts of Lightning Shield | Lightning Shield (level 8) | 25,000 | 10.4 | in reach |
 | Spiritwalker | Shaman, Enhancement | played time of the sessions that logged in with this spec; no ceiling | - | 1,500 | - | in reach |
 | Wave Rider | Shaman, Restoration | casts of Healing Wave, Lesser Healing Wave | Healing Wave (level 1), Lesser Healing Wave (level 20) | 100,000 | 20.8 | in reach |
 | Chain Healer | Shaman, Restoration | casts of Chain Heal | Chain Heal (level 40) | 100,000 | 41.7 | in reach |
@@ -242,7 +242,7 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | --- | --- | --- | --- | --- | --- | --- |
 | Shapeshifter | Druid | casts of Bear Form, Dire Bear Form, Cat Form, Travel Form, Aquatic Form, Moonkin Form | Aquatic Form (level 16), Bear Form (level 10), Cat Form (level 20), Dire Bear Form (level 40), Moonkin Form (level 40), Travel Form (level 30) | 100,000 | 6.9 | in reach |
 | Wild Gift | Druid | casts of Mark of the Wild, Gift of the Wild | Gift of the Wild (level 50), Mark of the Wild (level 1) | 25,000 | 5.2 | in reach |
-| Back From The Brink | Druid | casts of Rebirth | Rebirth (level 20, 1800s cooldown) | 200 | 100.0 | in reach |
+| Back from the Brink | Druid | casts of Rebirth | Rebirth (level 20, 1800s cooldown) | 200 | 100.0 | in reach |
 | Entangler | Druid | casts of Entangling Roots, Hibernate | Entangling Roots (level 8), Hibernate (level 18) | 25,000 | 5.2 | in reach |
 | Wrathbringer | Druid, Balance | casts of Wrath | Wrath (level 1) | 200,000 | 83.3 | in reach |
 | Starcaller | Druid, Balance | casts of Starfire | Starfire (level 20) | 100,000 | 41.7 | in reach |
@@ -269,10 +269,10 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Lifegiver | Priest | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 150,000,000 | - | in reach |
 | Lifegiver | Shaman | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 150,000,000 | - | in reach |
 | Lifegiver | Druid | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 150,000,000 | - | in reach |
-| Miracle Worker | Paladin | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
-| Miracle Worker | Priest | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
-| Miracle Worker | Shaman | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
-| Miracle Worker | Druid | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
+| Miracle Worker | Paladin | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
+| Miracle Worker | Priest | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
+| Miracle Worker | Shaman | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
+| Miracle Worker | Druid | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 150,000 | - | in reach |
 | Field Medic | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
 | Field Medic | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
 | Field Medic | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
@@ -297,10 +297,6 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Cleanser | Priest | casts of Cleanse, Purify, Dispel Magic, Cure Disease, Abolish Disease, Cure Poison, Abolish Poison, Remove Curse | Abolish Disease (level 32), Cure Disease (level 14), Dispel Magic (level 18) | 25,000 | 3.5 | in reach |
 | Cleanser | Shaman | casts of Cleanse, Purify, Dispel Magic, Cure Disease, Abolish Disease, Cure Poison, Abolish Poison, Remove Curse | Cure Disease (level 22), Cure Poison (level 16) | 25,000 | 5.2 | in reach |
 | Cleanser | Druid | casts of Cleanse, Purify, Dispel Magic, Cure Disease, Abolish Disease, Cure Poison, Abolish Poison, Remove Curse | Abolish Poison (level 26), Cure Poison (level 14), Remove Curse (level 24) | 25,000 | 3.5 | in reach |
-| Battle Medic | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Battle Medic | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Battle Medic | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Battle Medic | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
 
 ## Tank
 
@@ -312,9 +308,9 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Damage Sponge | Warrior | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 200,000,000 | - | in reach |
 | Damage Sponge | Paladin | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 200,000,000 | - | in reach |
 | Damage Sponge | Druid | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 200,000,000 | - | in reach |
-| Unbreakable | Warrior | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Unbreakable | Paladin | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Unbreakable | Druid | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Unbreakable | Warrior | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Unbreakable | Paladin | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Unbreakable | Druid | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
 | Vanguard | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
 | Vanguard | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
 | Vanguard | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
@@ -330,12 +326,6 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Provoker | Warrior | casts of Taunt, Mocking Blow, Challenging Shout, Growl, Challenging Roar, Seal of Fury | Challenging Shout (level 26, 600s cooldown), Mocking Blow (level 16, 120s cooldown), Taunt (level 10, 8s cooldown) | 25,000 | 51.4 | in reach |
 | Provoker | Paladin | casts of Taunt, Mocking Blow, Challenging Shout, Growl, Challenging Roar, Seal of Fury | Seal of Fury (level 10) | 25,000 | 10.4 | in reach |
 | Provoker | Druid | casts of Taunt, Mocking Blow, Challenging Shout, Growl, Challenging Roar, Seal of Fury | Challenging Roar (level 28, 600s cooldown), Growl (level 10, 8s cooldown) | 25,000 | 54.8 | in reach |
-| Frontliner | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Frontliner | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Frontliner | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| First To Fall | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 300 | - | in reach |
-| First To Fall | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 300 | - | in reach |
-| First To Fall | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 300 | - | in reach |
 
 ## Melee
 
@@ -351,46 +341,16 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Bruiser | Rogue | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 300,000,000 | - | in reach |
 | Bruiser | Shaman | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 300,000,000 | - | in reach |
 | Bruiser | Druid | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 300,000,000 | - | in reach |
-| Onslaught | Warrior | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Onslaught | Paladin | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Onslaught | Rogue | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Onslaught | Shaman | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Onslaught | Druid | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Skirmisher | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Skirmisher | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Skirmisher | Rogue | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Skirmisher | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Skirmisher | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Headhunter | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Headhunter | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Headhunter | Rogue | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Headhunter | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Headhunter | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Warbringer | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Warbringer | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Warbringer | Rogue | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Warbringer | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Warbringer | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Untouched | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Untouched | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Untouched | Rogue | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Untouched | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Untouched | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
+| Onslaught | Warrior | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Onslaught | Paladin | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Onslaught | Rogue | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Onslaught | Shaman | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Onslaught | Druid | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
 | Silencer | Warrior | casts of Kick, Pummel, Shield Bash, Earth Shock, Hammer of Justice, Rebuke, Repentance, Bash, Feral Charge | Pummel (level 38, 10s cooldown), Shield Bash (level 12, 12s cooldown) | 25,000 | 37.9 | in reach |
 | Silencer | Paladin | casts of Kick, Pummel, Shield Bash, Earth Shock, Hammer of Justice, Rebuke, Repentance, Bash, Feral Charge | Hammer of Justice (level 8, 60s cooldown), Rebuke (15s cooldown), Repentance (level 20, 60s cooldown) | 25,000 | 69.4 | in reach |
 | Silencer | Rogue | casts of Kick, Pummel, Shield Bash, Earth Shock, Hammer of Justice, Rebuke, Repentance, Bash, Feral Charge | Kick (level 12, 10s cooldown) | 25,000 | 69.4 | in reach |
 | Silencer | Shaman | casts of Kick, Pummel, Shield Bash, Earth Shock, Hammer of Justice, Rebuke, Repentance, Bash, Feral Charge | Earth Shock (level 4, 6s cooldown) | 25,000 | 41.7 | in reach |
 | Silencer | Druid | casts of Kick, Pummel, Shield Bash, Earth Shock, Hammer of Justice, Rebuke, Repentance, Bash, Feral Charge | Bash (level 14, 60s cooldown), Feral Charge (level 20, 15s cooldown) | 25,000 | 83.3 | in reach |
-| Cleaver | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Cleaver | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Cleaver | Rogue | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Cleaver | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Cleaver | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Duelist | Warrior | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Duelist | Paladin | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Duelist | Rogue | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Duelist | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Duelist | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
 
 ## Ranged
 
@@ -408,52 +368,16 @@ Export the client's tables `SpellName`, `SpellMisc`, `SpellLevels`, `SpellCooldo
 | Artillery | Mage | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 300,000,000 | - | in reach |
 | Artillery | Warlock | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 300,000,000 | - | in reach |
 | Artillery | Druid | the client's damage meter totals (`DM` lines) summed over the sessions played in this role; no ceiling | - | 300,000,000 | - | in reach |
-| Barrage | Hunter | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Barrage | Priest | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Barrage | Shaman | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Barrage | Mage | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Barrage | Warlock | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Barrage | Druid | the largest single-fight total of the client's damage meter; the legend is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
-| Backliner | Hunter | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Backliner | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Backliner | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Backliner | Mage | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Backliner | Warlock | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Backliner | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 400 | - | in reach |
-| Spellslinger | Hunter | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Spellslinger | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Spellslinger | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Spellslinger | Mage | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Spellslinger | Warlock | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Spellslinger | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Siegebreaker | Hunter | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Siegebreaker | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Siegebreaker | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Siegebreaker | Mage | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Siegebreaker | Warlock | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Siegebreaker | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 650 | - | in reach |
-| Out Of Reach | Hunter | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Out Of Reach | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Out Of Reach | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Out Of Reach | Mage | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Out Of Reach | Warlock | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
-| Out Of Reach | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 250 | - | in reach |
+| Barrage | Hunter | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Barrage | Priest | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Barrage | Shaman | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Barrage | Mage | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Barrage | Warlock | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
+| Barrage | Druid | the largest single-fight total of the client's damage meter; the scarlet tier is an estimate of a long raid boss fight at level 60, not measured on this server | - | 250,000 | - | in reach |
 | Warden | Hunter | casts of Polymorph*, Frost Nova, Fear, Howl of Terror, Banish, Freezing Trap, Scare Beast, Scatter Shot, Hibernate, Entangling Roots, Shackle Undead, Mind Control, Psychic Scream, Frost Shock, Earthbind Totem | Freezing Trap (level 20, 30s cooldown), Scare Beast (30s cooldown), Scatter Shot (level 30, 30s cooldown) | 25,000 | 69.4 | in reach |
 | Warden | Priest | casts of Polymorph*, Frost Nova, Fear, Howl of Terror, Banish, Freezing Trap, Scare Beast, Scatter Shot, Hibernate, Entangling Roots, Shackle Undead, Mind Control, Psychic Scream, Frost Shock, Earthbind Totem | Mind Control (level 30), Psychic Scream (level 14, 30s cooldown), Shackle Undead (level 20) | 25,000 | 5.1 | in reach |
 | Warden | Shaman | casts of Polymorph*, Frost Nova, Fear, Howl of Terror, Banish, Freezing Trap, Scare Beast, Scatter Shot, Hibernate, Entangling Roots, Shackle Undead, Mind Control, Psychic Scream, Frost Shock, Earthbind Totem | Earthbind Totem (level 6, 15s cooldown), Frost Shock (level 20, 6s cooldown) | 25,000 | 29.8 | in reach |
 | Warden | Mage | casts of Polymorph*, Frost Nova, Fear, Howl of Terror, Banish, Freezing Trap, Scare Beast, Scatter Shot, Hibernate, Entangling Roots, Shackle Undead, Mind Control, Psychic Scream, Frost Shock, Earthbind Totem | Frost Nova (level 10, 25s cooldown), Polymorph (level 8), Polymorph: Cow (level 60) | 25,000 | 5.1 | in reach |
 | Warden | Warlock | casts of Polymorph*, Frost Nova, Fear, Howl of Terror, Banish, Freezing Trap, Scare Beast, Scatter Shot, Hibernate, Entangling Roots, Shackle Undead, Mind Control, Psychic Scream, Frost Shock, Earthbind Totem | Banish (level 28), Fear (level 8), Howl of Terror (level 40, 40s cooldown) | 25,000 | 5.1 | in reach |
 | Warden | Druid | casts of Polymorph*, Frost Nova, Fear, Howl of Terror, Banish, Freezing Trap, Scare Beast, Scatter Shot, Hibernate, Entangling Roots, Shackle Undead, Mind Control, Psychic Scream, Frost Shock, Earthbind Totem | Entangling Roots (level 8), Hibernate (level 18) | 25,000 | 5.2 | in reach |
-| Sniper | Hunter | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Sniper | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Sniper | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Sniper | Mage | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Sniper | Warlock | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Sniper | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 100,000 | - | in reach |
-| Bombardier | Hunter | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Bombardier | Priest | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Bombardier | Shaman | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Bombardier | Mage | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Bombardier | Warlock | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
-| Bombardier | Druid | the same count as the general feat, over the sessions played in this role; repeatable without limit | - | 2,000 | - | in reach |
 <!-- feats:proof end -->

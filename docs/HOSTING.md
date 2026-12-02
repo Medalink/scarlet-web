@@ -768,7 +768,7 @@ The item icons (`items/`, from `node tools/scene-art/items.mjs <Item table as CS
 an icon only while `items/items.json` exists there; a new build is live within five minutes.
 
 The spell icons (`spells/`, from `node tools/scene-art/spells.mjs <SpellMisc table as CSV> storage/app/maps/spells`: `spells.json` and
-`icons/<file id>.png`, 31,836 spells on 2,342 files, about 10 MiB) travel in the same folder too. A spell row shows an icon only
+`icons/<file id>.png`, 31,859 spells on 2,342 files, about 10 MiB) travel in the same folder too. A spell row shows an icon only
 while `spells/spells.json` exists there, and an empty square otherwise. A folder with only `spells/` or only some scenes in it
 adds those and leaves the rest of the store as it is.
 

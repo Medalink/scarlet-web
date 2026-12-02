@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Writes part/src/sets.rs: the spell ids that the decoder's class tallies match, one sorted list per set of
-// tools/class-spells/sets.mjs. It reads the client's own SpellName table (build 1.60.1.71037) as CSV, either from a
-// CSV file or from a local file server for the client (`/dbc/export/csv?name=SpellName&build=1.60.1.71037`), and
+// tools/class-spells/sets.mjs. It reads the client's own SpellName table (build 1.60.1.71139) as CSV, either from a
+// CSV file or from a local file server for the client (`/dbc/export/csv?name=SpellName&build=1.60.1.71139`), and
 // matches each set's names against it: every id that carries a name, all ranks. It prints the id count of each set
 // and fails when a name matches no id, which means the client calls the spell something else.
 // Usage: node tools/class-spells/build.mjs [csv file or server address] [out file]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SETS } from './sets.mjs';
 
-const BUILD = '1.60.1.71037';
+const BUILD = '1.60.1.71139';
 const DEFAULT_SERVER = 'http://127.0.0.1:5123';
 const [source = DEFAULT_SERVER, out = 'part/src/sets.rs'] = process.argv.slice(2);
 

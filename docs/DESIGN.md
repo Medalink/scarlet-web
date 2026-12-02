@@ -2438,7 +2438,7 @@ sheet has and the pages lacked. `resources/css/hubs.css` holds it, on the Scarle
   the table come from the same folder and are empty squares without it.
 - **Item icons** (owner, 2026-11-22). Every item on a profession page shows the game's icon: what comes up, the clams, crates
   and trunks and the poles on a gathering page, and what a recipe makes and the materials the crafts used on a crafting page.
-  30,347 items of build 1.60.1.71037 share 3,376 icon files, so the art is stored once per file, not per item or per scene:
+  30,350 items of build 1.60.1.71139 share 3,377 icon files, so the art is stored once per file, not per item or per scene:
   `tools/scene-art/items.mjs` reads the client's `Item` table and writes `items/items.json` (item id to icon file id) and
   `items/icons/<file id>.png` to the `maps` disk. `App\Support\ItemIcons` owns the folder: a page asks for the icons of its
   rows in one cache read, each answer (`0` for none) lives five minutes, and the 30 thousand entry map is read from the disk
@@ -2448,7 +2448,7 @@ sheet has and the pages lacked. `resources/css/hubs.css` holds it, on the Scarle
   committed.
 - **Spell icons** (owner, 2026-11-22). The class pages' rows show the game's spell icons, stored as the item icons are: once per icon
   file, with a map from spell id to file. `tools/scene-art/spells.mjs` reads the client's `SpellMisc` table (`SpellID`,
-  `SpellIconFileDataID`) and writes `spells/spells.json` and `spells/icons/<file id>.png` to the `maps` disk: 31,836 spells share
+  `SpellIconFileDataID`) and writes `spells/spells.json` and `spells/icons/<file id>.png` to the `maps` disk: 31,859 spells share
   2,342 icon files. `AppSupportSpellIcons` and `ItemIcons` are two folders of `AppSupportIconFolder`, which holds the caching,
   and `/spell-icons/<file id>.png` is served as `/item-icons/` is. The folders stay apart, so an icon file that is both an item's
   and a spell's is stored twice. `<x-item-icon :spell="$id" />` draws a spell's icon from its id and an empty square when the
@@ -3157,7 +3157,7 @@ became of it). A *mirror*: two series by level from one axis, one up and one dow
 damage). A *stack*: shares of time by level (the demon out, the stance, the form, the aura). A *bag*: the bag's slots
 with the item in the ones that hold it. The rest are the site's `rank`, `pair`, `tally`, `rules` and feat crests.
 
-**The nine pages.** Spell and item names are the client's own for build 1.60.1.71037, which differ from the old
+**The nine pages.** Spell and item names are the client's own for build 1.60.1.71139, which differ from the old
 game's in places (`Bane of Agony`, `Subjugate Demon`); a page prints the name the client gives for the id.
 
 | Class | Head | Six figures | First chart | Rows below it |

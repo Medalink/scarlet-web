@@ -10,9 +10,9 @@ Camp Tent and Camp Chair and the nine Camp Benefits icons, named by spell id (`S
 - Node 24. The tool has no dependencies.
 - A local file server for an installed WoW Forever client (build 1.60.1) that answers `/casc/fdid?fileDataID=<id>&filename=<id>`
   (the raw file) and `/casc/blp2png?fileDataID=<id>` (a texture as PNG), and for `items.mjs` also
-  `/dbc/export/csv?name=Item&build=1.60.1.71037` (the client's `Item` table), `spells.mjs` also
-  `/dbc/export/csv?name=SpellMisc&build=1.60.1.71037` (the `SpellMisc` table), and a scene with a creature also
-  `/dbc/peek/<table>?build=1.60.1.71037&col=<column>&val=<value>` (one row of a table as JSON). The default address is `http://127.0.0.1:5123`.
+  `/dbc/export/csv?name=Item&build=1.60.1.71139` (the client's `Item` table), `spells.mjs` also
+  `/dbc/export/csv?name=SpellMisc&build=1.60.1.71139&useHotfixes=true` (the `SpellMisc` table), and a scene with a creature also
+  `/dbc/peek/<table>?build=1.60.1.71139&col=<column>&val=<value>` (one row of a table as JSON). The default address is `http://127.0.0.1:5123`.
 - The ids are in the `SCENES` table of `scenes.mjs`: each scene lists its models by key (the keys the scene file
   in `resources/js/scene/scenes` places), each as a file id or, for a creature, as `{ file, display }` and its icon file ids by the id the page asks for (only `camp` has icons, named by
   spell id). `m2.mjs` reads the M2 layout of client version 272.
@@ -50,7 +50,7 @@ fishing/tex/<file id>.png  one PNG per texture
 ## Item icons
 
 ```sh
-curl -o Item.csv "http://127.0.0.1:5123/dbc/export/csv?name=Item&build=1.60.1.71037"
+curl -o Item.csv "http://127.0.0.1:5123/dbc/export/csv?name=Item&build=1.60.1.71139"
 node tools/scene-art/items.mjs Item.csv storage/app/maps/items [server address]
 ```
 
@@ -63,14 +63,16 @@ items/icons/<file id>.png  one PNG per icon file, shared by every item that uses
 
 An icon file already in the folder is not fetched again, so a second run is cheap. A file the server cannot give is
 skipped and counted, and the items that use it are left out of `items.json`; the next run tries it again. A run that
-changes nothing leaves `items.json` alone, so the addresses the site hands out stay the same. For build 1.60.1.71037
-30,347 items share 3,376 icon files. The site serves `/item-icons/<file id>.png` and looks an
+changes nothing leaves `items.json` alone, so the addresses the site hands out stay the same. For build 1.60.1.71139
+30,350 items share 3,377 icon files. The site serves `/item-icons/<file id>.png` and looks an
 item up in `items.json` through `App\Support\ItemIcons`; the item tables show an icon only while that file exists.
+The `Item` table is read without the client's hotfixes: on build 1.60.1.71139 they only remove rows (995 items), and
+an item an older upload names keeps its icon.
 
 ## Spell icons
 
 ```sh
-curl -o SpellMisc.csv "http://127.0.0.1:5123/dbc/export/csv?name=SpellMisc&build=1.60.1.71037"
+curl -o SpellMisc.csv "http://127.0.0.1:5123/dbc/export/csv?name=SpellMisc&build=1.60.1.71139&useHotfixes=true"
 node tools/scene-art/spells.mjs SpellMisc.csv storage/app/maps/spells [server address]
 ```
 
@@ -81,12 +83,15 @@ spells/spells.json         spell id to icon file id, ids only
 spells/icons/<file id>.png   one PNG per icon file, shared by every spell that uses it
 ```
 
-`SpellMisc` has more than one row for some spells; the first row with an icon wins. For build 1.60.1.71037 31,836 spells share
+`SpellMisc` has more than one row for some spells; the first row with an icon wins. For build 1.60.1.71139 31,859 spells share
 2,342 icon files (10 MiB), and 25 files the client cannot give are skipped, which leaves their spells out of `spells.json`.
 The site serves `/spell-icons/<file id>.png` and looks a spell up in `spells.json` through `AppSupportSpellIcons`; a
 spell row shows an icon only while that file exists, and an empty square otherwise. The two folders stay apart, since the
 `items/` and `spells/` maps are each published whole; an icon file that is both an item's and a spell's is stored in
 both. `items.mjs` and `spells.mjs` share `icon-store.mjs`.
+
+`SpellMisc` is read with the hotfixes the client holds (`useHotfixes=true`): they add the rows of spells the game files
+do not have yet, 16 on build 1.60.1.71139, and change no icon.
 
 ## To the server
 
