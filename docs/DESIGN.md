@@ -2302,8 +2302,8 @@ character's sessions list, the hub and the design system use, is not this card a
 - **Map art.** The route element carries `data-route-lazy="12"`: the route draws at once, and the tiles load only once the
   band is within 300 px of the viewport, at the finest zoom that needs at most 12 tiles (the session page keeps its 40 and
   loads at once). A route spec with `cover: true` has no points: the script scales the sheet to cover the whole band instead
-  of fitting the route inside its padding, and other users of the script never set it. The page carries the credit line of Maps: "Map art © Blizzard Entertainment. Map by
-  OpenMap." with OpenMap linked.
+  of fitting the route inside its padding, and other users of the script never set it. The page carries the Survey credit line of Maps:
+  "Terrain © Blizzard Entertainment. Drawn by Scarlet.", since its tiles are always the Survey look's.
 - **Cost.** A page is 12 runs and never builds a recap per card: one query for the pieces, one for the `sessions` rows
   of the page, one each for the zones and the levels, and one route read per card for the main character's pieces.
   The hero reads its columns from `xp_gains`, or from the `money_changes` that came in for a gold run, of the main
@@ -3381,8 +3381,10 @@ one instance (a cached read, `/dungeons/{instance}/places`), a creature filter n
 "Kill places: none recorded yet" while the instance has none. Whether the client gives a position inside an instance is not known
 from here; every module of the page reads without them.
 
-**Credit.** Every page that shows the art says "Map art © Blizzard Entertainment. Map by OpenMap." under the
-map, with OpenMap linked. Data or code copied from OpenMap into this repo carries its MIT notice
+**Credit.** The credit under a map follows its look. The Survey look, which this site's tools draw from the game's
+terrain with no pixel of the game's map art, says "Terrain © Blizzard Entertainment. Drawn by Scarlet.". The Game look
+and the dungeon maps, which show the game's art as OpenMap lays it out, say "Map art © Blizzard Entertainment. Map by
+OpenMap." with OpenMap linked. The viewer rewrites the line when the look is switched. Data or code copied from OpenMap into this repo carries its MIT notice
 (`tools/map-tiles/OPENMAP-LICENSE.txt`).
 
 **Where a recorded point is.** The recording gives a zone map and a position on it (`uiMapID`, x, y). The world

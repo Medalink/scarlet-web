@@ -69,7 +69,7 @@ export async function bandsPageHasItsTabAndCredit(ctx) {
   const links = [...page.text.slice(page.text.indexOf("<h1")).matchAll(/<a [^>]*href="(\/account(?:\/[a-z-]+)?)"/g)].map((match) => match[1]);
   if (links.indexOf("/account") < 0 || links.indexOf("/account/sessions") !== links.indexOf("/account") + 1) throw new Error(`the Sessions tab should follow Account in the nav, saw ${JSON.stringify(links)}`);
   if (!page.text.includes('<a href="/account/sessions" aria-current="page">')) throw new Error(`${ROUTE} should mark the Sessions tab as the current page`);
-  if (!/Map art © Blizzard Entertainment\. Map by OpenMap ?\./.test(text)) throw new Error(`${ROUTE} should carry the map credit line`);
+  if (!text.includes("Terrain © Blizzard Entertainment. Drawn by Scarlet.")) throw new Error(`${ROUTE} should carry the map credit line`);
 }
 
 /** Newest first across pages, 12 to a page, the hero only on the first page's first band, no zero in a totals line, and Show more never repeats a run. */

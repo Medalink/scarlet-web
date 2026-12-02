@@ -91,7 +91,7 @@ export function mountMap(canvas, options) {
     let hovered = null;
     let moved = false;
     let initial = true;
-    let paintLook = () => {};
+    const painters = [];
 
     canvas.tabIndex = 0;
     if (!canvas.hasAttribute('role')) {
@@ -214,7 +214,7 @@ export function mountMap(canvas, options) {
         }
         look = next;
         saveLook(look);
-        paintLook(look);
+        painters.forEach((paint) => paint(look));
         options.onLook?.(look);
         schedule();
     };
@@ -416,12 +416,14 @@ export function mountMap(canvas, options) {
     unbind.push(() => observer.disconnect());
 
     if (options.chrome !== false && canvas.parentElement) {
-        unbind.push(addZoomAndCredit(canvas.parentElement, { zoomIn: () => zoomBy(ZOOM_STEP), zoomOut: () => zoomBy(1 / ZOOM_STEP) }));
+        const chrome = addZoomAndCredit(canvas.parentElement, { zoomIn: () => zoomBy(ZOOM_STEP), zoomOut: () => zoomBy(1 / ZOOM_STEP) });
+        unbind.push(chrome.remove);
+        painters.push((shown) => chrome.paint(options.sheets ? shown : 'game'));
     }
     if (options.lookSwitch) {
-        paintLook = addLookSwitch(options.lookSwitch, setLook);
-        paintLook(look);
+        painters.push(addLookSwitch(options.lookSwitch, setLook));
     }
+    painters.forEach((paint) => paint(look));
 
     loadManifest(options.manifestUrl)
         .then((loaded) => {

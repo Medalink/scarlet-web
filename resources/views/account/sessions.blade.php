@@ -18,6 +18,6 @@
   @if ($page['next'] !== null)
     <p class="ss-more"><a class="sc-btn quiet small" href="/account/sessions?{{ http_build_query(array_filter(['character' => $character?->name, 'before' => $page['next']])) }}">Show more</a></p>
   @endif
-  <p class="ss-credit">Map art © Blizzard Entertainment. Map by <a href="https://github.com/openmap-world/openmap" rel="noopener">OpenMap</a>.</p>
+  <p class="ss-credit">Terrain © Blizzard Entertainment. Drawn by Scarlet.</p>
 @endif
 </x-account.shell>

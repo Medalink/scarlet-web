@@ -32,7 +32,11 @@ function element(tag, attributes = {}, text = '') {
     return el;
 }
 
-// The + and - buttons and the credit, inside `host` (the canvas's parent, which is positioned).
+/**
+ * The + and - buttons and the credit, inside `host` (the canvas's parent, which is positioned). Returns
+ * { remove, paint }: paint(look) writes the credit of the look that is drawn. The Survey look is drawn by this site
+ * from the game's terrain; the Game look is the game's map art as OpenMap lays it out.
+ */
 export function addZoomAndCredit(host, { zoomIn, zoomOut }) {
     const zoom = element('div', { class: 'world-zoom', role: 'group', 'aria-label': 'Zoom' });
     const plus = element('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Zoom in' }, '+');
@@ -41,13 +45,22 @@ export function addZoomAndCredit(host, { zoomIn, zoomOut }) {
     minus.addEventListener('click', zoomOut);
     zoom.append(plus, minus);
 
-    const credit = element('p', { class: 'world-credit' }, 'Map art © Blizzard Entertainment. Map by ');
-    credit.append(element('a', { href: CREDIT_HREF, rel: 'noopener' }, 'OpenMap'), '.');
+    const credit = element('p', { class: 'world-credit' });
+    const paint = (look) => {
+        if (look === 'survey') {
+            credit.replaceChildren('Terrain © Blizzard Entertainment. Drawn by Scarlet.');
+            return;
+        }
+        credit.replaceChildren('Map art © Blizzard Entertainment. Map by ', element('a', { href: CREDIT_HREF, rel: 'noopener' }, 'OpenMap'), '.');
+    };
 
     host.append(zoom, credit);
-    return () => {
-        zoom.remove();
-        credit.remove();
+    return {
+        paint,
+        remove: () => {
+            zoom.remove();
+            credit.remove();
+        },
     };
 }
 

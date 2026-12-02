@@ -189,7 +189,7 @@ page("world.html", "Scarlet world map: where characters go and die", "world", `
 <section class="world" aria-labelledby="h1">
   <div class="world-map"><canvas id="map" role="img" aria-label="The world map with heat from every recorded path. Drag to move, scroll to zoom."></canvas>
     <div class="world-zoom" role="group" aria-label="Zoom"><button class="iconbtn" type="button" aria-label="Zoom in">+</button><button class="iconbtn" type="button" aria-label="Zoom out">&minus;</button></div>
-    <p class="world-credit">Map art &copy; Blizzard Entertainment. Map by <a href="#">OpenMap</a>.</p>
+    <p class="world-credit">Terrain &copy; Blizzard Entertainment. Drawn by Scarlet.</p>
   </div>
   <aside class="world-side">
     <h1 id="h1">World map</h1>
@@ -2360,5 +2360,5 @@ page("account-sessions.html", "Sessions | Scarlet", "", `
   <div class="ss-ctl"><select class="pick" aria-label="Character"><option>All characters</option><option>Maren Ashlow</option><option>Tolvir Greane</option><option>Ione Vale</option></select></div>
   <div class="ss-list">${BAND_SESSIONS.map((s, i) => bandCard(s, i === 0)).join("")}</div>
   <p class="ss-more"><a class="btn quiet" href="#">Show more</a></p>
-  <p class="ss-credit">Map art © Blizzard Entertainment. Map by <a href="#">OpenMap</a>.</p>
+  <p class="ss-credit">Terrain © Blizzard Entertainment. Drawn by Scarlet.</p>
 </div>`, "", true, { sheets: ["assets/site.css", "assets/app.css", "assets/sessions.css"] });
