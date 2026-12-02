@@ -55,18 +55,6 @@ export async function talentsListLeadsWithTheSplit(ctx) {
   if (mage?.[0] !== "12 / 0 / 35" || !mage[1].startsWith("Frost")) throw new Error(`the Mage row should lead with 12 / 0 / 35 and name Frost, saw ${JSON.stringify(mage)}; ${MAGE} holds 12 / 0 / 35, the other mage 7 / 1 / 15, and a tie takes the split that sorts first`);
 }
 
-export async function downloadStripLoads(ctx) {
-  const tab = await browserOf(ctx).open(ctx.base + "/download", { width: 1280, height: 800 });
-  try {
-    const loaded = `(() => { const shots = [...document.querySelectorAll(".dl-shots img")]; return shots.length === 2 && shots.every((img) => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0); })()`;
-    await tab.until(loaded, BROWSER_MS, `the two app screenshots under the download button did not load (${tab.problems.join(" | ") || "no page errors"})`);
-    const shown = await tab.evaluate(`[...document.querySelectorAll(".dl-shots img")].map((img) => [img.getAttribute("loading"), img.getAttribute("width"), img.getAttribute("height"), Math.round(img.getBoundingClientRect().width)])`);
-    if (!shown.every(([loading, width, height, drawn]) => loading === "lazy" && Number(width) > 0 && Number(height) > 0 && drawn > 200)) throw new Error(`the screenshots are not lazy with a set size or are not drawn: ${JSON.stringify(shown)}`);
-  } finally {
-    await tab.close();
-  }
-}
-
 export async function copyButtonsCopyTheirBlock(ctx) {
   const tab = await browserOf(ctx).open(ctx.base + "/developers", { width: 1280, height: 800 });
   try {

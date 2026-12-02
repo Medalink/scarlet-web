@@ -203,7 +203,7 @@ final class Landing
     private static function privacy(): array
     {
         return [
-            ['title' => 'Zero free text stored', 'text' => 'Chat and mail become counts, names and prices.'],
+            ['title' => 'No other player\'s text stored', 'text' => 'Chat and mail become counts, names and prices.'],
             ['title' => 'No account or BattleTag', 'text' => 'Uploading works without signing in.'],
         ];
     }

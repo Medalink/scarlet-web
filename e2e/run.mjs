@@ -171,7 +171,6 @@ const REGISTRY = [
   { lane: "browser", name: "a detail Worker that will not load makes the live land give up after its first file and keeps the tiles", run: mapLive.liveLandGivesUpWhenItsWorkerWillNotLoad },
   { lane: "browser", name: "the key pages run clean at 1280", run: browser.pagesRunClean },
   { lane: "browser", name: "the narrow pages fit at 390", run: browser.narrowPagesFit },
-  { lane: "browser", name: "the download page loads the two app screenshots under its button", run: talents.downloadStripLoads },
   { lane: "browser", name: "every code block of the developer docs has a copy button that copies its text, and the endpoints show example responses", run: talents.copyButtonsCopyTheirBlock },
   { lane: "browser", name: "search suggests while typing", run: browser.searchSuggestsWhileTyping },
   { lane: "browser", name: "the personal map's and the character page's trail sliders open at Full history, trim the trail a step left and draw it whole again at the right end", run: browser.trailSlidersTrimTheTrail },

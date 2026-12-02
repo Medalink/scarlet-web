@@ -6,7 +6,7 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
 <div class="wrap pb-20 dl">
   <section class="border-b border-line pb-8 pt-10" aria-labelledby="h1">
     <h1 id="h1" class="sc-title" style="font-size:clamp(48px,6vw,66px)">Scarlet for Windows{{ $app['installer'] ? ', version '.$app['version'] : '' }}</h1>
-    <p class="mt-3 max-w-[62ch] text-[17.5px]">Scarlet records what you do in WoW Forever and keeps it on your PC. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights, installs the addon for WoW Forever and keeps it current.@endif</p>
+    <p class="mt-3 max-w-[62ch] text-[17.5px]">Scarlet records what you do in WoW Forever and keeps it on your PC. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights. The app installs the addon for WoW Forever and keeps it current, unless you installed the addon yourself or with an addon manager.@endif</p>
     <div class="dl-get mt-6">
       <x-get-app :version="false" />
       @if ($app['installer'])
@@ -27,16 +27,12 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
     </div>
     @endif
     @if ($app['zip'])<p class="mt-4 max-w-[72ch] text-muted">The addon zip holds the addon alone: unzip the <code>Scarlet</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</p>@endif
-    <div class="dl-shots mt-8">
-      <figure><img src="/app-shots/character-overview.webp" width="960" height="930" alt="The Character Overview of the Scarlet app: level, records, feats within reach and the latest session" loading="lazy" decoding="async"><figcaption class="sc-label">Character Overview</figcaption></figure>
-      <figure><img src="/app-shots/session.webp" width="960" height="620" alt="A session in the Scarlet app: the route walked, the feats it earned and where the time went" loading="lazy" decoding="async"><figcaption class="sc-label">Session</figcaption></figure>
-    </div>
   </section>
 
   <section class="mt-14" aria-labelledby="h-records">
     <h2 id="h-records" class="sc-h" style="font-size:36.5px">What Scarlet records</h2>
     <div class="mt-4">
-      @foreach ([['The addon', 'Writes a timestamped line for each thing that happens in game: a step, a cast, a kill, a death, a coin looted. The lines stay in the game folder.', '/leaderboards'], ['The app', 'Reads those lines and draws your characters, sessions, feats, maps, charts and loot tables. It runs on your PC.', '/stats'], ['The website', 'Shows what players chose to upload: levelling, deaths, feats, loot and maps for everyone, and your own characters once you link the app.', '/']] as [$name, $text, $href])
+      @foreach ([['The addon', 'Writes a timestamped line for each thing that happens in game: a step, a cast, a kill, a death, a coin looted. It saves the lines in the game\'s SavedVariables folder and turns on the game\'s combat log at login unless you turn that off in the addon\'s settings.', '/leaderboards'], ['The app', 'Reads those lines and the combat log, keeps its own copy in Documents\\Scarlet\\out and draws your characters, sessions, feats, maps, charts and loot tables. It runs on your PC.', '/stats'], ['The website', 'Shows what players chose to upload: levelling, deaths, feats, loot and maps for everyone, and your own characters once you link the app.', '/']] as [$name, $text, $href])
         <div class="sc-dir"><span class="nm">{{ $name }}</span><span class="fact">{{ $text }}</span><span></span></div>
       @endforeach
     </div>
@@ -44,7 +40,7 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
 
   <section class="mt-14" id="never" aria-labelledby="h-never">
     <h2 id="h-never" class="sc-h" style="font-size:36.5px">What Scarlet never records</h2>
-    <p class="mt-2 max-w-[70ch]">Scarlet does not store free text. Where a window holds someone's words, it keeps a count, a name or a price instead.</p>
+    <p class="mt-2 max-w-[70ch]">Scarlet keeps no text another player wrote. Where a window holds someone's words, it keeps a count, a name or a price instead. The only text it keeps is the note you type after <code>/scarlet pin</code>, the server's hardcore death notices, Scarlet's own error messages, and the game's own wording of items, spells, talents and quest objectives.</p>
     <div class="scroll-x mt-4"><table class="data">
       <thead><tr><th scope="col">Not recorded</th><th scope="col">Kept instead</th></tr></thead>
       <tbody>
@@ -55,8 +51,8 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
         <tr><td>Support ticket and report text, and who a report was about</td><td>That a report was sent, and its type.</td></tr>
         <tr><td>Guild notes, the message of the day and rank names</td><td>Your rank number, and whether you are an officer or the leader.</td></tr>
         <tr><td>Calendar titles, friend notes and group finder comments</td><td>Counts: invites waiting, list sizes, listings found.</td></tr>
-        <tr><td>Other players' GUIDs, account names and account friend tags</td><td class="wrap-cell">Character names only: players you group, trade, mail or roll against, players you inspect and the gear they wear, players a /who search lists, other rows of a battleground scoreboard, and the character a hardcore death notice names.</td></tr>
-        <tr><td>Screenshots</td><td class="wrap-cell">The file name and the time. Scarlet never reads a screenshot, and takes them only if you turn on "Take screenshots at key moments" in Settings.</td></tr>
+        <tr><td>Other players' account names and account friend tags</td><td class="wrap-cell">Character names, with their guild where the game shows it: players you group, trade, mail or roll against, friends and ignored players, players you inspect and the gear they wear, players a /who search lists, other rows of a battleground scoreboard, and the character a hardcore death notice names. For players in your fights, the character GUID the combat log gives too.</td></tr>
+        <tr><td>Screenshot images</td><td class="wrap-cell">The file name and the time. Scarlet takes screenshots only if you turn on "Take screenshots at key moments" in Settings. The app shows your screenshots on your PC and keeps small copies there; no image is uploaded.</td></tr>
       </tbody>
     </table></div>
     <p class="mt-4 max-w-[70ch] text-fg">Your own chat is kept as counts too. Scarlet counts each <code>lol</code> and <code>rip</code> you type and stores the number, not the sentence.</p>
