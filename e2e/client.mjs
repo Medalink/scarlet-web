@@ -121,6 +121,14 @@ export class InstallClient {
     return this.request("DELETE", "/api/v1/upload");
   }
 
+  unlinkAccount() {
+    return this.request("DELETE", "/api/v1/installs/me/link");
+  }
+
+  removeCharacter(name) {
+    return this.request("DELETE", `/api/v1/upload/characters/${encodeURIComponent(name)}`);
+  }
+
   /** One request: `sign: false` sends it unsigned, `corrupt: true` signs it wrong on purpose, `headers` adds headers. */
   async request(method, path, { body = null, type = JSON_TYPE, sign = true, corrupt = false, headers: extra = {} } = {}) {
     const headers = { "User-Agent": AGENT, ...extra };

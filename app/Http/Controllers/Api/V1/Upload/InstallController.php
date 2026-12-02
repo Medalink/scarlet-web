@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Upload;
 use App\Actions\Upload\IssueLinkCode;
 use App\Actions\Upload\RegisterInstall;
 use App\Actions\Upload\ShowInstall;
+use App\Actions\Upload\UnlinkInstall;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Upload\InstallRequest;
 use App\Http\Requests\Upload\RegisterInstallRequest;
@@ -32,6 +33,12 @@ class InstallController extends Controller
     public function show(InstallRequest $request, ShowInstall $show): JsonResponse
     {
         return response()->json($show->handle($request->install()));
+    }
+
+    /** DELETE /api/v1/installs/me/link */
+    public function unlink(InstallRequest $request, UnlinkInstall $unlink): JsonResponse
+    {
+        return response()->json($unlink->handle($request->install()));
     }
 
     /** POST /api/v1/installs/link-code */

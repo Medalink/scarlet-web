@@ -162,6 +162,7 @@ class ClaimCharacter
 
         try {
             return DB::transaction(function () use ($install, $name, $guid): Character {
+                $this->assertAccountUnchanged($install, $name);
                 $character = Character::query()->create([
                     'name' => $name,
                     'name_key' => Character::keyFor($name),
@@ -171,7 +172,7 @@ class ClaimCharacter
                     // Public from the first upload; gold and trades stay behind show_economy.
                     'is_public' => true,
                 ]);
-                $this->attach($install, $character);
+                DB::table('install_character')->insertOrIgnore(['install_id' => $install->id, 'character_id' => $character->id, 'created_at' => now()]);
 
                 return $character;
             });
@@ -187,7 +188,18 @@ class ClaimCharacter
 
     private function attach(Install $install, Character $character): void
     {
-        DB::table('install_character')->insertOrIgnore(['install_id' => $install->id, 'character_id' => $character->id, 'created_at' => now()]);
+        DB::transaction(function () use ($install, $character): void {
+            $this->assertAccountUnchanged($install, $character->name);
+            DB::table('install_character')->insertOrIgnore(['install_id' => $install->id, 'character_id' => $character->id, 'created_at' => now()]);
+        });
+    }
+
+    private function assertAccountUnchanged(Install $install, string $name): void
+    {
+        $current = Install::query()->whereKey($install->id)->sharedLock()->first();
+        if ($current === null || $current->account_id !== $install->account_id) {
+            throw ApiException::nameHeld($name);
+        }
     }
 
     private function assertRoom(Install $install): void

@@ -383,6 +383,13 @@ carries the typed code and the signature back. The link completes only when the 
 typed code, so only the holder of the install's key can complete it, and a code in the address is ignored. A code works
 once. An install that is already linked gets `409 already_linked`.
 
+### `DELETE /installs/me/link`
+
+No body. Detaches the install from its account and answers `200` with `{"linked": false, "unlinked": true}`. The
+account keeps its characters and their data. The install keeps the groups the account refused, drops its part claims
+and unused link codes, and can no longer list, change or remove the account's characters. It can link again through
+`POST /installs/link-code`. An install that is not linked gets `200` with `{"linked": false, "unlinked": false}`.
+
 ## Upload
 
 The three steps run per character, in order: sync, manifest, parts. The order of characters does not matter.
@@ -471,7 +478,7 @@ parts request for that whole history (148 sessions, 6.5 MB of text) is 1.2 MB, w
 
 ## Groups and removal
 
-`DELETE /upload/groups/{key}`, `PUT /upload/groups/{key}` and `DELETE /upload` take no body. `key` is 2 to 16
+`DELETE /upload/groups/{key}`, `PUT /upload/groups/{key}`, `DELETE /upload/characters/{character}` and `DELETE /upload` take no body. `key` is 2 to 16
 lower-case letters.
 
 - `DELETE /upload/groups/{key}`: removes that group's parts and decoded rows for every character of the install's
@@ -482,6 +489,10 @@ lower-case letters.
   `422 group_not_switchable`.
 - `PUT /upload/groups/{key}`: accepts the group again. Answer `{"group": "movement", "refused": false}`. The app
   then sends the parts from its local history through the normal three steps.
+- `DELETE /upload/characters/{character}`: removes one character of the install's owner (`Name-Surname`) with its
+  parts and decoded rows, which frees the name. Answer `{"character": "Name-Surname", "removed": true,
+  "parts_removed": 12, "rows_removed": 3400}`. A name the install's owner does not hold, or one already removed,
+  answers `200` with `"removed": false` and removes nothing.
 - `DELETE /upload`: removes every part, every decoded row and the characters of the owner, which frees the names.
   Installs and keys stay. Answer `{"characters_removed": 3, "parts_removed": 1708, "rows_removed": 400000}`.
 

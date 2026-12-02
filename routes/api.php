@@ -31,6 +31,7 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
 
     Route::middleware(['scarlet.rate:'.RateLimitRequests::IP, 'scarlet.signed', 'scarlet.rate:'.RateLimitRequests::INSTALL])->group(function (): void {
         Route::get('installs/me', [InstallController::class, 'show']);
+        Route::delete('installs/me/link', [InstallController::class, 'unlink']);
         Route::post('installs/link-code', [InstallController::class, 'linkCode']);
         Route::get('installs/me/feats', [InstallFeatController::class, 'show']);
         Route::post('installs/me/feats/seen', [InstallFeatController::class, 'seen']);
@@ -48,6 +49,7 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
             Route::get('status', [UploadController::class, 'status']);
             Route::put('groups/{key}', [UploadController::class, 'restoreGroup'])->where('key', '[a-z]{2,16}');
             Route::delete('groups/{key}', [UploadController::class, 'removeGroup'])->where('key', '[a-z]{2,16}');
+            Route::delete('characters/{character}', [UploadController::class, 'removeCharacter'])->where('character', ClassPageRequest::NAME_PATTERN);
             Route::delete('/', [UploadController::class, 'removeEverything']);
         });
     });

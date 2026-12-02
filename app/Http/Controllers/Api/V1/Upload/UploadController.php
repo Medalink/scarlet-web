@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Upload;
 
 use App\Actions\Upload\CompareParts;
 use App\Actions\Upload\ReceiveManifest;
+use App\Actions\Upload\RemoveCharacter;
 use App\Actions\Upload\RemoveEverything;
 use App\Actions\Upload\RemoveGroup;
 use App\Actions\Upload\RestoreGroup;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Upload\InstallRequest;
 use App\Http\Requests\Upload\ManifestRequest;
 use App\Http\Requests\Upload\PartsRequest;
+use App\Http\Requests\Upload\RemoveCharacterRequest;
 use App\Http\Requests\Upload\SyncRequest;
 use App\Support\PartTool;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +50,11 @@ class UploadController extends Controller
     public function removeGroup(InstallRequest $request, RemoveGroup $remove): JsonResponse
     {
         return response()->json($remove->handle($request->install(), $request->group()));
+    }
+
+    public function removeCharacter(RemoveCharacterRequest $request, RemoveCharacter $remove): JsonResponse
+    {
+        return response()->json($remove->handle($request->install(), $request->character()));
     }
 
     public function removeEverything(InstallRequest $request, RemoveEverything $remove): JsonResponse

@@ -2051,6 +2051,12 @@ code the app shows; the install now belongs to the account only when the typed c
 someone else sends fills in no code, so it cannot link an app whose code the player has not read. The app polls `GET /api/v1/installs/me` until it sees the link. The code lives 10
 minutes and works once. The app holds no account token: its key stays the only credential.
 
+The app can also undo this. `DELETE /api/v1/installs/me/link` detaches the install from its account and leaves
+the account's characters and their data on the account. The install keeps the groups the account refused, loses
+its access to the account's characters, and no character of the account can be claimed through it later. `DELETE
+/api/v1/upload/characters/{character}` removes one character the install's owner uploaded, with its parts and rows,
+and frees its name.
+
 Uploading works without an account. An account adds the private views, the public switch per character and control
 from the browser.
 
