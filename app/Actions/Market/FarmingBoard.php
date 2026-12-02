@@ -67,11 +67,30 @@ class FarmingBoard
             if ($kept !== null) {
                 return $kept;
             }
-            $board = $this->rank($filter);
+            $board = $this->capped(fn (): array => $this->rank($filter));
             Cache::put($key, $board, (int) config('scarlet.farming_cache_seconds'));
 
             return $board;
         });
+    }
+
+    /**
+     * Runs a build under `scarlet.farming_build_seconds` instead of the page's statement cap, which the 30 day scan of the
+     * windows outgrew, and puts the cap it found back.
+     *
+     * @param  callable(): Board  $build
+     * @return Board
+     */
+    private function capped(callable $build): array
+    {
+        $page = (string) DB::scalar("select current_setting('statement_timeout')");
+        DB::statement('select set_config(?, ?, false)', ['statement_timeout', (string) ((int) config('scarlet.farming_build_seconds') * 1000)]);
+
+        try {
+            return $build();
+        } finally {
+            DB::statement('select set_config(?, ?, false)', ['statement_timeout', $page]);
+        }
     }
 
     /** @return Board|null */

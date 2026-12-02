@@ -404,7 +404,10 @@ filter. The rollups cannot give it: they carry no time, no ruleset and no charac
 - **Cache.** The ranked rows of a filter (every kind, with the totals of each kind, read in one statement) are kept for
   `scarlet.farming_cache_seconds` (10 minutes; `SCARLET_FARMING_CACHE_SECONDS`, 0 in the e2e lane), under a key of the
   ruleset, server, level and faction; `kind`, order and page only slice it. A cold or expired filter is built by one
-  request under a lock and the others wait for it and read what it kept.
+  request under a lock and the others wait for it and read what it kept. The build reads 30 days of facts, so it runs
+  under its own statement cap, `scarlet.farming_build_seconds` (45; `SCARLET_FARMING_BUILD_SECONDS`), below the 60 seconds a
+  waiter blocks and php-fpm answers for, instead of the 10 seconds of every other page statement. The page's cap is
+  put back when the build ends, and a build that passes the cap still fails and logs.
 - **API.** `/public/market/farming` with the same query parameters, `data` as the rows and `meta` as the filters, the
   minimums, `scanned_at` and the credit. The origin's answer cache and the signed-out page cache both key on `faction`
   and `limit` with the other parameters, so one filter never serves another's body, and a bad value is a 422 every time.

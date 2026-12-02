@@ -9,6 +9,7 @@ return [
     'continuity_seconds' => 300,
 
     'farming_cache_seconds' => (int) env('SCARLET_FARMING_CACHE_SECONDS', 600),
+    'farming_build_seconds' => (int) env('SCARLET_FARMING_BUILD_SECONDS', 45),
 
     'crafting_cache_seconds' => (int) env('SCARLET_CRAFTING_CACHE_SECONDS', 600),
 
