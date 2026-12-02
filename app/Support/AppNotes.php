@@ -8,9 +8,9 @@ use Medalink\AppVersion\ReleaseNotes\ReleaseNotesCompiler;
 
 /**
  * The release notes of the Scarlet desktop app and addon, read from the bodies of the GitHub releases of the app
- * (what `scripts/release.ps1` writes there). One note per stable release, newest first, and above them one note for
- * the newest beta that is ahead of the newest stable, gathering the changes of every beta since that stable. A note is a
- * plain array so it can sit in the cache. Compiled when the releases are fetched, never when a page is viewed.
+ * (what `scripts/release.ps1` writes there). One note per stable release and one per published beta whose body lists
+ * a change, newest first; a beta body lists the changes since the beta before it. A note is a plain array so it can sit
+ * in the cache. Compiled when the releases are fetched, never when a page is viewed.
  *
  * @phpstan-type Group array{title: string, summary: string, sections: array<string, list<string>>}
  * @phpstan-type AppNote array{version: string, date: string|null, since: string|null, groups: list<Group>}
@@ -34,8 +34,7 @@ final class AppNotes
      */
     public static function from(array $releases): array
     {
-        $stable = [];
-        $betas = [];
+        $entries = [];
         foreach ($releases as $release) {
             if (! is_array($release) || ($release['draft'] ?? false) === true || ($release['tag_name'] ?? null) === AppDownload::FEED_TAG) {
                 continue;
@@ -47,41 +46,27 @@ final class AppNotes
             }
             $published = $release['published_at'] ?? null;
             $body = $release['body'] ?? null;
-            $entry = [
+            $entries[] = [
                 'version' => $version,
+                'beta' => ($release['prerelease'] ?? false) === true,
                 'date' => is_string($published) ? $published : null,
                 'body' => is_string($body) ? substr($body, 0, self::MAX_BODY) : '',
             ];
-            if (($release['prerelease'] ?? false) === true) {
-                $betas[] = $entry;
-
-                continue;
-            }
-            $stable[] = $entry;
         }
-        $byVersionDesc = static fn (array $a, array $b): int => version_compare($b['version'], $a['version']);
-        usort($stable, $byVersionDesc);
-        usort($betas, $byVersionDesc);
-
-        $newestStable = $stable[0]['version'] ?? null;
-        $ahead = array_values(array_filter($betas, static fn (array $beta): bool => $newestStable === null || version_compare($beta['version'], $newestStable, '>')));
+        usort($entries, static fn (array $a, array $b): int => version_compare($b['version'], $a['version']));
 
         $notes = [];
-        if ($ahead !== []) {
-            $notes[] = [
-                'version' => $ahead[0]['version'],
-                'date' => $ahead[0]['date'],
-                'since' => $newestStable,
-                'groups' => self::groups(self::gather($ahead)),
-            ];
-        }
-        foreach ($stable as $entry) {
+        foreach ($entries as $entry) {
             $parsed = self::parse($entry['body']);
+            $groups = self::groups($parsed['items']);
+            if ($entry['beta'] && $groups === []) {
+                continue;
+            }
             $notes[] = [
                 'version' => $entry['version'],
                 'date' => $entry['date'],
                 'since' => $parsed['since'],
-                'groups' => self::groups($parsed['items']),
+                'groups' => $groups,
             ];
         }
 
@@ -131,32 +116,6 @@ final class AppNotes
         }
 
         return ['since' => $since, 'items' => $items];
-    }
-
-    /**
-     * The changes of several releases, newest first, each commit once.
-     *
-     * @param  list<array{version: string, date: string|null, body: string}>  $releases
-     * @return array<string, list<Item>>
-     */
-    private static function gather(array $releases): array
-    {
-        $items = array_fill_keys(array_keys(self::GROUPS), []);
-        $seen = [];
-        foreach ($releases as $release) {
-            foreach (self::parse($release['body'])['items'] as $title => $group) {
-                foreach ($group as $item) {
-                    $key = $title.'|'.($item['sha'] ?? $item['subject']);
-                    if (isset($seen[$key])) {
-                        continue;
-                    }
-                    $seen[$key] = true;
-                    $items[$title][] = $item;
-                }
-            }
-        }
-
-        return $items;
     }
 
     /**

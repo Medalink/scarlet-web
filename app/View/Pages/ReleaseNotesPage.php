@@ -10,7 +10,8 @@ use Medalink\AppVersion\AppVersion;
 use Medalink\AppVersion\Models\ReleaseNote;
 
 /**
- * The data of the release notes on /download: the releases to pick from and one release with its changes grouped by area. Rows come from ReleaseNote::changes().
+ * The data of the release notes on /download: the switch between the stable releases and the betas, the releases of the
+ * picked channel and one release with its changes grouped by area. Rows come from ReleaseNote::changes().
  */
 final class ReleaseNotesPage
 {
@@ -21,6 +22,12 @@ final class ReleaseNotesPage
         ReleaseNote::SECTION_FIXED => 'Fixed',
     ];
 
+    public const string CHANNEL_RELEASE = 'release';
+
+    public const string CHANNEL_BETA = 'beta';
+
+    private const int BETAS_SHOWN = 20;
+
     /** Areas left out of a release's title ("mostly in ..."). */
     private const string CATCH_ALL_AREA = '/^General\b/i';
 
@@ -28,18 +35,31 @@ final class ReleaseNotesPage
      * @param  Collection<int, ReleaseNote>  $releases  newest first
      * @return array<string, mixed>
      */
-    public static function data(Collection $releases, ?string $version, ?string $only): array
+    public static function data(Collection $releases, ?string $version, ?string $only, ?string $channel): array
     {
-        $list = $releases->values();
+        $betas = $releases->filter(fn (ReleaseNote $release): bool => self::isBeta($release->version))->take(self::BETAS_SHOWN)->values();
+        $beta = $betas->isNotEmpty() && ($version === null ? $channel === self::CHANNEL_BETA : self::isBeta($version));
+        $list = $beta ? $betas : $releases->reject(fn (ReleaseNote $release): bool => self::isBeta($release->version))->values();
         $index = $list->search(fn (ReleaseNote $release): bool => $release->version === $version);
         $index = $index === false ? 0 : $index;
         $selected = $list->get($index);
 
         return [
+            'beta' => $beta,
+            'channels' => $betas->isEmpty() ? [] : [
+                ['label' => 'Release', 'href' => '/download#release-notes', 'on' => ! $beta],
+                ['label' => 'Beta', 'href' => '/download?channel='.self::CHANNEL_BETA.'#release-notes', 'on' => $beta],
+            ],
             'count' => $list->count(),
             'rail' => $list->map(fn (ReleaseNote $release): array => self::railEntry($release, $release->version === $selected?->version))->all(),
             'release' => $selected instanceof ReleaseNote ? self::release($selected, $list->get($index + 1), $only) : null,
         ];
+    }
+
+    /** A beta's version carries a pre-release part: `1.1.111-beta.1`. */
+    public static function isBeta(string $version): bool
+    {
+        return str_contains(explode('+', $version, 2)[0], '-');
     }
 
     /**

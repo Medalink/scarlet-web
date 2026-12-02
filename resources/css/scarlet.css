@@ -4,6 +4,7 @@
   --fg: #f0f1f3; --text: #cdced4; --muted: #8a8a93; --dim: #6e6e7a;
   --line: rgba(255, 255, 255, 0.07); --line2: rgba(255, 255, 255, 0.13);
   --accent: #ff2d55; --soft: #ff6b8e; --deep: #c0102e; --ink: #141416;
+  --beta: #4f8cf0; --beta-soft: #82abf5;
   --s-1: #ff2d55; --s-2: #2f9ec4; --s-3: #98721c; --s-4: #9a7df2; --s-0: #54545d;
   --s-kill: var(--s-1); --s-dungeon: var(--s-4); --s-quest: var(--s-3); --s-explore: var(--s-2); --s-other: var(--s-0);
   --m-swim: var(--s-2); --m-foot: var(--s-1); --m-mount: var(--s-3); --m-flight: var(--s-4); --m-still: var(--s-0);
@@ -52,6 +53,8 @@ a:hover { color: var(--soft); }
 .sc-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 3px; background: var(--accent); color: var(--ink); font: 700 16px/1 var(--body); cursor: pointer; text-decoration: none; white-space: nowrap; transition: background var(--t-1) linear; }
 .sc-btn:hover { background: var(--soft); border-color: var(--soft); color: var(--ink); }
 .sc-btn.quiet { background: none; border-color: var(--line2); color: var(--fg); font-weight: 600; }
+.sc-btn.beta { background: var(--beta); border-color: var(--beta); color: var(--ink); }
+.sc-btn.beta:hover { background: var(--beta-soft); border-color: var(--beta-soft); color: var(--ink); }
 .sc-btn.quiet:hover { border-color: var(--muted); background: rgba(255, 255, 255, 0.04); color: var(--fg); }
 .rt-history { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; width: min(360px, calc(100% - 24px)); padding: 6px 10px; border: 1px solid var(--line2); border-radius: 3px; background: rgba(20, 20, 22, 0.84); font: 400 13px/1.2 var(--body); color: var(--muted); }
 .rt-history label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }

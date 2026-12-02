@@ -12,8 +12,8 @@ class ShowReleaseNotes
     public function __construct(private readonly ShowAppReleases $releases) {}
 
     /**
-     * The releases of the Scarlet desktop app and addon, newest first: the newest beta ahead of the newest stable
-     * when there is one, then every stable release. Built in memory from the GitHub releases and never saved.
+     * The releases of the Scarlet desktop app and addon, newest first: every stable release and every beta that lists a
+     * change. Built in memory from the GitHub releases and never saved.
      *
      * @return Collection<int, ReleaseNote>
      */

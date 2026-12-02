@@ -15,11 +15,18 @@ $website = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 
       <p class="dl-meta">The newest version could not be looked up just now.</p>
       @endif
       <p class="dl-links">@if ($app['zip'])<a href="{{ $app['zip'] }}">Addon zip</a>@endif @if ($app['sums'])<a href="{{ $app['sums'] }}">SHA256SUMS.txt</a>@endif <a href="{{ $app['releases'] }}">All releases on GitHub</a></p>
-      @if ($app['beta'])
-      <p class="dl-meta mt-4">Beta {{ $app['beta']['version'] }}@if ($app['beta']['date']) · {{ \App\View\Dates::day($app['beta']['date']) }}@endif</p>
-      <p class="dl-links"><a href="{{ $app['beta']['installer'] }}">Installer</a> @if ($app['beta']['zip'])<a href="{{ $app['beta']['zip'] }}">Addon zip</a>@endif</p>
-      @endif
     </div>
+    @if ($app['beta'])
+    @php($beta = $app['beta'])
+    <section class="dl-beta mt-6" aria-labelledby="h-beta">
+      <h2 id="h-beta">Beta {{ $beta['version'] }}</h2>
+      <a class="sc-btn beta" href="{{ $beta['installer'] }}">Download beta for Windows
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <p class="dl-meta">@if ($beta['date']){{ \App\View\Dates::day($beta['date']) }} · @endif Windows only{{ $beta['installer_size'] ? ' · '.number_format($beta['installer_size'] / 1048576, 1).' MB' : '' }}</p>
+      <p class="dl-links">@if ($beta['zip'])<a href="{{ $beta['zip'] }}">Addon zip</a>@endif @if ($beta['sums'])<a href="{{ $beta['sums'] }}">SHA256SUMS.txt</a>@endif <a href="/download?channel={{ \App\View\Pages\ReleaseNotesPage::CHANNEL_BETA }}#release-notes">Beta release notes</a></p>
+    </section>
+    @endif
     @if ($app['zip'])<p class="mt-4 max-w-[72ch] text-muted">The addon zip holds the addon alone: unzip the <code>Scarlet</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</p>@endif
     <div class="dl-shots mt-8">
       <figure><img src="/app-shots/character-overview.webp" width="960" height="930" alt="The Character Overview of the Scarlet app: level, records, feats within reach and the latest session" loading="lazy" decoding="async"><figcaption class="sc-label">Character Overview</figcaption></figure>

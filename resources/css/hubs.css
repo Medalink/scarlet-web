@@ -518,6 +518,10 @@ div.sc-prof { border-top: 0; padding-block: 0 8px; }
 .rel-nav a span, .rel-nav a i { font: 400 0.78rem/1.4 var(--body); font-style: normal; color: var(--muted); }
 .rel-nav a:hover { color: var(--fg); }
 .rel-nav a[aria-current="true"] { border-left-color: var(--accent); }
+.rel[data-channel="beta"] .rel-nav a[aria-current="true"] { border-color: var(--beta); }
+.rel[data-channel="beta"] .rel-nav a { flex: none; grid-template-columns: auto auto; }
+.rel[data-channel="beta"] .rel-nav a b { grid-column: 1 / -1; white-space: nowrap; }
+.rel-channel { margin-top: 0.9rem; }
 .rel-body { min-width: 0; display: grid; gap: 1.6rem; }
 .rel-body h2 { font-size: clamp(2.6rem, 4vw + 1rem, 4rem); line-height: 0.95; }
 .rel-meta { margin-top: 0.7rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 0.92rem; color: var(--muted); }
@@ -679,6 +683,8 @@ pre.json b { color: var(--fg); font-weight: 600; } pre.json i { color: var(--sof
 .dl-shots figcaption { margin-top: 0.5rem; }
 .dl-meta { color: var(--muted); font-size: 0.92rem; }
 .dl-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.95rem; }
+.dl-beta { display: grid; justify-items: start; gap: 0.7rem; max-width: 40rem; padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--line2); border-left: 3px solid var(--beta); border-radius: 4px; background: var(--panel); }
+.dl-beta h2 { font: 800 1.6rem/1.05 var(--display); color: var(--fg); }
 .trades small { color: var(--muted); }
 .places-list { margin-top: 1.1rem; }
 .places-list li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.2rem 0.8rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }

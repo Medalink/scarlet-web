@@ -16,7 +16,7 @@ class DownloadController extends Controller
     {
         return view('pages.download', [
             'app' => $download->handle(),
-            'notes' => ReleaseNotesPage::data($releases->handle(), $request->version(), $request->kind()),
+            'notes' => ReleaseNotesPage::data($releases->handle(), $request->version(), $request->kind(), $request->channel()),
         ]);
     }
 }

@@ -1,12 +1,15 @@
-{{-- The release notes: the releases to pick from and one release with its changes. d: App\View\Pages\ReleaseNotesPage::data. --}}
+{{-- The release notes: the Release and Beta switch, the releases of the channel to pick from and one release with its changes. d: App\View\Pages\ReleaseNotesPage::data. --}}
 @props(['d'])
+@if ($d['channels'] !== [])
+  <div class="rel-channel"><x-seg label="Channel" :items="$d['channels']" /></div>
+@endif
 @if ($d['release'] === null)
   <x-note>No release notes have been published yet.</x-note>
 @else
 @php($r = $d['release'])
-  <div class="rel">
-    <nav class="rel-nav" aria-label="Releases">
-      <h2>Releases</h2>
+  <div class="rel"@if ($d['beta']) data-channel="beta"@endif>
+    <nav class="rel-nav" aria-label="{{ $d['beta'] ? 'Betas' : 'Releases' }}">
+      <h2>{{ $d['beta'] ? 'Betas' : 'Releases' }}</h2>
 @foreach ($d['rail'] as $entry)
       <a href="/download?v={{ urlencode($entry['version']) }}#release-notes"@if ($entry['current']) aria-current="true"@endif><b>v{{ $entry['version'] }}</b><span>{{ $entry['date'] }}</span><i>{{ \App\View\Format::count($entry['total'], 'change') }}</i></a>
 @endforeach
