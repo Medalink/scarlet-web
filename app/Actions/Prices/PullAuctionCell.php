@@ -33,7 +33,7 @@ class PullAuctionCell
             return null;
         }
         $market = Market::query()->firstOrNew(['id' => Market::battlenetId($ruleset, $faction, $region)]);
-        $market->fill(['ruleset' => $ruleset, 'faction' => $faction, 'region' => $region, 'label' => "Blizzard {$ruleset} {$faction}", 'source' => MarketSource::Battlenet, 'pulled' => true]);
+        $market->fill(['ruleset' => $ruleset, 'faction' => $faction, 'region' => $region, 'label' => Market::battlenetLabel($ruleset, $faction, $region), 'source' => MarketSource::Battlenet, 'pulled' => true]);
 
         $deadline = microtime(true) + (int) config('scarlet.battlenet.auction_cell_seconds');
         $book = new AuctionBook;

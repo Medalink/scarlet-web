@@ -32,7 +32,8 @@ const RECORD_START = app("Actions", "Earnings", "MarketRecordStart");
 const OLD_LEDGER_DAYS = 20;
 const AHLEDGER_LINK = /href="https:\/\/ahledger\.com\/items\//;
 const LEDGER_LABEL = "Era alliance US";
-const BLIZZARD_LABEL = "Blizzard era alliance";
+const BLIZZARD_LABEL = `${LEDGER_LABEL} (Blizzard)`;
+const LEDGER_ROW = /Era alliance US(?! \(Blizzard\))/;
 const INDEX = "markets_one_active_per_cell";
 const SCAN_STEP_SECONDS = 120;
 
@@ -162,7 +163,7 @@ export async function blizzardPricesServeACellOnlyWhenFreshAndWarm(ctx) {
     expectEqual(firstDay(), oldDay, "the item's first price on record does not move when the cell switches");
     expectEqual(recordStart(), startBefore, "the market record start does not move when a cell switches to Blizzard");
     const blizzard = await page(fx.STACKED_ITEM);
-    expect(blizzard.includes(BLIZZARD_LABEL) && !blizzard.includes(LEDGER_LABEL) && !AHLEDGER_LINK.test(blizzard) && /rows are read from Blizzard/.test(blizzard) && !/rows come from the auction house scans/.test(blizzard), "the item page shows the Blizzard row alone: no AHledger row, link or credit for that price");
+    expect(blizzard.includes(BLIZZARD_LABEL) && !LEDGER_ROW.test(blizzard) && !AHLEDGER_LINK.test(blizzard) && /rows are read from Blizzard/.test(blizzard) && !/rows come from the auction house scans/.test(blizzard), "the item page shows the Blizzard row alone: no AHledger row, link or credit for that price");
     const ledgerCell = await page(fx.LEDGER_ONLY_ITEM);
     expect(!ledgerCell.includes(BLIZZARD_LABEL) && /rows come from the auction house scans/.test(ledgerCell) && !/rows are read from Blizzard/.test(ledgerCell), "an item only AHledger's other cell prices keeps AHledger's credit and no Blizzard note");
 

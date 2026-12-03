@@ -67,6 +67,16 @@ class Market extends Model
         return implode('.', [self::ID_BATTLENET, $ruleset, $faction, $region]);
     }
 
+    /** The name of the Blizzard market of a cell: its AHledger twin's name with the source, `PvP Horde US (Blizzard)`. */
+    public static function battlenetLabel(string $ruleset, string $faction, string $region): string
+    {
+        $cell = self::query()->where('source', MarketSource::Ahledger->value)
+            ->where('ruleset', $ruleset)->where('faction', $faction)->where('region', $region)
+            ->value('label');
+
+        return ($cell ?? ucwords("{$ruleset} {$faction}").' '.strtoupper($region)).' (Blizzard)';
+    }
+
     /** AHledger's page of an item, or of the item on one market: the link its terms ask to carry beside its figures. */
     public static function itemPage(int $itemId, string $itemName, ?string $marketId = null): string
     {
