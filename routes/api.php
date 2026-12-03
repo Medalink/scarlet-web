@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Upload\InstallArmoryController;
 use App\Http\Controllers\Api\V1\Upload\InstallClassPageController;
 use App\Http\Controllers\Api\V1\Upload\InstallController;
 use App\Http\Controllers\Api\V1\Upload\InstallFeatController;
@@ -40,6 +41,7 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
         Route::get('installs/me/item-values/{item}/days', [InstallItemValueController::class, 'days']);
         Route::get('installs/me/market', [InstallIntelController::class, 'market']);
         Route::get('installs/me/world', [InstallIntelController::class, 'world']);
+        Route::get('installs/me/armory', [InstallArmoryController::class, 'show']);
         Route::get('installs/me/class-page/{character?}', [InstallClassPageController::class, 'show'])->where('character', ClassPageRequest::NAME_PATTERN);
 
         Route::prefix('upload')->group(function (): void {

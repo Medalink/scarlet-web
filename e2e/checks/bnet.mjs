@@ -16,6 +16,7 @@ import path from "node:path";
 import { runner } from "../market-seed.mjs";
 import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, JPG, PNG } from "../bnet-stub.mjs";
 import { Skip } from "../support.mjs";
+import { ARMORY_ACCOUNT, armoryAnswer } from "./armory.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
 const GUID_PREFIX = "Player-6099-";
@@ -31,7 +32,7 @@ const WALKERS = [
 ];
 const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper", ...WALKERS.map(([name]) => name)];
 const REALM_ID = 9990001;
-const ACCOUNT_IDS = [9990001, 9990002];
+const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT];
 const JOB = String.raw`App\Jobs\IngestSession`;
 const UNIQUE = String.raw`Illuminate\Bus\UniqueLock`;
 const CACHE = String.raw`Illuminate\Contracts\Cache\Repository`;
@@ -297,6 +298,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(row("Pale-Ember", "next_at > now() + interval '23 hours'"), "t", "the job set the next read");
 
     await rulesets({ run, q, row, settings });
+    await armoryAnswer({ ctx, run, q, refresh, php, setAvatar: stub.setAvatar });
 
     const requestsBefore = stub.requests().length;
     const rowsBefore = q("select count(*) from bnet_characters");

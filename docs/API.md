@@ -376,6 +376,81 @@ the site's theme (`var(--class)` is the class colour), at most one of the two se
 | `titled` | `title`, `icon`, `blocks` |
 | `columns` | `columns`, two to four `titled` blocks |
 
+### `GET /installs/me/armory`
+
+What the site holds of this install's characters from Battle.net, in one signed answer. The characters are those the
+install uploaded and those of the account it is linked to, claimed ones included, in name order, at most 50. A name
+whose claim is hidden is never in the answer (nor in a guild's members). A character the site holds nothing of has
+only `name` and `src`.
+
+```json
+{
+  "v": 1,
+  "revision": "3f9a0c71b2de",
+  "characters": [{
+    "name": "Name-Surname", "id": 6699, "level": 60, "class": 2, "race": 1, "faction": "alliance", "gender": "female",
+    "ruleset": "normal", "points": 120, "last_login": "2026-11-30T21:04:11Z",
+    "guild": {"id": 900077, "rank": 1},
+    "art": {"main": "/game-art/renders/<sha1>.png", "avatar": "/game-art/renders/<sha1>.jpg"},
+    "gear": [["HEAD", 1001, "EPIC", [1, 2], [99], [5]]],
+    "talents": [[5, 31, [[77, 2]]]], "vitals": [1200, 300],
+    "profs": [[171, 2, 150, 300]], "recipes": [1, 2],
+    "stats": {"900100": 12}, "ach": [[900006, 1700000000]], "quests_done": 2,
+    "rep": [[900072, 5000, 5]], "titles": [900001], "title": 900001, "kills": 44,
+    "mounts": [9], "pets": [4], "toys": [12],
+    "src": {"id": "battlenet", "class": "battlenet", "level": "battlenet"}
+  }],
+  "guilds": [{"id": 900077, "name": "Lantern Hall", "faction": "alliance", "ruleset": "normal", "members": [["Name-Surname", 60, 2, 1, 1]]}],
+  "names": {"ach": {"900006": "Level 10"}, "stat": {"900100": "Total kills"}, "rep": {"900072": "Stormwind"}, "title": {"900001": "Private"}}
+}
+```
+
+A fact the site does not hold is left out. Ids are Blizzard's; `names` gives the English name of each achievement,
+statistic, reputation and title id the characters use, so the app keeps no table. No Blizzard body, address or link is
+in the answer.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Blizzard's character id |
+| `level`, `class`, `race` | the profile's level and the playable class and race ids |
+| `faction`, `gender` | lowercase `alliance` or `horde`, `female` or `male` |
+| `ruleset` | `normal`, `pvp`, `roleplay`, `roleplay-pvp` or `hardcore`, from the profile's ruleset id; left out when it names none |
+| `points` | achievement points |
+| `last_login` | UTC, `Y-m-d\TH:i:s\Z` |
+| `guild` | `{id, rank}`: Blizzard's guild id (an entry of `guilds`) and the rank index, `null` rank until a roster is read |
+| `art` | `main` (full body) and `avatar`, each a path on this site that serves the bytes (`GET`, no signature, cached for a year) |
+| `gear` | `[slot, item id, quality, bonus ids, enchantment ids, gem item ids]` per equipped item |
+| `talents` | the active group's `[specialization id, points spent, [[talent id, rank]]]` |
+| `vitals` | `[health, power]` |
+| `profs` | `[profession id, tier id, skill, max skill]` per tier; `recipes` the known recipe ids of every tier, sorted |
+| `stats` | achievement statistics, a map of statistic id to quantity |
+| `ach` | completed achievements `[id, unix seconds]` |
+| `quests_done` | the number of completed quests |
+| `rep` | `[faction id, raw standing, tier]` |
+| `titles`, `title` | the title ids the character has, and the active one |
+| `kills` | honorable kills |
+| `mounts`, `toys`, `pets` | mount ids, toy ids and battle pet species ids |
+| `src` | where each fact came from, by key: `battlenet` (the stored profile) or `claim` (the character claim) |
+
+The `guilds` members are `[name, level, class id, race id, rank]`, in name order.
+
+Precedence, applied for each fact: `class`, `race`, `faction`, `gender` and `ruleset` come from the stored profile, and
+from the character's claim when the profile does not hold them; every other fact comes from the profile alone. The
+profile is used only when it is the character the site expects under the name: the combat log GUID's id when there is
+one, else the claim's Battle.net id, else any. A name that changed hands is left with its claim's facts.
+
+`ETag` is `revision`, a short tag worked out from a few counts and times of the rows the answer is made of, with no
+body built. Send it back as `If-None-Match` (weak tags and lists are understood): when it still names the answer the
+reply is `304` with no body and costs a handful of aggregate queries. Otherwise the body is built once under a lock
+and kept, gzipped, for a day or until the tag changes. The answer is `private, no-cache`. A guild member's own level
+moves the tag only with the next roster read.
+
+Size: three real level 10+ characters read on 2026-12-03 were 3.4 to 4.2 KB of JSON each (1.4 to 1.8 KB gzipped),
+with 16 to 28 achievements and 61 to 95 statistics; an achievement adds about 12 bytes. 50 such characters are about
+200 KB, 90 KB gzipped, before guild rosters (about 40 bytes a member). The answer is kept only while its gzipped copy
+is under 1 MiB; a larger one is built again for each read that does not hold its tag. A reader that waits 30 s for
+another's build builds its own.
+
 ### `POST /installs/link-code`
 
 No body. `201` with `{"code": "XXXX-XXXX", "redeem": "scarlet-link-redeem\nXXXX-XXXX", "expires_at": "...", "expires_in": 600}`.

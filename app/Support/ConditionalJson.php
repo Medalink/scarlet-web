@@ -19,4 +19,13 @@ final class ConditionalJson
 
         return $response;
     }
+
+    /** An answer whose tag is not the hash of its body: `$body` is null when the tag the request named is still the answer's, which is a `304` with no body. */
+    public static function tagged(?string $body, string $tag): Response
+    {
+        $response = new Response($body ?? '', $body === null ? Response::HTTP_NOT_MODIFIED : Response::HTTP_OK, ['Content-Type' => 'application/json', 'Cache-Control' => 'private, no-cache']);
+        $response->setEtag($tag);
+
+        return $response;
+    }
 }

@@ -69,6 +69,10 @@ export class InstallClient {
     return this.request("GET", "/api/v1/installs/me/feats", options);
   }
 
+  armory(options) {
+    return this.request("GET", "/api/v1/installs/me/armory", options);
+  }
+
   classPage({ character, ...options } = {}) {
     const name = character === undefined ? "" : `/${encodeURIComponent(character)}`;
     return this.request("GET", "/api/v1/installs/me/class-page" + name, options);

@@ -2169,6 +2169,13 @@ sections are stored, so it is part of the `FetchCharacter` job and each download
   next run once they are older than that. A file any row still names is never deleted.
 - **Backups.** Renders are re-fetchable from Blizzard, so they are not backed up.
 
+### The app's armory answer
+
+`GET /api/v1/installs/me/armory` gives the app everything above that the site holds of the characters of its install
+and account, so the app keeps the same facts the pages show. One Action resolves each name from its sources by a
+precedence table kept as data (`Fact::order()`), and the answer carries the source of each fact. The tag is worked out
+from a few aggregates, so a repeated read costs no body build. Fields, tag and size are in [API.md](API.md).
+
 ### Privacy
 
 Every body read is public on Blizzard's own pages. The site holds no token of a player: the app token is the site's
