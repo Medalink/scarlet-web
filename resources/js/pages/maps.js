@@ -295,7 +295,3 @@ document.querySelectorAll('select[data-fit-map]').forEach((select) => {
         select.value === '' ? entry.map.fitWorld() : entry.map.fit(Number(select.value));
     });
 });
-
-document.querySelectorAll('select[data-nav]').forEach((select) => {
-    select.addEventListener('change', () => window.location.assign(select.value));
-});

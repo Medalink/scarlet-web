@@ -23,7 +23,9 @@ document.addEventListener('focusout', (event) => {
 
 document.addEventListener('change', (event) => {
     const select = event.target.closest?.('select[data-nav]');
-    if (select && select.value) window.location.assign(select.value);
+    if (!select?.value) return;
+    const url = new URL(select.value, location.href);
+    if (url.origin === location.origin) location.assign(location.origin + url.pathname + url.search + url.hash);
 });
 
 function spy(nav) {
