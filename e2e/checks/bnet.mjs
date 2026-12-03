@@ -16,6 +16,7 @@ import path from "node:path";
 import { runner } from "../market-seed.mjs";
 import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, ITEMS, JPG, PNG } from "../bnet-stub.mjs";
 import { snapshotsFollowTheReads } from "./bnet-snapshots.mjs";
+import { HISTORY_ACCOUNTS, HISTORY_NAMES, historyCleanup, historyMergesTheSources } from "./bnet-history.mjs";
 import { Skip } from "../support.mjs";
 import { ARMORY_ACCOUNT, armoryAnswer } from "./armory.mjs";
 import { GUILD_ACCOUNT, guildPage } from "./guild-page.mjs";
@@ -34,10 +35,10 @@ const WALKERS = [
   ["Odd-Walker", "0000001B"],
   ["Realm-Mate", null],
 ];
-const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper", ...WALKERS.map(([name]) => name)];
+const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper", ...WALKERS.map(([name]) => name), ...HISTORY_NAMES];
 const REALM_ID = 9990001;
 const HIDING_ACCOUNT = 9990004;
-const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT, HIDING_ACCOUNT, PLAYER_ACCOUNT, GUILD_ACCOUNT, CHARACTER_ACCOUNT];
+const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT, HIDING_ACCOUNT, PLAYER_ACCOUNT, GUILD_ACCOUNT, CHARACTER_ACCOUNT, ...HISTORY_ACCOUNTS];
 const JOB = String.raw`App\Jobs\IngestSession`;
 const UNIQUE = String.raw`Illuminate\Bus\UniqueLock`;
 const CACHE = String.raw`Illuminate\Contracts\Cache\Repository`;
@@ -142,7 +143,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
   const quoted = NAMES.map((name) => `'${name.toLowerCase()}'`).join(", ");
   const started = q("select now() - interval '1 second'");
   const clean = () => {
-    run(`delete from sessions where character_id in (select id from characters where name_key in (${quoted})); delete from install_character where character_id in (select id from characters where name_key in (${quoted})); delete from installs where account_id in (${ACCOUNT_IDS.join(", ")}); delete from accounts where id in (${ACCOUNT_IDS.join(", ")}); update characters set home_realm_id = null where home_realm_id = ${REALM_ID}; delete from realms where id = ${REALM_ID}; delete from bnet_characters where created_at >= '${started}'; delete from bnet_characters where name_key in (${quoted}); delete from characters where name_key in (${quoted}); delete from combatants where guid like '${GUID_PREFIX}%'; delete from bnet_catalog where id >= 900000; delete from bnet_guilds where battlenet_id in (${GUILD_IDS.join(", ")});`);
+    run(`${historyCleanup()} delete from sessions where character_id in (select id from characters where name_key in (${quoted})); delete from install_character where character_id in (select id from characters where name_key in (${quoted})); delete from installs where account_id in (${ACCOUNT_IDS.join(", ")}); delete from accounts where id in (${ACCOUNT_IDS.join(", ")}); update characters set home_realm_id = null where home_realm_id = ${REALM_ID}; delete from realms where id = ${REALM_ID}; delete from bnet_characters where created_at >= '${started}'; delete from bnet_characters where name_key in (${quoted}); delete from characters where name_key in (${quoted}); delete from combatants where guid like '${GUID_PREFIX}%'; delete from bnet_catalog where id >= 900000; delete from bnet_guilds where battlenet_id in (${GUILD_IDS.join(", ")});`);
   };
   const stub = await startStub();
   const settings = {
@@ -316,12 +317,13 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     await playerPage({ ctx, run, q, artisan });
     await characterPage({ ctx, run, q });
     await armoryAnswer({ ctx, run, q, refresh, php, setAvatar: stub.setAvatar });
+    historyMergesTheSources({ run, q, artisan, stub });
 
     const requestsBefore = stub.requests().length;
     const rowsBefore = q("select count(*) from bnet_characters");
     const guildsBefore = q("select count(*) || ',' || (select count(*) from bnet_guild_members) from bnet_guilds");
     const off = { ...settings, BATTLENET_CLIENT_ID: "" };
-    for (const command of [["battlenet:enroll"], ["battlenet:enqueue"], ["battlenet:guilds"], ["battlenet:refresh", "ashen-quill"]]) artisanWith(off, ...command);
+    for (const command of [["battlenet:enroll"], ["battlenet:enqueue"], ["battlenet:guilds"], ["battlenet:achievements"], ["battlenet:refresh", "ashen-quill"]]) artisanWith(off, ...command);
     expectEqual(stub.requests().length, requestsBefore, "without a client id no command asks Blizzard");
     expectEqual(q("select count(*) from bnet_characters"), rowsBefore, "without a client id no command changes a row");
     expectEqual(q("select count(*) || ',' || (select count(*) from bnet_guild_members) from bnet_guilds"), guildsBefore, "without a client id no command changes a guild");

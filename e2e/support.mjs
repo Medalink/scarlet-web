@@ -139,14 +139,16 @@ export function rollupsRefreshed(ctx) {
 }
 
 async function pendingOutsideBattlenet(http) {
-  let pending = 0;
+  const pending = [];
   for (let start = -1; ; ) {
     const answer = await http.api(`/horizon/api/jobs/pending?starting_at=${start}`);
     if (answer.status !== 200 || !Array.isArray(answer.json?.jobs)) {
       throw new Error(`GET /horizon/api/jobs/pending: expected the job list (it answers where APP_ENV=local), saw ${answer.status}: ${answer.text.slice(0, 300)}`);
     }
     const jobs = answer.json.jobs;
-    pending += jobs.filter((job) => !String(job.queue ?? "").startsWith("battlenet")).length;
+    for (const job of jobs) {
+      if (!String(job.queue ?? "").startsWith("battlenet")) pending.push(`${job.name ?? "?"} on ${job.queue ?? "?"}`);
+    }
     if (jobs.length === 0 || jobs.length < 50) return pending;
     start = Number(jobs[jobs.length - 1].index ?? start + jobs.length);
   }
@@ -155,12 +157,15 @@ async function pendingOutsideBattlenet(http) {
 async function waitForRefresh(http) {
   const deadline = Date.now() + REFRESH_WAIT_MS;
   let idle = 0;
+  let last = [];
   while (Date.now() < deadline) {
-    idle = (await pendingOutsideBattlenet(http)) === 0 ? idle + 1 : 0;
+    last = await pendingOutsideBattlenet(http);
+    idle = last.length === 0 ? idle + 1 : 0;
     if (idle === IDLE_READS) return;
     await sleep(REFRESH_POLL_MS);
   }
-  throw new Error(`Horizon still had jobs pending ${REFRESH_WAIT_MS / 1000}s after the upload was decoded: is its rollups queue running?`);
+  const named = [...new Set(last)].map((job) => `${job} x${last.filter((other) => other === job).length}`).join(", ");
+  throw new Error(`Horizon still had jobs pending ${REFRESH_WAIT_MS / 1000}s after the upload was decoded (${named || "none on the last read"}): is its rollups queue running?`);
 }
 
 export class Http {

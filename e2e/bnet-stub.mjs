@@ -3,7 +3,7 @@
  * the invented characters below and keeps a log of every request, so a check reads what the site asked for.
  *
  *   node e2e/bnet-stub.mjs serve [port]        listens on 127.0.0.1 (port 0 picks one), prints "listening <origin>",
- *                                              and stops by itself after 15 minutes
+ *                                              and stops by itself after 30 minutes
  *   node e2e/bnet-stub.mjs ask <port> <path>   prints the answer of GET <path> from a stub on this machine
  *   node e2e/bnet-stub.mjs stop <port>         stops it
  *
@@ -15,6 +15,10 @@
  * under a png type).
  *
  * It serves item media at /data/wow/media/item/{id}: the icon asset of an id is /assets/<id>.jpg, and ICON_ITEMS.missing is a 404.
+ *
+ * It serves the achievement index and the achievements of ACHIEVEMENTS at /data/wow/achievement/{id}: a level and a skill
+ * achievement of a class and a profession category, a zone of one character, and a dungeon, a raid, a rank, a reputation
+ * and two other achievements, each with the category, the account-wide flag and the criteria the site reads.
  *
  * It serves Blizzard's auction index (/data/wow/ruleset/{id}/auctions/), houses and commodities (e2e/auction-fixtures.mjs),
  * stamped Last-Modified with the time /_stub/auctions/<epoch seconds> sets, and answers 304 to a matching
@@ -140,6 +144,42 @@ export function playableIndex(kind) {
 
 export function playableClass(id) {
   return { _links: link, id, specializations: named(TREES) };
+}
+
+export const ACHIEVEMENTS = [
+  [900601, "Ember Initiate", "Reach level 10 with a warlock.", 900710, "Warlock", true],
+  [900602, "Ember Adept", "Reach level 20 with a warlock.", 900710, "Warlock", true],
+  [900603, "Ember Master", "Reach level 30 with a warlock.", 900710, "Warlock", true],
+  [900604, "Lantern Initiate", "Reach level 10 with a paladin.", 900711, "Paladin", true],
+  [900605, "Ember Pact", "Bind ten imps.", 900710, "Warlock", true, 10],
+  [900611, "Alchemist Journeyman", "Reach 150 skill in Alchemy.", 900720, "Alchemy", true],
+  [900612, "Alchemist Apprentice", "Reach 75 skill in Alchemy.", 900720, "Alchemy", true],
+  [900621, "Ashfall Walker", "Explore Ashfall.", 900730, "Kalimdor", false],
+  [900631, "Cinder Depths", "Clear Cinder Depths.", 900740, "Dungeons", true],
+  [900632, "Ash King Fallen", "Defeat the Ash King.", 900741, "Raids", true],
+  [900633, "Rank Three", "Reach rank 3.", 900742, "Ranks", true],
+  [900634, "Hearth Friend", "Become exalted with the Hearth Court.", 900743, "Reputations", true, 42000],
+  [900635, "Mug Collector", "Collect ten mugs.", 900744, "Adventure", true],
+  [900636, "Boar Slayer", "Slay twelve boars.", 900744, "Adventure", false],
+];
+
+export function achievementIndex() {
+  return { _links: link, achievements: ACHIEVEMENTS.map(([id, label]) => ({ key: link.self, id, name: label })) };
+}
+
+export function achievementBody(id) {
+  const entry = ACHIEVEMENTS.find(([known]) => known === id);
+  if (!entry) return null;
+  const [, label, description, categoryId, category, wide, amount = 0] = entry;
+  return {
+    _links: link,
+    id,
+    name: label,
+    description,
+    category: { key: link.self, name: category, id: categoryId },
+    is_account_wide: wide,
+    criteria: { id: id + 100_000, amount },
+  };
 }
 
 export const ICON_ITEMS = { learned: 900000801, art: 900000802, missing: 900000803 };
@@ -288,6 +328,12 @@ function serve(port) {
       if (!CLASSES.some(([id]) => id === Number(playableClassMatch[1]))) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
       return send(200, playableClass(Number(playableClassMatch[1])));
     }
+    if (url.pathname === "/data/wow/achievement/index") return send(200, achievementIndex());
+    const achievementMatch = url.pathname.match(/^\/data\/wow\/achievement\/(\d+)$/);
+    if (achievementMatch) {
+      const body = achievementBody(Number(achievementMatch[1]));
+      return body === null ? send(404, { code: 404, type: "BLZWEBAPI00000404" }) : send(200, body);
+    }
     const index = url.pathname.match(/^\/data\/wow\/ruleset\/\d+\/auctions\/$/);
     if (index) return send(200, auctionIndex(), { "last-modified": new Date(auctionStamp * 1000).toUTCString() });
     const houseMatch = url.pathname.match(/^\/data\/wow\/ruleset\/\d+\/auctions\/(\d+)(\/commodities)?$/);
@@ -337,7 +383,7 @@ function serve(port) {
     return send(200, body, { "last-modified": modified });
   });
   server.listen(port, "127.0.0.1", () => console.log(`listening http://127.0.0.1:${server.address().port}`));
-  setTimeout(() => process.exit(0), 15 * 60_000).unref();
+  setTimeout(() => process.exit(0), 30 * 60_000).unref();
 }
 
 async function call(port, path) {

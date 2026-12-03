@@ -11,7 +11,7 @@
  * site with DRIFT_SITE). Prints one line per scenario and no character names. Exit 0 no drift, 1 drift, 2 transport failure.
  */
 import { auctionCommodities, auctionHouse, auctionIndex, MAPPED_HOUSE } from "./auction-fixtures.mjs";
-import { GUILDS, guild, itemMedia, playableClass, playableIndex, profile, roster, sections } from "./bnet-stub.mjs";
+import { ACHIEVEMENTS, GUILDS, achievementBody, achievementIndex, guild, itemMedia, playableClass, playableIndex, profile, roster, sections } from "./bnet-stub.mjs";
 
 const { BATTLENET_CLIENT_ID: id, BATTLENET_CLIENT_SECRET: secret, BATTLENET_REGION: region } = process.env;
 if (!id || !secret || !region) {
@@ -61,6 +61,9 @@ const OPTIONAL = new Set([
   "$.melee_crit.rating",
   "$.titles",
   "$.active_title",
+  "$.criteria",
+  "$.criteria.amount",
+  "$.criteria.id",
 ]);
 
 let drifted = 0;
@@ -193,6 +196,21 @@ async function playableScenarios(bearer) {
   report("playable class", body.status === 200 ? drift(playableClass(first.id), body.body) : [`$: the API answered ${body.status}`]);
 }
 
+const ACHIEVEMENT_TRIES = 12;
+
+async function achievementScenarios(bearer) {
+  const index = await api(bearer, "data/wow/achievement/index", {}, STATIC);
+  report("achievement index", index.status === 200 ? drift(achievementIndex(), index.body) : [`$: the API answered ${index.status}`]);
+  if (index.status !== 200) return;
+  const problems = [];
+  for (const { id } of (index.body.achievements ?? []).slice(0, ACHIEVEMENT_TRIES)) {
+    const found = await api(bearer, `data/wow/achievement/${id}`, {}, STATIC);
+    problems.push(found.status === 200 ? drift(achievementBody(ACHIEVEMENTS[0][0]), found.body) : [`$: the API answered ${found.status}`]);
+  }
+  if (problems.length === 0) return report("achievement", ["$: the index lists no achievement"]);
+  report("achievement", merged(problems));
+}
+
 const ICON_ADDRESS = /\/(\d{1,10})\.(?:png|jpg)$/;
 
 async function itemMediaScenarios(bearer, samples) {
@@ -237,6 +255,7 @@ try {
   const bearer = await token();
   await auctionScenarios(bearer);
   await playableScenarios(bearer);
+  await achievementScenarios(bearer);
   const { samples, count } = await pick(bearer);
   console.log(`picked ${samples.length} characters of level ${MIN_LEVEL} or more from ${count} public ones`);
   if (samples.length === 0) throw new Transport("no public character of level 10 or more was readable");

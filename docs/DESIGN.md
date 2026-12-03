@@ -2116,6 +2116,7 @@ means the name changed hands since the last read: the stored sections and the pr
 | `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
 | `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
 | `bnet_character_snapshots` | One row per character and login: `login_at` (Blizzard's `last_login_at`, the moment the figures describe), `level` (nullable), `figures` (`jsonb`, Snapshots), `created_at`, `updated_at`. Primary key `(character_id, login_at)`, deleted with the character |
+| `bnet_achievements` | What each achievement means, read from Blizzard's static data by `battlenet:achievements` (History): `id` (primary key), `name`, `category_id`, `category`, `account_wide`, `kind` (`AchievementKind`: `level`, `skill`, `zone`, `dungeons`, `raid`, `pvp`, `reputation`, `other`), `subject` (the `PlayerClass` value of a `level`, the profession id of a `skill`, the zone name of a `zone`, else null), `amount` (the level or skill points it asks for, else null), `read_at` |
 | `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation`, `item` (from an equipped item's body), and `race`, `profession` and `specialization` (from Blizzard's static data, Names of races, professions and talent trees). `parent_id` is the class of a `specialization` |
 | `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
 | `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
@@ -2160,7 +2161,8 @@ with `parent_id` set to its class. A stored professions body holds ids only, so 
 the next run, not at each character's next read.
 Classes are the nine of `PlayerClass`, by `PlayerClass::fromBattlenet`. The `Equipment` section sends each equipped item's name to the catalog as kind `item` (the body has no item level:
 its `level` is the level the item requires). Pages read the names through `ListCatalogNames` and leave out a word whose
-name is missing.
+name is missing. `battlenet:achievements` (daily, after `battlenet:names` has named the professions) reads what each achievement
+means into `bnet_achievements` (History).
 
 ### When a profile is read again
 
@@ -2215,6 +2217,81 @@ and leaves out a key whose section is not stored. A map keyed by id is a JSON ob
 that is not hidden, from the stored sections, with no request to Blizzard and no client id needed. It reports the rows
 it wrote. It is idempotent: a second run writes nothing and adds no row. It has no schedule; it seeds the first
 snapshot of rows read before snapshots existed, and a character read later gets its own at the read.
+
+### History
+
+`ReadCharacterHistory::handle(string $name)` gives one dated history of a character that merges what Scarlet recorded
+with what Blizzard knows, including the years before the addon. The sources stay apart in the database; this read is the
+one place they meet, and no page reads it yet. It returns null for a hidden name and for a name with no Scarlet character
+and no Blizzard profile. The result is `events`, `lifetime`, `statistics` and `progress`.
+
+**Sources.** Scarlet: `character_levels` (the time of each level), `characters.first_seen_at` and `first_level`, and
+the counted `kills`, `quest_events` (completed) and `deaths`. Blizzard: the stored Achievements section (each completed
+achievement with its time, `done`), `bnet_achievements` for what each means, and the snapshots (Snapshots) for the
+figures at each login.
+
+**`battlenet:achievements`** (daily, `withoutOverlapping`, `onOneServer`; `ReadAchievementMeanings`) reads the static
+namespace's `data/wow/achievement/index` and each achievement's body (about 177 requests through the pacer) and upserts
+`bnet_achievements`. It needs a client id. A typed parser (`AchievementMeaning`) is the one boundary: no achievement name
+is written in code. A category named for a class (`PlayerClass`) with an amount in the description is a `level` of that
+class; a category named for a profession in `bnet_catalog` (`battlenet:names` runs first) with an amount is a `skill` of
+that profession; an "Explore Zone." achievement that is not account wide is a `zone`; the rest take their kind from the
+category's words. The amount comes from the description only ("level 25", "225 skill"), so an achievement in a class
+or profession category whose description states no level or skill is not a `level` or `skill`. A body Blizzard does not have (404) or
+cannot be parsed is skipped; a refused or failed request stops the run and fails the command, and the rows already read
+stay stored, so a partial run keeps its progress. An empty index counts as unreadable. It runs at 00:20, apart from the
+hourly `battlenet:names` at the top of the hour.
+
+**Events** are oldest first, each `{at, from, kind, label, value, source, scope}`. `source` is `scarlet`, `blizzard`
+or `snapshot`; `scope` is `character` or `account`; `from` is set only for a snapshot window.
+
+- Scarlet: one event for each level in `character_levels` at its exact time, and a first-seen event.
+- Blizzard, exact for the character: a `zone` achievement and any achievement that is not account wide.
+- Blizzard, account wide: a Blizzard timestamp of an account-wide achievement is the account's first, not the
+  character's. `AttributeAchievement` is the one place that decides whether it is also this character's. A `level`
+  achievement is the character's when its class equals `subject`, the character's level is at least `amount`, and
+  either Scarlet's own time for level `amount` lies within 10 minutes of it, or the name is claimed and no other
+  character of that class (or of an unknown class) on the claiming account is at or above that level. A `skill` achievement follows the same
+  rule with the profession and the skill points. Any other account-wide achievement is `account` scope: it says when the
+  account first did it.
+- Where Scarlet has an exact time for a level, one event stays (Scarlet's) and it notes the Blizzard achievement that
+  agrees.
+- Snapshot windows: a level with no exact time from either source and a snapshot level above the last known one gives
+  "reached level N between login A and login B": `from` is login A, `at` is login B. Each missing level gets one event.
+  A reputation whose standing tier rose between two snapshots and a skill that crossed 75, 150, 225 or 300 each give an
+  event the same way.
+
+**Lifetime.** `lifetime` has a row `{key, total, blizzard, blizzard_at, scarlet_after, scarlet_total, uncounted,
+before_scarlet}` for each of `kills` (statistic 107), `quests` (98) and `deaths` (60).
+
+- With a snapshot and a Scarlet character: `total` is Blizzard's value at the latest snapshot plus Scarlet's counted
+  events after that snapshot's `login_at`. Without a snapshot it is Scarlet alone; without a Scarlet character it is
+  Blizzard alone.
+- The gap is Blizzard's value at the snapshot minus Scarlet's events up to `login_at`, never below 0. It is
+  `before_scarlet` when the character's `first_level` is above 1 or Scarlet first saw it after Blizzard's earliest
+  achievement of that character: the addon began mid-life, so the gap is play it never saw. Otherwise it is `uncounted`:
+  play Scarlet should have seen and did not (a session not uploaded, an install that was off).
+- `statistics` is every statistic of the latest snapshot as `{id, name, value}`; one with no `bnet_catalog` name is left
+  out. `progress` is `{at, level, kills, quests, deaths}` for each snapshot, oldest first, `at` being its `login_at`.
+
+**Precision.**
+
+- Blizzard stamps an account-wide achievement to the minute, and the 10 minutes of agreement are wider than that.
+- A deleted sibling is invisible, so a deleted character of the same class on the account cannot block attribution.
+- A claim stores its level as of the claim, so a sibling's level is the highest known: the claim's, the Blizzard
+  profile's, and Scarlet's own.
+- A sibling below level 10 with no snapshot is assumed not to block a `skill` attribution; a sibling with a snapshot
+  skill at or above the amount blocks it.
+- Blizzard's `last_login_timestamp` is when the character's figures were last saved, at logout, not when the session
+  began: on prod the owner's main's last kills of a session were at 03:58 and the stamp is 04:18 (2026-12-02), and the
+  profile's Last-Modified equals it. So Blizzard's value at `login_at` already holds that session, and Scarlet's events
+  after it are new play.
+- The siblings are the claim's characters, which Battle.net listed when the account claimed. A character made after
+  the claim is unknown until the account claims again.
+- When any other character of the account is hidden, no sibling proves or blocks anything: only Scarlet's own time can
+  make an account-wide achievement the character's, as for a name nobody claimed, so no answer depends on a hidden
+  character.
+- A snapshot gives one level event for each missing level, all with the same window.
 
 ### Guilds
 
