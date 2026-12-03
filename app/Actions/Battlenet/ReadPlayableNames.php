@@ -14,7 +14,7 @@ class ReadPlayableNames
     public function __construct(private readonly Client $client) {}
 
     /**
-     * Stores the names of the races and talent trees (`specialization`) the static data lists, each tree with the class
+     * Stores the names of the races, professions and talent trees (`specialization`) the static data lists, each tree with the class
      * that lists it. Classes are named by `PlayerClass`. Nothing is stored when an index cannot be read, so a half-read
      * run never names a tree without its class.
      *
@@ -25,7 +25,8 @@ class ReadPlayableNames
         $races = $this->index('playable-race', 'races');
         $classes = $this->index('playable-class', 'classes');
         $trees = $this->index('playable-specialization', 'character_specializations');
-        if ($races === null || $classes === null || $trees === null) {
+        $professions = $this->index('profession', 'professions');
+        if ($races === null || $classes === null || $trees === null || $professions === null) {
             return null;
         }
         $parents = [];
@@ -41,6 +42,9 @@ class ReadPlayableNames
         $rows = [];
         foreach ($races as $id => $name) {
             $rows[] = ['kind' => CatalogKind::Race->value, 'id' => $id, 'name' => $name, 'parent_id' => null];
+        }
+        foreach ($professions as $id => $name) {
+            $rows[] = ['kind' => CatalogKind::Profession->value, 'id' => $id, 'name' => $name, 'parent_id' => null];
         }
         foreach ($trees as $id => $name) {
             $rows[] = ['kind' => CatalogKind::Specialization->value, 'id' => $id, 'name' => $name, 'parent_id' => $parents[$id] ?? null];

@@ -184,6 +184,8 @@ async function playableScenarios(bearer) {
     const index = await api(bearer, `data/wow/playable-${kind}/index`, {}, namespace);
     report(`playable ${kind} index`, index.status === 200 ? drift(playableIndex(kind), index.body) : [`$: the API answered ${index.status}`]);
   }
+  const professions = await api(bearer, "data/wow/profession/index", {}, namespace);
+  report("profession index", professions.status === 200 ? drift(playableIndex("profession"), professions.body) : [`$: the API answered ${professions.status}`]);
   const classes = await api(bearer, "data/wow/playable-class/index", {}, namespace);
   const first = classes.body?.classes?.at(0);
   if (!first) return report("playable class", ["$: the class index lists no class"]);

@@ -17,9 +17,10 @@ final class Head
     /**
      * @param  array<string, mixed>  $r  the answer of App\Actions\Public\CharacterOverview
      * @param  array<string, mixed>  $feats  the summary of BuildCharacterFeats
+     * @param  array<string, mixed>|null  $armory  the answer of App\Actions\Public\ReadCharacterArmory
      * @return array<string, mixed>
      */
-    public static function data(array $r, array $feats): array
+    public static function data(array $r, array $feats, ?array $armory = null): array
     {
         /** @var Character $character */
         $character = $r['character'];
@@ -39,7 +40,9 @@ final class Head
             'name' => $name,
             'first' => $name,
             'color' => ClassColor::of($character->class),
-            'line' => self::line($character, $r),
+            'line' => self::line($character, $r, $armory === null ? [] : Armory::headParts($armory)),
+            'render' => $armory['render'] ?? null,
+            'scarlet' => ['quests' => $quests, 'kills' => $kills, 'deaths' => (int) $totals['deaths']],
             'rule' => self::rule($character->level),
             'tiles' => array_values(array_filter([
                 ['label' => 'Played', 'value' => Format::duration($seconds), 'sub' => $character->played_known && $character->recorded_seconds > 0 && $character->recorded_seconds < $seconds ? Format::duration($character->recorded_seconds).' recorded' : null],
@@ -54,8 +57,11 @@ final class Head
         ];
     }
 
-    /** @param  array<string, mixed>  $r */
-    private static function line(Character $character, array $r): HtmlString
+    /**
+     * @param  array<string, mixed>  $r
+     * @param  list<Htmlable>  $blizzard  the guild and last login of the stored profile, after the ruleset
+     */
+    private static function line(Character $character, array $r, array $blizzard): HtmlString
     {
         $parts = [Format::character($character->level, $character->race, $character->class)];
         $spec = self::tree($r['talents']);
@@ -65,6 +71,7 @@ final class Head
         if ($r['ruleset'] !== null) {
             $parts[] = $r['ruleset']['name'].' ruleset';
         }
+        array_push($parts, ...$blizzard);
         if ($character->last_seen_at !== null) {
             $parts[] = self::played($character->last_seen_at);
         }

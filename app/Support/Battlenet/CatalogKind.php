@@ -9,6 +9,7 @@ enum CatalogKind: string
     case Achievement = 'achievement';
     case Title = 'title';
     case Reputation = 'reputation';
+    case Profession = 'profession';
     case Item = 'item';
     case Race = 'race';
     case Specialization = 'specialization';

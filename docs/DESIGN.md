@@ -1743,6 +1743,32 @@ guild's `roster_at`, and the same note. A name no combatant, profile or roster h
 and talent trees are not in the stored rows (only ids); `battlenet:names` (hourly) reads them from Blizzard's
 static game data into `bnet_catalog`, and a page leaves out a word whose name it has not read yet.
 
+**Blizzard's modules on `/c/{name}`** (`docs/comps/character.html`; read by `ReadCharacterArmory` from the same stores,
+formatted by `App\View\Character\Armory`, `resources/views/character/armory.blade.php`, `resources/css/armory.css`, which
+the page loads only when the character has a stored Blizzard profile). A name with no stored profile, or whose claim is
+hidden, renders exactly as before (`ResolveCharacters` serves nothing of a hidden name, and the action checks
+`HiddenPlayers` first); a hidden name's page still answers 200, with none of this. Every module shows only when its data
+exists. **Head:** the stored full-body render as `img.render` page art beside the head (only when `main_file` holds a
+file), the guild linked with the member's rank, and "Last seen <ago>" from the profile's last login, both after the
+ruleset in the line. **Lifetime record** (after
+Overview; "Blizzard, read <ago>" from the statistics section's `fetched_at`): rows in the comp's order, each a Blizzard
+statistic named by its catalog name and chosen by id: 98 quests, 107 creatures killed, 60 deaths, 588 honorable kills,
+349 flights, 353 hearthstone uses. A row is left out when Blizzard's statistics lack the id or the catalog has no name for
+it. "Time played" and "Most damage in one hit" have no statistic in the stored rows and are not drawn. The Scarlet column
+repeats the head's Kills, Quests and Deaths tiles (so the page never contradicts itself) and reads "–" for the rest; its
+heading says "since <first seen>", and the readout says at which level Scarlet first saw the character
+(`characters.first_level`). **Achievements:** the count (the stored points instead once a character holds any: Forever gives
+every achievement 0 points), the newest 8 completed achievements the catalog names, each dated; no "All N" link, as no page lists them. **Professions:** each profession the catalog names
+(`bnet_catalog` kind `profession`, which `battlenet:names` reads from the static `profession/index`), with the skill and maximum
+of its highest tier and the recipes known across its tiers ("–" when it has none). **Reputations:** Blizzard's tier is
+Scarlet's reaction less one (`Goals::TIERS[tier + 1]`), and the stored `value` and `max` are the progress inside that
+tier (the stored `raw` is not used): a bar and "value / max", the tier only when either is missing, and the tier alone for
+Exalted. Strongest first (higher tier, then further inside it), the first 8. **Collections:** the mounts, pets and toys held, and the titles held with the active one
+(Blizzard's `{name}` placeholder removed); no titles line while none is held. **Durability:** each gear tooltip the page
+draws gets "Durability N" where the game puts it, before the first "Classes:", "Requires ", "Equip:", "Use:", "Chance on
+hit:" or "Sell Price" line (last when it has none), when Blizzard's equipped item in that slot is the tile's item and
+states a durability. N is the item's full durability: Blizzard states it as "N / N" and not the wear; a stored tooltip that already has the line gets no second one.
+
 **Logged fights on `/encounters/{id}`.** A module under Drops, newest first, 20 fights whose `encounter_ids` hold the id
 as one element of the comma list, each with when, instance, kill or wipe, length, players and the fight's top damage
 player (name and amount, from the same elected figures). The page is a page when there is a drop or a fight; the
@@ -2083,7 +2109,7 @@ means the name changed hands since the last read: the stored sections and the pr
 | --- | --- |
 | `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
 | `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
-| `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation`, `item` (from an equipped item's body), and `race`, `class` and `specialization` (from Blizzard's static data, Names of races, classes and talent trees). `parent_id` is the class of a `specialization` |
+| `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation`, `item` (from an equipped item's body), and `race`, `profession` and `specialization` (from Blizzard's static data, Names of races, professions and talent trees). `parent_id` is the class of a `specialization` |
 | `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
 | `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
 | `bnet_item_icons` | One row per item id Blizzard's item media was asked for: `item_id` (primary key), `file_id` (the icon's file id, null for a miss), `url` (the copy's source address, null when the art store holds the file), `checked_at`, `next_at` (a miss's next ask). Index on `next_at` |
@@ -2116,13 +2142,15 @@ path, tiers, required keys, trim).
 | Pets | 13 | `collections/pets` |
 | Toys | 14 | `collections/toys` |
 
-### Names of races and talent trees
+### Names of races, professions and talent trees
 
 A profile, a roster member and a specialization hold ids, and no stored row holds the name of a race or a talent tree.
 Forever has races of its own (ids 95 and 96 are Skyborne), so no list of race names is written in code: `battlenet:names`
-(hourly, `ReadPlayableNames`: 13 requests, so a new deploy names races and trees within the hour) reads the static namespace's `data/wow/playable-race/index`, `playable-class/index`,
-`playable-specialization/index` and the nine `playable-class/{id}` bodies (each lists its class's specializations) and
-upserts the names into `bnet_catalog`: kinds `race` and `specialization`, the last with `parent_id` set to its class.
+(hourly, `ReadPlayableNames`: 14 requests, so a new deploy names races and trees within the hour) reads the static namespace's `data/wow/playable-race/index`, `playable-class/index`,
+`playable-specialization/index`, `profession/index` and the nine `playable-class/{id}` bodies (each lists its class's
+specializations) and upserts the names into `bnet_catalog`: kinds `race`, `profession` and `specialization`, the last
+with `parent_id` set to its class. A stored professions body holds ids only, so the names reach every stored profile at
+the next run, not at each character's next read.
 Classes are the nine of `PlayerClass`, by `PlayerClass::fromBattlenet`. The `Equipment` section sends each equipped item's name to the catalog as kind `item` (the body has no item level:
 its `level` is the level the item requires). Pages read the names through `ListCatalogNames` and leave out a word whose
 name is missing.
@@ -2627,6 +2655,7 @@ links the second identity, so the lane can have two accounts claim one name. `e2
 | Other players' names | yes, as the game gave them | yes | Chat carries counts only. A pseudonym from an old part with no `pn` line reads "a player" |
 | A combat log fight (`/fights/{id}`) | yes, whoever uploaded it | yes | Public even when the character that uploaded it is private: the uploader is one combatant among many and the page names no upload. The owner can reverse this pick. A player can still switch the `combatlog` sharing group off, which takes their upload out of the fight (Combat log fights) |
 | A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net). A name with no logged fight is a page too when Blizzard's profile or a guild roster holds it: head, gear and talents, or the roster head, from the same public facts as `/c/{name}` and the guild page, never for a hidden name |
+| Blizzard's modules on a character page (`/c/{name}`) | yes, on a public character page, for a stored profile of the name | yes | The render, guild, lifetime record, achievements, professions, reputations, collections, titles and gear durability, from the same public facts as `/players/{name}`; never for a hidden name, and nothing shows for a name with no stored profile |
 | Claimed characters | no | yes, on `/account/privacy` | Each claim's Battle.net character id, `Name-Surname` and entry as Battle.net gave it, and its hide switch; the BattleTag beside the linked Battle.net on `/account`. No token |
 | Guild names of other players | yes | yes | |
 | A guild (`/guilds/{slug}`) | yes, any stored guild of the region | yes | The roster of the guild Blizzard publishes, without the names their players hid (Claims with Battle.net). A member links `/c/{name}` only when that character is public |

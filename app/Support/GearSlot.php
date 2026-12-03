@@ -65,4 +65,17 @@ enum GearSlot: int
     {
         return [self::MainHand, self::OffHand, self::Ranged];
     }
+
+    /** The slot of a Blizzard slot type: `MAIN_HAND` is `MainHand`, `FINGER_1` is `FingerOne`. */
+    public static function fromBattlenet(string $type): ?self
+    {
+        foreach (self::cases() as $case) {
+            $snake = strtoupper((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $case->name));
+            if (str_replace(['_ONE', '_TWO'], ['_1', '_2'], $snake) === $type) {
+                return $case;
+            }
+        }
+
+        return null;
+    }
 }

@@ -44,6 +44,7 @@ export const JPG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////
 export const ITEMS = { head: 900301, chest: 900302 };
 export const TREES = [[900401, "Ember Path"], [900402, "Lantern Path"], [900403, "Ash Path"]];
 const RACES = [[1, "Human"], [900501, "Hollow Folk"]];
+const PROFESSIONS = [[171, "Alchemy"], [129, "First Aid"]];
 const CLASSES = [[2, "Paladin"]];
 
 const name = (value) => ({ name: value });
@@ -104,7 +105,7 @@ export function sections(id, key, assets = "https://render.invalid", avatar = "v
     "achievements/statistics": {
       _links: link,
       character: who,
-      categories: [{ id: 1, ...name("Combat"), statistics: [{ id: 900100, ...name("Total kills"), quantity: 12 }], sub_categories: [{ id: 2, ...name("Deaths"), statistics: [{ id: 900101, ...name("Times died"), quantity: 3 }] }] }],
+      categories: [{ id: 1, ...name("Combat"), statistics: [{ id: 900100, ...name("Total kills"), quantity: 12 }, { id: 107, ...name("Creatures killed"), quantity: 3412 }, { id: 98, ...name("Quests completed"), quantity: 187 }], sub_categories: [{ id: 2, ...name("Deaths"), statistics: [{ id: 900101, ...name("Times died"), quantity: 3 }, { id: 60, ...name("Total deaths"), quantity: 29 }] }, { id: 3, ...name("Honor"), statistics: [{ id: 588, ...name("Total Honorable Kills"), quantity: 44 }, { id: 349, ...name("Flight paths taken"), quantity: 61 }] }] }],
     },
     statistics: { _links: link, character: who, health: 1200, power: 300, power_type: { id: 0, ...name("Mana") }, strength: { base: 60, effective: 80 }, melee_crit: { rating: 4, value: 2.5 } },
     professions: {
@@ -118,8 +119,8 @@ export function sections(id, key, assets = "https://render.invalid", avatar = "v
       character: who,
       specialization_groups: [{ is_active: true, specializations: [{ specialization: { id: TREES[0][0], ...name(TREES[0][1]) }, spent_points: 31, talents: [{ talent: { id: 77 }, talent_rank: 2 }] }] }],
     },
-    reputations: { _links: link, character: who, reputations: [{ faction: { id: 900072, ...name("Stormwind") }, standing: { raw: 5000, value: 500, max: 3000, tier: 5, name: "Honored" } }] },
-    titles: { _links: link, character: who, titles: [{ id: 900001, ...name("Private") }], active_title: { id: 900001, ...name("Private") } },
+    reputations: { _links: link, character: who, reputations: [{ faction: { id: 900072, ...name("Stormwind") }, standing: { raw: 5000, value: 500, max: 3000, tier: 5, name: "Honored" } }, { faction: { id: 900073, ...name("Ironforge") }, standing: { raw: 42000, tier: 7, name: "Exalted" } }] },
+    titles: { _links: link, character: who, titles: [{ id: 900001, ...name("Private {name}") }], active_title: { id: 900001, ...name("Private {name}") } },
     "pvp-summary": { _links: link, character: who, honorable_kills: 44 },
     "quests/completed": { _links: link, character: who, quests: [{ id: 300, ...name("Wolves") }, { id: 100, ...name("Boars") }] },
     "collections/mounts": { _links: link, mounts: [{ mount: { id: 9, ...name("Horse") } }] },
@@ -133,6 +134,7 @@ const named = (list) => list.map(([id, label]) => ({ key: link.self, id, name: l
 export function playableIndex(kind) {
   if (kind === "race") return { _links: link, races: named(RACES) };
   if (kind === "class") return { _links: link, classes: named(CLASSES) };
+  if (kind === "profession") return { _links: link, professions: named(PROFESSIONS) };
   return { _links: link, character_specializations: named(TREES) };
 }
 
@@ -280,6 +282,7 @@ function serve(port) {
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { code: 401, type: "BLZWEBAPI00000401" });
     const playable = url.pathname.match(/^\/data\/wow\/playable-(race|class|specialization)\/index$/);
     if (playable) return send(200, playableIndex(playable[1]));
+    if (url.pathname === "/data/wow/profession/index") return send(200, playableIndex("profession"));
     const playableClassMatch = url.pathname.match(/^\/data\/wow\/playable-class\/(\d+)$/);
     if (playableClassMatch) {
       if (!CLASSES.some(([id]) => id === Number(playableClassMatch[1]))) return send(404, { code: 404, type: "BLZWEBAPI00000404" });

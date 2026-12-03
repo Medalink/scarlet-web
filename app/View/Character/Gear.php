@@ -28,16 +28,17 @@ final class Gear
      *
      * @param  array<int, array{item_id: int|null, enchant_id: int|null, gems: list<int>, tooltip: string|null, name: string|null, gem_names: array<int, string>, item: \stdClass|null}>  $gear
      * @param  array<string, float>  $stats
+     * @param  array<int, array{item: int, durability: int}>  $durability  the item and durability Blizzard states for a slot, by `GearSlot` value
      * @return array{left: list<Tile>, right: list<Tile>, weapons: list<Tile>, mid: array{name: string, line: string, groups: list<array{title: string, rows: list<array{label: string, value: string}>}>}}|null
      */
-    public static function data(array $gear, array $stats, string $name, ?int $level, ?string $race, ?string $class): ?array
+    public static function data(array $gear, array $stats, string $name, ?int $level, ?string $race, ?string $class, array $durability = []): ?array
     {
         if ($gear === []) {
             return null;
         }
 
         $icons = ItemIcons::icons(array_values(array_filter(array_map(fn (array $worn): ?int => $worn['item_id'], $gear))));
-        $tiles = fn (array $slots): array => array_values(array_map(fn (GearSlot $slot): array => self::tile($slot, $gear[$slot->value] ?? null, $icons), $slots));
+        $tiles = fn (array $slots): array => array_values(array_map(fn (GearSlot $slot): array => self::tile($slot, $gear[$slot->value] ?? null, $icons, $durability), $slots));
 
         return [
             'left' => $tiles(GearSlot::left()),
@@ -50,9 +51,10 @@ final class Gear
     /**
      * @param  array{item_id: int|null, enchant_id: int|null, gems: list<int>, tooltip: string|null, name: string|null, gem_names: array<int, string>, item: \stdClass|null}|null  $worn
      * @param  array<int, string|null>  $icons
+     * @param  array<int, array{item: int, durability: int}>  $durability
      * @return Tile
      */
-    private static function tile(GearSlot $slot, ?array $worn, array $icons): array
+    private static function tile(GearSlot $slot, ?array $worn, array $icons, array $durability): array
     {
         $label = $slot->label();
         if ($worn === null || $worn['item_id'] === null) {
@@ -73,8 +75,36 @@ final class Gear
             'sub' => self::sub($worn),
             'icon' => $icons[$itemId] ?? null,
             'aria' => $label.': '.$name,
-            'tip' => self::tip($worn, $name),
+            'tip' => self::withDurability(self::tip($worn, $name), ($durability[$slot->value]['item'] ?? null) === $itemId ? $durability[$slot->value]['durability'] : null),
         ];
+    }
+
+    /**
+     * "Durability N" goes where the game puts it: after the stats, before the class, requirement, effect and sell lines, at the end without one, and never twice.
+     *
+     * @param  Tip  $tip
+     * @return Tip
+     */
+    private static function withDurability(array $tip, ?int $durability): array
+    {
+        if ($durability === null) {
+            return $tip;
+        }
+        foreach ($tip as $line) {
+            if (str_starts_with($line['text'], 'Durability ')) {
+                return $tip;
+            }
+        }
+        $line = ['text' => 'Durability '.$durability, 'note' => false];
+        foreach ($tip as $at => $held) {
+            if (preg_match('/^(Classes:|Requires |Equip:|Use:|Chance on hit:|Sell Price)/', $held['text']) === 1) {
+                array_splice($tip, $at, 0, [$line]);
+
+                return $tip;
+            }
+        }
+
+        return [...$tip, $line];
     }
 
     /**

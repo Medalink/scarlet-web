@@ -33,7 +33,8 @@ final class Page
         $class = $bundle['class'];
         $feats = FeatsSection::data($bundle['feats'], $character, $r['owner']);
         $summary = $bundle['feats']['character'] + ['max' => FeatsPage::scoreMax()];
-        $head = Head::data($r, $summary);
+        $armory = $bundle['armory'];
+        $head = Head::data($r, $summary, $armory);
         $first = $head['first'];
         $className = Format::className($character->class);
         $base = '/c/'.rawurlencode($character->name);
@@ -42,7 +43,7 @@ final class Page
         $battlegrounds = Chapters::battlegrounds($bundle['battlegrounds']);
         $levelling = Chapters::levelling($r, $first);
         $loot = Chapters::loot($r);
-        $gear = Gear::data($bundle['gear'], $bundle['stats'], $head['name'], $character->level, $character->race, $character->class);
+        $gear = Gear::data($bundle['gear'], $bundle['stats'], $head['name'], $character->level, $character->race, $character->class, $armory['durability'] ?? []);
         $time = PlayTime::data($r['playBuckets'], $bundle['splits'], $character, $bundle['everyone'], $first);
 
         $sections = array_filter([
@@ -70,6 +71,7 @@ final class Page
             'sections' => $sections,
             'overview' => Overview::data($bundle['rates'], $bundle['peers'], $bundle['class'], $r, $summary, $first),
             'goals' => Goals::data($bundle['goals'], $character),
+            'armory' => $armory === null ? null : Armory::data($armory, $head['scarlet'], $character, $head['name']),
             'gear' => $gear,
             'feats' => $feats,
             'sessions' => $sessions,

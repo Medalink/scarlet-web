@@ -18,6 +18,7 @@ import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, ITEMS, JPG, PNG } from "../bnet-stu
 import { Skip } from "../support.mjs";
 import { ARMORY_ACCOUNT, armoryAnswer } from "./armory.mjs";
 import { GUILD_ACCOUNT, guildPage } from "./guild-page.mjs";
+import { CHARACTER_ACCOUNT, characterPage } from "./character-page.mjs";
 import { PLAYER_ACCOUNT, playerPage } from "./player-page.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
@@ -35,7 +36,7 @@ const WALKERS = [
 const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper", ...WALKERS.map(([name]) => name)];
 const REALM_ID = 9990001;
 const HIDING_ACCOUNT = 9990004;
-const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT, HIDING_ACCOUNT, PLAYER_ACCOUNT, GUILD_ACCOUNT];
+const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT, HIDING_ACCOUNT, PLAYER_ACCOUNT, GUILD_ACCOUNT, CHARACTER_ACCOUNT];
 const JOB = String.raw`App\Jobs\IngestSession`;
 const UNIQUE = String.raw`Illuminate\Bus\UniqueLock`;
 const CACHE = String.raw`Illuminate\Contracts\Cache\Repository`;
@@ -187,7 +188,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(body("Ashen-Quill", 3).includes("900008"), false, "an achievement with no completion time is left out");
     expect(JSON.parse(body("Ashen-Quill", 1)).length === 2 && JSON.parse(body("Ashen-Quill", 1))[0].item === ITEMS.head, "equipment keeps its two items");
     expect(Object.keys(JSON.parse(body("Ashen-Quill", 2))).join() === "avatar,main-raw", "the media section is a map of its URLs");
-    expectEqual(q("select string_agg(kind || ':' || name, ',' order by kind, id) from bnet_catalog where id >= 900000"), "achievement:Level 10,achievement:Level 20,item:Candle Cowl,item:Candle Tunic,reputation:Stormwind,stat:Total kills,stat:Times died,title:Private", "the catalog holds the names of achievements, equipped items, stats, reputations and titles");
+    expectEqual(q("select string_agg(kind || ':' || name, ',' order by kind, id) from bnet_catalog where id >= 900000"), "achievement:Level 10,achievement:Level 20,item:Candle Cowl,item:Candle Tunic,reputation:Stormwind,reputation:Ironforge,stat:Total kills,stat:Times died,title:Private {name}", "the catalog holds the names of achievements, equipped items, stats, reputations and titles");
 
     const mainUrl = `${stub.origin}/assets/${MAIN}`;
     const avatarUrl = `${stub.origin}/assets/${AVATAR("v1")}`;
@@ -306,6 +307,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
 
     await rulesets({ run, q, row, settings });
     await playerPage({ ctx, run, q, artisan });
+    await characterPage({ ctx, run, q });
     await armoryAnswer({ ctx, run, q, refresh, php, setAvatar: stub.setAvatar });
 
     const requestsBefore = stub.requests().length;

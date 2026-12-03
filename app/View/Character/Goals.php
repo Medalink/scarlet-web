@@ -14,7 +14,7 @@ use Illuminate\Support\HtmlString;
 /** The Level, Skills, Reputation and Records at the top of the overview of /c/{name}, in the order of the app's Character Overview. */
 final class Goals
 {
-    private const array TIERS = [1 => 'Hated', 2 => 'Hostile', 3 => 'Unfriendly', 4 => 'Neutral', 5 => 'Friendly', 6 => 'Honored', 7 => 'Revered', 8 => 'Exalted'];
+    public const array TIERS = [1 => 'Hated', 2 => 'Hostile', 3 => 'Unfriendly', 4 => 'Neutral', 5 => 'Friendly', 6 => 'Honored', 7 => 'Revered', 8 => 'Exalted'];
 
     private const array RECORDS = [
         SessionRecords::XP_HOUR => 'Most XP an hour',

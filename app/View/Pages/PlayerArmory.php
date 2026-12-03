@@ -68,7 +68,7 @@ final class PlayerArmory
     }
 
     /** @param  array{name: string, slug: string, battlenetId: int, rank: int|null}  $guild */
-    private static function guild(array $guild): HtmlString
+    public static function guild(array $guild): HtmlString
     {
         $name = '<a href="'.e(BnetGuild::pathOf($guild['battlenetId'], $guild['slug'])).'">'.e($guild['name']).'</a>';
 

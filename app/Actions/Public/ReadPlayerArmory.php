@@ -15,6 +15,7 @@ use App\Support\Battlenet\CatalogKind;
 use App\Support\Battlenet\Fact;
 use App\Support\Battlenet\Section;
 use App\Support\Fights\GearSlot;
+use App\Support\GearSlot as ScreenSlot;
 use App\Support\NameKind;
 use App\Support\PlayerClass;
 use Illuminate\Support\Carbon;
@@ -215,13 +216,8 @@ class ReadPlayerArmory
     /** The slot of a Blizzard slot type: `MAIN_HAND` is the case `MainHand`, `FINGER_1` is `FingerOne`. */
     private function slotCase(string $type): ?GearSlot
     {
-        foreach (GearSlot::cases() as $case) {
-            $snake = strtoupper((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $case->name));
-            if (str_replace(['_ONE', '_TWO'], ['_1', '_2'], $snake) === $type) {
-                return $case;
-            }
-        }
+        $slot = ScreenSlot::fromBattlenet($type);
 
-        return null;
+        return $slot === null ? null : GearSlot::from($slot->value);
     }
 }

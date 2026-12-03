@@ -78,15 +78,15 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     expectEqual(ashen.gear.map((row) => row[0] + ":" + row[1]), [`HEAD:${ITEMS.head}`, `CHEST:${ITEMS.chest}`], "gear as [slot, item, ...]");
     expectEqual(ashen.ach, [[900006, 1_700_000_000], [900007, 1_700_100_000]], "completed achievements as [id, unix seconds]");
     expectEqual([ashen.quests_done, ashen.title, ashen.titles, ashen.kills, ashen.vitals, ashen.mounts, ashen.pets, ashen.toys], [2, 900001, [900001], 44, [1200, 300], [9], [4], [12]], "counts and ids of the other sections");
-    expectEqual(ashen.stats, { 900100: 12, 900101: 3 }, "statistics as a map by id");
-    expectEqual(ashen.rep, [[900072, 5000, 5]], "reputations as [faction, raw, tier]");
+    expectEqual(ashen.stats, { 60: 29, 98: 187, 107: 3412, 349: 61, 588: 44, 900100: 12, 900101: 3 }, "statistics as a map by id");
+    expectEqual(ashen.rep, [[900072, 5000, 5], [900073, 42000, 7]], "reputations as [faction, raw, tier]");
     expectEqual(ashen.profs[0].slice(0, 4), [171, 2, 150, 300], "professions as [profession, tier, skill, max]");
     expectEqual(ashen.recipes, [1, 2], "recipes sorted");
     expectEqual(ashen.src.id, "battlenet", "a Blizzard fact says so");
     expectEqual(answer.names.ach, { 900006: "Level 10", 900007: "Level 20" }, "achievement names");
-    expectEqual(answer.names.rep, { 900072: "Stormwind" }, "reputation names");
-    expectEqual(answer.names.title, { 900001: "Private" }, "title names");
-    expectEqual(answer.names.stat, { 900100: "Total kills", 900101: "Times died" }, "statistic names");
+    expectEqual(answer.names.rep, { 900072: "Stormwind", 900073: "Ironforge" }, "reputation names");
+    expectEqual(answer.names.title, { 900001: "Private {name}" }, "title names");
+    expectEqual(answer.names.stat, { 60: "Total deaths", 98: "Quests completed", 107: "Creatures killed", 349: "Flight paths taken", 588: "Total Honorable Kills", 900100: "Total kills", 900101: "Times died" }, "statistic names");
     expect(answer.guilds.some((guild) => guild.id === GUILD_ID && guild.name === "Lantern Hall" && Array.isArray(guild.members)), "the guild of a character is in the answer with its members");
     expect(!JSON.stringify(answer).includes("_links") && !JSON.stringify(answer).includes("https://"), "a Blizzard body or address is in the answer");
 

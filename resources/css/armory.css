@@ -1,0 +1,31 @@
+.render { position: relative; overflow: hidden; height: 25rem; aspect-ratio: 3 / 4; margin-bottom: -2rem; border: 1px dashed var(--line2); border-bottom: 0; border-radius: 4px 4px 0 0; background: rgba(255, 255, 255, 0.03); pointer-events: none; }
+.render img { position: absolute; left: -78.33%; top: -25%; width: 266.67%; max-width: none; height: auto; }
+.ch-art > .render { align-self: end; }
+@media (max-width: 1023px) {
+  .ch-art > .render { height: min(60vw, 16rem); margin: 0 auto; border-bottom: 1px dashed var(--line2); border-radius: 4px; }
+}
+@media (max-width: 900px) {
+  .armory .mod { padding-inline: 0; border-left: 0; }
+}
+.armory .mod > h3 { font: 600 0.95rem/1.2 var(--body); color: var(--muted); margin-top: 1.5rem; }
+
+.big { font: 750 3.4rem/1 var(--display); color: var(--fg); margin-top: 0.9rem; }
+.big small { font: 400 1rem/1 var(--body); color: var(--muted); margin-left: 0.5rem; }
+.mod-head .state { font-size: 0.92rem; color: var(--muted); }
+
+.rep { display: grid; gap: 0.9rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+.rep li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1rem; align-items: baseline; }
+.rep .who { color: var(--fg); }
+.rep .val { font-size: 0.92rem; color: var(--text); white-space: nowrap; }
+.rep .val small { font: 400 0.8rem/1 var(--mono); font-stretch: 85%; color: var(--muted); margin-left: 0.5rem; }
+.rep .track { grid-column: 1 / -1; height: 0.4rem; background: rgba(255, 255, 255, 0.07); border-radius: 2px; }
+.rep .track i { display: block; height: 100%; background: var(--fg); border-radius: 2px; min-width: 3px; }
+
+.dated { margin: 0; padding: 0; list-style: none; }
+.dated li { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: 0 1rem; padding-block: 0.5rem; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+.dated time { font: 400 0.8rem/1.5 var(--mono); font-stretch: 85%; color: var(--muted); white-space: nowrap; }
+.dated span { color: var(--fg); }
+
+.lifetime th.n small, .lifetime td small { font-weight: 400; }
+.titles-line { margin-top: 0.9rem; font-size: 0.95rem; color: var(--text); }
+.titles-line b { color: var(--fg); font-weight: 600; }

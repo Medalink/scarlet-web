@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/css/tailwind.css',
                 'resources/css/sessions.css',
                 'resources/css/player.css',
+                'resources/css/armory.css',
                 'resources/css/talent-frame.css',
                 'resources/css/landing.css',
                 'resources/css/download.css',
