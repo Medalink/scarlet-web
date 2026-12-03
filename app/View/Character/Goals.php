@@ -35,12 +35,13 @@ final class Goals
 
     /**
      * @param  array<string, mixed>  $goals  the answer of App\Actions\Public\CharacterGoals
+     * @param  array<string, mixed>|null  $armory  the answer of ReadCharacterArmory; Blizzard's current skill and standing replace Scarlet's
      * @return array<string, mixed>
      */
-    public static function data(array $goals, Character $character): array
+    public static function data(array $goals, Character $character, ?array $armory = null): array
     {
-        $skills = self::skills($goals['skills']);
-        $reputation = self::reputation($goals['reputation']);
+        $skills = self::skills(self::mergedSkills($goals['skills'], $armory['professions'] ?? null));
+        $reputation = self::reputation(self::mergedReputations($goals['reputation'], $armory['reputations'] ?? null));
 
         return [
             'level' => self::level($character->level, $goals['xp']),
@@ -49,6 +50,69 @@ final class Goals
             'reputationWide' => $reputation !== null && $skills !== null,
             'records' => self::records($goals['records']),
         ];
+    }
+
+    /**
+     * @param  list<array{name: string, names: list<string>, rank: int, max: int, kind: string, unlearned: array{last_held: string, gone_by: string}|null}>  $skills
+     * @param  list<array{name: string, skill: int|null, max: int|null, recipes: int}>|null  $professions
+     * @return list<array{name: string, names: list<string>, rank: int, max: int, kind: string, unlearned: array{last_held: string, gone_by: string}|null}>
+     */
+    private static function mergedSkills(array $skills, ?array $professions): array
+    {
+        $blizzard = [];
+        foreach ($professions ?? [] as $profession) {
+            if ($profession['skill'] !== null && $profession['max'] !== null) {
+                $blizzard[mb_strtolower($profession['name'])] = $profession;
+            }
+        }
+        foreach ($skills as $i => $skill) {
+            foreach ([$skill['name'], ...$skill['names']] as $name) {
+                $held = $blizzard[mb_strtolower($name)] ?? null;
+                if ($held !== null) {
+                    unset($blizzard[mb_strtolower($name)]);
+                    if ($skill['unlearned'] === null) {
+                        $skills[$i] = [...$skill, 'rank' => max($skill['rank'], $held['skill']), 'max' => max($skill['max'], $held['max'])];
+                    }
+                    break;
+                }
+            }
+        }
+        foreach ($blizzard as $held) {
+            $skills[] = ['name' => $held['name'], 'names' => [$held['name']], 'rank' => $held['skill'], 'max' => $held['max'], 'kind' => SkillGoals::PROFESSION, 'unlearned' => null];
+        }
+
+        return $skills;
+    }
+
+    /**
+     * Blizzard's tier is Scarlet's less one.
+     *
+     * @param  list<array{id: int, name: string, tier: int, standing: int, from: int, to: int}>  $reps
+     * @param  list<array{name: string, tier: int, value: int|null, max: int|null}>|null  $blizzard
+     * @return list<array{id: int, name: string, tier: int, share: float}>
+     */
+    private static function mergedReputations(array $reps, ?array $blizzard): array
+    {
+        $rows = [];
+        foreach ($reps as $rep) {
+            $rows[mb_strtolower($rep['name'])] = ['id' => $rep['id'], 'name' => $rep['name'], 'tier' => $rep['tier'], 'share' => self::share($rep['standing'] - $rep['from'], $rep['to'] - $rep['from'])];
+        }
+        foreach ($blizzard ?? [] as $i => $rep) {
+            $tier = $rep['tier'] + 1;
+            if (! isset(self::TIERS[$tier])) {
+                continue;
+            }
+            $share = $tier >= ReputationGoals::EXALTED_TIER ? 100.0 : ($rep['value'] !== null && $rep['max'] !== null ? self::share($rep['value'], $rep['max']) : 0.0);
+            $key = mb_strtolower($rep['name']);
+            if (isset($rows[$key]) && [$rows[$key]['tier'], $rows[$key]['share']] >= [$tier, $share]) {
+                continue;
+            }
+            $rows[$key] = ['id' => $rows[$key]['id'] ?? -1 - $i, 'name' => $rep['name'], 'tier' => $tier, 'share' => $share];
+        }
+        $rows = array_values($rows);
+        usort($rows, fn (array $a, array $b): int => [$b['tier'], $b['share'], $a['name']] <=> [$a['tier'], $a['share'], $b['name']]);
+
+        return $rows;
     }
 
     /**
@@ -105,7 +169,7 @@ final class Goals
     }
 
     /**
-     * @param  list<array{id: int, name: string, tier: int, standing: int, from: int, to: int}>  $reps
+     * @param  list<array{id: int, name: string, tier: int, share: float}>  $reps
      * @return array{summary: string, count: int, closest: list<array{0: string, 1: float, 2: string}>, rest: list<array{0: string, 1: float, 2: string}>}|null
      */
     private static function reputation(array $reps): ?array
@@ -115,7 +179,7 @@ final class Goals
         }
         $tiers = array_count_values(array_column($reps, 'tier'));
         krsort($tiers);
-        $row = fn (array $rep): array => [$rep['name'], self::share($rep['standing'] - $rep['from'], $rep['to'] - $rep['from']), self::TIERS[$rep['tier']]];
+        $row = fn (array $rep): array => [$rep['name'], $rep['share'], self::TIERS[$rep['tier']]];
         $closest = array_slice(array_filter($reps, fn (array $rep): bool => $rep['tier'] < ReputationGoals::EXALTED_TIER), 0, self::REPUTATIONS_SHOWN);
         $shown = array_column($closest, 'id');
         $rest = array_filter($reps, fn (array $rep): bool => ! in_array($rep['id'], $shown, true));

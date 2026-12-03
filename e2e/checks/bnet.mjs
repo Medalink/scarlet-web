@@ -317,7 +317,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     await playerPage({ ctx, run, q, artisan });
     await characterPage({ ctx, run, q });
     await armoryAnswer({ ctx, run, q, refresh, php, setAvatar: stub.setAvatar });
-    historyMergesTheSources({ run, q, artisan, stub });
+    await historyMergesTheSources({ ctx, run, q, artisan, stub });
 
     const requestsBefore = stub.requests().length;
     const rowsBefore = q("select count(*) from bnet_characters");

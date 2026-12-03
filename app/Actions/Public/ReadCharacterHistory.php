@@ -55,9 +55,12 @@ class ReadCharacterHistory
      * counts. `statistics` is every statistic of the latest snapshot the catalog names, by id. `progress` is one row
      * for each snapshot, oldest first.
      *
+     * Scarlet's own record joins only when the character is visible to `$viewer` (its page is public or the viewer's
+     * account holds it); otherwise the answer is Blizzard's alone.
+     *
      * @return array{events: list<Event>, lifetime: list<Lifetime>, statistics: list<Statistic>, progress: list<Progress>}|null
      */
-    public function handle(string $name): ?array
+    public function handle(string $name, ?int $viewer = null): ?array
     {
         if ($this->hidden->hides($name)) {
             return null;
@@ -65,7 +68,10 @@ class ReadCharacterHistory
         $key = Character::keyFor($name);
         $facts = $this->characters->handle([$key])[$key]->facts ?? [];
         $held = isset($facts[Fact::Id->value]) ? $this->held($key, (int) $facts[Fact::Id->value]) : null;
-        $character = Character::query()->where('name_key', $key)->first(['id', 'name_key', 'class', 'first_level', 'first_seen_at']);
+        $character = Character::query()->where('name_key', $key)->first(['id', 'name_key', 'class', 'first_level', 'first_seen_at', 'is_public', 'account_id']);
+        if ($character !== null && ! $character->visibleTo($viewer)) {
+            $character = null;
+        }
         if ($held === null && $character === null) {
             return null;
         }

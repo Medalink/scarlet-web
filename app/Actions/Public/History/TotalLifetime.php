@@ -41,8 +41,10 @@ class TotalLifetime
         $at = $blizzard === null ? null : $latest->login_at->utc();
         $total = $after = null;
         if ($scarlet !== null) {
-            $total = $stat->rows($scarlet->id)->count();
-            $after = $at === null ? null : $stat->rows($scarlet->id)->where('at', '>', $at)->count();
+            $rows = $stat->rows($scarlet->id);
+            $counts = $at === null ? $rows->selectRaw('count(*) as total')->first() : $rows->selectRaw('count(*) as total, count(*) filter (where at > ?) as after', [$at])->first();
+            $total = (int) ($counts->total ?? 0);
+            $after = $at === null ? null : (int) ($counts->after ?? 0);
         }
         if ($blizzard === null && $total === null) {
             return null;
@@ -52,7 +54,7 @@ class TotalLifetime
 
         return [
             'key' => $stat->value,
-            'total' => $blizzard === null ? (int) $total : $blizzard + (int) $after,
+            'total' => $blizzard === null ? (int) $total : max($blizzard + (int) $after, (int) $total),
             'blizzard' => $blizzard,
             'blizzard_at' => $at,
             'scarlet_after' => $after,

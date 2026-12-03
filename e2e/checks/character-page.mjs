@@ -1,7 +1,7 @@
 /**
  * GET /c/{name} with Blizzard's data, against the stand-in for Blizzard: the bnet check has read the characters, and this
  * reads the page as a visitor would. It covers a public character with a stored profile (head art, guild and last seen,
- * the lifetime record, achievements, professions, reputations, collections and the durability in a gear tooltip), a public
+ * the lifetime, statistics, achievements, merged skills and reputation, collections and the durability in a gear tooltip), a public
  * character with no Blizzard row (none of it, and no stylesheet for it), and the same name once its player hid it (nothing
  * from Blizzard). It runs inside the bnet check (which owns the stub, the settings and the clean-up) through
  * `characterPage`, and removes the rows it made.
@@ -13,8 +13,9 @@ import { expectStatus } from "../support.mjs";
 export const CHARACTER_ACCOUNT = 9990007;
 const PROFILE = "Ashen-Quill";
 const BARE = "Bare-Example";
-const MODULES = ['id="h-life"', 'id="h-ach"', 'id="h-prof"', 'id="h-rep"', 'id="h-coll"'];
-const FROM_BLIZZARD = ["Lifetime record", "Lantern Hall", 'class="render"', "Durability", "Last seen", ...MODULES];
+const MODULES = ['id="h-ach"', 'id="h-coll"'];
+const GONE = ["Lifetime record", 'id="h-life"', 'id="h-prof"', 'id="h-rep"', "Scarlet first saw"];
+const FROM_BLIZZARD = ["Lantern Hall", 'class="render"', "Durability", "Last seen", ...MODULES];
 
 function expect(condition, message) {
   if (!condition) throw new Error(message);
@@ -30,10 +31,6 @@ function lacks(page, text, what) {
 
 function hasMatch(page, pattern, what) {
   expect(pattern.test(page.text), `${what}: the page lacks ${pattern}`);
-}
-
-function cell(name, value) {
-  return `<td>${name}</td><td class="n">${value}</td>`;
 }
 
 /** `ctx` is the e2e context; `run` and `q` run SQL. */
@@ -56,34 +53,36 @@ export async function characterPage({ ctx, run, q }) {
     hasMatch(page, /Last seen <time/, "the head");
     hasMatch(page, /<section class="[^"]*\bch-art\b[^"]*" data-replay>/, "the head with art");
     for (const id of MODULES) has(page, id, "the Blizzard modules");
-    has(page, "Scarlet first saw Ashen Quill at <b>level 5</b>", "the lifetime record");
-    for (const [name, value] of [["Quests completed", "187"], ["Creatures killed", "3,412"], ["Total deaths", "29"], ["Total Honorable Kills", "44"], ["Flight paths taken", "61"]]) has(page, cell(name, value), "the lifetime record");
-    lacks(page, "Number of times hearthed", "the lifetime record without that statistic");
-    lacks(page, "Total kills", "the lifetime record");
+    for (const text of GONE) lacks(page, text, "the old two-column modules");
+    for (const [name, value] of [["Quests completed", "187"], ["Creatures killed", "3,412"], ["Total deaths", "29"], ["Total Honorable Kills", "44"], ["Flight paths taken", "61"]]) hasMatch(page, new RegExp(`<dt>${name}</dt><dd>${value}</dd>`), "the statistics");
+    lacks(page, "Number of times hearthed", "the statistics without that statistic");
+    has(page, 'id="h-lifetime"', "the lifetime block");
+    has(page, 'id="h-stats"', "the statistics block");
     has(page, '<p class="big">30<small>points from 2 achievements</small></p>', "the achievements");
-    expect(page.text.indexOf("<span>Level 20</span>") > 0 && page.text.indexOf("<span>Level 20</span>") < page.text.indexOf("<span>Level 10</span>"), "the achievements list the newest first");
-    hasMatch(page, /<ul class="dated"[^>]*>\s*<li><time/, "the achievements");
     expect(!/>All \d+</.test(page.text), "the achievements show an All N link with no page behind it");
-    for (const text of ["Alchemy", "150 / 300"]) has(page, text, "the professions");
-    has(page, "Stormwind</span><span class=\"val\">Honored<small>500 / 3,000</small></span><span class=\"track\"><i style=\"width:16.7%\"></i></span>", "a reputation with its progress");
-    has(page, "Ironforge</span><span class=\"val\">Exalted</span></li>", "an Exalted reputation, tier only");
+    for (const text of ["Alchemy", "150 of 300"]) has(page, text, "the merged skills");
+    has(page, "<span>Stormwind</span><b>Honored</b>", "a reputation, once");
+    has(page, "<span>Ironforge</span><b>Exalted</b>", "an Exalted reputation");
+    expect(page.text.split("<span>Stormwind</span>").length === 2, "a reputation shows once");
     for (const label of ["Mounts", "Pets", "Toys"]) has(page, `<dt>${label}</dt><dd>1</dd>`, "the collections");
     has(page, '1 title, wearing <b>Private</b>', "the titles");
     has(page, "Durability 90", "a gear tooltip");
     expect(page.text.split("Durability 90").length - 1 === 2, "each worn item states its durability");
 
     const bare = await shown(BARE, "with no Blizzard row");
-    for (const text of [...FROM_BLIZZARD, "Lifetime record", "Achievements"]) lacks(bare, text, "a character with no Blizzard row");
-    expect(!/assets\/armory-[\w-]+\.css/.test(bare.text), "a character with no Blizzard row loads no Blizzard-module stylesheet");
+    for (const text of [...FROM_BLIZZARD, ...GONE, "Achievements"]) lacks(bare, text, "a character with no Blizzard row");
+    has(bare, 'id="h-history"', "a Scarlet-only character still has its History");
+    has(bare, "First seen by Scarlet", "a Scarlet-only character's History");
+    for (const id of ['id="h-ach"', 'id="h-coll"', 'id="h-stats"']) lacks(bare, id, "a character with no Blizzard row");
 
     run(`insert into accounts (id) values (${CHARACTER_ACCOUNT}); insert into identities (account_id, provider, subject, created_at) values (${CHARACTER_ACCOUNT}, 'battlenet', 'e2e-character', now())`);
     const identity = q(`select id from identities where account_id = ${CHARACTER_ACCOUNT}`);
     run(`insert into character_claims (identity_id, battlenet_id, name, name_key, hidden, claimed_at, wow_account_id, profile) values (${identity}, 6699, '${PROFILE}', '${key}', true, now(), 1, '{}'::jsonb)`);
     const hidden = await shown(PROFILE, "while its name is hidden");
-    for (const text of FROM_BLIZZARD) lacks(hidden, text, "a hidden name");
+    for (const text of [...FROM_BLIZZARD, 'id="h-lifetime"', 'id="h-history"', 'id="h-stats"', "First seen by Scarlet"]) lacks(hidden, text, "a hidden name");
     expect(!/assets\/armory-[\w-]+\.css/.test(hidden.text), "a hidden name loads no Blizzard-module stylesheet");
     run(`update character_claims set hidden = false where name_key = '${key}'`);
-    has(await shown(PROFILE, "once it is shown again"), 'id="h-life"', "a name shown again");
+    has(await shown(PROFILE, "once it is shown again"), 'id="h-ach"', "a name shown again");
   } finally {
     run(`delete from character_claims where identity_id in (select id from identities where account_id = ${CHARACTER_ACCOUNT}); delete from characters where name_key = '${BARE.toLowerCase()}'; delete from character_gear where character_id in (select id from characters where name_key = '${key}')`);
   }

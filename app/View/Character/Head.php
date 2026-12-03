@@ -4,6 +4,7 @@ namespace App\View\Character;
 
 use App\Actions\Rollups\RulesetSummaries;
 use App\Models\Character;
+use App\Support\History\LifetimeStat;
 use App\View\Dates;
 use App\View\Format;
 use App\View\Sc\ClassColor;
@@ -18,9 +19,10 @@ final class Head
      * @param  array<string, mixed>  $r  the answer of App\Actions\Public\CharacterOverview
      * @param  array<string, mixed>  $feats  the summary of BuildCharacterFeats
      * @param  array<string, mixed>|null  $armory  the answer of App\Actions\Public\ReadCharacterArmory
+     * @param  list<array<string, mixed>>  $lifetime  the `lifetime` rows of App\Actions\Public\ReadCharacterHistory; a row Blizzard counts gives its tile the whole-life total
      * @return array<string, mixed>
      */
-    public static function data(array $r, array $feats, ?array $armory = null): array
+    public static function data(array $r, array $feats, ?array $armory = null, array $lifetime = []): array
     {
         /** @var Character $character */
         $character = $r['character'];
@@ -32,6 +34,16 @@ final class Head
         $hours = max(1, $character->recorded_seconds) / 3600;
         $kills = $totals['kills'] + $added['kills'];
         $quests = $totals['quests'] + $added['quests'];
+        $deaths = (int) $totals['deaths'];
+        $whole = [];
+        foreach ($lifetime as $row) {
+            if ($row['blizzard'] !== null) {
+                $whole[$row['key']] = (int) $row['total'];
+            }
+        }
+        $shownKills = $whole[LifetimeStat::Kills->value] ?? $kills;
+        $shownQuests = $whole[LifetimeStat::Quests->value] ?? $quests;
+        $shownDeaths = $whole[LifetimeStat::Deaths->value] ?? $deaths;
         $yards = array_sum(array_column(array_filter($r['records']['modes'], fn (array $mode): bool => $mode['mode'] !== 'a'), 'yards'));
         $deathZone = $r['deaths']['zones'][0]['zone'] ?? null;
         $total = (int) $feats['total'];
@@ -42,13 +54,12 @@ final class Head
             'color' => ClassColor::of($character->class),
             'line' => self::line($character, $r, $armory === null ? [] : Armory::headParts($armory)),
             'render' => $armory['render'] ?? null,
-            'scarlet' => ['quests' => $quests, 'kills' => $kills, 'deaths' => (int) $totals['deaths']],
             'rule' => self::rule($character->level),
             'tiles' => array_values(array_filter([
                 ['label' => 'Played', 'value' => Format::duration($seconds), 'sub' => $character->played_known && $character->recorded_seconds > 0 && $character->recorded_seconds < $seconds ? Format::duration($character->recorded_seconds).' recorded' : null],
-                ['label' => 'Kills', 'value' => Format::number($kills), 'count' => $kills, 'sub' => self::rate($kills, $hours)],
-                ['label' => 'Quests', 'value' => Format::number($quests), 'count' => $quests, 'sub' => self::rate($quests, $hours)],
-                ['label' => 'Deaths', 'value' => Format::number($totals['deaths']), 'count' => $totals['deaths'], 'sub' => $deathZone === null ? null : 'most in '.$deathZone],
+                ['label' => 'Kills', 'value' => Format::number($shownKills), 'count' => $shownKills, 'sub' => self::rate($kills, $hours)],
+                ['label' => 'Quests', 'value' => Format::number($shownQuests), 'count' => $shownQuests, 'sub' => self::rate($quests, $hours)],
+                ['label' => 'Deaths', 'value' => Format::number($shownDeaths), 'count' => $shownDeaths, 'sub' => $deathZone === null ? null : 'most in '.$deathZone],
                 $yards > 0 ? ['label' => 'Distance', ...Format::distance($yards, $yards >= 17600 ? 0 : 1), 'sub' => $r['records']['jumps'] > 0 ? Format::number($r['records']['jumps']).' jumps on the way' : null] : null,
                 $total > 0 ? ['label' => 'Feats', 'value' => (string) $feats['held'], 'count' => (int) $feats['held'], 'unit' => 'of '.$total, 'sub' => self::tierLine(array_values(array_map('intval', $feats['tiers'])))] : null,
             ])),

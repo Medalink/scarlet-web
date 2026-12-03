@@ -20,17 +20,17 @@ class ShowPlayer
 
     private const string OLDER_THAN = '(f.first_start_at, f.id) < (?::timestamptz, ?::bigint)';
 
-    public function __construct(private readonly FightTotals $totals, private readonly FightListing $listing, private readonly ResolveNames $names, private readonly HiddenPlayers $hidden, private readonly ReadPlayerArmory $armory) {}
+    public function __construct(private readonly FightTotals $totals, private readonly FightListing $listing, private readonly ResolveNames $names, private readonly HiddenPlayers $hidden, private readonly ReadPlayerArmory $armory, private readonly ReadCharacterHistory $history) {}
 
     /**
      * What `/players/{name}` shows (docs/DESIGN.md, Combat log fights, Fight and player pages): a player seen in any
      * upload's combat log, their fights newest first from the place of `$cursor`, and the loadout of the newest fight that
      * has one. When two GUIDs carry the name, the one seen last is the player. `armory` is what Blizzard's data adds
-     * (`ReadPlayerArmory`), with the dungeons the fights were in. A name no combatant has but Blizzard's data holds
+     * (`ReadPlayerArmory`), with the dungeons the fights were in; `history` is `ReadCharacterHistory` of the name, for its progression and latest milestones. A name no combatant has but Blizzard's data holds
      * answers with a null `player` and no fights. Null for a name its player hid (docs/DESIGN.md, Claims with Battle.net)
      * and for a name nothing holds.
      *
-     * @return array{player: array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int}|null, character: string|null, fights: list<array<string, mixed>>, older: FightCursor|null, newer: FightCursor|null, loadout: array<string, mixed>|null, armory: array<string, mixed>|null, dungeons: int}|null
+     * @return array{player: array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int}|null, character: string|null, fights: list<array<string, mixed>>, older: FightCursor|null, newer: FightCursor|null, loadout: array<string, mixed>|null, armory: array<string, mixed>|null, history: array<string, mixed>|null, dungeons: int}|null
      */
     public function handle(string $name, ?FightCursor $cursor): ?array
     {
@@ -39,6 +39,7 @@ class ShowPlayer
         }
         $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first();
         $armory = $this->armory->handle($name);
+        $history = $cursor === null ? $this->history->handle($name) : null;
         if ($player === null) {
             return $armory === null ? null : [
                 'player' => null,
@@ -48,6 +49,7 @@ class ShowPlayer
                 'newer' => null,
                 'loadout' => null,
                 'armory' => $armory,
+                'history' => $history,
                 'dungeons' => 0,
             ];
         }
@@ -69,6 +71,7 @@ class ShowPlayer
             'newer' => $page['newer'],
             'loadout' => $this->loadout((int) $player->id),
             'armory' => $armory,
+            'history' => $history,
             'dungeons' => $armory === null ? 0 : $this->dungeons((int) $player->id),
         ];
     }

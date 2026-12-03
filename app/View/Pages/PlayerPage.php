@@ -5,6 +5,7 @@ namespace App\View\Pages;
 use App\Support\Fights\FightCursor;
 use App\Support\Fights\FightUpload;
 use App\Support\Fights\GearSlot;
+use App\View\Character\History;
 use App\View\Dates;
 use App\View\Format;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,7 @@ final class PlayerPage
             'first' => $player === null ? null : Dates::moment($player['first']),
             'last' => $player === null ? null : Dates::moment($player['last']),
             'armory' => $armory,
+            'progression' => $r['history'] === null ? null : History::progression($r['history']),
             'character' => $r['character'] === null ? null : '/c/'.rawurlencode($r['character']),
             'table' => FightRows::table($r['fights'], self::columns(), self::cells(...)),
             'older' => $r['older'] instanceof FightCursor ? $path.'?'.$r['older']->query() : null,

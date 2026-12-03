@@ -205,7 +205,7 @@
       <x-sc.scope current="mine" url="/design/system" />
     </div>
     <p class="sc-cap">The scope switch on every website hub. Signed out it is not drawn. You vs everyone adds a select of the account's characters.</p>
-    <x-sc.section-nav class="mt-6" :sections="['overview' => 'Overview', 'feats' => 'Feats', 'sessions' => 'Sessions', 'class' => 'Warlock', 'levelling' => 'Levelling', 'combat' => 'Combat', 'loot' => 'Loot and professions', 'time' => 'Play time']" :sticky="false" />
+    <x-sc.section-nav class="mt-6" :sections="['overview' => 'Overview', 'feats' => 'Feats', 'sessions' => 'Sessions', 'class' => 'Warlock', 'levelling' => 'Levelling', 'combat' => 'Combat', 'loot' => 'Loot', 'time' => 'Play time']" :sticky="false" />
     <p class="sc-empty">No sessions recorded for Odile Fenn yet. They appear after the next export.</p>
     <p class="sc-cap" style="margin-top:0">An empty state is one plain sentence where the content would be. A filled scarlet button appears at most once on a view. The row of links is the section nav of a character's page: it sticks under the header on a real page, and the section in view gets the scarlet underline.</p>
   </section>

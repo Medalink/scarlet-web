@@ -10,7 +10,7 @@ use App\View\Pages\BattlegroundsPage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\HtmlString;
 
-/** The levelling, combat, loot and professions sections of /c/{name}. */
+/** The levelling, combat and loot sections of /c/{name}. */
 final class Chapters
 {
     private const array SOURCES = ['k' => ['Kills', '--s-kill'], 'e' => ['Exploring', '--s-explore'], 'q' => ['Quests', '--s-quest'], 'd' => ['Dungeons', '--s-dungeon'], 'o' => ['Other', '--s-other']];
@@ -159,7 +159,7 @@ final class Chapters
 
     /**
      * @param  array<string, mixed>  $r
-     * @return array<string, mixed>|null null when the character has no loot, professions or gold to show
+     * @return array<string, mixed>|null null when the character has no loot or gold to show
      */
     public static function loot(array $r): ?array
     {
@@ -171,19 +171,16 @@ final class Chapters
         }
         $total = array_sum(array_column($stack, 1));
         $best = $items['best'][0] ?? null;
-        $skills = $r['skills'];
-        usort($skills, fn (array $a, array $b): int => [$b['rank'], $a['skill']] <=> [$a['rank'], $b['skill']]);
 
         $loot = [
             'stack' => $stack,
             'line' => $total === 0 ? null : Format::number($total).' items',
             'best' => $best === null ? null : ['id' => $best['item_id'], 'name' => $best['name']],
-            'professions' => array_map(fn (array $row): array => [$row['skill'], $row['rank'], Format::number($row['rank']).' of '.Format::number($row['cap'])], array_slice($skills, 0, 8)),
             'drops' => array_map(fn (array $row): array => [$row['name'], $row['quantity']], array_slice($items['best'], 0, self::TOP)),
             'gold' => $r['economy'] ? self::gold($r['gold']) : null,
         ];
 
-        return $loot['stack'] === [] && $loot['professions'] === [] && $loot['drops'] === [] && $loot['gold'] === null ? null : $loot;
+        return $loot['stack'] === [] && $loot['drops'] === [] && $loot['gold'] === null ? null : $loot;
     }
 
     /**

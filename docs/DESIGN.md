@@ -1745,25 +1745,20 @@ static game data into `bnet_catalog`, and a page leaves out a word whose name it
 
 **Blizzard's modules on `/c/{name}`** (`docs/comps/character.html`; read by `ReadCharacterArmory` from the same stores,
 formatted by `App\View\Character\Armory`, `resources/views/character/armory.blade.php`, `resources/css/armory.css`, which
-the page loads only when the character has a stored Blizzard profile). A name with no stored profile, or whose claim is
+the page loads when the character has a stored Blizzard profile or a History). A name with no stored profile, or whose claim is
 hidden, renders exactly as before (`ResolveCharacters` serves nothing of a hidden name, and the action checks
 `HiddenPlayers` first); a hidden name's page still answers 200, with none of this. Every module shows only when its data
 exists. **Head:** the stored full-body render as `img.render` page art beside the head (only when `main_file` holds a
 file), the guild linked with the member's rank, and "Last seen <ago>" from the profile's last login, both after the
-ruleset in the line. **Lifetime record** (after
-Overview; "Blizzard, read <ago>" from the statistics section's `fetched_at`): rows in the comp's order, each a Blizzard
-statistic named by its catalog name and chosen by id: 98 quests, 107 creatures killed, 60 deaths, 588 honorable kills,
-349 flights, 353 hearthstone uses. A row is left out when Blizzard's statistics lack the id or the catalog has no name for
-it. "Time played" and "Most damage in one hit" have no statistic in the stored rows and are not drawn. The Scarlet column
-repeats the head's Kills, Quests and Deaths tiles (so the page never contradicts itself) and reads "–" for the rest; its
-heading says "since <first seen>", and the readout says at which level Scarlet first saw the character
-(`characters.first_level`). **Achievements:** the count (the stored points instead once a character holds any: Forever gives
-every achievement 0 points), the newest 8 completed achievements the catalog names, each dated; no "All N" link, as no page lists them. **Professions:** each profession the catalog names
-(`bnet_catalog` kind `profession`, which `battlenet:names` reads from the static `profession/index`), with the skill and maximum
-of its highest tier and the recipes known across its tiers ("–" when it has none). **Reputations:** Blizzard's tier is
-Scarlet's reaction less one (`Goals::TIERS[tier + 1]`), and the stored `value` and `max` are the progress inside that
-tier (the stored `raw` is not used): a bar and "value / max", the tier only when either is missing, and the tier alone for
-Exalted. Strongest first (higher tier, then further inside it), the first 8. **Collections:** the mounts, pets and toys held, and the titles held with the active one
+ruleset in the line. **Achievements:** the count (the stored points instead once a character holds any: Forever gives
+every achievement 0 points) as one line; no list of achievements and no "All N" link, as no page lists them (the dated
+ones are in History). **Skills and Reputation** are not Blizzard modules: `Goals` (the app's Character Overview
+sections) shows each once, merged by name, and Blizzard's current skill (the highest tier of a profession the catalog
+names, `bnet_catalog` kind `profession`) and reputation win over the app's, which fills in what Blizzard lacks, with no
+column for the source. Blizzard's tier is Scarlet's reaction less one (`Goals::TIERS[tier + 1]`), and the stored `value`
+and `max` are the progress inside that tier (the stored `raw` is not used); Exalted shows the tier alone. Strongest first
+(higher tier, then further inside it). The Loot chapter's Professions panel is gone for the same reason. **Lifetime,
+Statistics and History** are described under History. **Collections:** the mounts, pets and toys held, and the titles held with the active one
 (Blizzard's `{name}` placeholder removed); no titles line while none is held. **Durability:** each gear tooltip the page
 draws gets "Durability N" where the game puts it, before the first "Classes:", "Requires ", "Equip:", "Use:", "Chance on
 hit:" or "Sell Price" line (last when it has none), when Blizzard's equipped item in that slot is the tile's item and
@@ -2222,7 +2217,7 @@ snapshot of rows read before snapshots existed, and a character read later gets 
 
 `ReadCharacterHistory::handle(string $name)` gives one dated history of a character that merges what Scarlet recorded
 with what Blizzard knows, including the years before the addon. The sources stay apart in the database; this read is the
-one place they meet, and no page reads it yet. It returns null for a hidden name and for a name with no Scarlet character
+one place they meet; `/c/{name}` and `/players/{name}` read it once for each render (Pages). It returns null for a hidden name and for a name with no Scarlet character
 and no Blizzard profile. The result is `events`, `lifetime`, `statistics` and `progress`.
 
 **Sources.** Scarlet: `character_levels` (the time of each level), `characters.first_seen_at` and `first_level`, and
@@ -2265,8 +2260,10 @@ or `snapshot`; `scope` is `character` or `account`; `from` is set only for a sna
 before_scarlet}` for each of `kills` (statistic 107), `quests` (98) and `deaths` (60).
 
 - With a snapshot and a Scarlet character: `total` is Blizzard's value at the latest snapshot plus Scarlet's counted
-  events after that snapshot's `login_at`. Without a snapshot it is Scarlet alone; without a Scarlet character it is
-  Blizzard alone.
+  events after that snapshot's `login_at`, and never less than Scarlet's own count: Blizzard's statistic can count fewer
+  than Scarlet saw (on prod the owner's main had 565 quests turned in against Blizzard's 548 and none after its login),
+  and a total below its own "recorded by Scarlet" part would contradict itself. Without a snapshot it is Scarlet
+  alone; without a Scarlet character it is Blizzard alone.
 - The gap is Blizzard's value at the snapshot minus Scarlet's events up to `login_at`, never below 0. It is
   `before_scarlet` when the character's `first_level` is above 1 or Scarlet first saw it after Blizzard's earliest
   achievement of that character: the addon began mid-life, so the gap is play it never saw. Otherwise it is `uncounted`:
@@ -2292,6 +2289,28 @@ before_scarlet}` for each of `kills` (statistic 107), `quests` (98) and `deaths`
   make an account-wide achievement the character's, as for a name nobody claimed, so no answer depends on a hidden
   character.
 - A snapshot gives one level event for each missing level, all with the same window.
+
+**Pages.** `App\View\Character\History` formats the answer; both pages call `ReadCharacterHistory` once for a render and
+a hidden name still gets nothing (the action returns null before anything is read, and no sibling's name is drawn).
+
+- `/c/{name}` has a History chapter after Overview, with three modules that show only when they have data.
+  **Lifetime:** one total each for Kills, Quests and Deaths (`lifetime.total`), and a split line when a part is above 0:
+  "N recorded by Scarlet", "N before Scarlet", "N not recorded by Scarlet", joined by " · ". The head's Kills, Quests and
+  Deaths tiles show the same total when Blizzard counts the figure, so the page has one number for each (the rate under
+  Kills and Quests stays Scarlet's recorded count over recorded time); a row Blizzard does not count is left out of
+  Lifetime and the head keeps Scarlet's figure. Gold and items statistics show only where visitors see the character's
+  economy. Scarlet's record joins the answer only for a viewer who may see the character (`visibleTo`), so
+  `/players/{name}`, which has no viewer, never shows a private character's level-ups. The player page reads the history
+  on its first page of fights only. **Statistics:** `statistics` grouped by the words of the name
+  (`StatisticGroup`: Deaths, Quests, Honor and PvP, Travel, Gathering and crafting, Gold and items, Social, Combat, Other),
+  one collapsible group each with the first open and no ids. **History:** `events` newest first, grouped by month; an
+  exact event shows its date, a snapshot window reads "between {from} and {at}", an account-scope event ends with
+  "account-wide", and one Blizzard confirmed ends with "confirmed by Blizzard". The newest 50 show; a native `<details>`
+  ("Show N older events") holds the rest.
+- `/players/{name}` has a Progression module per player page: sparklines of level and kills and a table of the latest
+  12 snapshots (login, level, kills, quests, deaths; newest first), then Milestones: the latest 5 character-scope level
+  and Blizzard events. It shows only when the character has a snapshot or a milestone. The work is bounded by the
+  snapshots read (one row per login) and the 5 and 12 shown.
 
 ### Guilds
 
@@ -2784,7 +2803,7 @@ links the second identity, so the lane can have two accounts claim one name. `e2
 | Other players' names | yes, as the game gave them | yes | Chat carries counts only. A pseudonym from an old part with no `pn` line reads "a player" |
 | A combat log fight (`/fights/{id}`) | yes, whoever uploaded it | yes | Public even when the character that uploaded it is private: the uploader is one combatant among many and the page names no upload. The owner can reverse this pick. A player can still switch the `combatlog` sharing group off, which takes their upload out of the fight (Combat log fights) |
 | A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net). A name with no logged fight is a page too when Blizzard's profile or a guild roster holds it: head, gear and talents, or the roster head, from the same public facts as `/c/{name}` and the guild page, never for a hidden name |
-| Blizzard's modules on a character page (`/c/{name}`) | yes, on a public character page, for a stored profile of the name | yes | The render, guild, lifetime record, achievements, professions, reputations, collections, titles and gear durability, from the same public facts as `/players/{name}`; never for a hidden name, and nothing shows for a name with no stored profile |
+| Blizzard's modules on a character page (`/c/{name}`) | yes, on a public character page, for a stored profile of the name | yes | The render, guild, achievements count, merged skills and reputation, collections, titles and gear durability, and the Lifetime, Statistics and History blocks, from the same public facts as `/players/{name}`; never for a hidden name, and nothing shows for a name with no stored profile |
 | Claimed characters | no | yes, on `/account/privacy` | Each claim's Battle.net character id, `Name-Surname` and entry as Battle.net gave it, and its hide switch; the BattleTag beside the linked Battle.net on `/account`. No token |
 | Guild names of other players | yes | yes | |
 | A guild (`/guilds/{slug}`) | yes, any stored guild of the region | yes | The roster of the guild Blizzard publishes, without the names their players hid (Claims with Battle.net). A member links `/c/{name}` only when that character is public |

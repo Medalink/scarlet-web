@@ -1,8 +1,8 @@
 /**
  * The merged history of a character (docs/DESIGN.md, Battle.net game data, History), checked inside the Battle.net lane:
  * `battlenet:achievements` reads the meaning of each achievement of the stand-in, and `ReadCharacterHistory` merges what
- * Scarlet recorded with what Blizzard stored for invented characters seeded below. The read is called through tinker, as
- * no page shows it yet. The cases: the kinds the reader stores, a level achievement Scarlet's own time agrees with, one
+ * Scarlet recorded with what Blizzard stored for invented characters seeded below. The read is called through tinker, and
+ * /c/{name} and /players/{name} are fetched over HTTP for what they show of it. The cases: the kinds the reader stores, a level achievement Scarlet's own time agrees with, one
  * attributed to the character and one the account's other warlock (or a sibling of unknown class) leaves with the
  * account, a hidden sibling that proves nothing, a zone that is always the character's, the windows of the snapshots, the lifetime split before and after Scarlet's first sight, and a name no
  * one may read.
@@ -10,6 +10,7 @@
 
 import assert from "node:assert/strict";
 import { ACHIEVEMENTS } from "../bnet-stub.mjs";
+import { expectStatus } from "../support.mjs";
 import { expect, expectEqual } from "./bnet.mjs";
 
 export const HISTORY_NAMES = ["Cinder-Vale", "Cinder-Twin", "Cinder-Mote", "Hidden-Ember"];
@@ -68,7 +69,7 @@ function rows(table, columns, character, when, count, values) {
 }
 
 function seed(run) {
-  run(`insert into characters (name, name_key, class, first_level, first_seen_at) values ('${SUBJECT}', '${key(SUBJECT)}', 'WARLOCK', 1, ${at(FIRST_SEEN)}), ('${MOTE}', '${key(MOTE)}', null, 1, ${at(FIRST_SEEN)});`);
+  run(`insert into characters (name, name_key, class, first_level, first_seen_at, is_public) values ('${SUBJECT}', '${key(SUBJECT)}', 'WARLOCK', 1, ${at(FIRST_SEEN)}, true), ('${MOTE}', '${key(MOTE)}', null, 1, ${at(FIRST_SEEN)}, true);`);
   run(LEVELS.map(([level, when]) => `insert into character_levels (at, character_id, session_start, ruleset_id, level, reached, seconds, before_seconds, completed) select ${at(when)}, id, 1, 1, ${level}, ${level}, 0, 0, false from characters where name_key = '${key(SUBJECT)}';`).join(" "));
   run([
     rows("kills", "player, counted", SUBJECT, "2026-03-02T10:00:00Z", 120, "false, true"),
@@ -103,7 +104,53 @@ function seed(run) {
   run(`insert into bnet_catalog (kind, id, name) values ('stat', ${STAT_NAMED}, 'Flights taken'), ('reputation', ${COURT}, 'Ember Court') on conflict (kind, id) do update set name = excluded.name;`);
 }
 
-export function historyMergesTheSources({ run, q, artisan, stub }) {
+const count = (text, part) => text.split(part).length - 1;
+
+async function pagesShowTheHistory(ctx, run, history) {
+  const reputations = JSON.stringify([{ id: COURT, tier: 5, raw: 500, value: 500, max: 3000 }]);
+  run(`insert into bnet_character_sections (character_id, section, body, fetched_at) select id, 8, '${reputations}'::jsonb, now() from bnet_characters where name_key = '${key(SUBJECT)}';`);
+
+  const character = await ctx.http.page(`/c/${SUBJECT}`);
+  expectStatus(character, 200, `GET /c/${SUBJECT}`);
+  const text = character.text;
+  const lifetime = text.match(/<div><dt>Kills<\/dt><dd>([\d,]+)<\/dd><small>([^<]*)<\/small>/);
+  expect(lifetime !== null, "the Lifetime block shows Kills with its split line");
+  expectEqual(`${lifetime[1]}|${lifetime[2]}`, "530|150 recorded by Scarlet · 380 not recorded by Scarlet", "the Lifetime kills are one total with the split of Scarlet's part and the part it did not record");
+  expectEqual(count(text, 'id="goals-reputation"'), 1, "one Reputation list");
+  expectEqual(count(text, "<span>Ember Court</span>"), 1, "a reputation of Blizzard's is listed once");
+  expect(!text.includes("Lifetime record") && !text.includes('id="h-rep"') && !text.includes('id="h-prof"'), "the old Blizzard-only Lifetime, Reputation and Professions modules are gone");
+  expect(/<dt>Flights taken<\/dt><dd>12<\/dd>/.test(text), "the Statistics block lists a named statistic with its value");
+  expect(!text.includes("<dd>99</dd>"), "a statistic with no catalog name is not listed");
+  expect(/<h3>April 2026<\/h3>/.test(text) && /<h3>March 2026<\/h3>/.test(text), "the History groups its events by month");
+  expect(text.indexOf("<h3>April 2026</h3>") < text.indexOf("<h3>March 2026</h3>"), "the History runs newest first");
+  expect(/class="when">between (?:(?!<li>)[^])*?<\/span><span>Reached level 31</.test(text), "a snapshot window reads between two dates");
+  expect(/<span class="sc-label">Kills<\/span>\s*<span class="sc-num" data-count="530">530</.test(text), "the head's Kills tile shows the same whole-life total as Lifetime");
+  expect(/Ember Adept<small> · account-wide<\/small>/.test(text), "an account-wide event carries the account-wide mark");
+  expect(/Reached level 30<\/span>/.test(text) && !/Reached level 30<small> · account-wide/.test(text), "a character's own event carries no account-wide mark");
+  expect(![HIDDEN, TWIN, MOTE].some((name) => text.includes(name) || text.includes(name.replace("-", " "))), "the page names no other character of the account");
+
+  const player = await ctx.http.page(`/players/${SUBJECT}`);
+  expectStatus(player, 200, `GET /players/${SUBJECT}`);
+  const strip = player.text;
+  expect(strip.includes('id="h-progress"'), "the player page has the Progression module");
+  expect(/<td class="n ">29<\/td><td class="n ">200<\/td><td class="n ">20<\/td><td class="n ">3<\/td>/.test(strip) && /<td class="n ">34<\/td><td class="n ">500<\/td><td class="n ">40<\/td><td class="n ">7<\/td>/.test(strip), "the progression rows give level, kills, quests and deaths of each login");
+  expect(strip.indexOf('<td class="n ">34</td>') < strip.indexOf('<td class="n ">29</td>'), "the progression rows run newest first");
+  expect(strip.includes("Milestones") && strip.includes("Reached level 34"), "the player page lists the latest milestones");
+  expect(!strip.includes("Ember Adept"), "an account-wide event is no milestone of one character");
+
+  run(`update characters set is_public = false where name_key = '${key(SUBJECT)}'`);
+  const unseen = history(SUBJECT);
+  expect(unseen.events.every((event) => event.source !== "scarlet") && unseen.lifetime.every((row) => row.scarlet_total === null), "a private character's Scarlet record is left out of a history read with no viewer");
+  const privatePlayer = await ctx.http.page(`/players/${SUBJECT}`);
+  expect(!privatePlayer.text.includes("Reached level 15") && !privatePlayer.text.includes("First seen by Scarlet"), "the player page of a private character shows none of Scarlet's level-ups");
+  run(`update characters set is_public = true where name_key = '${key(SUBJECT)}'`);
+
+  expectStatus(await ctx.http.page(`/c/${HIDDEN}`), 404, `GET /c/${HIDDEN} for a hidden name`);
+  expectStatus(await ctx.http.page(`/players/${HIDDEN}`), 404, `GET /players/${HIDDEN} for a hidden name`);
+  run(`delete from bnet_character_sections where character_id in (select id from bnet_characters where name_key = '${key(SUBJECT)}') and section = 8;`);
+}
+
+export async function historyMergesTheSources({ ctx, run, q, artisan, stub }) {
   const history = (name) => JSON.parse(artisan("tinker", `--execute=echo json_encode(app(${ACTION}::class)->handle('${name}'));`).trim());
   const time = (text) => Date.parse(text);
   const named = (result, label, source) => result.events.filter((event) => event.label === label && (source === undefined || event.source === source));
@@ -190,6 +237,8 @@ export function historyMergesTheSources({ run, q, artisan, stub }) {
     expect(!stats.some((row) => row.id === STAT_UNNAMED), "a statistic the catalog has no name for is left out");
     expect(stats.every((row, index) => index === 0 || stats[index - 1].id < row.id), "the statistics run by id");
     assert.deepStrictEqual(result.progress.map((row) => [time(row.at) === time(LOGINS[result.progress.indexOf(row)]), row.level, row.kills, row.quests, row.deaths]), [[true, 29, 200, 20, 3], [true, 31, 300, 25, 4], [true, 34, 500, 40, 7]], "progress has one row for each snapshot, oldest first");
+
+    await pagesShowTheHistory(ctx, run, history);
 
     run(`update character_claims set profile = '${JSON.stringify({ level: 25, playable_class: { id: PALADIN } })}'::jsonb where name_key = '${key(TWIN)}'`);
     const alone = history(SUBJECT);

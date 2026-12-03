@@ -34,7 +34,7 @@ final class Page
         $feats = FeatsSection::data($bundle['feats'], $character, $r['owner']);
         $summary = $bundle['feats']['character'] + ['max' => FeatsPage::scoreMax()];
         $armory = $bundle['armory'];
-        $head = Head::data($r, $summary, $armory);
+        $head = Head::data($r, $summary, $armory, $bundle['history']['lifetime'] ?? []);
         $first = $head['first'];
         $className = Format::className($character->class);
         $base = '/c/'.rawurlencode($character->name);
@@ -46,15 +46,19 @@ final class Page
         $gear = Gear::data($bundle['gear'], $bundle['stats'], $head['name'], $character->level, $character->race, $character->class, $armory['durability'] ?? []);
         $time = PlayTime::data($r['playBuckets'], $bundle['splits'], $character, $bundle['everyone'], $first);
 
+        $history = $bundle['history'] === null ? null : History::character($bundle['history'], (bool) $r['economy']);
+        $history = $history !== null && ($history['lifetime'] !== [] || $history['statistics'] !== [] || $history['count'] > 0) ? $history : null;
+
         $sections = array_filter([
             'gear' => $gear === null ? null : 'Gear',
             'overview' => 'Overview',
+            'history' => $history === null ? null : 'History',
             'feats' => $feats === null ? null : 'Feats',
             'sessions' => $sessions === null ? null : 'Sessions',
             'class' => $className === '' || $class['page'] === null ? null : $className,
             'levelling' => $levelling === null ? null : 'Levelling',
             'combat' => 'Combat',
-            'loot' => $loot === null ? null : 'Loot and professions',
+            'loot' => $loot === null ? null : 'Loot',
             'time' => $time === null ? null : 'Play time',
         ]);
 
@@ -70,8 +74,9 @@ final class Page
             'claim' => $character->account_id === null && ! $r['owner'],
             'sections' => $sections,
             'overview' => Overview::data($bundle['rates'], $bundle['peers'], $bundle['class'], $r, $summary, $first),
-            'goals' => Goals::data($bundle['goals'], $character),
-            'armory' => $armory === null ? null : Armory::data($armory, $head['scarlet'], $character, $head['name']),
+            'goals' => Goals::data($bundle['goals'], $character, $armory),
+            'armory' => $armory === null ? null : Armory::data($armory),
+            'history' => $history,
             'gear' => $gear,
             'feats' => $feats,
             'sessions' => $sessions,

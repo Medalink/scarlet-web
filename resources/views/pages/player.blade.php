@@ -1,5 +1,5 @@
 @php($a = $d['armory'])
-<x-layouts.sc :title="$d['title'].($a === null ? ': fights and gear' : ': profile and fights')" :description="$d['description']" :styles="$a === null ? [] : ['resources/css/player.css']">
+<x-layouts.sc :title="$d['title'].($a === null ? ': fights and gear' : ': profile and fights')" :description="$d['description']" :styles="[...($a === null ? [] : ['resources/css/player.css']), ...($d['progression'] === null ? [] : ['resources/css/armory.css'])]">
 <div class="wrap">
   @if ($a === null)
   <x-page-head :title="$d['title']" :single="true">
@@ -31,6 +31,22 @@
       <x-slot:controls><span class="state">Blizzard</span></x-slot:controls>
       <x-rank :rows="$a['talents']['rows']" :plain="true" />
       <p class="readout">Spent <b>{{ $a['talents']['spent'] }}</b> of {{ $a['talents']['total'] }} points.</p>
+    </x-module>
+    @endif
+    @if ($d['progression'] !== null)
+    @php($p = $d['progression'])
+    <x-module span="w12" :first="true" id="h-progress" heading="Progression">
+      @if ($p['rows'] !== [])
+      <div class="strip">
+        @if (count($p['level']) > 1)<figure><figcaption>Level</figcaption><x-sc.spark :values="$p['level']" :w="160" :h="36" /></figure>@endif
+        @if (count($p['kills']) > 1)<figure><figcaption>Kills</figcaption><x-sc.spark :values="$p['kills']" :w="160" :h="36" /></figure>@endif
+      </div>
+      <x-table :rows="$p['rows']" :columns="[['label' => 'Login'], ['label' => 'Level', 'numeric' => true], ['label' => 'Kills', 'numeric' => true], ['label' => 'Quests', 'numeric' => true], ['label' => 'Deaths', 'numeric' => true]]" style="margin-top:1.1rem" />
+      @endif
+      @if ($p['milestones'] !== [])
+      <h3 class="mt-4">Milestones</h3>
+      @include('character.history-items', ['items' => $p['milestones']])
+      @endif
     </x-module>
     @endif
     <x-module span="w12" :first="true" :last="$a !== null || $d['loadout'] === null" id="h-fights" heading="Fights">
