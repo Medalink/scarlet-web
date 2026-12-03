@@ -251,17 +251,16 @@ if (now?.status !== 'active') throw new Error('the droplet did not become active
 const address = (type) => now.networks.v4.find((n) => n.type === type)?.ip_address;
 console.log(JSON.stringify({ id: now.id, name: now.name, size: now.size_slug, status: now.status, ipv4: address('public'), private: address('private'), vpc: now.vpc_uuid, features: now.features, tags: now.tags, volumes: now.volume_ids }));
 
-const tailscale = process.platform === 'win32' ? 'tailscale' : 'tailscale';
+const ownLine = (line) => line.startsWith(role.name) && /^(-\d+)?\./.test(line.slice(role.name.length));
 let signed = false;
 for (let i = 0; i < 90 && !signed; i++) {
   await sleep(5000);
   let out = '';
-  try { out = (await run(tailscale, ['lock', 'status'])).stdout; } catch (e) { out = `${e.stdout ?? ''}`; }
-  const own = new RegExp(`^\\s*${role.name}(-\\d+)?\\.`);
-  const line = out.split('\n').find((l) => own.test(l) && /nodekey:[0-9a-f]+/.test(l));
+  try { out = (await run('tailscale', ['lock', 'status'])).stdout; } catch (e) { out = `${e.stdout ?? ''}`; }
+  const line = out.split('\n').find((l) => ownLine(l.trimStart()) && /nodekey:[0-9a-f]+/.test(l));
   const nodekey = line?.match(/nodekey:[0-9a-f]+/)?.[0];
   if (nodekey) {
-    await run(tailscale, ['lock', 'sign', nodekey]);
+    await run('tailscale', ['lock', 'sign', nodekey]);
     signed = true;
     console.log(`signed ${line.trim().split(/\s+/)[0]} (${nodekey.slice(0, 16)}...) in the tailnet`);
   }
