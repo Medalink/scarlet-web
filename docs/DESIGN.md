@@ -2245,6 +2245,17 @@ sections are stored, so it is part of the `FetchCharacter` job and each download
   next run once they are older than that. A file any row still names is never deleted.
 - **Backups.** Renders are re-fetchable from Blizzard, so they are not backed up.
 
+### Hidden names
+
+A name whose claim is hidden (Claims with Battle.net, Hidden) is not read, kept or shown. `PickDueCharacters` never
+picks it, `EnrollSubjects` gives it no row, `RefreshCharacter` returns without a call when it was picked before the
+hide, and `RefreshGuild` leaves it out of a stored roster. `battlenet:purge-hidden` runs daily at 03:30, before
+`renders:prune`, and deletes the name's `bnet_characters` row (its sections go by cascade, and its render files are
+named by no row after that, so the prune deletes them once older than the grace days) and its `bnet_guild_members`
+rows. No row is kept to skip the name: the skip is the claim itself. A name unhidden, or whose claim is deleted, is
+enrolled by the next hourly `battlenet:enroll` and read again from scratch. Readers (`ResolveCharacters`,
+`ListGuildRosters`) leave a hidden name out whether or not the purge has run.
+
 ### The app's armory answer
 
 `GET /api/v1/installs/me/armory` gives the app everything above that the site holds of the characters of its install
@@ -2257,7 +2268,8 @@ from a few aggregates, so a repeated read costs no body build. Fields, tag and s
 Every body read is public on Blizzard's own pages. The site holds no token of a player: the app token is the site's
 and never leaves the server. The rows are keyed by character name and carry nothing of an account. A Logged row exists
 only for a name that a combat log named, and goes after 60 days without a sighting. What a page shows of a character
-who has not uploaded is the Privacy table's call, not this section's; this section only stores.
+who has not uploaded is the Privacy table's call, not this section's; this section only stores. A name its player hid
+is not stored at all: the daily purge deletes its rows and the scheduler skips it (Hidden names).
 
 ## Security
 

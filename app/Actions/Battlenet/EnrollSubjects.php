@@ -5,6 +5,7 @@ namespace App\Actions\Battlenet;
 use App\Models\BnetCharacter;
 use App\Models\Character;
 use App\Support\Battlenet\Subject;
+use App\Support\HiddenPlayers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -14,9 +15,11 @@ class EnrollSubjects
 
     private const int NAME_LENGTH = 64;
 
+    public function __construct(private readonly HiddenPlayers $hidden) {}
+
     /**
      * Gives every character an install uploaded, and every combat log player seen lately, a row to read the profile
-     * into. A name in both is an Uploader. A Logged row not seen for `subject_stale_days` is deleted with its sections.
+     * into, except a name whose player hid it; a name unhidden is enrolled by the next run. A name in both is an Uploader. A Logged row not seen for `subject_stale_days` is deleted with its sections.
      *
      * @return array{uploaders: int, logged: int, dropped: int}
      */
@@ -40,7 +43,7 @@ class EnrollSubjects
         Character::query()->select(['id', 'name', 'name_key', 'guid'])->chunkById(self::CHUNK, function ($characters) use ($region, $now, &$count): void {
             $rows = [];
             foreach ($characters as $character) {
-                if (mb_strlen($character->name) > self::NAME_LENGTH) {
+                if (mb_strlen($character->name) > self::NAME_LENGTH || $this->hidden->hides($character->name)) {
                     continue;
                 }
                 $rows[$character->name_key] = $this->row($region, $character->name_key, $character->name, Subject::Uploader, $character->guid, $now, $now);
@@ -63,7 +66,7 @@ class EnrollSubjects
                 $rows = [];
                 foreach ($combatants as $combatant) {
                     $name = (string) $combatant->name;
-                    if ($name === '' || mb_strlen($name) > self::NAME_LENGTH) {
+                    if ($name === '' || mb_strlen($name) > self::NAME_LENGTH || $this->hidden->hides($name)) {
                         continue;
                     }
                     $key = Character::keyFor($name);

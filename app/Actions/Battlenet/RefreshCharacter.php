@@ -12,6 +12,7 @@ use App\Support\Battlenet\Profile;
 use App\Support\Battlenet\Refusals;
 use App\Support\Battlenet\Result;
 use App\Support\Battlenet\Space;
+use App\Support\HiddenPlayers;
 
 class RefreshCharacter
 {
@@ -27,18 +28,19 @@ class RefreshCharacter
         private readonly FetchRenders $renders,
         private readonly RecordGuildMembership $membership,
         private readonly ApplyRuleset $ruleset,
+        private readonly HiddenPlayers $hidden,
     ) {}
 
     /**
      * Reads one character's profile, asking only for what changed since the last read, then its sections when the
      * character logged in since they were read or one is missing. The row says when it is read next.
      *
-     * @return Outcome|null null when the character is gone or the client is off
+     * @return Outcome|null null when the character is gone, its player hid the name since it was picked, or the client is off
      */
     public function handle(int $id): ?Outcome
     {
         $character = BnetCharacter::query()->find($id);
-        if ($character === null || ! $this->client->enabled()) {
+        if ($character === null || ! $this->client->enabled() || $this->hidden->hides($character->name)) {
             return null;
         }
         $result = $this->client->get(Space::Profile, 'profile/wow/character/'.rawurlencode($character->name_key), $character->last_modified);

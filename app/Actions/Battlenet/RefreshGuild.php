@@ -14,13 +14,14 @@ use App\Support\Battlenet\Result;
 use App\Support\Battlenet\RosterMember;
 use App\Support\Battlenet\Space;
 use App\Support\Battlenet\Subject;
+use App\Support\HiddenPlayers;
 use Illuminate\Support\Facades\DB;
 
 class RefreshGuild
 {
     private const int CHUNK = 500;
 
-    public function __construct(private readonly Client $client, private readonly DueRules $rules) {}
+    public function __construct(private readonly Client $client, private readonly DueRules $rules, private readonly HiddenPlayers $hidden) {}
 
     /**
      * Reads one guild's roster, asking only for what changed since the last read, then the guild's own body when the
@@ -85,7 +86,7 @@ class RefreshGuild
             'class_id' => $member->classId,
             'race_id' => $member->raceId,
             'rank' => $member->rank,
-        ], $members);
+        ], array_values(array_filter($members, fn (RosterMember $member): bool => ! $this->hidden->hides($member->name))));
 
         DB::transaction(function () use ($guild, $info, $rows, $now, $lastModified): void {
             $guild->fill([

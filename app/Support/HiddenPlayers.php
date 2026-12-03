@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Actions\Public\ResolvePlayerName;
 use App\Models\Character;
 use App\Models\CharacterClaim;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Which player names other players' pages must not print (docs/DESIGN.md, Claims with Battle.net, Hidden): the names whose
@@ -33,9 +34,19 @@ class HiddenPlayers
         return $this->hides($name) ? self::label() : $name;
     }
 
+    /**
+     * The `name_key` of every hidden claim, as a subquery for a table that stores names.
+     *
+     * @return Builder<CharacterClaim>
+     */
+    public static function keysQuery(): Builder
+    {
+        return CharacterClaim::query()->where('hidden', true)->select('name_key');
+    }
+
     /** @return array<string, true> */
     private function keys(): array
     {
-        return $this->keys ??= array_fill_keys(CharacterClaim::query()->where('hidden', true)->pluck('name_key')->all(), true);
+        return $this->keys ??= array_fill_keys(self::keysQuery()->pluck('name_key')->all(), true);
     }
 }

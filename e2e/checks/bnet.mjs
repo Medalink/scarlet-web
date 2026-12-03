@@ -32,7 +32,8 @@ const WALKERS = [
 ];
 const NAMES = ["Ashen-Quill", "Pale-Ember", "Dusk-Marrow", "Storm-Hollow", "Late-Comer", "Odd-Body", "Odd-Section", "Red-Thorn", "Wrong-Hand", "Guild-Hopper", ...WALKERS.map(([name]) => name)];
 const REALM_ID = 9990001;
-const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT];
+const HIDING_ACCOUNT = 9990004;
+const ACCOUNT_IDS = [9990001, 9990002, ARMORY_ACCOUNT, HIDING_ACCOUNT];
 const JOB = String.raw`App\Jobs\IngestSession`;
 const UNIQUE = String.raw`Illuminate\Bus\UniqueLock`;
 const CACHE = String.raw`Illuminate\Contracts\Cache\Repository`;
@@ -292,6 +293,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(artisanWith({}, "tinker", "--execute=echo cache()->has('battlenet:unreadable:equipment') ? 'warned' : 'silent';").trim(), "warned", "the refused section is warned about once a day");
 
     await guilds({ run, q, row, stub, settings, forgetPause });
+    await hiddenNames({ run, q, row, stub, settings, php, sectionCount });
 
     run("update bnet_characters set next_at = now() + interval '1 day' where name_key <> 'pale-ember'; update bnet_characters set next_at = now() - interval '1 minute' where name_key = 'pale-ember'");
     const profilesBefore = stub.profileRequests("pale-ember").length;
@@ -317,6 +319,53 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     artisanWith({}, "cache:forget", "battlenet:token");
     stub.close();
   }
+}
+
+async function hiddenNames({ run, q, row, stub, settings, php, sectionCount }) {
+  const NAME = "Ashen-Quill";
+  const KEY = NAME.toLowerCase();
+  const sync = { ...settings, QUEUE_CONNECTION: "sync" };
+  const facts = () => php(String.raw`echo json_encode(app(App\Actions\Battlenet\ResolveCharacters::class)->handle(['${KEY}'])['${KEY}']->facts ?? []);`);
+  const roster = () => php(String.raw`echo json_encode(app(App\Actions\Battlenet\ListGuildRosters::class)->handle([${GUILD_ID}]));`);
+  const held = () => q(`select (select count(*) from bnet_characters where name_key = '${KEY}') || ',' || (select count(*) from bnet_guild_members where name_key = '${KEY}')`);
+  const files = row(NAME, "main_file || ',' || avatar_file").split(",");
+  const named = (file) => q(`select count(*) from bnet_characters where main_file = '${file}' or avatar_file = '${file}'`);
+  const holders = files.map(named);
+  const idBefore = row(NAME, "id");
+
+  expect(Object.keys(JSON.parse(facts())).length > 0 && roster().includes(NAME), "before hiding the armory and the guild roster hold the name");
+  expectEqual(`${held()},${sectionCount(NAME) > 0}`, "1,1,true", "before hiding the name has a profile, a section and a guild member row");
+
+  run(`insert into accounts (id) values (${HIDING_ACCOUNT}); insert into identities (account_id, provider, subject, created_at) values (${HIDING_ACCOUNT}, 'battlenet', 'e2e-hidden', now()); insert into character_claims (identity_id, battlenet_id, name, name_key, hidden, claimed_at, wow_account_id, profile) select id, 9990, '${NAME}', '${KEY}', true, now(), 1, '{}'::jsonb from identities where subject = 'e2e-hidden'`);
+  try {
+    expectEqual(facts(), "[]", "a hidden name is left out of the armory answer before any purge");
+    expect(!roster().includes(NAME), "a hidden name is left out of a guild roster before any purge");
+
+    run(`update bnet_characters set next_at = now() - interval '1 minute' where name_key = '${KEY}'`);
+    const asked = stub.profileRequests(KEY).length;
+    artisanWith(sync, "battlenet:enqueue");
+    expectEqual(stub.profileRequests(KEY).length, asked, "the scheduler never picks a hidden name");
+
+    expect(artisanWith(settings, "battlenet:purge-hidden").includes("1 characters"), "the purge reports the deleted profile");
+    expectEqual(`${held()},${sectionCount(NAME)},${named(files[0])},${named(files[1])}`, `0,0,0,${holders[0] - 1},${holders[1] - 1}`, "the purge deletes the profile, its sections, its guild member row and its render references: each render address loses one holder");
+
+    artisanWith(settings, "battlenet:enroll");
+    expectEqual(held(), "0,0", "the enroll run gives a hidden name no row");
+    run("update bnet_guilds set next_at = now() - interval '1 minute', last_modified = null where slug = 'lantern-hall'");
+    artisanWith(sync, "battlenet:guilds");
+    expectEqual(held(), "0,0", "a roster that lists a hidden name stores no row for it");
+    expect(q("select count(*) from bnet_guild_members m join bnet_guilds g on g.id = m.guild_id where g.slug = 'lantern-hall'") > 0, "the rest of that roster is stored");
+  } finally {
+    run(`delete from accounts where id = ${HIDING_ACCOUNT}`);
+  }
+
+  artisanWith(settings, "battlenet:enroll");
+  expectEqual(row(NAME, "count(*)"), 1, "an unhidden name is enrolled by the next enroll run");
+  expect(row(NAME, "id") !== idBefore, "an unhidden name starts a new row");
+  const asked = stub.profileRequests(KEY).length;
+  run(`update bnet_characters set next_at = now() - interval '1 minute' where name_key = '${KEY}'`);
+  artisanWith(sync, "battlenet:enqueue");
+  expectEqual(stub.profileRequests(KEY).length, asked + 1, "an unhidden name is read again");
 }
 
 async function rulesets({ run, q, row, settings }) {
