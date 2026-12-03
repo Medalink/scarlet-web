@@ -49,13 +49,18 @@ const SOURCES = [
 
 const quote = (value) => `'${String(value)}'`;
 
-function windowStatements() {
+function unidentifiedRulesetId(run) {
+  run(`insert into rulesets (key, war_mode, kind) values ('unidentified', 'unknown', null) on conflict (key) do nothing`);
+  return Number(run(`select id from rulesets where key = 'unidentified'`).trim());
+}
+
+function windowStatements(rulesetId) {
   const first = Math.floor(Date.now() / 1000) - 2 * 86400;
   let session = 0;
   return SOURCES.map((source) => {
     const sessions = source.characters.map((character, at) => `(${character}, ${source.levels[at]}, ${++session})`).join(", ");
     const from = `from (values ${sessions}) as c(id, level, n) cross join generate_series(0, ${(source.windows ?? SESSION_WINDOWS) - 1}) as g(i)`;
-    const common = `to_timestamp(${first} + c.n * 3 + g.i * 60), c.id, ${first} + c.n, 1, c.level, ${source.zone}, true`;
+    const common = `to_timestamp(${first} + c.n * 3 + g.i * 60), c.id, ${first} + c.n, ${rulesetId}, c.level, ${source.zone}, true`;
     const group = source.group ?? 1;
     const first_read = source.again ? "false" : "true";
     return (
@@ -76,7 +81,7 @@ async function withFarming(body) {
   try {
     const people = CHARACTERS.map(([id, faction, name]) => `(${id}, ${quote(name)}, ${quote(name.toLowerCase())}, ${quote(faction)}, false, false)`).join(", ");
     run(`insert into characters (id, name, name_key, faction, is_public, show_economy) values ${people};`);
-    for (const statement of windowStatements()) run(statement);
+    for (const statement of windowStatements(unidentifiedRulesetId(run))) run(statement);
     return await withMarketPrices(
       {
         prices: [
