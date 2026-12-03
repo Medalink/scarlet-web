@@ -40,6 +40,30 @@ class BnetGuild extends Model
         ];
     }
 
+    /** The address segment of a guild after `/guilds/`: Blizzard's slug and the guild's own id, since a slug alone is not unique. */
+    public static function segment(int $battlenetId, ?string $slug = null): string
+    {
+        return ($slug === null || $slug === '' ? '' : $slug.'-').$battlenetId;
+    }
+
+    /** The guild's id in an address segment: the digits after its last hyphen, or the whole segment when it is only digits. */
+    public static function idOfSegment(string $segment): ?int
+    {
+        return preg_match('/^(?:.*-)?([0-9]{1,18})$/D', $segment, $found) === 1 ? (int) $found[1] : null;
+    }
+
+    /** The guild page of a Blizzard guild id as a path, for the pages that link a guild: `/guilds/lantern-hall-4417`. */
+    public static function pathOf(int $battlenetId, ?string $slug = null): string
+    {
+        return route('guilds.show', ['slug' => self::segment($battlenetId, $slug)], false);
+    }
+
+    /** The path of this guild's page. */
+    public function path(): string
+    {
+        return self::pathOf($this->battlenet_id, $this->slug);
+    }
+
     /** @return HasMany<BnetGuildMember, $this> */
     public function members(): HasMany
     {

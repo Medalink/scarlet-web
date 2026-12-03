@@ -1232,8 +1232,11 @@ const warlock = (() => {
 page("class.html", "Name-Surname the warlock: shards, Life Taps and demons", "search", warlock.body, "", false, { sheets: ["../../resources/css/site.css", "../../resources/css/app.css", "../../resources/css/game.css", "assets/class.css"], bodyClass: "art", main: 'data-class="WARLOCK"' });
 
 // ------------------------------------------------------------------------------ character
+const DURABILITY = { 1: 62, 3: 47, 15: 30, 5: 88, 9: 21, 10: 40, 6: 28, 7: 61, 8: 52, 16: 75, 18: 33 };
 const gearTile = (slot, label, q, name, sub, tip, side) => {
   if (!name) return `<li class="gear-slot empty" data-slot="${slot}"><span class="gear-ico" role="img" aria-label="${label}, empty"></span><div class="gear-txt"><span class="gear-name">${label}</span></div></li>`;
+  const at = tip.findIndex((l) => l.startsWith("Requires Level"));
+  if (DURABILITY[slot]) tip = at < 0 ? [...tip, `Durability ${DURABILITY[slot]}`] : [...tip.slice(0, at), `Durability ${DURABILITY[slot]}`, ...tip.slice(at)];
   const lines = tip.map((l, i) => `<p${i === 0 ? ' class="h"' : l.startsWith("+") ? ' class="ench"' : ""}>${l}</p>`).join("");
   return `<li class="gear-slot q${q}" data-slot="${slot}"><button type="button" class="gear-ico" aria-label="${label}: ${name}" aria-expanded="false" aria-describedby="gear-tip-${slot}"></button><div class="gear-tip" id="gear-tip-${slot}" role="tooltip">${lines}</div><div class="gear-txt"><a class="gear-name" href="item.html">${name}</a>${sub ? `<span class="gear-sub">${sub}</span>` : ""}</div></li>`;
 };
@@ -1290,9 +1293,10 @@ page("character.html", "Maren-Ashlow: character", "search", `
   <div class="stage"><canvas id="map" role="img" aria-label="Every path the character walked in Saltmarsh Reach, with deaths as crosses"></canvas></div>
   <div class="ch-id wrap" style="padding-top:3rem">
     <div><h1 class="ch-name" id="h1">Maren-Ashlow</h1>
-      <p class="ch-sub"><i class="dot" aria-hidden="true"></i><span>Level 38 Orc Warlock</span><span>Horde</span><span>Standard, PvE</span><span>4d 0h played</span></p>
-      <div class="lvl"><div class="lvl-bar" role="img" aria-label="Progress to the next level"><i style="width:38%"></i></div><p>38% to level 39 · 51,274 XP to go · level 40 in about 6h 10m played</p></div></div>
-    <ul class="legend ch-map" aria-label="Map marks"><li><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7h22" stroke="#ff2d55" stroke-width="2"/></svg>every path walked in Saltmarsh Reach</li><li><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M7.5 2.5l9 9M16.5 2.5l-9 9" stroke="#f0f1f3" stroke-width="1.7" stroke-linecap="round"/></svg>death</li></ul>
+      <p class="ch-sub"><i class="dot" aria-hidden="true"></i><span>Level 38 Orc Warlock</span><span>Horde</span><span>Standard, PvE</span><span><a href="guild.html">Redwater Company</a>, rank 3</span><span>4d 0h played</span><span>Last seen 2 hours ago</span></p>
+      <div class="lvl"><div class="lvl-bar" role="img" aria-label="Progress to the next level"><i style="width:38%"></i></div><p>38% to level 39 · 51,274 XP to go · level 40 in about 6h 10m played</p></div>
+      <ul class="legend ch-map" aria-label="Map marks"><li><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7h22" stroke="#ff2d55" stroke-width="2"/></svg>every path walked in Saltmarsh Reach</li><li><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M7.5 2.5l9 9M16.5 2.5l-9 9" stroke="#f0f1f3" stroke-width="1.7" stroke-linecap="round"/></svg>death</li></ul></div>
+    <span class="render" role="img" aria-label="Full-body render of Maren-Ashlow"></span>
   </div>
 </section>
 <div class="wrap">
@@ -1304,6 +1308,69 @@ page("character.html", "Maren-Ashlow: character", "search", `
     <div><h2 id="h-week">This week</h2><p>Mon 16 to Sun 22 Nov</p></div>
     <div><dt>Played</dt><dd>8h 48m</dd></div><div><dt>Dungeons</dt><dd>1</dd></div><div><dt>Quests</dt><dd>26</dd></div><div><dt>Gold</dt><dd>+9g 52s</dd></div><div><dt>Zones</dt><dd>4</dd></div>
   </section>
+  <div class="sheet">
+    <section class="mod w7 first" aria-labelledby="h-life">
+      <div class="mod-head"><h2 id="h-life">Lifetime record</h2><span class="state">Blizzard, read 2 hours ago</span></div>
+      <div class="scroll-x"><table class="data lifetime" style="margin-top:1.1rem">
+        <thead><tr><th></th><th class="n">Blizzard<br><small>whole life</small></th><th class="n">Scarlet<br><small>since 14 Nov 2026</small></th></tr></thead>
+        <tbody>
+          <tr><td>Quests completed</td><td class="n">187</td><td class="n">112</td></tr>
+          <tr><td>Creatures killed</td><td class="n">3,412</td><td class="n">2,104</td></tr>
+          <tr><td>Deaths</td><td class="n">29</td><td class="n">17</td></tr>
+          <tr><td>Time played</td><td class="n">4d 0h</td><td class="n">2d 6h</td></tr>
+          <tr><td>Honorable kills</td><td class="n">44</td><td class="n">12</td></tr>
+          <tr><td>Most damage in one hit</td><td class="n">412</td><td class="n">&ndash;</td></tr>
+          <tr><td>Flights taken</td><td class="n">61</td><td class="n">&ndash;</td></tr>
+          <tr><td>Hearthstone uses</td><td class="n">44</td><td class="n">&ndash;</td></tr>
+        </tbody>
+      </table></div>
+      <p class="readout">Scarlet first saw Maren-Ashlow at <b>level 21</b> on 14 Nov 2026.</p>
+    </section>
+    <section class="mod w5 last" aria-labelledby="h-ach">
+      <div class="mod-head"><h2 id="h-ach">Achievements</h2><span class="state">Blizzard</span></div>
+      <p class="big">340<small style="font:400 1rem/1 var(--body);color:var(--muted);margin-left:.5rem">points from 41 achievements</small></p>
+      <ul class="dated" style="margin-top:1.1rem">
+        <li><time>30 Nov 2026</time><span>Level 35</span></li>
+        <li><time>29 Nov 2026</time><span>Explore Saltmarsh Reach</span></li>
+        <li><time>27 Nov 2026</time><span>Hundred Quests</span></li>
+        <li><time>24 Nov 2026</time><span>Tailor Apprentice</span></li>
+        <li><time>22 Nov 2026</time><span>Ten Gold in Hand</span></li>
+        <li><time>19 Nov 2026</time><span>Level 30</span></li>
+        <li><time>16 Nov 2026</time><span>Walk the Brackwater Road</span></li>
+        <li><time>11 Nov 2026</time><span>Level 25</span></li>
+      </ul>
+      <p class="note"><a href="#">All 41</a></p>
+    </section>
+    <section class="mod w4 first" aria-labelledby="h-prof">
+      <div class="mod-head"><h2 id="h-prof">Professions</h2><span class="state">Blizzard</span></div>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th>Profession</th><th class="n">Skill</th><th class="n">Recipes known</th></tr></thead>
+        <tbody>
+          <tr><td>Tailoring</td><td class="n">181 / 225</td><td class="n">31</td></tr>
+          <tr><td>Enchanting</td><td class="n">140 / 150</td><td class="n">17</td></tr>
+          <tr><td>Cooking</td><td class="n">96 / 150</td><td class="n">12</td></tr>
+          <tr><td>First Aid</td><td class="n">150 / 150</td><td class="n">6</td></tr>
+          <tr><td>Fishing</td><td class="n">77 / 150</td><td class="n">&ndash;</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="mod w4" aria-labelledby="h-rep">
+      <div class="mod-head"><h2 id="h-rep">Reputations</h2><span class="state">Blizzard</span></div>
+      <ul class="rep">
+        <li><span class="who">Orgrimmar</span><span class="val">Honored<small>2,100 / 12,000</small></span><span class="track"><i style="width:17.5%"></i></span></li>
+        <li><span class="who">Thunder Bluff</span><span class="val">Friendly<small>1,400 / 6,000</small></span><span class="track"><i style="width:23%"></i></span></li>
+        <li><span class="who">Undercity</span><span class="val">Neutral<small>900 / 3,000</small></span><span class="track"><i style="width:30%"></i></span></li>
+        <li><span class="who">Darkspear Trolls</span><span class="val">Friendly<small>3,800 / 6,000</small></span><span class="track"><i style="width:63%"></i></span></li>
+        <li><span class="who">Reed Wardens</span><span class="val">Neutral<small>120 / 3,000</small></span><span class="track"><i style="width:4%"></i></span></li>
+      </ul>
+    </section>
+    <section class="mod w4 last" aria-labelledby="h-coll">
+      <div class="mod-head"><h2 id="h-coll">Collections</h2><span class="state">Blizzard</span></div>
+      <dl class="pair"><div><dt>Mounts</dt><dd>2</dd></div><div><dt>Pets</dt><dd>14</dd></div><div><dt>Toys</dt><dd>1</dd></div></dl>
+      <h3>Titles</h3>
+      <p class="titles-line">3 titles, wearing <b>Corporal</b></p>
+    </section>
+  </div>
   <div class="sheet">
     <section class="mod w8 first" aria-labelledby="h-pace">
       <div class="mod-head"><h2 id="h-pace">Levelling against other Standard, PvE characters</h2></div>
@@ -1323,7 +1390,7 @@ Comp.lines("pace", { x0: 1, x1: 60, y1: 200, yt: [0, 50, 100, 150, 200], yf: (v)
 const r = Comp.rng(9); let m = 20; Comp.lines("gold", { w: 380, h: 130, x0: 0, x1: 29, y1: 80, yt: [0, 40, 80], yf: (v) => v + "g", xt: [], series: [{ cls: "g", pts: Array.from({ length: 30 }, (_, i) => [i, (m += r() * 4 - 0.6)]) }] });
 (function () { const cv = document.getElementById("map"), M = ScarletMap, b = cv.getBoundingClientRect(); const view = M.fit({ x0: 1500, y0: 500, x1: 9800, y1: 6100 }, { x: 0, y: 0, w: b.width, h: b.height }); M.terrain(cv, view, b.width, b.height, []); })();
 document.querySelectorAll(".gear-slot:not(.empty) .gear-ico").forEach((b) => b.addEventListener("click", () => { const li = b.closest(".gear-slot"), on = !li.classList.contains("open"); document.querySelectorAll(".gear-slot.open").forEach((o) => o.classList.remove("open")); li.classList.toggle("open", on); b.setAttribute("aria-expanded", on); }));
-`, true, { sheets: ["assets/site.css", "assets/app.css", "assets/class.css", "assets/gear.css"], main: 'style="--class: #a79bf5"' });
+`, true, { sheets: ["assets/site.css", "assets/app.css", "assets/class.css", "assets/gear.css", "assets/armory.css"], main: 'style="--class: #a79bf5"' });
 
 // -------------------------------------------------------------------------------- account
 const GROUPS = [["Character and sessions", "Sessions, levels, the zones you enter, your ruleset. Needed by every chart, so it is always sent while uploading is on.", 1, 1], ["Experience and levelling", "Experience gains and where they came from.", 1], ["Quests", "Accepts, turn-ins, objectives and rewards.", 1], ["Combat, kills and deaths", "Kills, deaths and what killed you, fights, bosses, casts.", 1], ["PvP and duels", "Honor, player kills, battlegrounds, duels.", 1], ["Movement and map paths", "Where you walked, flew and teleported.", 1], ["Creatures and places seen", "Creatures and objects you met and where you stood.", 1], ["Loot, items and drop rates", "What you looted and from what, loot rules and rolls.", 1], ["Gold, vendors, auctions, mail and trade", "Money, purchases, auctions, mail and trades.", 0], ["Professions and crafting", "Skills, crafts and recipes.", 1], ["Character build and gear", "Stats, gear, talents, spells and pets.", 1], ["Social and the players you meet", "Groups, guild, friends and players seen. Other players' names are sent only with this on.", 0], ["Collections, achievements, Legacy and reputation", "Legacy Challenges and points, mounts, pets, reputation.", 1], ["Game client and addons loaded", "Client checks, the addon list, UI errors, screenshots taken.", 1], ["Other addons", "What Scarlet records from other addons you run.", 1]];
@@ -2415,3 +2482,139 @@ page("account-sessions.html", "Sessions | Scarlet", "", `
   <p class="ss-more"><a class="btn quiet" href="#">Show more</a></p>
   <p class="ss-credit">Terrain © Blizzard Entertainment. Drawn by Scarlet.</p>
 </div>`, "", true, { sheets: ["assets/site.css", "assets/app.css", "assets/sessions.css"] });
+
+{
+  const SHEETS = { sheets: ["assets/site.css", "assets/app.css", "assets/armory.css"] };
+  const GUILD = "Redwater Company";
+  const rosterTh = (label, state, n = false) => `<th${n ? ' class="n"' : ""}${state ? ` aria-sort="${state === "↑" ? "ascending" : "descending"}"` : ""}><a href="#"${state ? ' aria-current="true"' : ""}>${label}${state ? ` ${state}` : ""}</a></th>`;
+  const fightRow = (when, fight, where, result, len, players, top, dmg) => `<tr><td>${when}</td><td><a href="#">${fight}</a></td><td>${where}</td><td>${result}</td><td class="n">${len}</td><td class="n">${players}</td><td>${top}</td><td class="n">${dmg}</td></tr>`;
+  const fightsHead = `<thead><tr><th>When</th><th>Fight</th><th>Where</th><th>Result</th><th class="n">Length</th><th class="n">Players</th><th>Top damage</th><th class="n">Damage</th></tr></thead>`;
+
+  const GEAR = [["Head", "Hood of the Silt Bear", 41], ["Neck", "Reedbinder Locket", 36], ["Shoulder", "Mantle of Slow Thaw", 39], ["Back", "Fenwalker Cloak", 33], ["Chest", "Jerkin of the Still Pool", 43], ["Wrist", "Bracers of Bog Bark", 37], ["Hands", "Gloves of the Low Tide", 40], ["Waist", "Girdle of Wet Moss", 35], ["Legs", "Leggings of the Marsh Bear", 42], ["Feet", "Boots of Muddy Roads", 38], ["Finger", "Band of Heron Bone", 34], ["Main hand", "Staff of the Cold Spring", 44]];
+  const avg = Math.round(GEAR.reduce((s, g) => s + g[2], 0) / GEAR.length);
+
+  const playerFigs = figures([["Fights logged", "12"], ["Dungeons", "3"], ["First logged", "9 Nov 2026"], ["Last logged", "28 Nov 2026"]]);
+
+  page("player.html", "Ruvane-Holt: player", "search", `
+<div class="wrap">
+  <section class="pg-head pl-head" aria-labelledby="h1" data-class="DRUID">
+    <span class="avatar" role="img" aria-label="Avatar of Ruvane-Holt"></span>
+    <div><h1 id="h1">Ruvane-Holt</h1>
+      <p class="sub"><span><i class="dotc" aria-hidden="true"></i>Level 41 Tauren Druid</span> · Horde · Standard, PvE · <a href="guild.html">${GUILD}</a>, rank 4 · Last seen 3 days ago</p></div>
+  </section>
+  ${playerFigs}
+  <div class="sheet">
+    <section class="mod w8 first" aria-labelledby="h-gear">
+      <div class="mod-head"><h2 id="h-gear">Gear</h2><span class="state">Blizzard, read 3 days ago</span></div>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">
+        <thead><tr><th>Slot</th><th>Item</th><th class="n">Item level</th></tr></thead>
+        <tbody>${GEAR.map(([slot, name, il]) => `<tr><td>${slot}</td><td><a href="item.html">${name}</a></td><td class="n">${il}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="readout">Average item level <b>${avg}</b> over ${GEAR.length} items.</p>
+    </section>
+    <section class="mod w4 last" aria-labelledby="h-spec">
+      <div class="mod-head"><h2 id="h-spec">Talents</h2><span class="state">Blizzard</span></div>
+      <ul class="rank plain">
+        <li><span class="who">Feral Combat</span><span class="val">31 points</span><span class="track"><i style="width:100%"></i></span></li>
+        <li><span class="who">Balance</span><span class="val">10 points</span><span class="track"><i style="width:32%"></i></span></li>
+        <li><span class="who">Restoration</span><span class="val">0 points</span><span class="track"><i style="width:0"></i></span></li>
+      </ul>
+      <p class="readout">Spent <b>41</b> of 41 points.</p>
+    </section>
+    <section class="mod w12 first last" aria-labelledby="h-fights">
+      <div class="mod-head"><h2 id="h-fights">Fights</h2><span class="state">From logs</span></div>
+      <div class="scroll-x"><table class="data" style="margin-top:1.1rem">${fightsHead}
+        <tbody>
+          ${fightRow("28 Nov 2026 19:40", "Hollow Warden", "Hollowmere", "Won", "4m 12s", "5", "Ruvane-Holt", "4,812")}
+          ${fightRow("28 Nov 2026 19:12", "Brine Matron", "Hollowmere", "Won", "2m 58s", "5", "a player", "3,090")}
+          ${fightRow("26 Nov 2026 21:03", "Marsh Stalker", "Saltmarsh Reach", "Won", "0m 41s", "1", "Ruvane-Holt", "612")}
+          ${fightRow("22 Nov 2026 18:27", "Thornwall Wardens", "Thornwall", "Lost", "5m 36s", "4", "Brenna-Coldmere", "2,740")}
+        </tbody></table></div>
+      <nav class="pager" aria-label="Fights pages" style="margin-top:1rem"><a href="#" rel="next">Older</a></nav>
+    </section>
+    <section class="mod w12 first last" aria-labelledby="h-loadout">
+      <div class="mod-head"><h2 id="h-loadout">Latest loadout</h2><span class="state">From logs</span></div>
+      <p class="note">From <a href="#">Hollow Warden</a>, 28 Nov 2026.</p>
+      <h3 class="mt-4">Gear</h3>
+      <div class="scroll-x"><table class="data"><thead><tr><th>Slot</th><th>Item</th></tr></thead><tbody>
+        <tr><td>Head</td><td><a href="item.html">Hood of the Silt Bear</a></td></tr><tr><td>Chest</td><td><a href="item.html">Jerkin of the Still Pool</a></td></tr><tr><td>Legs</td><td><a href="item.html">Leggings of the Marsh Bear</a></td></tr><tr><td>Main hand</td><td><a href="item.html">Staff of the Cold Spring</a></td></tr>
+      </tbody></table></div>
+      <h3 class="mt-4">Talents</h3>
+      <div class="scroll-x"><table class="data"><thead><tr><th>Tree</th><th class="n">Points</th></tr></thead><tbody>
+        <tr><td>Feral Combat</td><td class="n">31</td></tr><tr><td>Balance</td><td class="n">10</td></tr>
+      </tbody></table></div>
+      <h3 class="mt-4">Stats</h3>
+      <div class="scroll-x"><table class="data"><thead><tr><th>Stat</th><th class="n">Value</th></tr></thead><tbody>
+        <tr><td>Health</td><td class="n">2,480</td></tr><tr><td>Armor</td><td class="n">1,330</td></tr><tr><td>Crit chance</td><td class="n">7.20%</td></tr>
+      </tbody></table></div>
+    </section>
+  </div>
+</div>`, "", false, { ...SHEETS, main: 'data-class="DRUID"' });
+
+  page("player-roster.html", "Ola-Marrow: player", "search", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1" style="grid-template-columns:minmax(0,1fr)" data-class="ROGUE">
+    <div><h1 id="h1">Ola-Marrow</h1>
+      <p class="sub"><span><i class="dotc" aria-hidden="true"></i>Level 22 Undead Rogue</span> · Horde · <a href="guild.html">${GUILD}</a>, rank 5 · Guild roster read 5 hours ago</p></div>
+  </section>
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-fights">
+      <h2 id="h-fights">Fights</h2>
+      <p class="note">No fights logged with this player.</p>
+    </section>
+  </div>
+</div>`, "", false, { ...SHEETS, main: 'data-class="ROGUE"' });
+
+  const rnd = ((s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296))(77);
+  const GIVEN = ["Aldric", "Brenna", "Corvan", "Dessa", "Edrik", "Fenna", "Garrow", "Hesta", "Ivor", "Jorna", "Kelden", "Liora", "Marrek", "Nessa", "Orin", "Perrin", "Quill", "Ravna", "Soren", "Talia", "Ulric", "Vessa", "Wendal", "Yarra", "Zeld", "Bram", "Cael", "Dunna", "Elsa", "Fargo", "Gwen", "Holt", "Isra", "Joss", "Kira", "Lund", "Mabel", "Nils", "Odra", "Pell", "Rhys", "Sela"];
+  const FAMILY = ["Ashgrove", "Brightwater", "Coldmere", "Dunmoor", "Elmswick", "Fairhollow", "Greywick", "Harrowgate", "Ironvale", "Jessamyn", "Kestrel", "Longmead", "Marlowe", "Northcote", "Oakhurst", "Pennyfold", "Quarrel", "Ravenscar", "Stonebrook", "Thornwood", "Underhill", "Vale", "Whitlow", "Yewdale", "Ashby", "Barrow", "Calloway", "Denholm", "Eastry", "Fenwick", "Garth", "Hollis", "Ingram", "Jarrow", "Kendal", "Lowry", "Mercer", "Nash", "Orme", "Pryce"];
+  const CLASSES = { WARRIOR: ["Warrior", 8, ["Orc", "Undead", "Tauren", "Troll"]], MAGE: ["Mage", 6, ["Undead", "Troll"]], PRIEST: ["Priest", 5, ["Undead", "Troll"]], DRUID: ["Druid", 5, ["Tauren"]], ROGUE: ["Rogue", 6, ["Orc", "Undead", "Troll"]], WARLOCK: ["Warlock", 5, ["Orc", "Undead"]], SHAMAN: ["Shaman", 4, ["Orc", "Tauren", "Troll"]], HUNTER: ["Hunter", 3, ["Orc", "Tauren", "Troll"]] };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const levels = [...Array(9).fill(60), ...Array.from({ length: 11 }, () => 45 + Math.floor(rnd() * 15)), ...Array.from({ length: 14 }, () => 20 + Math.floor(rnd() * 25)), ...Array.from({ length: 8 }, () => 1 + Math.floor(rnd() * 9))].sort((a, b) => b - a);
+  const codes = shuffle(Object.entries(CLASSES).flatMap(([code, [, n]]) => Array(n).fill(code)));
+  const rankAt = (i) => (i === 0 ? 0 : i < 3 ? 1 : i < 6 ? 2 : i < 12 ? 3 : i < 22 ? 4 : 5);
+  const names = shuffle(GIVEN.map((g, i) => `${g}-${FAMILY[(i * 7 + 3) % FAMILY.length]}`));
+  const members = levels.map((lvl, i) => ({ name: names[i], lvl, code: codes[i], race: pick(CLASSES[codes[i]][2]), rank: rankAt(i), up: false, hidden: false, fights: rnd() < 0.6 }));
+  const lvl20 = members.filter((m) => m.lvl >= 20 && m.rank > 0);
+  shuffle(lvl20).slice(0, 12).forEach((m) => { m.up = true; });
+  shuffle(members.filter((m) => !m.up && m.rank > 2)).slice(0, 2).forEach((m) => { m.hidden = true; });
+  members.forEach((m) => { m.up = m.up || m.rank === 0; });
+
+  const total = members.length;
+  const level60 = members.filter((m) => m.lvl === 60).length;
+  const uploaders = members.filter((m) => m.up).length;
+  const perClass = Object.entries(CLASSES).map(([code, [label]]) => [code, label, members.filter((m) => m.code === code).length]).filter((c) => c[2]).sort((a, b) => b[2] - a[2]);
+  const share = (n) => `${Math.round((n / total) * 100)}%`;
+
+  const nameCell = (m) => {
+    if (m.hidden) return `<i class="dotc" aria-hidden="true"></i><span class="gone">a player</span>`;
+    const href = m.up ? "character.html" : m.fights ? "player.html" : "player-roster.html";
+    return `<i class="dotc" aria-hidden="true"></i><a href="${href}">${m.name}</a>${m.up ? '<span class="tag">Scarlet</span>' : ""}`;
+  };
+  const rosterRow = (m) => `<tr data-class="${m.code}"${m.lvl < 10 ? ' class="lo"' : ""}><td>${nameCell(m)}</td><td class="n">${m.lvl}</td><td class="cls">${CLASSES[m.code][0]}</td><td class="race">${m.race}</td><td>${m.rank === 0 ? "Guild Master" : `Rank ${m.rank}`}</td></tr>`;
+
+  page("guild.html", `${GUILD}: guild`, "search", `
+<div class="wrap">
+  <section class="pg-head" aria-labelledby="h1" style="grid-template-columns:minmax(0,1fr)">
+    <div><h1 id="h1">${GUILD}</h1><p class="sub">Horde · Standard, PvE · ${total} members · Read 5 hours ago</p></div>
+  </section>
+  ${figures([["Members", String(total)], ["Level 60s", String(level60)], ["Public on Scarlet", String(uploaders)], ["Classes", String(perClass.length)]])}
+  <div class="sheet">
+    <section class="mod w12 first last" aria-labelledby="h-classes">
+      <h2 id="h-classes">Members by class</h2>
+      <div class="cls-bar"><div class="stack" role="img" aria-label="Members by class">${perClass.map(([code, label, n]) => `<i data-class="${code}" style="flex-grow:${n}"></i>`).join("")}</div>
+      <ul class="cls-list">${perClass.map(([code, label, n]) => `<li data-class="${code}"><i aria-hidden="true"></i><b>${label}</b><span>${n}</span><em>${share(n)}</em></li>`).join("")}</ul></div>
+    </section>
+    <section class="mod w12 first last" aria-labelledby="h-roster">
+      <div class="mod-head"><h2 id="h-roster">Roster</h2>
+        <select class="pick" aria-label="Class"><option>Every class</option>${perClass.map((c) => `<option>${c[1]}</option>`).join("")}</select></div>
+      <div class="scroll-x"><table class="data roster" style="margin-top:1.1rem">
+        <thead><tr>${rosterTh("Name", false)}${rosterTh("Level", false, true)}${rosterTh("Class", false)}${rosterTh("Race", false).replace("<th", '<th class="race"')}${rosterTh("Rank", "↑")}</tr></thead>
+        <tbody>${members.map(rosterRow).join("")}</tbody>
+      </table></div>
+      <p class="roster-pager"><span>1 to ${total} of ${total}</span></p>
+    </section>
+  </div>
+</div>`, "", false, SHEETS);
+}

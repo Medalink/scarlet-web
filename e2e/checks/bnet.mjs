@@ -17,6 +17,7 @@ import { runner } from "../market-seed.mjs";
 import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, JPG, PNG } from "../bnet-stub.mjs";
 import { Skip } from "../support.mjs";
 import { ARMORY_ACCOUNT, armoryAnswer } from "./armory.mjs";
+import { guildPage } from "./guild-page.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
 const GUID_PREFIX = "Player-6099-";
@@ -293,6 +294,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(artisanWith({}, "tinker", "--execute=echo cache()->has('battlenet:unreadable:equipment') ? 'warned' : 'silent';").trim(), "warned", "the refused section is warned about once a day");
 
     await guilds({ run, q, row, stub, settings, forgetPause });
+    await guildPage({ ctx, run });
     await hiddenNames({ run, q, row, stub, settings, php, sectionCount });
 
     run("update bnet_characters set next_at = now() + interval '1 day' where name_key <> 'pale-ember'; update bnet_characters set next_at = now() - interval '1 minute' where name_key = 'pale-ember'");

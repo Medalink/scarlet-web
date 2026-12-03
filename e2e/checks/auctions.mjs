@@ -9,7 +9,7 @@
 
 import { CLIENT_ID, CLIENT_SECRET } from "../bnet-stub.mjs";
 import * as fx from "../auction-fixtures.mjs";
-import { runner } from "../market-seed.mjs";
+import { holdingMarkets, runner } from "../market-seed.mjs";
 import { expectStatus } from "../support.mjs";
 import { artisanWith, expect, expectEqual, startStub } from "./bnet.mjs";
 
@@ -37,7 +37,11 @@ const LEDGER_ROW = /Era alliance US(?! \(Blizzard\))/;
 const INDEX = "markets_one_active_per_cell";
 const SCAN_STEP_SECONDS = 120;
 
-export async function blizzardPricesServeACellOnlyWhenFreshAndWarm(ctx) {
+export function blizzardPricesServeACellOnlyWhenFreshAndWarm(ctx) {
+  return holdingMarkets(() => servesACell(ctx));
+}
+
+async function servesACell(ctx) {
   const run = runner();
   const q = (statement) => run(statement).trim();
   const stub = await startStub();

@@ -15,6 +15,29 @@ enum PlayerClass: string
     case Warlock = 'WARLOCK';
     case Druid = 'DRUID';
 
+    /** The class of Blizzard's class id, null for an id that is no playable class here. */
+    public static function fromBattlenet(int $id): ?self
+    {
+        return match ($id) {
+            1 => self::Warrior,
+            2 => self::Paladin,
+            3 => self::Hunter,
+            4 => self::Rogue,
+            5 => self::Priest,
+            7 => self::Shaman,
+            8 => self::Mage,
+            9 => self::Warlock,
+            11 => self::Druid,
+            default => null,
+        };
+    }
+
+    /** The class as a player writes it: "Warlock". */
+    public function label(): string
+    {
+        return ucfirst($this->slug());
+    }
+
     /** The class's slug in a page address: `warlock`. */
     public function slug(): string
     {

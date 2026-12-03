@@ -52,6 +52,26 @@ export function artisan(...args) {
   return execFileSync(given[0], [...given.slice(1), ...args], { encoding: "utf8", env: process.env, cwd: REPO });
 }
 
+let held = Promise.resolve();
+
+/**
+ * Runs `body` while no other check holds the era market cells. The seeded `e2e.` markets and the auctions check's
+ * markets share those cells and the lanes run side by side in one process, so one check at a time writes them.
+ */
+export async function holdingMarkets(body) {
+  const before = held;
+  let release = () => {};
+  held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await before;
+  try {
+    return await body();
+  } finally {
+    release();
+  }
+}
+
 let seeded = 0;
 const number = (value) => (value === null || value === undefined ? "null" : String(Math.trunc(Number(value))));
 const quoted = (value) => `'${String(value).replace(/[^0-9A-Za-z.\-]/g, "")}'`;
@@ -64,7 +84,11 @@ const quoted = (value) => `'${String(value).replace(/[^0-9A-Za-z.\-]/g, "")}'`;
  * `{ item, sell, bind, quality }` rows of the item table, for the vendor and bind rules; an item with no row is worth its
  * market price alone.
  */
-export async function withMarketPrices({ prices, items = [] }, body) {
+export function withMarketPrices(seed, body) {
+  return holdingMarkets(() => seedAndRun(seed, body));
+}
+
+async function seedAndRun({ prices, items = [] }, body) {
   const run = runner();
   const itemIds = [...new Set([...prices.map((price) => price.item), ...items.map((item) => item.item)])];
   const clean = () => {

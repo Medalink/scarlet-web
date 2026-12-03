@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\FarmingController;
 use App\Http\Controllers\Web\FeatController;
 use App\Http\Controllers\Web\FeatsController;
 use App\Http\Controllers\Web\FightController;
+use App\Http\Controllers\Web\GuildController;
 use App\Http\Controllers\Web\HardcoreDeathsController;
 use App\Http\Controllers\Web\HardcoreReplayController;
 use App\Http\Controllers\Web\LeaderboardController;
@@ -76,6 +77,7 @@ Route::get('/spells/{id}', [RecordController::class, 'spell'])->where('id', Reco
 Route::get('/encounters/{id}', [RecordController::class, 'encounter'])->where('id', RecordId::pattern());
 Route::get('/fights/{id}', FightController::class)->where('id', RecordId::pattern());
 Route::get('/players/{name}', PlayerController::class)->where('name', '[^/]+');
+Route::get('/guilds/{slug}', GuildController::class)->where('slug', '[^/]+')->name('guilds.show');
 Route::get('/zones/-{instance}', LegacyRedirectController::class)->where('instance', RecordId::pattern())->defaults('to', '/dungeons/{instance}');
 Route::get('/zones/{id}', [RecordController::class, 'zone'])->where('id', RecordId::pattern());
 Route::get('/dungeons', [DungeonController::class, 'index']);

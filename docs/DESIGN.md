@@ -2131,6 +2131,23 @@ warned about once a day and is read again in 24 hours. The roster keeps every me
 | Refused | 24 hours |
 | 429, 5xx, timeout | 1 hour, or the `Retry-After` when longer |
 
+**The guild page** (`/guilds/{slug}`, built from `docs/comps/guild.html`) shows a stored guild of the configured region.
+Its address is `{Blizzard's slug}-{battlenet_id}`: the slug alone is not unique, since two guilds of one name can differ
+by faction, and the id is, so `BnetGuild::path()` is the one place that makes it. The page reads the guild by the
+trailing id; a bare id and a slug that differs from the stored one answer a 301 to the stored address, and an id no
+stored guild of the region has is a 404. The head names the guild, its faction, its ruleset (`RulesetKind::label()`),
+the members stored and when the roster was read (`roster_at`; a guild whose roster has not been read says so and lists
+nobody). The figures are Members, Level 60s, Public on Scarlet (members with a character page that is public, by the
+character's own `is_public`) and Classes. **Members by class** is a bar and a list of the class counts. The **roster**
+lists the visible members 50 a page, sortable by name, level, class, race and rank (`?sort=` and `?dir=`, rank
+ascending by default, then level, then name) and filtered by class (`?class=`); rank 0 reads "Guild Master", a member
+below level 10 is listed and dimmed, a member with a public Scarlet character links `/c/{name}` with a "Scarlet" tag,
+and every other member links `/players/{name}`. A member whose player hid the name is neither listed nor counted
+(Claims with Battle.net; the comp's "a player" rows are not drawn). Class and race come from Blizzard's ids
+(`PlayerClass::fromBattlenet`, `PlayerRace`); a member whose id neither knows is listed with no class and no race. The
+page is cached like the other public pages and the sitemap does not list guilds: it lists the pages the search covers,
+and a guild is not a search kind.
+
 Budget, as estimates: a guild costs 2 requests on a changed roster and 1 on a 304. About 1,500 guilds is under 3,000
 requests for a first read and 1,500 a day while rosters are unchanged, about 5 minutes of the pace. A live guild of 70
 members stored 176 bytes for the guild and 5.6 kB for its members (about 80 bytes a member), so 1,500 guilds of that size
@@ -2542,6 +2559,7 @@ links the second identity, so the lane can have two accounts claim one name. `e2
 | A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net) |
 | Claimed characters | no | yes, on `/account/privacy` | Each claim's Battle.net character id, `Name-Surname` and entry as Battle.net gave it, and its hide switch; the BattleTag beside the linked Battle.net on `/account`. No token |
 | Guild names of other players | yes | yes | |
+| A guild (`/guilds/{slug}`) | yes, any stored guild of the region | yes | The roster of the guild Blizzard publishes, without the names their players hid (Claims with Battle.net). A member links `/c/{name}` only when that character is public |
 | Raw parts | no | download of their own | |
 | Scarlet errors (`errors` group) | no | no | The operator's `/admin/errors` page only (Scarlet errors). The owner sees the group's size on the storage page and can switch it off |
 | Addresses that called the API | no | no | Kept 30 days for the operator's `/admin/api` page, then deleted (Admin) |
@@ -2802,6 +2820,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/encounters/{id}` | Public. The items a boss encounter dropped, from `boss_loot`. A drop is counted once per uploader group: rows of one encounter and item within 10 minutes are one drop, and the uploader who saw most of them gives the count. An encounter has no name in the data, so the page says `Encounter <id>`. A **Logged fights** module lists the combat log fights of the encounter, newest first, with the top damage player of each (Combat log fights, Fight and player pages); an encounter with fights and no drops is still a page |
 | `/fights/{id}` | Public. One combat log fight counted once however many players uploaded it: the head, every player with damage, healing, damage taken, deaths, interrupts and dispels, the creatures fought, and per player the spells, deaths and auras (Combat log fights, Fight and player pages). Public even when the uploader's character is private (Privacy). 404 for an id no fight has |
 | `/players/{Name-Surname}` | Public. A player seen in any upload's combat log, uploader or not: the fights they appear in, newest first and keyset-paged, and the gear, talents and stats of their latest loadout. Links `/c/{name}` when a public character of that name exists. 404 for a name no combatant has and for a name its player hid (Claims with Battle.net) |
+| `/guilds/{slug}` | Public. A stored Battle.net guild of the region at `{Blizzard's slug}-{battlenet_id}`: its faction, ruleset, member count and roster time, the members by class and the roster, 50 a page, sortable and filterable by class (Battle.net game data, Guilds). A bare id or a stale slug answers a 301 to the stored address; an unknown id is a 404 |
 | `/map` | The world map: one seamless map, zoomable down to a zone, with heat from paths, deaths and kills (see Maps). `?character=Name-Surname` is one character's own map (Personal maps), for every viewer who may see that character's page and a 404 for everyone else, noindex. A Timelapse mode beside the layers plays the last 24 whole UTC hours of play zone by zone on the Survey sheet (Maps, Timelapse); the personal map has none |
 | `/account/map` | Private, signed in only: the personal map of every character of the account, private ones included (Personal maps). Declared with `->defaults(ScopeRequest::OWN, true)` and `cache.headers:private;no_store`, noindex, not in the sitemap |
 | `/developers` | The API reference: how to get and send a key, then every endpoint |
