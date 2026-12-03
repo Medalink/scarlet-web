@@ -2086,6 +2086,7 @@ means the name changed hands since the last read: the stored sections and the pr
 | `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation`, `item` (from an equipped item's body), and `race`, `class` and `specialization` (from Blizzard's static data, Names of races, classes and talent trees). `parent_id` is the class of a `specialization` |
 | `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
 | `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
+| `bnet_item_icons` | One row per item id Blizzard's item media was asked for: `item_id` (primary key), `file_id` (the icon's file id, null for a miss), `url` (the copy's source address, null when the art store holds the file), `checked_at`, `next_at` (a miss's next ask). Index on `next_at` |
 
 A character's guild is the `bnet_guild_members` row for its `name_key` in a guild of its region; `bnet_characters` holds
 no guild.
@@ -2299,6 +2300,37 @@ sections are stored, so it is part of the `FetchCharacter` job and each download
   then. A deleted row's files, and the files of a row a name change reset, are unnamed from that moment and go at the
   next run once they are older than that. A file any row still names is never deleted.
 - **Backups.** Renders are re-fetchable from Blizzard, so they are not backed up.
+
+### Item icons
+
+The game-art map (`items/items.json`, Art and game layer) lacks items that only Forever has, so a gear slot or loot row
+for one drew no icon. The site learns each such item's icon from Blizzard's item media, `GET /data/wow/media/item/{id}`
+in the static namespace, and keeps its own copy, as it does for renders.
+
+- **Learn.** `battlenet:item-icons` runs every five minutes (without overlapping, on one server) and queues
+  `FetchItemIcons` on the bulk queue: unique, one at a time, bounded by `item_icon_limit` (30 items a run, so a run stays
+  inside the job timeout) and stopped at the first slow-down. It asks only for the item ids in stored Equipment sections
+  (`bnet_character_sections`, section 1) that neither the art map nor `bnet_item_icons` holds, then for a miss whose
+  `next_at` is due. Every call passes the `Pacer`. It does nothing without a client id.
+- **Body.** The asset named `icon` (else the first) gives `file_data_id` and an address under `render_origin`; the icon
+  file id is the address's basename. A body without one is `Refused` (a logged warning a day) and marked.
+- **Misses.** A 404 stores a row with no `file_id` and `next_at` after `item_icon_retry_days` (7), so the item is not
+  asked again meanwhile. A refused body, or a download that fails, is marked until `DueRules::afterRefused()`. A 429 or
+  5xx stores nothing and ends the run.
+- **Copy.** When the art store already holds `items/icons/<file>.png`, the row keeps only `file_id`. Otherwise the file is
+  downloaded once with `Client::download` (the checks under Renders: only `render_origin`, `image/png` or `image/jpeg`,
+  at most `render_max_bytes`) to `icons/<file>.<png|jpg>` on the `renders` disk, and the row keeps the address. A row
+  whose copy is gone from both stores is deleted at the start of a run, so its item is asked for again. `renders:prune`
+  never deletes these files: it takes only the 40-digit hex names.
+- **Serve.** `ItemIcons::icons` answers from the art map first, then from `bnet_item_icons` for the items the map left:
+  `/item-icons/<file>.png` when the art store holds the file, else `/game-art/icons/<file>.<png|jpg>`, streamed from the
+  `renders` disk with the renders' immutable year cache (the name is the file id, which always holds the same bytes). A
+  page still reads the cache once: `LearnedItemIcons` puts the answers in one `Cache::many`, five minutes, `''` for none.
+  `/item-icons/item/<item id>.png`, which the app uses, stays on the art map alone.
+- **Without a client id** nothing is learned and the pages show what the art map has, as before.
+- **Checks.** `e2e/checks/item-icons.mjs` runs the path against `e2e/bnet-stub.mjs`: a learned item gets an icon address,
+  a 404 item is marked and not asked again, and without a client id nothing is asked. `e2e/bnet-drift.mjs` compares the
+  media body's shape with the live API.
 
 ### Hidden names
 
@@ -3183,7 +3215,7 @@ sheet has and the pages lacked. `resources/css/hubs.css` holds it, on the Scarle
   so PHP's header holds. `/item-icons/<file id>.png` serves a file with the scene art's cache headers, and its
   address carries `?v=` with the time `items.json` was written. The image has its width and height, so a row does not move
   when it loads. Without the folder the tables are as they were, with no placeholders. The art is Blizzard's and is never
-  committed.
+  committed. An item the map lacks takes the icon Blizzard's item media names for it (Battle.net game data, Item icons).
 - **Spell icons** (owner, 2026-11-22). The class pages' rows show the game's spell icons, stored as the item icons are: once per icon
   file, with a map from spell id to file. `tools/scene-art/spells.mjs` reads the client's `SpellMisc` table (`SpellID`,
   `SpellIconFileDataID`) and writes `spells/spells.json` and `spells/icons/<file id>.png` to the `maps` disk: 31,859 spells share

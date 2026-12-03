@@ -33,3 +33,6 @@ Route::get('/spell-icons/{id}.png', [SceneArtController::class, 'spellIcon'])->w
 Route::get('/game-art/renders/{file}', [RenderController::class, 'show'])
     ->where('file', Render::FILE)
     ->name('game-art.render');
+Route::get('/game-art/icons/{file}.{extension}', [RenderController::class, 'icon'])
+    ->where(['file' => '[0-9]{1,10}', 'extension' => 'png|jpg'])
+    ->name('game-art.icon');

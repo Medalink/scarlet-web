@@ -27,7 +27,8 @@ the app. Pint, PHPStan and Vite skip it. Never push to `gh-pages`.
   examples use `Name-Surname`. Do not name other websites or data services, except AHledger, whose auction prices
   the site imports and credits as its terms ask (owner, 2026-11-23), Discord, whose webhooks a player may opt in to
   for milestones of their public characters (owner, 2026-11-30), and Blizzard's WoW Forever API, whose public character
-  profiles, guilds, auction houses and renders the site reads with its own app token (owner, 2026-12-02).
+  profiles, guilds, auction houses, renders and item media (icons for items the art map lacks) the site reads with its
+  own app token (owner, 2026-12-02).
 - Game art, models, icons and names come from the game's own files, never from stand-in art: no drawn icons, no
   invented models, no classic-era names written from memory. Forever renames some spells and lacks others, so read the
   client's own tables. `tools/scene-art/README.md` says how the art tools read them. What is built from them stays out

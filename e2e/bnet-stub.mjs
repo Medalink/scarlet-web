@@ -14,6 +14,8 @@
  * "v1" until /_stub/avatar/<version> sets another), /assets/html.jpg (not an image) and /assets/lying.png (jpeg bytes
  * under a png type).
  *
+ * It serves item media at /data/wow/media/item/{id}: the icon asset of an id is /assets/<id>.jpg, and ICON_ITEMS.missing is a 404.
+ *
  * It serves Blizzard's auction index (/data/wow/ruleset/{id}/auctions/), houses and commodities (e2e/auction-fixtures.mjs),
  * stamped Last-Modified with the time /_stub/auctions/<epoch seconds> sets, and answers 304 to a matching
  * If-Modified-Since on a house. AHledger's /v1/markets and /v1/pricetable/{id} are served too, scanned at the time
@@ -136,6 +138,12 @@ export function playableIndex(kind) {
 
 export function playableClass(id) {
   return { _links: link, id, specializations: named(TREES) };
+}
+
+export const ICON_ITEMS = { learned: 900000801, art: 900000802, missing: 900000803 };
+
+export function itemMedia(itemId, assets) {
+  return { _links: link, assets: [{ key: "icon", value: `${assets}/assets/${itemId}.jpg`, file_data_id: itemId }], id: itemId };
 }
 
 const ROSTER_MODIFIED = { v1: LAST_MODIFIED, v2: "Wed, 02 Dec 2026 10:00:00 GMT", bad: "Thu, 03 Dec 2026 10:00:00 GMT" };
@@ -286,6 +294,12 @@ function serve(port) {
       if (body === null) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
       if (!houseMatch[2] && request.headers["if-modified-since"] === stamp) return send(304, null, { "last-modified": stamp });
       return send(200, body, { "last-modified": stamp });
+    }
+    const mediaMatch = url.pathname.match(/^\/data\/wow\/media\/item\/(\d+)$/);
+    if (mediaMatch) {
+      const itemId = Number(mediaMatch[1]);
+      if (itemId === ICON_ITEMS.missing) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
+      return send(200, itemMedia(itemId, `http://${request.headers.host}`), { "last-modified": LAST_MODIFIED });
     }
     const guildMatch = url.pathname.match(/^\/data\/wow\/guild\/([^/]+)(\/roster)?$/);
     if (guildMatch) {

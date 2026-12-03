@@ -139,6 +139,8 @@ return [
         'job_memory_mb' => 128,
         'render_max_bytes' => 4 * 1024 * 1024,
         'render_grace_days' => 7,
+        'item_icon_limit' => 30,
+        'item_icon_retry_days' => 7,
         'fresh_hours' => 3,
         'stale_hours' => 6,
         'warm_window' => 8,

@@ -23,6 +23,7 @@ Schedule::command('battlenet:enroll')->hourly()->withoutOverlapping()->onOneServ
 Schedule::command('battlenet:enqueue')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('battlenet:guilds')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('battlenet:names')->daily()->withoutOverlapping()->onOneServer();
+Schedule::command('battlenet:item-icons')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('auctions:map-houses')->everySixHours()->withoutOverlapping()->onOneServer();
 Schedule::command('auctions:pull')->hourlyAt(7)->withoutOverlapping()->onOneServer();
 Schedule::command('auctions:roll')->dailyAt('00:25')->withoutOverlapping()->onOneServer();

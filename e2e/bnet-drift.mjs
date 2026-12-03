@@ -11,7 +11,7 @@
  * site with DRIFT_SITE). Prints one line per scenario and no character names. Exit 0 no drift, 1 drift, 2 transport failure.
  */
 import { auctionCommodities, auctionHouse, auctionIndex, MAPPED_HOUSE } from "./auction-fixtures.mjs";
-import { GUILDS, guild, playableClass, playableIndex, profile, roster, sections } from "./bnet-stub.mjs";
+import { GUILDS, guild, itemMedia, playableClass, playableIndex, profile, roster, sections } from "./bnet-stub.mjs";
 
 const { BATTLENET_CLIENT_ID: id, BATTLENET_CLIENT_SECRET: secret, BATTLENET_REGION: region } = process.env;
 if (!id || !secret || !region) {
@@ -23,6 +23,7 @@ const SITE = (process.env.DRIFT_SITE ?? "https://scarletweb.io").replace(/\/$/, 
 const API = `https://${region}.api.blizzard.com`;
 const NAMESPACE = `profile-forever-${region}`;
 const DYNAMIC = `dynamic-forever-${region}`;
+const STATIC = `static-forever-${region}`;
 const MIN_LEVEL = 10;
 const MAX_CANDIDATES = 60;
 
@@ -190,6 +191,26 @@ async function playableScenarios(bearer) {
   report("playable class", body.status === 200 ? drift(playableClass(first.id), body.body) : [`$: the API answered ${body.status}`]);
 }
 
+const ICON_ADDRESS = /\/(\d{1,10})\.(?:png|jpg)$/;
+
+async function itemMediaScenarios(bearer, samples) {
+  const worn = await api(bearer, `profile/wow/character/${samples[0].key}/equipment`);
+  const itemId = worn.status === 200 ? worn.body.equipped_items?.[0]?.item?.id : undefined;
+  if (typeof itemId !== "number") return report("item media", ["$: no worn item to ask for"]);
+  const media = await api(bearer, `data/wow/media/item/${itemId}`, {}, STATIC);
+  report("item media", media.status === 200 ? drift(itemMedia(itemId, "https://render.invalid"), media.body) : [`$: the API answered ${media.status}`]);
+  const asset = media.status === 200 ? media.body.assets?.find((entry) => entry.key === "icon") : undefined;
+  if (!asset) return report("item media asset", ["$: the body has no asset named icon"]);
+  const file = ICON_ADDRESS.exec(asset.value);
+  const image = await fetchOnce(asset.value);
+  const type = image.headers.get("content-type") ?? "";
+  await image.arrayBuffer();
+  const reads = file !== null && String(asset.file_data_id) === file[1] && image.ok && /^image\/(png|jpeg)/.test(type);
+  report("item media asset", reads ? [] : [`$: file id ${asset.file_data_id}, address ${asset.value}, answer ${image.status} ${type || "no content type"} is not what the site reads`]);
+  const unknown = await api(bearer, "data/wow/media/item/2147000000", {}, STATIC);
+  report("item media of an unknown item", unknown.status === 404 ? [] : [`$: expected 404, saw ${unknown.status}`]);
+}
+
 const HOUSE_TRIES = 4;
 
 async function auctionScenarios(bearer) {
@@ -218,6 +239,7 @@ try {
   console.log(`picked ${samples.length} characters of level ${MIN_LEVEL} or more from ${count} public ones`);
   if (samples.length === 0) throw new Transport("no public character of level 10 or more was readable");
   await characterScenarios(bearer, samples);
+  await itemMediaScenarios(bearer, samples);
   const guilded = samples.find((sample) => sample.body.guild?.slug);
   if (guilded) await guildScenarios(bearer, guilded.body.guild);
   else console.log("skip   guild: no picked character has a guild");
