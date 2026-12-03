@@ -19,7 +19,7 @@ class EnrollSubjects
 
     /**
      * Gives every character an install uploaded, and every combat log player seen lately, a row to read the profile
-     * into, except a name whose player hid it; a name unhidden is enrolled by the next run. A name in both is an Uploader. A Logged row not seen for `subject_stale_days` is deleted with its sections.
+     * into, except a name whose player hid it; a name unhidden is enrolled by the next run. A name in both is an Uploader. A Logged row not seen for `subject_stale_days` is deleted with its sections and snapshots.
      *
      * @return array{uploaders: int, logged: int, dropped: int}
      */

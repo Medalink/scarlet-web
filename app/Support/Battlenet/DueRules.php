@@ -7,11 +7,10 @@ use Illuminate\Support\Carbon;
 /** When a character's profile is read again, by how the last read ended. */
 final class DueRules
 {
-    /** A profile that was read, or found unchanged: an Uploader that logged in lately is read daily, the rest weekly. */
-    public function afterRead(Subject $tier, ?Carbon $lastLogin): Carbon
+    /** A profile that was read, or found unchanged: a character that logged in lately is read daily, the rest weekly. */
+    public function afterRead(?Carbon $lastLogin): Carbon
     {
-        $active = $tier === Subject::Uploader
-            && $lastLogin !== null
+        $active = $lastLogin !== null
             && $lastLogin->greaterThan(Carbon::now()->subDays((int) config('scarlet.battlenet.active_login_days')));
 
         return Carbon::now()->addDays((int) config($active ? 'scarlet.battlenet.active_days' : 'scarlet.battlenet.idle_days'));

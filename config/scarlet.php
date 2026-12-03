@@ -134,7 +134,7 @@ return [
         'retry_minutes' => 60,
         'min_level' => 10,
         'subject_stale_days' => 60,
-        'job_timeout' => 60,
+        'job_timeout' => 150,
         'job_tries' => 2,
         'job_memory_mb' => 128,
         'render_max_bytes' => 4 * 1024 * 1024,

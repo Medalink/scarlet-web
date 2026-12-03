@@ -20,15 +20,15 @@ class FetchSections
     public function __construct(private readonly Client $client) {}
 
     /**
-     * Reads the sections the tier keeps and stores each as it arrives: all of them when the character logged in since
-     * they were read, else only those not stored yet. A body that is not the shape the code reads is not stored.
+     * Reads the sections and stores each as it arrives: all of them when the character logged in since they were
+     * read, else only those not stored yet. A body that is not the shape the code reads is not stored.
      */
     public function handle(BnetCharacter $character): Result
     {
         $stale = $character->sections_login_at === null || ($character->last_login_at !== null && $character->last_login_at->greaterThan($character->sections_login_at));
         $held = $stale ? [] : BnetCharacterSection::query()->where('character_id', $character->id)->pluck('section')->all();
         $unreadable = false;
-        foreach (Section::forTier($character->tier) as $section) {
+        foreach (Section::cases() as $section) {
             if (in_array($section->value, $held, true)) {
                 continue;
             }

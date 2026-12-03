@@ -3,8 +3,8 @@
 namespace App\Support\Battlenet;
 
 /**
- * One part of a character's profile the site stores, under `bnet_character_sections`. The registry says where the API
- * serves it, which tiers keep it, and how its body is parsed down to what is stored.
+ * One part of a character's profile the site stores, under `bnet_character_sections`; every tier keeps all of them. The
+ * registry says where the API serves it and how its body is parsed down to what is stored.
  */
 enum Section: int
 {
@@ -42,21 +42,6 @@ enum Section: int
             self::Pets => 'collections/pets',
             self::Toys => 'collections/toys',
         };
-    }
-
-    /** @return list<Subject> */
-    public function tiers(): array
-    {
-        return match ($this) {
-            self::Equipment, self::Media, self::Specializations => [Subject::Logged, Subject::Uploader],
-            default => [Subject::Uploader],
-        };
-    }
-
-    /** @return list<self> */
-    public static function forTier(Subject $tier): array
-    {
-        return array_values(array_filter(self::cases(), fn (self $section): bool => in_array($tier, $section->tiers(), true)));
     }
 
     /**

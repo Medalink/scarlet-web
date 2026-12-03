@@ -4,6 +4,7 @@ namespace App\Actions\Battlenet;
 
 use App\Models\BnetCharacter;
 use App\Models\BnetCharacterSection;
+use App\Models\BnetCharacterSnapshot;
 use App\Models\BnetGuildMember;
 use App\Support\Battlenet\Client;
 use App\Support\Battlenet\DueRules;
@@ -29,6 +30,7 @@ class RefreshCharacter
         private readonly RecordGuildMembership $membership,
         private readonly ApplyRuleset $ruleset,
         private readonly HiddenPlayers $hidden,
+        private readonly RecordSnapshot $snapshot,
     ) {}
 
     /**
@@ -94,11 +96,12 @@ class RefreshCharacter
 
     private function stored(BnetCharacter $character): Outcome
     {
-        $character->fill(['misses' => 0, 'checked_at' => now(), 'next_at' => $this->rules->afterRead($character->tier, $character->last_login_at)]);
+        $character->fill(['misses' => 0, 'checked_at' => now(), 'next_at' => $this->rules->afterRead($character->last_login_at)]);
         $character->save();
         $sections = $this->sections->handle($character);
         if ($sections->outcome === Outcome::Ok) {
             $character->forceFill(['sections_login_at' => $character->last_login_at])->save();
+            $this->snapshot->handle($character);
             $renders = $this->renders->handle($character);
 
             return $renders->outcome === Outcome::Transient ? $this->later($character, $renders) : Outcome::Ok;
@@ -137,6 +140,7 @@ class RefreshCharacter
     private function forget(BnetCharacter $character): void
     {
         BnetCharacterSection::query()->where('character_id', $character->id)->delete();
+        BnetCharacterSnapshot::query()->where('character_id', $character->id)->delete();
         BnetGuildMember::query()->ofCharacter($character)->delete();
         $character->fill(array_fill_keys(self::HOLDER_FIELDS, null));
     }

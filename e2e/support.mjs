@@ -129,22 +129,34 @@ export function answerOf(ctx, route) {
 /**
  * Settles when the rollups hold the upload. The server keeps an answer read from a rollup for 60 s, an empty one too, so a
  * read made before the refresh job has run shows nothing for a minute. Horizon lists a refresh that waits for its debounce
- * as pending, so no pending job on three reads in a row means the refresh has run. The list answers where APP_ENV is local.
+ * as pending, so no pending job on three reads in a row means the refresh has run. Jobs on the Battle.net queues are not
+ * counted: the bnet lane reads profiles in the same run, and those reads never feed the rollups. The list answers where
+ * APP_ENV is local.
  */
 export function rollupsRefreshed(ctx) {
   ctx.refreshed ??= waitForRefresh(ctx.http);
   return ctx.refreshed;
 }
 
+async function pendingOutsideBattlenet(http) {
+  let pending = 0;
+  for (let start = -1; ; ) {
+    const answer = await http.api(`/horizon/api/jobs/pending?starting_at=${start}`);
+    if (answer.status !== 200 || !Array.isArray(answer.json?.jobs)) {
+      throw new Error(`GET /horizon/api/jobs/pending: expected the job list (it answers where APP_ENV=local), saw ${answer.status}: ${answer.text.slice(0, 300)}`);
+    }
+    const jobs = answer.json.jobs;
+    pending += jobs.filter((job) => !String(job.queue ?? "").startsWith("battlenet")).length;
+    if (jobs.length === 0 || jobs.length < 50) return pending;
+    start = Number(jobs[jobs.length - 1].index ?? start + jobs.length);
+  }
+}
+
 async function waitForRefresh(http) {
   const deadline = Date.now() + REFRESH_WAIT_MS;
   let idle = 0;
   while (Date.now() < deadline) {
-    const answer = await http.api("/horizon/api/jobs/pending");
-    if (answer.status !== 200 || typeof answer.json?.total !== "number") {
-      throw new Error(`GET /horizon/api/jobs/pending: expected the job list (it answers where APP_ENV=local), saw ${answer.status}: ${answer.text.slice(0, 300)}`);
-    }
-    idle = answer.json.total === 0 ? idle + 1 : 0;
+    idle = (await pendingOutsideBattlenet(http)) === 0 ? idle + 1 : 0;
     if (idle === IDLE_READS) return;
     await sleep(REFRESH_POLL_MS);
   }

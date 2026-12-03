@@ -2064,7 +2064,8 @@ they would skew. Everything else counts the character's play as usual.
 
 The site reads Blizzard's public WoW Forever character profiles once and keeps them for every character an install
 uploaded and for every player seen in a combat log lately. The pages and the app read the stored copy; no request of a
-visitor reaches Blizzard. Without `BATTLENET_CLIENT_ID` every command here does nothing.
+visitor reaches Blizzard. Without `BATTLENET_CLIENT_ID` every command here that asks Blizzard does nothing;
+`battlenet:snapshots` asks nothing and runs without it.
 
 ### The client
 
@@ -2092,13 +2093,18 @@ are kept and the failed one is asked again after 24 hours.
 
 ### Who is read
 
-| Tier | Who | Sections |
-| --- | --- | --- |
-| Uploader (3) | each name in `characters` | all 14 |
-| Logged (2) | each `combatants.name` seen in the last 60 days (`subject_stale_days`) that is not an Uploader | equipment, media, specializations |
+| Tier | Who | Sections | Renders |
+| --- | --- | --- | --- |
+| Uploader (3) | each name in `characters` | all 14 | full body and avatar |
+| Logged (2) | each `combatants.name` seen in the last 60 days (`subject_stale_days`) that is not an Uploader | all 14 | avatar |
+
+Every tier keeps all 14 sections, so every character builds a history of snapshots (Snapshots below) whether or not its
+player uses the addon. Of what is read, the tier decides only the renders (Renders); it also sets the queue, the pick
+order and the misses before a row is deleted. A read is up to 15 requests, so a read job may run 150 seconds
+(`job_timeout`) and the Battle.net supervisors stop a job at 180.
 
 `battlenet:enroll` (hourly) upserts one `bnet_characters` row for each, keyed by region and `characters.name_key` (the
-lowercase `first-last` the API takes), keeps `seen_at` current and deletes a Logged row not seen for 60 days, with its sections. A name in
+lowercase `first-last` the API takes), keeps `seen_at` current and deletes a Logged row not seen for 60 days, with its sections and snapshots. A name in
 both is an Uploader. `expect_id` holds the hex tail of the GUID the name was seen with; a profile whose `id` differs is
 a name that changed hands, and the row is treated as `Missing`. A stored `battlenet_id` that differs from the profile's
 means the name changed hands since the last read: the stored sections and the previous holder's profile fields are cleared and read again.
@@ -2109,6 +2115,7 @@ means the name changed hands since the last read: the stored sections and the pr
 | --- | --- |
 | `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
 | `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
+| `bnet_character_snapshots` | One row per character and login: `login_at` (Blizzard's `last_login_at`, the moment the figures describe), `level` (nullable), `figures` (`jsonb`, Snapshots), `created_at`, `updated_at`. Primary key `(character_id, login_at)`, deleted with the character |
 | `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation`, `item` (from an equipped item's body), and `race`, `profession` and `specialization` (from Blizzard's static data, Names of races, professions and talent trees). `parent_id` is the class of a `specialization` |
 | `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
 | `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
@@ -2123,7 +2130,7 @@ read writes it, and the kind resolver, the realm vote and the session refile rea
 A section is trimmed before it is stored: `_links`, display strings and transmog are dropped, and the names that
 `bnet_catalog` keeps once (an achievement, statistic, title or reputation name is stored by id, not in every
 character's body) are moved there. Quests are kept as a sorted list of ids. The registry is `Section` (id, API
-path, tiers, required keys, trim).
+path, required keys, trim).
 
 | Section | Id | Path after `profile/wow/character/{name}/` |
 | --- | --- | --- |
@@ -2163,16 +2170,51 @@ scheduler host. `FetchCharacter` reads the profile with `If-Modified-Since`; on 
 
 | After | Next read |
 | --- | --- |
-| Profile read or 304, Uploader that logged in within 14 days | 1 day |
-| Profile read or 304, any other row | 7 days |
+| Profile read or 304, any tier, `last_login_at` within 14 days (`active_login_days`) | 1 day (`active_days`) |
+| Profile read or 304, any other row | 7 days (`idle_days`) |
 | 404 | 1 day; weekly after 7 misses in a row, and for a level known to be under 10 |
 | 404 on a Logged row for the 15th time in a row | the row is deleted; an Uploader row is kept |
 | Refused | 24 hours |
 | 429, 5xx, timeout | 1 hour, or the `Retry-After` when longer |
 
-Sections are read again when the profile's `last_login_at` is newer than `sections_login_at`, or when a section the tier
-keeps is missing; a refused section leaves `sections_login_at` as it was. `battlenet:refresh {name?}` reads one
+Sections are read again when the profile's `last_login_at` is newer than `sections_login_at`, or when a section is
+missing; a refused section leaves `sections_login_at` as it was. `battlenet:refresh {name?}` reads one
 character, or the next due rows, by hand; `battlenet:status` prints the counts by tier and what is due.
+
+### Snapshots
+
+A snapshot is the character's Blizzard figures as of one login, kept in `bnet_character_snapshots` so each character
+builds a progression history from the profile reads alone, with or without the addon. `login_at` is the character's
+`last_login_at`: the moment Blizzard says the figures describe, not the time of the read. A character that logs in
+again gets a new row; reads of the same login share one.
+
+`RecordSnapshot` writes it from the stored sections, never from the API, and writes nothing when that login's row
+already holds the same level and figures, so a read that found nothing new costs no write. `RefreshCharacter` calls it once the sections
+read `Ok`, beside `sections_login_at`, so a refused or transient section writes none. It upserts on
+`(character_id, login_at)` and replaces the figures of a row that exists, because a later read of the same login can hold
+more sections. A character with no `last_login_at` or no figures gets no row. A name that changed hands
+deletes the previous holder's snapshots with its sections; the hidden-name purge and the Logged drop delete them by
+cascade with the row.
+
+`SnapshotFigures::fromSections` builds `figures` from the trimmed sections. It keeps no name (`bnet_catalog` holds them)
+and leaves out a key whose section is not stored. A map keyed by id is a JSON object, empty or not.
+
+| Key | From | Value |
+| --- | --- | --- |
+| `stats` | Achievement statistics | statistic id to its quantity |
+| `reps` | Reputations | faction id to `[standing tier, value within the tier]`; the value is null when the profile gives none |
+| `skills` | Professions | profession id to the skill points of its highest tier |
+| `quests` | Quests | count of completed quest ids |
+| `achievements` | Achievements | count of completed achievements (each keeps its own date in the stored section) |
+| `mounts`, `pets`, `toys`, `titles` | Mounts, Pets, Toys, Titles | counts |
+| `honor` | PvP summary | honorable kills |
+| `gear` | Equipment | slot type to item id |
+| `talents` | Specializations | talent tree id to points spent, from the active loadout; left out when no loadout is active |
+
+`battlenet:snapshots` writes the snapshot of every character that has a `last_login_at`, a stored section and a name
+that is not hidden, from the stored sections, with no request to Blizzard and no client id needed. It reports the rows
+it wrote. It is idempotent: a second run writes nothing and adds no row. It has no schedule; it seeds the first
+snapshot of rows read before snapshots existed, and a character read later gets its own at the read.
 
 ### Guilds
 
@@ -2252,10 +2294,16 @@ characters the sections take about 13 MB for Uploaders and 3.6 MB for Logged pla
 three Uploaders, so they say the order, not a distribution; the high-level quest list is the one body that grows with
 play.
 
-A first read costs 15 requests for an Uploader (the profile and 14 sections) and 4 for a Logged player. After that an
-unchanged character costs one request, a 304 (confirmed: a second read of a live Uploader asked for the profile and no
-section). The four live characters took 49 requests for the first read. At 10 requests a second, 36,000 a
-hour, the first read of 1,000 Uploaders takes 25 minutes and every later day takes 2 minutes of the pace.
+A first read costs 15 requests for any character (the profile and 14 sections). After that an unchanged character costs
+one request, a 304 (confirmed: a second read of a live Uploader asked for the profile and no section). The four live
+characters took 49 requests for the first read, when a Logged player cost 4. At 10 requests a second, 36,000 a
+hour, the first read of 1,000 characters takes 25 minutes and every later day takes 2 minutes of the pace.
+
+Logged players keep all 14 sections since snapshots (Snapshots), so the Logged column above is the Uploader column
+for them, estimated at 13 MB for each 1,000 characters rather than 3.6 MB. A Logged row stored with 3 sections asks
+for the other 11 at its next read, and a Logged player that logged in within 14 days is read daily, not weekly.
+Estimates, not measured: for 1,000 stored Logged rows that is 11,000 requests once (about 18 minutes of the pace),
+then 1,000 a day for the active ones (under 2 minutes), plus 14 sections for each that logged in since its last read.
 
 ### Auctions
 
@@ -2365,7 +2413,7 @@ in the static namespace, and keeps its own copy, as it does for renders.
 A name whose claim is hidden (Claims with Battle.net, Hidden) is not read, kept or shown. `PickDueCharacters` never
 picks it, `EnrollSubjects` gives it no row, `RefreshCharacter` returns without a call when it was picked before the
 hide, and `RefreshGuild` leaves it out of a stored roster. `battlenet:purge-hidden` runs daily at 03:30, before
-`renders:prune`, and deletes the name's `bnet_characters` row (its sections go by cascade, and its render files are
+`renders:prune`, and deletes the name's `bnet_characters` row (its sections and snapshots go by cascade, and its render files are
 named by no row after that, so the prune deletes them once older than the grace days) and its `bnet_guild_members`
 rows. No row is kept to skip the name: the skip is the claim itself. A name unhidden, or whose claim is deleted, is
 enrolled by the next hourly `battlenet:enroll` and read again from scratch. Readers (`ResolveCharacters`,

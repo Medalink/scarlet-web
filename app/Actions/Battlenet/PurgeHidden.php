@@ -11,7 +11,7 @@ class PurgeHidden
 {
     /**
      * Deletes what Blizzard's data holds of the names whose players hid them: the guild member rows and the character
-     * rows, whose sections go with them by cascade and whose render files no row names after that, so `renders:prune`
+     * rows, whose sections and snapshots go with them by cascade and whose render files no row names after that, so `renders:prune`
      * deletes them. Nothing is kept to skip the name: the scheduler and the enroll run read the claims. A name unhidden
      * is enrolled again by the next enroll run.
      *

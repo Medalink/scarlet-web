@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('battlenet:purge-hidden')]
-#[Description('Deletes the Battle.net profiles, sections and guild member rows of the names their players hid')]
+#[Description('Deletes the Battle.net profiles, sections, snapshots and guild member rows of the names their players hid')]
 class BattlenetPurgeHiddenCommand extends Command
 {
     public function handle(PurgeHidden $purge): int

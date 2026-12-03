@@ -265,7 +265,7 @@ return [
             'maxJobs' => 1000,
             'memory' => 256,
             'tries' => 2,
-            'timeout' => 90,
+            'timeout' => 180,
             'nice' => 0,
         ],
         'supervisor-battlenet-bulk' => [
@@ -277,7 +277,7 @@ return [
             'maxJobs' => 1000,
             'memory' => 256,
             'tries' => 2,
-            'timeout' => 90,
+            'timeout' => 180,
             'nice' => 0,
         ],
         'supervisor-battlenet-auctions' => [

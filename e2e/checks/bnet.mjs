@@ -15,6 +15,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { runner } from "../market-seed.mjs";
 import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, ITEMS, JPG, PNG } from "../bnet-stub.mjs";
+import { snapshotsFollowTheReads } from "./bnet-snapshots.mjs";
 import { Skip } from "../support.mjs";
 import { ARMORY_ACCOUNT, armoryAnswer } from "./armory.mjs";
 import { GUILD_ACCOUNT, guildPage } from "./guild-page.mjs";
@@ -57,7 +58,6 @@ const LOGGED = [
   ["Late-Comer", "0000000C"],
 ];
 const SECTIONS = 14;
-const LOGGED_SECTIONS = 3;
 
 export function expect(condition, message) {
   if (!condition) throw new Error(message);
@@ -222,9 +222,9 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     refresh("Pale-Ember");
     expectEqual(row("Pale-Ember", "coalesce(main_file, 'none') || ',' || avatar_file"), `none,${avatarFile}`, "a Logged player keeps its avatar only, and the same address is the same file");
     expectEqual(stub.assetRequests().length, 2, "an address already stored is not asked for again");
-    expectEqual(sectionCount("Pale-Ember"), LOGGED_SECTIONS, "a Logged player keeps only equipment, media and specializations");
-    expectEqual(q("select string_agg(s.section::text, ',' order by s.section) from bnet_character_sections s join bnet_characters c on c.id = s.character_id where c.name_key = 'pale-ember'"), "1,2,7", "the Logged sections");
-    expectEqual(hoursAhead("Pale-Ember"), 168, "a Logged player is read again in a week");
+    expectEqual(sectionCount("Pale-Ember"), SECTIONS, "a Logged player keeps every section");
+    expectEqual(q("select string_agg(s.section::text, ',' order by s.section) from bnet_character_sections s join bnet_characters c on c.id = s.character_id where c.name_key = 'pale-ember'"), Array.from({ length: SECTIONS }, (_, index) => index + 1).join(","), "the Logged sections are all fourteen");
+    expectEqual(hoursAhead("Pale-Ember"), 24, "a Logged player who logged in lately is read again in a day");
 
     stub.setAvatar("v2");
     run("update bnet_characters set sections_login_at = null where name_key = 'ashen-quill'");
@@ -273,8 +273,13 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     refresh("Red-Thorn");
     expectEqual(row("Red-Thorn", "battlenet_id"), 222, "a character with no GUID takes the profile's id");
     const redBefore = stub.sectionRequests("red-thorn").length;
+    const redSnapshots = () => q("select count(*) from bnet_character_snapshots s join bnet_characters c on c.id = s.character_id where c.name_key = 'red-thorn'");
+    expectEqual(redSnapshots(), 1, "the first read of a character wrote its snapshot");
+    run("insert into bnet_character_snapshots (character_id, login_at, level, figures, created_at, updated_at) select id, now() - interval '400 days', 1, '{}'::jsonb, now(), now() from bnet_characters where name_key = 'red-thorn'");
+    expectEqual(redSnapshots(), 2, "an older snapshot of the previous owner is held");
     refresh("Red-Thorn");
     expectEqual(row("Red-Thorn", "battlenet_id"), 223, "a name another character took restarts on the new id");
+    expectEqual(redSnapshots(), 1, "a name another character took deletes the snapshots of the first owner and keeps the new one");
     expectEqual(stub.sectionRequests("red-thorn").length, redBefore + SECTIONS, "the new owner's sections are all read again");
     expectEqual(row("Red-Thorn", "misses"), 0, "a new owner is no miss");
 
@@ -294,6 +299,8 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(row("Odd-Section", "sections_login_at is null"), "t", "the character is read again after the refused section");
     expectEqual(hoursAhead("Odd-Section"), 24, "a refused section puts the character back a day");
     expectEqual(artisanWith({}, "tinker", "--execute=echo cache()->has('battlenet:unreadable:equipment') ? 'warned' : 'silent';").trim(), "warned", "the refused section is warned about once a day");
+
+    snapshotsFollowTheReads({ run, q, refresh, stub });
 
     await guilds({ run, q, row, stub, settings, forgetPause });
     await guildPage({ ctx, run });
@@ -336,6 +343,7 @@ async function hiddenNames({ run, q, row, stub, settings, php, sectionCount }) {
   const held = () => q(`select (select count(*) from bnet_characters where name_key = '${KEY}') || ',' || (select count(*) from bnet_guild_members where name_key = '${KEY}')`);
   const files = row(NAME, "main_file || ',' || avatar_file").split(",");
   const named = (file) => q(`select count(*) from bnet_characters where main_file = '${file}' or avatar_file = '${file}'`);
+  const snapshots = () => Number(q(`select count(*) from bnet_character_snapshots s join bnet_characters c on c.id = s.character_id where c.name_key = '${KEY}'`));
   const holders = files.map(named);
   const idBefore = row(NAME, "id");
 
@@ -352,7 +360,9 @@ async function hiddenNames({ run, q, row, stub, settings, php, sectionCount }) {
     artisanWith(sync, "battlenet:enqueue");
     expectEqual(stub.profileRequests(KEY).length, asked, "the scheduler never picks a hidden name");
 
+    expectEqual(snapshots() > 0, true, "before the purge the hidden name has a snapshot");
     expect(artisanWith(settings, "battlenet:purge-hidden").includes("1 characters"), "the purge reports the deleted profile");
+    expectEqual(snapshots(), 0, "the purge deletes the snapshots of the name");
     expectEqual(`${held()},${sectionCount(NAME)},${named(files[0])},${named(files[1])}`, `0,0,0,${holders[0] - 1},${holders[1] - 1}`, "the purge deletes the profile, its sections, its guild member row and its render references: each render address loses one holder");
 
     artisanWith(settings, "battlenet:enroll");

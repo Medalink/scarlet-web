@@ -2,7 +2,7 @@
 
 namespace App\Support\Battlenet;
 
-/** Why the site reads a character's profile; the higher tier is read first and keeps more sections. */
+/** Why the site reads a character's profile; the higher tier is read first and keeps more renders. */
 enum Subject: int
 {
     /** A player in a recent combat log who has no character here. */
