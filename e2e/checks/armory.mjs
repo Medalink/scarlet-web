@@ -17,6 +17,10 @@ const OWN = ["Ashen-Quill", "Guild-Hopper", "Odd-Section"];
 const CLAIM_ONLY = "Claim-Only";
 const CLAIMED = "Pale-Ember";
 const HIDDEN = "Odd-Section";
+const MEANING = 900006;
+const MILESTONE = "Explore Hearthglen";
+const MILESTONE_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const LATER_LOGIN = "2030-01-01 00:00:00+00";
 const CAP = 50;
 const MAX_BYTES = 1_048_576;
 const RENDER = /^\/game-art\/renders\/[0-9a-f]{40}\.(png|jpg)$/;
@@ -54,6 +58,7 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     const identity = q(`select id from identities where account_id = ${ARMORY_ACCOUNT}`);
     const profile = (kind, race, faction, gender) => `'{"playable_class":{"id":${kind}},"playable_race":{"id":${race}},"faction":{"type":"${faction}"},"gender":{"type":"${gender}"},"ruleset":{"id":2}}'::jsonb`;
     run(`insert into character_claims (identity_id, battlenet_id, name, name_key, hidden, claimed_at, wow_account_id, profile) values (${identity}, 32, '${CLAIMED}', '${CLAIMED.toLowerCase()}', false, now(), 1, ${profile(9, 3, "HORDE", "MALE")}), (${identity}, 77001, '${CLAIM_ONLY}', '${CLAIM_ONLY.toLowerCase()}', false, now(), 1, ${profile(5, 4, "HORDE", "MALE")}), (${identity}, 14, '${HIDDEN}', '${HIDDEN.toLowerCase()}', true, now(), 1, ${profile(2, 1, "ALLIANCE", "FEMALE")})`);
+    run(`insert into bnet_achievements (id, name, category_id, category, account_wide, kind, subject, amount, read_at) values (${MEANING}, '${MILESTONE}', 1, 'Exploration', false, 'zone', 'Hearthglen', null, now())`);
     refresh("Guild-Hopper");
     run("update bnet_characters set expect_id = 4242 where name_key = 'guild-hopper'");
     php(`echo (int) cache()->forget('${key}');`);
@@ -90,6 +95,19 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     expect(answer.guilds.some((guild) => guild.id === GUILD_ID && guild.name === "Lantern Hall" && Array.isArray(guild.members)), "the guild of a character is in the answer with its members");
     expect(!JSON.stringify(answer).includes("_links") && !JSON.stringify(answer).includes("https://"), "a Blizzard body or address is in the answer");
 
+    const history = ashen.history;
+    expectEqual(history.lifetime.map((row) => row.key), ["kills", "quests", "deaths"], "the lifetime rows Blizzard counts");
+    expectEqual(history.lifetime.map((row) => row.total), [3412, 187, 29], "Ashen-Quill's whole-life totals are Blizzard's figures");
+    expect(history.lifetime.every((row) => row.scarlet + row.before_scarlet + row.uncounted === row.total), `a lifetime row's parts do not add up to its total: ${JSON.stringify(history.lifetime)}`);
+    expectEqual(Object.keys(history.lifetime[0]).sort(), ["before_scarlet", "key", "scarlet", "total", "uncounted"], "a lifetime row's keys");
+    expectEqual(Object.keys(history).sort(), ["lifetime", "milestones"], "the keys of a history");
+    const milestone = history.milestones.find((entry) => entry.label === MILESTONE);
+    expect(milestone !== undefined, `the milestone ${MILESTONE} is missing from ${JSON.stringify(history.milestones)}`);
+    expectEqual(Object.keys(milestone).sort(), ["at", "from", "label"], "a milestone's keys");
+    expect(MILESTONE_AT.test(milestone.at), `milestone time ${milestone.at}`);
+    expectEqual(milestone.from, null, "a dated zone achievement is not a snapshot window");
+    expectEqual(named(answer, CLAIM_ONLY).history, undefined, "a name with no Scarlet or Blizzard data has no history");
+
     const served = await fetch(`${ctx.base}${ashen.art.main}`);
     expect(served.status === 200 && served.headers.get("content-type") === "image/png", `the main render path answered ${served.status} ${served.headers.get("content-type")}`);
     const avatar = await fetch(`${ctx.base}${ashen.art.avatar}`);
@@ -119,6 +137,20 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     expect(named(next, "Ashen-Quill").art.avatar !== ashen.art.avatar && RENDER.test(named(next, "Ashen-Quill").art.avatar), "the new avatar is not the answer's");
     expectStatus(await read(me, { "If-None-Match": changed.headers.get("etag") }), 304, `${ROUTE} with the new etag`);
 
+    run(`insert into bnet_character_snapshots (character_id, login_at, level, figures, created_at, updated_at) select id, '${LATER_LOGIN}', 61, '{"stats": {"107": 4000}}'::jsonb, now(), now() from bnet_characters where name_key = 'ashen-quill'`);
+    const progressed = await read(me, { "If-None-Match": changed.headers.get("etag") });
+    const later = bodyOf(progressed, `${ROUTE} after a snapshot was added`);
+    expect(progressed.headers.get("etag") !== changed.headers.get("etag"), "the etag did not change when the history changed");
+    expectEqual(named(later, "Ashen-Quill").history.lifetime.find((row) => row.key === "kills").total, 4000, "the lifetime total follows the latest snapshot");
+
+    const steady = (await read(me)).headers.get("etag");
+    expectEqual((await read(me)).headers.get("etag"), steady, "two polls with nothing changed gave two etags");
+    run(`update bnet_achievements set read_at = read_at + interval '1 day' where id = ${MEANING}`);
+    expectEqual((await read(me)).headers.get("etag"), steady, "the daily read time of the achievement meanings moved the etag");
+    run("update characters set updated_at = coalesce(updated_at, now()) + interval '1 second' where name_key = 'ashen-quill'");
+    const touched = (await read(me)).headers.get("etag");
+    expect(touched !== steady, "the etag did not change when Scarlet's own record of a character changed");
+
     run(`update character_claims set hidden = true where name_key = '${CLAIMED.toLowerCase()}'`);
     const hiddenNow = bodyOf(await read(me), `${ROUTE} after a claim was hidden`);
     expect(named(hiddenNow, CLAIMED) === undefined && !JSON.stringify(hiddenNow).includes(CLAIMED), "a name hidden after the answer was kept is still in it");
@@ -138,6 +170,7 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     expect(gzipped < MAX_BYTES && Buffer.byteLength(capped.text) < MAX_BYTES, `the answer is ${Buffer.byteLength(capped.text)} bytes, ${gzipped} gzipped`);
     console.log(`armory: a full character of the stub is ${each} bytes of JSON (${zlib.gzipSync(Buffer.from(JSON.stringify(named(next, "Ashen-Quill")))).length} gzipped), so 50 are about ${each * CAP} bytes`);
   } finally {
+    run(`delete from bnet_achievements where id = ${MEANING}`);
     run(`delete from install_character where install_id = '${installId}'; delete from characters where name_key like 'cap-%'`);
     try {
       php(`echo (int) cache()->forget('${key}');`);

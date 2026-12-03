@@ -2,10 +2,10 @@
 
 namespace App\View\Character;
 
-use App\Support\Battlenet\AchievementKind;
+use App\Actions\Public\History\TotalLifetime;
+use App\Support\History\HistoryDigest;
 use App\Support\History\HistoryEvent;
 use App\Support\History\HistoryScope;
-use App\Support\History\HistorySource;
 use App\Support\History\LifetimeStat;
 use App\Support\History\StatisticGroup;
 use App\View\Dates;
@@ -17,12 +17,11 @@ use Illuminate\Support\HtmlString;
  * App\Actions\Public\ReadCharacterHistory.
  *
  * @phpstan-import-type Event from HistoryEvent
+ * @phpstan-import-type Lifetime from TotalLifetime
  */
 final class History
 {
     public const int SHOWN = 50;
-
-    private const int MILESTONES = 5;
 
     private const array LABELS = [LifetimeStat::Kills->value => 'Kills', LifetimeStat::Quests->value => 'Quests', LifetimeStat::Deaths->value => 'Deaths'];
 
@@ -52,7 +51,7 @@ final class History
      */
     public static function progression(array $h): ?array
     {
-        $milestones = array_values(array_filter(array_reverse($h['events']), fn (array $event): bool => $event['scope'] === HistoryScope::Character && ($event['kind'] === AchievementKind::Level || $event['source'] === HistorySource::Blizzard)));
+        $milestones = HistoryDigest::milestones($h['events']);
         if ($h['progress'] === [] && $milestones === []) {
             return null;
         }
@@ -66,31 +65,23 @@ final class History
             'rows' => $rows,
             'level' => array_values(array_filter(array_column($points, 'level'), fn (?int $v): bool => $v !== null)),
             'kills' => array_values(array_filter(array_column($points, 'kills'), fn (?int $v): bool => $v !== null)),
-            'milestones' => array_map(self::item(...), array_slice($milestones, 0, self::MILESTONES)),
+            'milestones' => array_map(self::item(...), $milestones),
         ];
     }
 
     /**
-     * @param  list<array<string, mixed>>  $rows
+     * @param  list<Lifetime>  $rows
      * @return list<array{label: string, total: string, split: string|null}>
      */
     private static function lifetime(array $rows): array
     {
         $out = [];
-        foreach ($rows as $row) {
-            if ($row['blizzard'] === null) {
-                continue;
-            }
-            $parts = [];
-            if (($row['scarlet_total'] ?? 0) > 0 && $row['total'] > 0) {
-                $parts[] = Format::number($row['scarlet_total']).' recorded by Scarlet';
-            }
-            if (($row['before_scarlet'] ?? 0) > 0) {
-                $parts[] = Format::number($row['before_scarlet']).' before Scarlet';
-            }
-            if (($row['uncounted'] ?? 0) > 0) {
-                $parts[] = Format::number($row['uncounted']).' not recorded by Scarlet';
-            }
+        foreach (HistoryDigest::lifetime($rows) as $row) {
+            $parts = array_filter([
+                $row['scarlet'] > 0 ? Format::number($row['scarlet']).' recorded by Scarlet' : null,
+                $row['before_scarlet'] > 0 ? Format::number($row['before_scarlet']).' before Scarlet' : null,
+                $row['uncounted'] > 0 ? Format::number($row['uncounted']).' not recorded by Scarlet' : null,
+            ]);
             $out[] = ['label' => self::LABELS[$row['key']], 'total' => Format::number($row['total']), 'split' => $parts === [] ? null : implode(' · ', $parts)];
         }
 

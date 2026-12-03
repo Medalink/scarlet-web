@@ -58,15 +58,16 @@ class ReadCharacterHistory
      * Scarlet's own record joins only when the character is visible to `$viewer` (its page is public or the viewer's
      * account holds it); otherwise the answer is Blizzard's alone.
      *
+     * @param  array<string, mixed>|null  $resolved  the facts `ResolveCharacters` already gave for the name, to save its read
      * @return array{events: list<Event>, lifetime: list<Lifetime>, statistics: list<Statistic>, progress: list<Progress>}|null
      */
-    public function handle(string $name, ?int $viewer = null): ?array
+    public function handle(string $name, ?int $viewer = null, ?array $resolved = null): ?array
     {
         if ($this->hidden->hides($name)) {
             return null;
         }
         $key = Character::keyFor($name);
-        $facts = $this->characters->handle([$key])[$key]->facts ?? [];
+        $facts = $resolved ?? $this->characters->handle([$key])[$key]->facts ?? [];
         $held = isset($facts[Fact::Id->value]) ? $this->held($key, (int) $facts[Fact::Id->value]) : null;
         $character = Character::query()->where('name_key', $key)->first(['id', 'name_key', 'class', 'first_level', 'first_seen_at', 'is_public', 'account_id']);
         if ($character !== null && ! $character->visibleTo($viewer)) {

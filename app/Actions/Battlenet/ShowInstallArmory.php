@@ -4,10 +4,12 @@ namespace App\Actions\Battlenet;
 
 use App\Models\Install;
 use App\Support\Battlenet\ArmoryAnswer;
+use App\Support\Battlenet\ArmoryHistoryPrint;
 use App\Support\Battlenet\ArmoryNames;
 use App\Support\Battlenet\ArmoryRevision;
 use App\Support\Battlenet\CatalogKind;
 use App\Support\Battlenet\Fact;
+use App\Support\Battlenet\ResolvedCharacter;
 use App\Support\EntityTag;
 use App\Support\PackedAnswer;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -31,6 +33,7 @@ class ShowInstallArmory
         private readonly ResolveCharacters $resolve,
         private readonly ListGuildRosters $rosters,
         private readonly ListCatalogNames $catalog,
+        private readonly ReadArmoryHistory $history,
     ) {}
 
     /**
@@ -74,7 +77,9 @@ class ShowInstallArmory
     private function build(Install $install, string $revision): string
     {
         $names = ArmoryNames::of($install);
+        $prints = ArmoryHistoryPrint::of(array_keys($names), $install->account_id);
         $resolved = $this->resolve->handle(array_keys($names));
+        $histories = $this->history->handle($names, array_map(fn (ResolvedCharacter $character): array => $character->facts, $resolved), $install->account_id, $prints);
         $characters = [];
         $guildIds = [];
         $ids = array_fill_keys(array_keys(self::NAME_KEYS), []);
@@ -83,7 +88,7 @@ class ShowInstallArmory
             if (isset($facts[Fact::Stats->value])) {
                 $facts[Fact::Stats->value] = (object) $facts[Fact::Stats->value];
             }
-            $characters[] = ['name' => $names[$key], ...$facts, 'src' => $character->src];
+            $characters[] = ['name' => $names[$key], ...$facts, 'src' => $character->src, ...(isset($histories[$key]) ? ['history' => $histories[$key]] : [])];
             $guildIds[] = $character->facts[Fact::Guild->value]['id'] ?? null;
             $ids['stat'] = [...$ids['stat'], ...array_keys($character->facts[Fact::Stats->value] ?? [])];
             $ids['ach'] = [...$ids['ach'], ...array_column($character->facts[Fact::Achievements->value] ?? [], 0)];

@@ -402,6 +402,10 @@ only `name` and `src`.
     "stats": {"900100": 12}, "ach": [[900006, 1700000000]], "quests_done": 2,
     "rep": [[900072, 5000, 5]], "titles": [900001], "title": 900001, "kills": 44,
     "mounts": [9], "pets": [4], "toys": [12],
+    "history": {
+      "lifetime": [{"key": "kills", "total": 3412, "scarlet": 120, "before_scarlet": 3000, "uncounted": 292}],
+      "milestones": [{"at": "2026-03-03T18:00:00Z", "from": null, "label": "Reached level 10"}]
+    },
     "src": {"id": "battlenet", "class": "battlenet", "level": "battlenet"}
   }],
   "guilds": [{"id": 900077, "name": "Lantern Hall", "faction": "alliance", "ruleset": "normal", "members": [["Name-Surname", 60, 2, 1, 1]]}],
@@ -434,6 +438,7 @@ in the answer.
 | `titles`, `title` | the title ids the character has, and the active one |
 | `kills` | honorable kills |
 | `mounts`, `toys`, `pets` | mount ids, toy ids and battle pet species ids |
+| `history` | the character's unified history, as `/c/{name}` shows it (docs/DESIGN.md, History); left out when the site holds none. `lifetime`: a row for each of `kills`, `quests` and `deaths` that Blizzard counts, `{key, total, scarlet, before_scarlet, uncounted}`, where `total` is the whole-life figure and `scarlet + before_scarlet + uncounted` is `total`. `milestones`: the latest 5 level and Blizzard events of the character, newest first, `{at, from, label}`; `at` and `from` are UTC ISO-8601, and `from` is set only when the site saw the moment between two snapshot logins ("between `from` and `at`"), else `null`. Read for the install's account, so its owner sees their private characters; a client that predates it ignores it |
 | `src` | where each fact came from, by key: `battlenet` (the stored profile) or `claim` (the character claim) |
 
 The `guilds` members are `[name, level, class id, race id, rank]`, in name order.
@@ -447,7 +452,9 @@ one, else the claim's Battle.net id, else any. A name that changed hands is left
 body built. Send it back as `If-None-Match` (weak tags and lists are understood): when it still names the answer the
 reply is `304` with no body and costs a handful of aggregate queries. Otherwise the body is built once under a lock
 and kept, gzipped, for a day or until the tag changes. The answer is `private, no-cache`. A guild member's own level
-moves the tag only with the next roster read.
+moves the tag only with the next roster read. The tag also moves with the history's sources: the characters' uploaded
+sessions, last change, last seen time and visibility, their snapshots, the content of the stored achievement meanings
+(not their daily read time), and the install's account.
 
 Size: three real level 10+ characters read on 2026-12-03 were 3.4 to 4.2 KB of JSON each (1.4 to 1.8 KB gzipped),
 with 16 to 28 achievements and 61 to 95 statistics; an achievement adds about 12 bytes. 50 such characters are about

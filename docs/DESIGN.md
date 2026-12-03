@@ -2522,6 +2522,23 @@ and account, so the app keeps the same facts the pages show. One Action resolves
 precedence table kept as data (`Fact::order()`), and the answer carries the source of each fact. The tag is worked out
 from a few aggregates, so a repeated read costs no body build. Fields, tag and size are in [API.md](API.md).
 
+Each character carries a `history` (`ReadArmoryHistory`): the Lifetime rows Blizzard counts and the latest 5
+character-scope milestones of `ReadCharacterHistory`, each milestone with `from` when it is a snapshot window, read for
+the install's account so the owner sees their private characters. The website's pages and the answer pick the milestones
+and split a Lifetime total in one place (`HistoryDigest`), so they cannot drift apart. The key is additive; a client that
+predates it ignores it, and the app shows its own figures when it is missing. The snapshot points are not in the answer,
+since no client reads them.
+
+The history is kept for each name under a fingerprint of what it is read from (`ArmoryHistoryPrint`: the character's
+update time and whether the viewer sees it, its claim, Blizzard's profile, snapshots, section count and latest section
+read, the claim's other characters, and the achievement meanings), under a key of the viewer, so a rebuild after a
+session upload reads again only the names that changed. The fingerprints are taken before the characters' facts are
+resolved, so a source that moves during a build leaves an older fingerprint and the next build reads that name again. A
+read that fails on the database fails the build. The body is kept under the revision (`ArmoryRevision`), which moves with the same sources from aggregates only: the
+characters' `updated_at` (set by every store of a session), `sessions_decoded`, last seen time, visibility and first
+level, the snapshots' count and latest login, the content of the achievement meanings (their daily `read_at` is not
+part of it), and the install's account. A poll that holds the tag costs no history read.
+
 ### Privacy
 
 Every body read is public on Blizzard's own pages. The site holds no token of a player: the app token is the site's
