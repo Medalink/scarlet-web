@@ -13,7 +13,6 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
     <svg class="dl-stage-art" data-dl-art preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
     <div class="wrap dl-hero">
     <div class="dl-hero-copy">
-      <p @class(['dl-pill', 'is-beta' => $first['isBeta']]) data-dl-pill>{{ $first['pill'] }}</p>
       <h1 id="h1" class="sc-title dl-h1">Every kill, drop, and mile.<br><em>Yours to keep.</em></h1>
       <p class="dl-lead">Scarlet records what you do in WoW Forever and keeps it on your PC: sessions, maps, loot and {{ $page['featCount'] }} rarity feats. Uploading to the website is optional and off until you turn it on.@if ($app['installer']) The installer needs no administrator rights.@endif</p>
       <div class="dl-dock"@if (count($channels) > 1) data-dl-channels="{{ json_encode($channels, JSON_THROW_ON_ERROR) }}"@endif>

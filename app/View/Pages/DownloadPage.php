@@ -15,7 +15,7 @@ use App\View\Dates;
  * @phpstan-import-type Download from AppDownload
  * @phpstan-import-type Build from AppDownload
  *
- * @phpstan-type Channel array{key: string, label: string, version: string|null, tabHref: string, pill: string, buttonLabel: string, href: string, isBeta: bool, meta: string, links: list<array{label: string, href: string}>}
+ * @phpstan-type Channel array{key: string, label: string, version: string|null, tabHref: string, buttonLabel: string, href: string, isBeta: bool, meta: string, links: list<array{label: string, href: string}>}
  * @phpstan-type Preview array{character: array{name: string, line: string, progressPct: int, nextLevel: string, pace: string, treasury: string}, xpLevels: list<list<int>>, trail: array{zone: string, summary: string, tape: list<string>}, clock: string, tape: list<string>, feats: list<array{key: string, glyph: string, name: string, tier: int, tierLabel: string, pct: int}>}
  */
 final class DownloadPage
@@ -67,11 +67,6 @@ final class DownloadPage
             'label' => $key === ReleaseNotesPage::CHANNEL_BETA ? 'Beta' : 'Release',
             'version' => $build['version'],
             'tabHref' => $tabHref,
-            'pill' => match (true) {
-                $installer === null => 'Windows desktop app & addon',
-                $isBeta => "v{$version}{$day} · Early access build",
-                default => "v{$version}{$day} · Signed & ready",
-            },
             'buttonLabel' => match (true) {
                 $installer === null => 'Download from GitHub',
                 $isBeta => 'Download beta for Windows',

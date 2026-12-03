@@ -139,7 +139,6 @@ function liveTape(win) {
 const dock = document.querySelector('[data-dl-channels]');
 if (dock) {
     const channels = JSON.parse(dock.dataset.dlChannels);
-    const pill = document.querySelector('[data-dl-pill]');
     const cta = dock.querySelector('[data-dl-cta]');
     const meta = dock.querySelector('[data-dl-meta]');
     const links = dock.querySelector('[data-dl-links]');
@@ -158,10 +157,6 @@ if (dock) {
             }
             tab.removeAttribute('aria-current');
         });
-        if (pill) {
-            pill.textContent = channel.pill;
-            pill.classList.toggle('is-beta', channel.isBeta);
-        }
         if (cta) {
             cta.href = channel.href;
             cta.classList.toggle('beta', channel.isBeta);
