@@ -14,9 +14,9 @@ class Claims extends Component
 {
     use ActsForAccount;
 
-    public function setHidden(int $claim, bool $hidden, SetClaimHidden $set): void
+    public function setShown(int $claim, bool $shown, SetClaimHidden $set): void
     {
-        $set->handle($this->account(), $claim, $hidden);
+        $set->handle($this->account(), $claim, ! $shown);
     }
 
     public function render(ShowClaims $claims): View

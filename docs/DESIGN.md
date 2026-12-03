@@ -2729,7 +2729,11 @@ that unlinked install, and its uploads get `409 name_held` until the link is con
 files and sends them again, and the linked install's next manifest holds the character again (e2e
 `anUnlinkedInstallGetsItsClaimedNameBackOnceLinked`).
 
-**Hidden.** Each claim on `/account/privacy` has a switch "Hide my name on other players' pages" (`SetClaimHidden`).
+**Hidden.** Each claim on `/account/privacy` has a switch "Show Name-Surname on other players' pages", on by default,
+with the state ("Shown" or "Hidden") and the line "Off: other players' pages show “a player” in place of Name-Surname,
+and its Battle.net data is deleted." beside it; its `setShown` calls `SetClaimHidden` with the opposite. The switch reads on for a
+shown name, like the Public page switch, because a switch that read on for hidden was taken for "claim this character"
+and hid every name of the account that claimed (owner, 2026-12-03).
 A hidden name:
 
 - `/players/{Name-Surname}` answers 404, and no page links it: the fight table, death hits, the top player of a fight

@@ -51,6 +51,14 @@ async function listed(ctx, jar) {
   return new Map([...page.text.matchAll(CLAIM_ROW)].map(([, id, name]) => [name, Number(id)]));
 }
 
+async function switchState(ctx, jar, name) {
+  const page = expectStatus(await ctx.http.request(PRIVACY, { jar, headers: { Accept: "text/html" } }), 200, `GET ${PRIVACY}`);
+  const id = (await listed(ctx, jar)).get(name);
+  const row = page.text.split(`wire:key="c-${id}"`)[1]?.split("sc-set-row")[0] ?? "";
+  const input = row.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0] ?? "";
+  return { state: row.match(/class="sc-state[^"]*">([^<]+)</)?.[1], on: /\schecked/.test(input), label: input.match(/aria-label="([^"]+)"/)?.[1], body: row.includes("Off: other players") };
+}
+
 async function setHidden(ctx, jar, name, hidden) {
   const id = (await listed(ctx, jar)).get(name);
   if (id === undefined) throw new Error(`the privacy page lists no claim of ${name} to switch`);
@@ -65,9 +73,9 @@ async function setHidden(ctx, jar, name, hidden) {
     method: "POST",
     jar,
     headers: { "Content-Type": "application/json", "X-Livewire": "1", Accept: "application/json" },
-    body: JSON.stringify({ _token: csrf, components: [{ snapshot, updates: {}, calls: [{ path: "", method: "setHidden", params: [id, hidden] }] }] }),
+    body: JSON.stringify({ _token: csrf, components: [{ snapshot, updates: {}, calls: [{ path: "", method: "setShown", params: [id, !hidden] }] }] }),
   });
-  expectStatus(answer, 200, `the Livewire call setHidden of ${name}`);
+  expectStatus(answer, 200, `the Livewire call setShown of ${name}`);
 }
 
 async function bossFight(ctx) {
@@ -101,6 +109,8 @@ export async function aHiddenClaimedNameLeavesTheFightAndThePlayerPage(ctx) {
     if (!before.text.includes(shown(HIDDEN)) || !before.html.includes(`href="/players/${HIDDEN}"`)) throw new Error(`${route} should name ${shown(HIDDEN)} before any claim`);
 
     if ((await claim(ctx, jar, [{ id: HIDDEN_WRONG_ID, name: HIDDEN }])) !== 1) throw new Error("the claim of one character should say it claimed 1");
+    const fresh = await switchState(ctx, jar, HIDDEN);
+    if (fresh.state !== "Shown" || !fresh.on || !fresh.body || !String(fresh.label).startsWith("Show ")) throw new Error(`a new claim should read Shown with its switch on, a Show label and the visible Off line, saw ${JSON.stringify(fresh)}`);
     await setHidden(ctx, jar, HIDDEN, true);
     const wrong = await fightText(ctx, route);
     if (wrong.text.includes(shown(HIDDEN))) throw new Error(`${route} should hide ${shown(HIDDEN)} even when the claim's id is not the tail of the log's GUID`);
@@ -108,6 +118,8 @@ export async function aHiddenClaimedNameLeavesTheFightAndThePlayerPage(ctx) {
     await claim(ctx, jar, [{ id: HIDDEN_ID, name: HIDDEN }]);
     await setHidden(ctx, jar, HIDDEN, true);
     expectStatus(await ctx.http.page(`/players/${HIDDEN}`), 404, `GET /players/${HIDDEN} while hidden`);
+    const off = await switchState(ctx, jar, HIDDEN);
+    if (off.state !== "Hidden" || off.on) throw new Error(`a hidden claim should read Hidden with its switch off, saw ${JSON.stringify(off)}`);
     const hidden = await fightText(ctx, route);
     if (hidden.text.includes(shown(HIDDEN))) throw new Error(`${route} should not print ${shown(HIDDEN)} while hidden`);
     if (hidden.html.includes(`/players/${HIDDEN}`)) throw new Error(`${route} should not link /players/${HIDDEN} while hidden`);
