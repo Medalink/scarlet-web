@@ -16,7 +16,7 @@ use App\View\Dates;
  * @phpstan-import-type Build from AppDownload
  *
  * @phpstan-type Channel array{key: string, label: string, version: string|null, tabHref: string, pill: string, buttonLabel: string, href: string, isBeta: bool, meta: string, links: list<array{label: string, href: string}>}
- * @phpstan-type Preview array{character: array{name: string, line: string, progressPct: int, nextLevel: string, pace: string, treasury: string}, xpLevels: list<list<int>>, toast: array{key: string, glyph: string, tier: int, tierLabel: string, name: string, desc: string}, trail: array{zone: string, summary: string, tape: list<string>}, clock: string, tape: list<string>, feats: list<array{key: string, glyph: string, name: string, tier: int, tierLabel: string, pct: int}>}
+ * @phpstan-type Preview array{character: array{name: string, line: string, progressPct: int, nextLevel: string, pace: string, treasury: string}, xpLevels: list<list<int>>, trail: array{zone: string, summary: string, tape: list<string>}, clock: string, tape: list<string>, feats: list<array{key: string, glyph: string, name: string, tier: int, tierLabel: string, pct: int}>}
  */
 final class DownloadPage
 {
@@ -94,7 +94,6 @@ final class DownloadPage
         return [
             'character' => ['name' => 'Maren Ashlow', 'line' => 'Lv 38 Warrior · 4d 0h played', 'progressPct' => 64, 'nextLevel' => '3h 59m', 'pace' => '12.8k XP/h', 'treasury' => '68g 24s'],
             'xpLevels' => [[3, 1, 2, 1], [4, 1, 3, 1], [4, 2, 3, 2], [5, 2, 3, 2], [5, 3, 4, 2], [6, 3, 4, 3], [6, 4, 5, 3], [7, 4, 5, 3], [7, 5, 5, 4], [8, 5, 6, 4], [8, 6, 6, 4], [9, 6, 7, 5], [9, 7, 7, 5], [10, 7, 8, 5], [10, 8, 8, 6], [11, 8, 9, 6]],
-            'toast' => ['key' => 'unbroken', 'glyph' => 'shield', 'tier' => 3, 'tierLabel' => 'EPIC', 'name' => 'Unbroken', 'desc' => '35 levels reached without dying'],
             'trail' => [
                 'zone' => 'Stranglethorn Vale · 38m session',
                 'summary' => '126 kills · +8,100 XP · Lv 38',

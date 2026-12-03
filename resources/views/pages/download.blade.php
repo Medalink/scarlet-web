@@ -36,7 +36,6 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
       </ul>
     </div>
 
-    <div class="dl-visual">
     <div class="dl-win" data-dl-win>
       <div class="dl-win-bar">
         <span class="dl-brand"><span class="sc-mark" aria-hidden="true"></span><b>Scarlet</b></span>
@@ -93,11 +92,6 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
         </div>
         <a href="/feats" class="dl-browse">Browse all {{ $page['featCount'] }} feats</a>
       </div>
-    </div>
-    <div class="dl-toast">
-      <x-crest :glyph="$preview['toast']['glyph']" :feat-key="$preview['toast']['key']" :tier="$preview['toast']['tier']" :size="48" :label="$preview['toast']['name'].', '.ucfirst(strtolower($preview['toast']['tierLabel']))" />
-      <span><small>{{ $preview['toast']['tierLabel'] }} FEAT</small><b>{{ $preview['toast']['name'] }}</b><em>{{ $preview['toast']['desc'] }}</em></span>
-    </div>
     </div>
     </div>
   </section>

@@ -43,7 +43,6 @@
 .dl-page .dl-facts li { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .dl-page .dl-facts li::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--accent); rotate: 45deg; }
 
-.dl-page .dl-visual { position: relative; min-width: 0; }
 .dl-page .dl-win { min-width: 0; border: 1px solid var(--line2); border-radius: 6px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; background: var(--win); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 44px 90px -24px rgba(0, 0, 0, 0.75), 0 18px 36px -18px rgba(0, 0, 0, 0.6); overflow: hidden; }
 .dl-page .dl-win-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .dl-page .dl-brand { display: inline-flex; flex: none; align-items: center; gap: 9px; font-size: 17px; }
@@ -53,7 +52,7 @@
 .dl-page .dl-win-tabs { display: flex; flex-wrap: nowrap; gap: 4px; margin-left: auto; min-width: 0; }
 .dl-page .dl-win-tabs button { padding: 5px 10px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: 600 13.5px/1 var(--body); cursor: pointer; white-space: nowrap; }
 .dl-page .dl-win-tabs button.on { background: var(--card); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
-.dl-page .dl-pane { grid-area: 2 / 1; min-width: 0; padding: 20px 20px 48px; min-height: 430px; }
+.dl-page .dl-pane { grid-area: 2 / 1; min-width: 0; padding: 20px; min-height: 430px; }
 .dl-page .dl-pane.is-off { visibility: hidden; opacity: 0; }
 .dl-page .dl-pane-trail, .dl-page .dl-pane-feats { display: flex; flex-direction: column; }
 .dl-page .dl-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -77,10 +76,7 @@
 .dl-page .dl-col:last-child { opacity: 1; }
 .dl-page .dl-col i { display: block; width: 100%; }
 .dl-page .dl-legend { margin-top: 8px; font-size: 13px; }
-.dl-page .dl-toast { position: absolute; left: 12px; bottom: -26px; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); padding: 8px 16px 8px 8px; border: 1px solid #a75fe0; border-radius: 4px; background: var(--card); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7); }
-@media (min-width: 1024px) { .dl-page .dl-toast { left: -28px; bottom: -38px; } }
 @media (prefers-reduced-motion: no-preference) {
-  .dl-page .dl-toast { animation: sc-toast-in 200ms var(--ease-out) 900ms both; }
   .dl-page .dl-rec i { animation: dl-pulse 1.6s ease-in-out infinite; }
   .dl-page .dl-col { animation: dl-grow 420ms var(--ease-out) calc(var(--i) * 20ms) both; }
   .dl-page .dl-tape p.is-new { animation: dl-line 200ms var(--ease-out) both; }
@@ -89,10 +85,6 @@
 @keyframes dl-pulse { 50% { opacity: 0.35; scale: 0.8; } }
 @keyframes dl-grow { from { transform: scaleY(0); } }
 @keyframes dl-line { from { opacity: 0; translate: 0 6px; } }
-.dl-page .dl-toast span { display: grid; min-width: 0; }
-.dl-page .dl-toast small { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; color: #a75fe0; }
-.dl-page .dl-toast b { font-size: 16px; color: var(--fg); }
-.dl-page .dl-toast em { font-style: normal; font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
 
 .dl-page .dl-map { position: relative; flex: 1 1 auto; min-height: 240px; border-radius: 4px; background: var(--bg) var(--contours) center / 900px auto; border: 1px solid var(--line); overflow: hidden; }
 .dl-page .dl-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -171,4 +163,4 @@
 .dl-page .dl-band .sc-h { font-size: 42px; }
 .dl-page .dl-band-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
 .dl-page .dl-band-btn { height: 46px; padding: 0 22px; font-size: 18px; }
-@media (max-width: 520px) { .dl-page .dl-band { padding: 24px 16px; } .dl-page .dl-band .sc-h { font-size: 34px; } .dl-page .dl-cta { padding: 0 18px; font-size: 18px; } .dl-page .dl-pane { padding: 14px 14px 48px; } }
+@media (max-width: 520px) { .dl-page .dl-band { padding: 24px 16px; } .dl-page .dl-band .sc-h { font-size: 34px; } .dl-page .dl-cta { padding: 0 18px; font-size: 18px; } .dl-page .dl-pane { padding: 14px; } }
