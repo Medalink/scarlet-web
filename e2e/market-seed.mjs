@@ -19,8 +19,9 @@ import { Skip } from "./support.mjs";
 export const MARKET_PREFIX = "e2e.";
 const MARKETS = ["a", "b"].map((name) => `${MARKET_PREFIX}${name}`);
 
-/** The UTC day `offset` days from today, `YYYY-MM-DD`. */
+/** The UTC day `offset` days from today, `YYYY-MM-DD`; an absolute date passes through. */
 export function utcDay(offset = 0) {
+  if (typeof offset === "string") return offset;
   const day = new Date();
   day.setUTCHours(0, 0, 0, 0);
   day.setUTCDate(day.getUTCDate() + offset);
@@ -56,7 +57,8 @@ const quoted = (value) => `'${String(value).replace(/[^0-9A-Za-z.\-]/g, "")}'`;
 
 /**
  * Seed, run and clean up. `prices` is a list of `{ item, day, market, median, median7d }` where `day` is an offset
- * from today in days (negative for the past), `market` is 0 or 1 and `median7d` and `sold` (units sold a day times ten)
+ * from today in days (negative for the past) or an absolute `YYYY-MM-DD` date, which does not move when the run crosses
+ * 00:00 UTC; `market` is 0 or 1 and `median7d` and `sold` (units sold a day times ten)
  * may be null or left out. `items` is a list of
  * `{ item, sell, bind, quality }` rows of the item table, for the vendor and bind rules; an item with no row is worth its
  * market price alone.

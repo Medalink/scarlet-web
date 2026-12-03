@@ -19,16 +19,14 @@ const ROOTS = ["/map", "/professions", "/professions?scope=mine"];
 
 const price = (item, day, median) => ({ item, day, market: 0, median, median7d: null });
 
-const on = (date) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${utcDay(0)}T00:00:00Z`)) / 86_400_000);
-
 const FIXTURE = {
   prices: [
-    price(COPPER_ORE, on("2026-11-20"), 100), price(COPPER_ORE, on("2026-11-21"), 120), price(COPPER_ORE, -1, 5000),
-    price(SMALLFISH, on("2026-11-21"), 200), price(SMALLFISH, -1, 150),
-    price(LIGHT_LEATHER, on("2026-11-27"), 150), price(LIGHT_LEATHER, -1, 200),
-    price(LINEN_CLOTH, on("2026-11-29"), 60), price(LINEN_CLOTH, 0, 100),
+    price(COPPER_ORE, "2026-11-20", 100), price(COPPER_ORE, "2026-11-21", 120), price(COPPER_ORE, -1, 5000),
+    price(SMALLFISH, "2026-11-21", 200), price(SMALLFISH, -1, 150),
+    price(LIGHT_LEATHER, "2026-11-27", 150), price(LIGHT_LEATHER, -1, 200),
+    price(LINEN_CLOTH, "2026-11-29", 60), price(LINEN_CLOTH, 0, 100),
     price(EMBER_ORE, -1, 400), price(FROST_ORE, -1, 100),
-    price(SHARPENING_STONE, on("2026-11-20"), 50), price(SHARPENING_STONE, -1, 80),
+    price(SHARPENING_STONE, "2026-11-20", 50), price(SHARPENING_STONE, -1, 80),
   ],
   items: [],
 };
@@ -36,9 +34,9 @@ const FIXTURE = {
 const RECORD_START = "2026-11-22";
 const SINCE_FIRST_SESSION = {
   prices: [
-    price(COPPER_ORE, on(RECORD_START), 100), price(COPPER_ORE, -1, 5000),
-    price(SMALLFISH, on(RECORD_START), 200), price(SMALLFISH, -1, 150),
-    price(EMBER_ORE, on("2026-11-29"), 400),
+    price(COPPER_ORE, RECORD_START, 100), price(COPPER_ORE, -1, 5000),
+    price(SMALLFISH, RECORD_START, 200), price(SMALLFISH, -1, 150),
+    price(EMBER_ORE, "2026-11-29", 400),
   ],
   items: [],
 };
