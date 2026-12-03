@@ -161,10 +161,11 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     const other = bodyOf(await ctx.client.armory(), `${ROUTE} from another install`);
     expect(other.characters.every((entry) => ![...OWN, CLAIM_ONLY, CLAIMED].includes(entry.name)), "another install's answer holds this install's characters");
 
-    run(`insert into characters (name, name_key) select 'Cap-' || initcap(chr(97 + n / 26) || chr(97 + n % 26)), lower('Cap-' || chr(97 + n / 26) || chr(97 + n % 26)) from generate_series(0, 54) as n; insert into install_character (install_id, character_id, created_at) select '${installId}', id, now() from characters where name_key like 'cap-%'`);
+    run(`insert into characters (name, name_key, is_public) select 'Cap-' || initcap(chr(97 + n / 26) || chr(97 + n % 26)), lower('Cap-' || chr(97 + n / 26) || chr(97 + n % 26)), true from generate_series(0, 54) as n; insert into install_character (install_id, character_id, created_at) select '${installId}', id, now() from characters where name_key like 'cap-%'`);
     const capped = await read(me);
     const many = bodyOf(capped, `${ROUTE} with 58 characters`);
     expectEqual(many.characters.length, CAP, "the answer is cut at 50 characters");
+    expectEqual(many.characters.filter((entry) => entry.name.startsWith("Cap-") && "history" in entry).map((entry) => entry.name), [], "a public character with no events and no Blizzard figure has a history key");
     const gzipped = zlib.gzipSync(Buffer.from(capped.text)).length;
     const each = Buffer.byteLength(JSON.stringify(named(next, "Ashen-Quill")));
     expect(gzipped < MAX_BYTES && Buffer.byteLength(capped.text) < MAX_BYTES, `the answer is ${Buffer.byteLength(capped.text)} bytes, ${gzipped} gzipped`);

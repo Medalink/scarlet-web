@@ -72,6 +72,9 @@ class ReadArmoryHistory
                 'label' => $event['label'],
             ], HistoryDigest::milestones($read['events'])),
         ];
+        if ($shaped !== null && $shaped['lifetime'] === [] && $shaped['milestones'] === []) {
+            $shaped = null;
+        }
         Cache::put(ArmoryAnswer::historyKey($viewer, $key), ['print' => $print, 'history' => $shaped], self::KEPT_SECONDS);
 
         return $shaped;
