@@ -1717,6 +1717,32 @@ the log's 22 numbers other than 0, and armor is the last. The log names no stat,
 links `/c/{name}` when a character of that name exists and is public (`characters.is_public`), and the character page
 links `/players/{name}` when a combatant of its name exists.
 
+**Blizzard's profile on `/players/{Name-Surname}`** (`docs/comps/player.html`, `player-roster.html`; read by
+`ReadPlayerArmory` from the same stores as the character record, Battle.net game data). A name whose claim is hidden
+answers 404 before anything is read, so no Blizzard fact of it is shown. A name with a stored Blizzard profile (the
+profile's id is the one the site expects under the name, as `ResolveCharacters` checks it) gets the profile head: the
+avatar image (`bnet_characters.avatar_file`, shown only when there is one), level, race, class, faction, the ruleset,
+the guild with the member's rank (`rank 4`), and "Last seen" from the profile's last login. The guild name links the
+guild page (`BnetGuild::pathOf`). The avatar sits left of the name (`page-head`'s opt-in `lead` slot,
+`resources/css/player.css`). Under the head
+come the totals from logs (fights logged, dungeons, first and last logged), then **Gear** (width 8, "Blizzard, read
+<ago>"): each equipped slot with the item's name in its quality colour linking `/items/{id}` and the item level, and
+the average item level over the items that have one; and **Talents** (width 4, "Blizzard"): every tree of the
+character's class with the points spent in it, most first, and "Spent X of Y points", where Y is the character's level
+less 9 (the first point comes at level 10) and never less than X. Fights and Latest loadout follow as they are, tagged
+"From logs". Blizzard's equipment has no item level, so levels come from the item dictionary uploads fill
+(`items.item_level`); an item without one shows "–" and is left out of the average, and when no item has one the Item
+level column and the average are left out.
+Names come from `bnet_catalog` kind `item`, else `names`, else `Item <id>`. A name with no Blizzard facts and a combatant shows the
+page as it was, with none of this.
+
+A name with no combatant is not a 404 when the site knows it from Blizzard: a stored profile gives the head, gear and
+talents above and "No fights logged with this player" in place of the fights; a name that only sits in a guild roster
+(`bnet_guild_members`) gives the roster page: level, race, class, guild, rank and "Guild roster read <ago>" from the
+guild's `roster_at`, and the same note. A name no combatant, profile or roster holds is still a 404. The names of races,
+classes and talent trees are not in the stored rows (only ids); `battlenet:names` (daily) reads them from Blizzard's
+static game data into `bnet_catalog`, and a page leaves out a word whose name it has not read yet.
+
 **Logged fights on `/encounters/{id}`.** A module under Drops, newest first, 20 fights whose `encounter_ids` hold the id
 as one element of the comma list, each with when, instance, kill or wipe, length, players and the fight's top damage
 player (name and amount, from the same elected figures). The page is a page when there is a drop or a fight; the
@@ -2057,7 +2083,7 @@ means the name changed hands since the last read: the stored sections and the pr
 | --- | --- |
 | `bnet_characters` | One row per region and name: tier, `battlenet_id`, `expect_id`, level, class, race, gender, faction, `ruleset_id`, achievement points, `last_login_at`, `last_modified`, `sections_login_at`, `main_file`, `avatar_file`, `seen_at`, `checked_at`, `next_at`, `misses`. Unique on `(region, name_key)`; index on `next_at` |
 | `bnet_character_sections` | One trimmed `jsonb` body per character and section, with `fetched_at`. Primary key `(character_id, section)`, deleted with the character |
-| `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation` |
+| `bnet_catalog` | The names bodies leave out, by `(kind, id)`: `stat`, `achievement`, `title`, `reputation`, `item` (from an equipped item's body), and `race`, `class` and `specialization` (from Blizzard's static data, Names of races, classes and talent trees). `parent_id` is the class of a `specialization` |
 | `bnet_guilds` | One row per region and guild: `id`, `region`, Blizzard's `battlenet_id` (unique on `(region, battlenet_id)`, since Blizzard's ids repeat across regions), `slug`, `name`, faction, `ruleset_id`, `member_count`, `created_ts`, the roster's `last_modified`, `roster_at`, `checked_at`, `next_at`, `misses` |
 | `bnet_guild_members` | One row per guild and character: `(guild_id, name_key)` is the key, with `name`, `battlenet_id`, level, class, race and rank. Deleted with the guild; index on `name_key` |
 
@@ -2088,6 +2114,17 @@ path, tiers, required keys, trim).
 | Mounts | 12 | `collections/mounts` |
 | Pets | 13 | `collections/pets` |
 | Toys | 14 | `collections/toys` |
+
+### Names of races and talent trees
+
+A profile, a roster member and a specialization hold ids, and no stored row holds the name of a race or a talent tree.
+Forever has races of its own (ids 95 and 96 are Skyborne), so no list of race names is written in code: `battlenet:names`
+(daily, `ReadPlayableNames`) reads the static namespace's `data/wow/playable-race/index`, `playable-class/index`,
+`playable-specialization/index` and the nine `playable-class/{id}` bodies (each lists its class's specializations) and
+upserts the names into `bnet_catalog`: kinds `race` and `specialization`, the last with `parent_id` set to its class.
+Classes are the nine of `PlayerClass`, by `PlayerClass::fromBattlenet`. The `Equipment` section sends each equipped item's name to the catalog as kind `item` (the body has no item level:
+its `level` is the level the item requires). Pages read the names through `ListCatalogNames` and leave out a word whose
+name is missing.
 
 ### When a profile is read again
 
@@ -2144,7 +2181,8 @@ ascending by default, then level, then name) and filtered by class (`?class=`); 
 below level 10 is listed and dimmed, a member with a public Scarlet character links `/c/{name}` with a "Scarlet" tag,
 and every other member links `/players/{name}`. A member whose player hid the name is neither listed nor counted
 (Claims with Battle.net; the comp's "a player" rows are not drawn). Class and race come from Blizzard's ids
-(`PlayerClass::fromBattlenet`, `PlayerRace`); a member whose id neither knows is listed with no class and no race. The
+(`PlayerClass::fromBattlenet`, and the race names `battlenet:names` keeps in `bnet_catalog`); a member whose id neither
+knows is listed with no class and no race. The
 page is cached like the other public pages and the sitemap does not list guilds: it lists the pages the search covers,
 and a guild is not a search kind.
 
@@ -2556,7 +2594,7 @@ links the second identity, so the lane can have two accounts claim one name. `e2
 | Gold, mail, trades, auctions of a character | no, even on a public page, unless the owner also switches "show economy" on | yes | |
 | Other players' names | yes, as the game gave them | yes | Chat carries counts only. A pseudonym from an old part with no `pn` line reads "a player" |
 | A combat log fight (`/fights/{id}`) | yes, whoever uploaded it | yes | Public even when the character that uploaded it is private: the uploader is one combatant among many and the page names no upload. The owner can reverse this pick. A player can still switch the `combatlog` sharing group off, which takes their upload out of the fight (Combat log fights) |
-| A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net) |
+| A player seen in a log (`/players/{Name-Surname}`) | yes, any combatant, uploader or not, unless the player claimed the name with Battle.net and hid it | yes | The page lists the player's fights and latest loadout and links `/c/{name}` only when a character of that name exists and is public. A hidden name answers 404 and reads "a player" on other players' pages (Claims with Battle.net). A name with no logged fight is a page too when Blizzard's profile or a guild roster holds it: head, gear and talents, or the roster head, from the same public facts as `/c/{name}` and the guild page, never for a hidden name |
 | Claimed characters | no | yes, on `/account/privacy` | Each claim's Battle.net character id, `Name-Surname` and entry as Battle.net gave it, and its hide switch; the BattleTag beside the linked Battle.net on `/account`. No token |
 | Guild names of other players | yes | yes | |
 | A guild (`/guilds/{slug}`) | yes, any stored guild of the region | yes | The roster of the guild Blizzard publishes, without the names their players hid (Claims with Battle.net). A member links `/c/{name}` only when that character is public |
@@ -2819,7 +2857,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 | `/spells/{id}` | Public. What the client says a spell is (`spells`: cast time, range, cost, passive, description, icon id) and, for a recipe, what it makes and needs. A spell with a name, facts or a recipe has a page. The talent tables on a character's talents page and on a spec page link each talent's spell here; the drawn tree does not link yet |
 | `/encounters/{id}` | Public. The items a boss encounter dropped, from `boss_loot`. A drop is counted once per uploader group: rows of one encounter and item within 10 minutes are one drop, and the uploader who saw most of them gives the count. An encounter has no name in the data, so the page says `Encounter <id>`. A **Logged fights** module lists the combat log fights of the encounter, newest first, with the top damage player of each (Combat log fights, Fight and player pages); an encounter with fights and no drops is still a page |
 | `/fights/{id}` | Public. One combat log fight counted once however many players uploaded it: the head, every player with damage, healing, damage taken, deaths, interrupts and dispels, the creatures fought, and per player the spells, deaths and auras (Combat log fights, Fight and player pages). Public even when the uploader's character is private (Privacy). 404 for an id no fight has |
-| `/players/{Name-Surname}` | Public. A player seen in any upload's combat log, uploader or not: the fights they appear in, newest first and keyset-paged, and the gear, talents and stats of their latest loadout. Links `/c/{name}` when a public character of that name exists. 404 for a name no combatant has and for a name its player hid (Claims with Battle.net) |
+| `/players/{Name-Surname}` | Public. A player seen in any upload's combat log, uploader or not: the fights they appear in, newest first and keyset-paged, and the gear, talents and stats of their latest loadout. Links `/c/{name}` when a public character of that name exists. A name with Blizzard's profile or a guild roster row also shows it: head, gear and talents, or the roster page (Combat log fights, Fight and player pages). 404 for a name no combatant, profile or roster holds and for a name its player hid (Claims with Battle.net) |
 | `/guilds/{slug}` | Public. A stored Battle.net guild of the region at `{Blizzard's slug}-{battlenet_id}`: its faction, ruleset, member count and roster time, the members by class and the roster, 50 a page, sortable and filterable by class (Battle.net game data, Guilds). A bare id or a stale slug answers a 301 to the stored address; an unknown id is a 404 |
 | `/map` | The world map: one seamless map, zoomable down to a zone, with heat from paths, deaths and kills (see Maps). `?character=Name-Surname` is one character's own map (Personal maps), for every viewer who may see that character's page and a 404 for everyone else, noindex. A Timelapse mode beside the layers plays the last 24 whole UTC hours of play zone by zone on the Survey sheet (Maps, Timelapse); the personal map has none |
 | `/account/map` | Private, signed in only: the personal map of every character of the account, private ones included (Personal maps). Declared with `->defaults(ScopeRequest::OWN, true)` and `cache.headers:private;no_store`, noindex, not in the sitemap |

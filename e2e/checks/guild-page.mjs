@@ -2,7 +2,7 @@
  * GET /guilds/{slug} against the guilds the bnet check has read from the stand-in for Blizzard: the roster of Lantern Hall
  * as its v2 read left it, a second guild of the same name with 55 members, an empty guild and a guild of another region.
  * It runs inside the bnet check (which owns the stub, the settings and the clean-up) through `guildPage`, and removes every
- * row it made. Every read carries a `v` value of its own, which the edge cache keeps in its key, so no read finds an
+ * row it made but the two race names it reads, which `battlenet:names` keeps the same. Every read carries a `v` value of its own, which the edge cache keeps in its key, so no read finds an
  * answer an earlier read or an earlier run left behind.
  */
 
@@ -13,7 +13,7 @@ const HALL = "lantern-hall";
 const BIG_ID = 900055;
 const EMPTY_ID = 900056;
 const OTHER_REGION_ID = 900078;
-const ACCOUNT = 9990004;
+export const GUILD_ACCOUNT = 9990006;
 const SHOWN = "ashen-quill";
 const HIDDEN = "new-face";
 const BIG = 55;
@@ -50,6 +50,7 @@ export async function guildPage({ ctx, run }) {
   const big = `/guilds/${HALL}-${BIG_ID}`;
 
   try {
+    run("insert into bnet_catalog (kind, id, name) values ('race', 1, 'Human'), ('race', 2, 'Orc') on conflict (kind, id) do nothing");
     run(`insert into bnet_guilds (battlenet_id, region, slug, name, faction, ruleset_id, roster_at, next_at, created_at, updated_at) values (${BIG_ID}, 'us', '${HALL}', 'Lantern Hall', 'horde', 2, now() - interval '2 hours', now() + interval '2 days', now(), now()), (${EMPTY_ID}, 'us', 'quiet-hall', 'Quiet Hall', 'alliance', 2, null, now() + interval '2 days', now(), now()), (${OTHER_REGION_ID}, 'eu', '${HALL}', 'Lantern Hall', 'alliance', 2, now(), now() + interval '2 days', now(), now())`);
     run(`insert into bnet_guild_members (guild_id, name_key, name, level, class_id, race_id, rank) select g.id, 'roster-' || lpad(i::text, 2, '0'), 'Roster-' || lpad(i::text, 2, '0'), i, case when i % 2 = 0 then 8 else 2 end, 1 + i % 2, case when i = ${BIG} then 0 else i % 5 + 1 end from bnet_guilds g, generate_series(1, ${BIG}) i where g.region = 'us' and g.battlenet_id = ${BIG_ID}`);
 
@@ -67,8 +68,8 @@ export async function guildPage({ ctx, run }) {
     expectEqual(rowsOf(stillPrivate).filter((row) => row.scarlet).length, 0, "a character with is_public false gets no Scarlet tag");
 
     run(`update characters set is_public = true where name_key = '${SHOWN}'`);
-    run(`insert into accounts (id) values (${ACCOUNT}); insert into identities (account_id, provider, subject, created_at) values (${ACCOUNT}, 'battlenet', 'e2e-guild', now())`);
-    const identity = run(`select id from identities where account_id = ${ACCOUNT}`).trim();
+    run(`insert into accounts (id) values (${GUILD_ACCOUNT}); insert into identities (account_id, provider, subject, created_at) values (${GUILD_ACCOUNT}, 'battlenet', 'e2e-guild', now())`);
+    const identity = run(`select id from identities where account_id = ${GUILD_ACCOUNT}`).trim();
     run(`insert into character_claims (identity_id, battlenet_id, name, name_key, hidden, claimed_at, wow_account_id, profile) values (${identity}, 42, 'New-Face', '${HIDDEN}', true, now(), 1, '{}'::jsonb)`);
     const after = await ok(hall, "a guild page with a public and a hidden member");
     const second = textOf(after);
@@ -119,6 +120,6 @@ export async function guildPage({ ctx, run }) {
     const target = new URL(stale.headers.get("location") ?? "/", ctx.base);
     expectEqual([stale.status, target.pathname, target.search], [301, hall, "?sort=level"], "a stale slug redirects to the canonical segment and keeps the query");
   } finally {
-    run(`delete from character_claims where name_key = '${HIDDEN}'; delete from identities where account_id = ${ACCOUNT}; delete from accounts where id = ${ACCOUNT}; update characters set is_public = false where name_key = '${SHOWN}'; delete from bnet_guilds where battlenet_id in (${BIG_ID}, ${EMPTY_ID}, ${OTHER_REGION_ID})`);
+    run(`delete from character_claims where name_key = '${HIDDEN}'; delete from identities where account_id = ${GUILD_ACCOUNT}; delete from accounts where id = ${GUILD_ACCOUNT}; update characters set is_public = false where name_key = '${SHOWN}'; delete from bnet_guilds where battlenet_id in (${BIG_ID}, ${EMPTY_ID}, ${OTHER_REGION_ID})`);
   }
 }

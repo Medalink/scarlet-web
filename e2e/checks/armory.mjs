@@ -7,7 +7,7 @@
 
 import zlib from "node:zlib";
 import { InstallClient } from "../client.mjs";
-import { GUILD_ID } from "../bnet-stub.mjs";
+import { GUILD_ID, ITEMS } from "../bnet-stub.mjs";
 import { expectError, expectStatus } from "../support.mjs";
 
 export const ARMORY_ACCOUNT = 9990003;
@@ -75,7 +75,7 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     expect(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(ashen.last_login), `last login ${ashen.last_login}`);
     expectEqual(ashen.guild.id, GUILD_ID, "the guild");
     expect(RENDER.test(ashen.art.main) && RENDER.test(ashen.art.avatar), `render paths ${JSON.stringify(ashen.art)}`);
-    expectEqual(ashen.gear.map((row) => row[0] + ":" + row[1]), ["HEAD:1001", "CHEST:1002"], "gear as [slot, item, ...]");
+    expectEqual(ashen.gear.map((row) => row[0] + ":" + row[1]), [`HEAD:${ITEMS.head}`, `CHEST:${ITEMS.chest}`], "gear as [slot, item, ...]");
     expectEqual(ashen.ach, [[900006, 1_700_000_000], [900007, 1_700_100_000]], "completed achievements as [id, unix seconds]");
     expectEqual([ashen.quests_done, ashen.title, ashen.titles, ashen.kills, ashen.vitals, ashen.mounts, ashen.pets, ashen.toys], [2, 900001, [900001], 44, [1200, 300], [9], [4], [12]], "counts and ids of the other sections");
     expectEqual(ashen.stats, { 900100: 12, 900101: 3 }, "statistics as a map by id");

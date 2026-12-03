@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/dungeons.css',
                 'resources/css/tailwind.css',
                 'resources/css/sessions.css',
+                'resources/css/player.css',
                 'resources/css/talent-frame.css',
                 'resources/css/landing.css',
                 'resources/css/download.css',

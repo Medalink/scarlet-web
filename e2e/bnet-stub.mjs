@@ -39,6 +39,11 @@ const LAST_LOGIN = Date.now() - 2 * DAY_MS;
 export const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 export const JPG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
 
+export const ITEMS = { head: 900301, chest: 900302 };
+export const TREES = [[900401, "Ember Path"], [900402, "Lantern Path"], [900403, "Ash Path"]];
+const RACES = [[1, "Human"], [900501, "Hollow Folk"]];
+const CLASSES = [[2, "Paladin"]];
+
 const name = (value) => ({ name: value });
 const link = { self: { href: "https://stub.invalid/self" } };
 const character = (id, key) => ({ key: link.self, name: key, id });
@@ -63,8 +68,9 @@ export function profile(id, key, extra = {}) {
 
 export function sections(id, key, assets = "https://render.invalid", avatar = "v1") {
   const who = character(id, key);
-  const item = (slot, itemId) => ({
+  const item = (slot, itemId, itemName) => ({
     item: { id: itemId },
+    name: itemName,
     slot: { type: slot, ...name(slot) },
     quantity: 1,
     context: 1,
@@ -80,7 +86,7 @@ export function sections(id, key, assets = "https://render.invalid", avatar = "v
     transmog: { item: { id: 9999 }, display_string: "Transmog" },
   });
   return {
-    equipment: { _links: link, character: who, equipped_items: [item("HEAD", 1001), item("CHEST", 1002)] },
+    equipment: { _links: link, character: who, equipped_items: [item("HEAD", ITEMS.head, "Candle Cowl"), item("CHEST", ITEMS.chest, "Candle Tunic")] },
     "character-media": { _links: link, character: who, assets: [{ key: "avatar", value: `${assets}/assets/avatar-${avatar}.jpg` }, { key: "main-raw", value: `${assets}/assets/main.png` }] },
     achievements: {
       _links: link,
@@ -108,7 +114,7 @@ export function sections(id, key, assets = "https://render.invalid", avatar = "v
     specializations: {
       _links: link,
       character: who,
-      specialization_groups: [{ is_active: true, specializations: [{ specialization: { id: 5, ...name("Holy") }, spent_points: 31, talents: [{ talent: { id: 77 }, talent_rank: 2 }] }] }],
+      specialization_groups: [{ is_active: true, specializations: [{ specialization: { id: TREES[0][0], ...name(TREES[0][1]) }, spent_points: 31, talents: [{ talent: { id: 77 }, talent_rank: 2 }] }] }],
     },
     reputations: { _links: link, character: who, reputations: [{ faction: { id: 900072, ...name("Stormwind") }, standing: { raw: 5000, value: 500, max: 3000, tier: 5, name: "Honored" } }] },
     titles: { _links: link, character: who, titles: [{ id: 900001, ...name("Private") }], active_title: { id: 900001, ...name("Private") } },
@@ -118,6 +124,18 @@ export function sections(id, key, assets = "https://render.invalid", avatar = "v
     "collections/pets": { _links: link, pets: [{ species: { id: 4, ...name("Cat") }, level: 5, quality: { type: "COMMON" } }], unlocked_battle_pet_slots: 3 },
     "collections/toys": { _links: link, toys: [{ toy: { id: 12, ...name("Ball") } }] },
   };
+}
+
+const named = (list) => list.map(([id, label]) => ({ key: link.self, id, name: label }));
+
+export function playableIndex(kind) {
+  if (kind === "race") return { _links: link, races: named(RACES) };
+  if (kind === "class") return { _links: link, classes: named(CLASSES) };
+  return { _links: link, character_specializations: named(TREES) };
+}
+
+export function playableClass(id) {
+  return { _links: link, id, specializations: named(TREES) };
 }
 
 const ROSTER_MODIFIED = { v1: LAST_MODIFIED, v2: "Wed, 02 Dec 2026 10:00:00 GMT", bad: "Thu, 03 Dec 2026 10:00:00 GMT" };
@@ -252,6 +270,13 @@ function serve(port) {
       return send(200, { access_token: TOKEN, token_type: "bearer", expires_in: 86_399 });
     }
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { code: 401, type: "BLZWEBAPI00000401" });
+    const playable = url.pathname.match(/^\/data\/wow\/playable-(race|class|specialization)\/index$/);
+    if (playable) return send(200, playableIndex(playable[1]));
+    const playableClassMatch = url.pathname.match(/^\/data\/wow\/playable-class\/(\d+)$/);
+    if (playableClassMatch) {
+      if (!CLASSES.some(([id]) => id === Number(playableClassMatch[1]))) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
+      return send(200, playableClass(Number(playableClassMatch[1])));
+    }
     const index = url.pathname.match(/^\/data\/wow\/ruleset\/\d+\/auctions\/$/);
     if (index) return send(200, auctionIndex(), { "last-modified": new Date(auctionStamp * 1000).toUTCString() });
     const houseMatch = url.pathname.match(/^\/data\/wow\/ruleset\/\d+\/auctions\/(\d+)(\/commodities)?$/);

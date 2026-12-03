@@ -20,21 +20,36 @@ class ShowPlayer
 
     private const string OLDER_THAN = '(f.first_start_at, f.id) < (?::timestamptz, ?::bigint)';
 
-    public function __construct(private readonly FightTotals $totals, private readonly FightListing $listing, private readonly ResolveNames $names, private readonly HiddenPlayers $hidden) {}
+    public function __construct(private readonly FightTotals $totals, private readonly FightListing $listing, private readonly ResolveNames $names, private readonly HiddenPlayers $hidden, private readonly ReadPlayerArmory $armory) {}
 
     /**
      * What `/players/{name}` shows (docs/DESIGN.md, Combat log fights, Fight and player pages): a player seen in any
      * upload's combat log, their fights newest first from the place of `$cursor`, and the loadout of the newest fight that
-     * has one. When two GUIDs carry the name, the one seen last is the player. Null for a name no combatant has and for a
-     * name its player hid (docs/DESIGN.md, Claims with Battle.net).
+     * has one. When two GUIDs carry the name, the one seen last is the player. `armory` is what Blizzard's data adds
+     * (`ReadPlayerArmory`), with the dungeons the fights were in. A name no combatant has but Blizzard's data holds
+     * answers with a null `player` and no fights. Null for a name its player hid (docs/DESIGN.md, Claims with Battle.net)
+     * and for a name nothing holds.
      *
-     * @return array{player: array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int}, character: string|null, fights: list<array<string, mixed>>, older: FightCursor|null, newer: FightCursor|null, loadout: array<string, mixed>|null}|null
+     * @return array{player: array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int}|null, character: string|null, fights: list<array<string, mixed>>, older: FightCursor|null, newer: FightCursor|null, loadout: array<string, mixed>|null, armory: array<string, mixed>|null, dungeons: int}|null
      */
     public function handle(string $name, ?FightCursor $cursor): ?array
     {
-        $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first();
-        if ($player === null || $this->hidden->hides((string) $player->name)) {
+        if ($this->hidden->hides($name)) {
             return null;
+        }
+        $player = DB::table('combatants')->where('name', $name)->orderByDesc('last_seen_at')->orderByDesc('id')->first();
+        $armory = $this->armory->handle($name);
+        if ($player === null) {
+            return $armory === null ? null : [
+                'player' => null,
+                'character' => Character::query()->where('name_key', Character::keyFor($name))->where('is_public', true)->value('name'),
+                'fights' => [],
+                'older' => null,
+                'newer' => null,
+                'loadout' => null,
+                'armory' => $armory,
+                'dungeons' => 0,
+            ];
         }
         $page = $this->fights((int) $player->id, $cursor);
         $figures = $this->totals->of(array_column($page['fights'], 'id'), (int) $player->id);
@@ -53,7 +68,18 @@ class ShowPlayer
             'older' => $page['older'],
             'newer' => $page['newer'],
             'loadout' => $this->loadout((int) $player->id),
+            'armory' => $armory,
+            'dungeons' => $armory === null ? 0 : $this->dungeons((int) $player->id),
         ];
+    }
+
+    /** How many dungeons the player's fights were in: the distinct instance ids of the fights' instance keys. */
+    private function dungeons(int $combatant): int
+    {
+        $keys = DB::table('fight_combatants as fc')->join('fights as f', 'f.id', '=', 'fc.fight_id')->where('fc.combatant_id', $combatant)
+            ->whereNotNull('f.instance_key')->distinct()->pluck('f.instance_key');
+
+        return $keys->map(fn (mixed $key): ?int => $this->listing->instance((string) $key))->filter()->unique()->count();
     }
 
     /** @return array{fights: list<array<string, mixed>>, older: FightCursor|null, newer: FightCursor|null} */

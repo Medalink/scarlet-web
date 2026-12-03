@@ -18,20 +18,25 @@ final class PlayerPage
      */
     public static function from(array $r): array
     {
-        /** @var array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int} $player */
+        /** @var array{id: int, name: string, class: string|null, first: Carbon, last: Carbon, fights: int}|null $player */
         $player = $r['player'];
-        $name = Format::characterName($player['name']);
-        $path = FightRows::playerPath($player['name']);
+        /** @var array<string, mixed>|null $held */
+        $held = $r['armory'];
+        $stored = $player['name'] ?? (string) ($held['name'] ?? '');
+        $name = Format::characterName($stored);
+        $path = FightRows::playerPath($stored);
+        $armory = $held === null ? null : PlayerArmory::from($held, $player, $r['dungeons'], $r['character'], $name);
 
         return [
             'name' => $name,
             'title' => $name,
-            'description' => $name.' in WoW Forever: the fights logged with them, their latest gear, talents and stats.',
-            'class' => $player['class'],
-            'className' => Format::className($player['class']),
-            'fights' => Format::count($player['fights'], 'fight'),
-            'first' => Dates::moment($player['first']),
-            'last' => Dates::moment($player['last']),
+            'description' => $armory['description'] ?? $name.' in WoW Forever: the fights logged with them, their latest gear, talents and stats.',
+            'class' => $player['class'] ?? null,
+            'className' => Format::className($player['class'] ?? null),
+            'fights' => $player === null ? '' : Format::count($player['fights'], 'fight'),
+            'first' => $player === null ? null : Dates::moment($player['first']),
+            'last' => $player === null ? null : Dates::moment($player['last']),
+            'armory' => $armory,
             'character' => $r['character'] === null ? null : '/c/'.rawurlencode($r['character']),
             'table' => FightRows::table($r['fights'], self::columns(), self::cells(...)),
             'older' => $r['older'] instanceof FightCursor ? $path.'?'.$r['older']->query() : null,

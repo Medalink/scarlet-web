@@ -19,11 +19,16 @@ final class SectionTrim
             return null;
         }
         $kept = [];
+        $names = [];
         foreach ($items as $item) {
             $slot = self::str($item, 'slot', 'type');
             $id = self::int($item, 'item', 'id');
             if ($slot === null || $id === null) {
                 return null;
+            }
+            $name = self::str($item, 'name');
+            if ($name !== null) {
+                $names[] = ['kind' => CatalogKind::Item, 'id' => $id, 'name' => $name];
             }
             $kept[] = array_filter([
                 'slot' => $slot,
@@ -42,7 +47,7 @@ final class SectionTrim
             ], fn (mixed $value): bool => $value !== null && $value !== []);
         }
 
-        return new Trimmed($kept);
+        return new Trimmed($kept, $names);
     }
 
     /** @param  array<string, mixed>  $body */

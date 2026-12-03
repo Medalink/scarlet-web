@@ -11,7 +11,7 @@
  * site with DRIFT_SITE). Prints one line per scenario and no character names. Exit 0 no drift, 1 drift, 2 transport failure.
  */
 import { auctionCommodities, auctionHouse, auctionIndex, MAPPED_HOUSE } from "./auction-fixtures.mjs";
-import { GUILDS, guild, profile, roster, sections } from "./bnet-stub.mjs";
+import { GUILDS, guild, playableClass, playableIndex, profile, roster, sections } from "./bnet-stub.mjs";
 
 const { BATTLENET_CLIENT_ID: id, BATTLENET_CLIENT_SECRET: secret, BATTLENET_REGION: region } = process.env;
 if (!id || !secret || !region) {
@@ -177,6 +177,19 @@ async function guildScenarios(bearer, ref) {
   }
 }
 
+async function playableScenarios(bearer) {
+  const namespace = `static-forever-${region}`;
+  for (const kind of ["race", "class", "specialization"]) {
+    const index = await api(bearer, `data/wow/playable-${kind}/index`, {}, namespace);
+    report(`playable ${kind} index`, index.status === 200 ? drift(playableIndex(kind), index.body) : [`$: the API answered ${index.status}`]);
+  }
+  const classes = await api(bearer, "data/wow/playable-class/index", {}, namespace);
+  const first = classes.body?.classes?.at(0);
+  if (!first) return report("playable class", ["$: the class index lists no class"]);
+  const body = await api(bearer, `data/wow/playable-class/${first.id}`, {}, namespace);
+  report("playable class", body.status === 200 ? drift(playableClass(first.id), body.body) : [`$: the API answered ${body.status}`]);
+}
+
 const HOUSE_TRIES = 4;
 
 async function auctionScenarios(bearer) {
@@ -200,6 +213,7 @@ async function auctionScenarios(bearer) {
 try {
   const bearer = await token();
   await auctionScenarios(bearer);
+  await playableScenarios(bearer);
   const { samples, count } = await pick(bearer);
   console.log(`picked ${samples.length} characters of level ${MIN_LEVEL} or more from ${count} public ones`);
   if (samples.length === 0) throw new Transport("no public character of level 10 or more was readable");

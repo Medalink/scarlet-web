@@ -5,7 +5,6 @@ namespace App\View\Pages;
 use App\Actions\Public\ShowGuild;
 use App\Support\GuildSort;
 use App\Support\PlayerClass;
-use App\Support\PlayerRace;
 use App\View\Dates;
 use App\View\Format;
 use Illuminate\Support\Carbon;
@@ -97,7 +96,7 @@ final class GuildPage
     }
 
     /**
-     * @param  array{name: string, level: int, class: PlayerClass|null, race: PlayerRace|null, rank: int|null, scarlet: string|null}  $member
+     * @param  array{name: string, level: int, class: PlayerClass|null, race: string|null, rank: int|null, scarlet: string|null}  $member
      * @return array<string, mixed>
      */
     private static function row(array $member): array
@@ -110,7 +109,7 @@ final class GuildPage
             'scarlet' => $member['scarlet'] !== null,
             'level' => (string) $member['level'],
             'className' => $member['class']?->label() ?? '',
-            'race' => $member['race']?->label() ?? '',
+            'race' => $member['race'] ?? '',
             'rank' => match ($member['rank']) {
                 null => '–',
                 0 => 'Guild Master',

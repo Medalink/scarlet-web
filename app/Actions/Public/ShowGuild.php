@@ -2,19 +2,22 @@
 
 namespace App\Actions\Public;
 
+use App\Actions\Battlenet\ListCatalogNames;
 use App\Models\BnetGuild;
 use App\Models\BnetGuildMember;
 use App\Models\Character;
 use App\Models\CharacterClaim;
 use App\Models\RulesetKind;
+use App\Support\Battlenet\CatalogKind;
 use App\Support\GuildSort;
 use App\Support\PlayerClass;
-use App\Support\PlayerRace;
 use Illuminate\Support\Carbon;
 
 class ShowGuild
 {
     public const int PER_PAGE = 50;
+
+    public function __construct(private readonly ListCatalogNames $catalog) {}
 
     /**
      * What `/guilds/{slug}` shows (docs/DESIGN.md, Battle.net game data, Guilds): the stored guild of the region whose id the
@@ -22,7 +25,7 @@ class ShowGuild
      * one page of them sorted and filtered by class. A member's `scarlet` is the name of its public Scarlet character. Null for
      * an id no stored guild of the region has.
      *
-     * @return array{guild: array{segment: string, name: string, faction: string|null, ruleset: string|null, roster_at: Carbon|null}, members: int, cap: int, public: int, classes: array<string, int>, shown: int, page: int, rows: list<array{name: string, level: int, class: PlayerClass|null, race: PlayerRace|null, rank: int|null, scarlet: string|null}>}|null
+     * @return array{guild: array{segment: string, name: string, faction: string|null, ruleset: string|null, roster_at: Carbon|null}, members: int, cap: int, public: int, classes: array<string, int>, shown: int, page: int, rows: list<array{name: string, level: int, class: PlayerClass|null, race: string|null, rank: int|null, scarlet: string|null}>}|null
      */
     public function handle(string $segment, GuildSort $sort, bool $descending, ?PlayerClass $class, int $page): ?array
     {
@@ -36,11 +39,12 @@ class ShowGuild
             ->get(['name_key', 'name', 'level', 'class_id', 'race_id', 'rank']);
         $public = $stored->isEmpty() ? [] : Character::query()->where('is_public', true)
             ->whereIn('name_key', BnetGuildMember::query()->where('guild_id', $guild->id)->select('name_key'))->pluck('name', 'name_key')->all();
+        $races = $this->catalog->handle([CatalogKind::Race->value => array_values(array_map(fn (BnetGuildMember $member): int => $member->race_id, $stored->all()))])[CatalogKind::Race->value] ?? [];
         $members = $stored->map(fn (BnetGuildMember $member): array => [
             'name' => $member->name,
             'level' => $member->level,
             'class' => PlayerClass::fromBattlenet($member->class_id),
-            'race' => PlayerRace::tryFrom($member->race_id),
+            'race' => $races[$member->race_id] ?? null,
             'rank' => $member->rank,
             'scarlet' => isset($public[$member->name_key]) ? (string) $public[$member->name_key] : null,
         ])->all();
@@ -107,7 +111,7 @@ class ShowGuild
             GuildSort::Name => mb_strtolower($member['name']),
             GuildSort::Level => $member['level'],
             GuildSort::Class_ => $member['class']?->label() ?? '',
-            GuildSort::Race => $member['race']?->label() ?? '',
+            GuildSort::Race => $member['race'] ?? '',
             GuildSort::Rank => $member['rank'] ?? PHP_INT_MAX,
         };
     }
