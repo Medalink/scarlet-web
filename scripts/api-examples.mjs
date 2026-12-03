@@ -88,7 +88,7 @@ if (strangers.length) {
 
 const page = await get(`${base}/developers`);
 if (page.status !== 200) throw new Error(`/developers answered ${page.status}`);
-const decode = (text) => text.replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#039;", "'");
+const decode = (text) => text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#039;", "'").replaceAll("&amp;", "&");
 const lines = [...page.text.matchAll(/<section class="ep" id="ep-([a-z0-9-]+)">[\s\S]*?<pre class="json">curl (?:-H &quot;[^&]*&quot; )?([^<\s]+)<\/pre>/g)].map(([, name, url]) => [name, decode(url)]);
 if (lines.length === 0) throw new Error("the developers page lists no curl line");
 

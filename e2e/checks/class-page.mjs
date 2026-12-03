@@ -21,8 +21,8 @@ export function tokensOf(html) {
     .replace(/<(script|style)[\s\S]*?<\/\1>/g, " ")
     .replace(/<[^>]+>/g, "|")
     .replaceAll("&#039;", "'")
-    .replaceAll("&amp;", "&")
     .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&")
     .split("|")
     .map((token) => token.replace(/\s+/g, " ").trim())
     .filter((token) => token !== "");
