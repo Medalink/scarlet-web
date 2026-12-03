@@ -44,6 +44,21 @@ enum Section: int
         };
     }
 
+    /** Sections that change with play are read at each new login; the rest at most once a week. */
+    public function cadence(): Cadence
+    {
+        return match ($this) {
+            self::Equipment, self::AchievementStatistics, self::Reputations, self::Professions, self::Specializations, self::Statistics => Cadence::Login,
+            self::Media, self::Achievements, self::Quests, self::Mounts, self::Pets, self::Toys, self::Titles, self::PvpSummary => Cadence::Weekly,
+        };
+    }
+
+    /** @return list<self> */
+    public static function withCadence(Cadence $cadence): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $section): bool => $section->cadence() === $cadence));
+    }
+
     /**
      * The top-level keys every body of this section has, empty or not; a body without them is not the shape this code reads.
      *

@@ -22,7 +22,7 @@ class BattlenetStatusCommand extends Command
     {
         $this->line('client: '.($client->enabled() ? 'on, region '.$client->region() : 'off (no client id)'));
         $paused = $pacer->pausedFor();
-        $this->line('requests: '.($paused === null ? 'running' : "paused for {$paused} s"));
+        $this->line('requests: '.($paused === null ? 'running' : "paused for {$paused} s").sprintf(', %d of %d this hour (ceiling %d), %d reserved by queued reads', $pacer->usedThisHour(), (int) config('scarlet.battlenet.requests_per_hour_budget'), (int) config('scarlet.battlenet.requests_per_hour_ceiling'), $pacer->reserved()));
 
         foreach (Subject::cases() as $tier) {
             $rows = BnetCharacter::query()->where('tier', $tier->value);

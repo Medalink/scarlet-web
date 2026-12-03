@@ -17,6 +17,7 @@ import { runner } from "../market-seed.mjs";
 import { CLIENT_ID, CLIENT_SECRET, GUILD_ID, ITEMS, JPG, PNG } from "../bnet-stub.mjs";
 import { snapshotsFollowTheReads } from "./bnet-snapshots.mjs";
 import { HISTORY_ACCOUNTS, HISTORY_NAMES, historyCleanup, historyMergesTheSources } from "./bnet-history.mjs";
+import { cadence } from "./bnet-cadence.mjs";
 import { Skip } from "../support.mjs";
 import { ARMORY_ACCOUNT, armoryAnswer } from "./armory.mjs";
 import { GUILD_ACCOUNT, guildPage } from "./guild-page.mjs";
@@ -59,6 +60,7 @@ const LOGGED = [
   ["Late-Comer", "0000000C"],
 ];
 const SECTIONS = 14;
+const MEDIA = 2;
 
 export function expect(condition, message) {
   if (!condition) throw new Error(message);
@@ -182,7 +184,7 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(q("select count(*) from information_schema.columns where (table_name = 'bnet_characters' and column_name in ('guild_id', 'guild_slug', 'guild_name')) or (table_name = 'characters' and column_name like 'armory%')"), 0, "the character tables hold no Armory or guild column");
     expectEqual(q(`select g.battlenet_id || ',' || g.name || ',' || g.region || ',' || coalesce(g.roster_at::text, 'none') || ',' || m.level || ',' || m.class_id || ',' || m.race_id || ',' || coalesce(m.rank::text, 'none') from bnet_guilds g join bnet_guild_members m on m.guild_id = g.id where m.name_key = 'ashen-quill'`), `${GUILD_ID},Lantern Hall,us,none,60,2,1,none`, "the profile's guild and the member row, with no rank until a roster is read");
     expect(row("Ashen-Quill", "last_modified is not null and sections_login_at = last_login_at and checked_at is not null") === "t", "a stored read keeps the Last-Modified, the login its sections follow and the time it was read");
-    expectEqual(hoursAhead("Ashen-Quill"), 24, "an Uploader who logged in lately is read again in a day");
+    expectEqual(hoursAhead("Ashen-Quill"), 720, "a read puts an Uploader's next read 30 days out");
     expectEqual(sectionCount("Ashen-Quill"), SECTIONS, "an Uploader keeps every section");
     expectEqual(q("select count(*) from bnet_character_sections where body::text like '%_links%' or body::text like '%transmog%' or body::text like '%display_string%'"), 0, "no section keeps _links, a transmog or a display string");
     expectEqual(body("Ashen-Quill", 11), "[100, 300]", "completed quests are a sorted list of ids");
@@ -225,10 +227,10 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     expectEqual(stub.assetRequests().length, 2, "an address already stored is not asked for again");
     expectEqual(sectionCount("Pale-Ember"), SECTIONS, "a Logged player keeps every section");
     expectEqual(q("select string_agg(s.section::text, ',' order by s.section) from bnet_character_sections s join bnet_characters c on c.id = s.character_id where c.name_key = 'pale-ember'"), Array.from({ length: SECTIONS }, (_, index) => index + 1).join(","), "the Logged sections are all fourteen");
-    expectEqual(hoursAhead("Pale-Ember"), 24, "a Logged player who logged in lately is read again in a day");
+    expectEqual(hoursAhead("Pale-Ember"), 720, "a read puts a Logged player's next read 30 days out");
 
     stub.setAvatar("v2");
-    run("update bnet_characters set sections_login_at = null where name_key = 'ashen-quill'");
+    run(`update bnet_characters set sections_login_at = null where name_key = 'ashen-quill'; update bnet_character_sections set fetched_at = now() - interval '8 days' where section = ${MEDIA} and character_id in (select id from bnet_characters where name_key = 'ashen-quill')`);
     refresh("Ashen-Quill");
     const newAvatar = `${sha1(`${stub.origin}/assets/${AVATAR("v2")}`)}.jpg`;
     expectEqual(row("Ashen-Quill", "main_file || ',' || avatar_file"), `${mainFile},${newAvatar}`, "a changed address stores a new file and leaves the full-body render alone");
@@ -311,7 +313,9 @@ export async function commandsReadTheProfilesAndSections(ctx) {
     const profilesBefore = stub.profileRequests("pale-ember").length;
     artisanWith({ ...settings, QUEUE_CONNECTION: "sync" }, "battlenet:enqueue");
     expectEqual(stub.profileRequests("pale-ember").length, profilesBefore + 1, "enqueue picks the due character and its job reads it");
-    expectEqual(row("Pale-Ember", "next_at > now() + interval '23 hours'"), "t", "the job set the next read");
+    expectEqual(row("Pale-Ember", "next_at > now() + interval '29 days'"), "t", "the job set the next read");
+
+    await cadence({ run, q, row, stub, settings });
 
     await rulesets({ run, q, row, settings });
     await playerPage({ ctx, run, q, artisan });

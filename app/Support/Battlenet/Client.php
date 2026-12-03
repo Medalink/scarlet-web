@@ -182,6 +182,7 @@ final class Client
             $request = $request->withHeaders(['If-Modified-Since' => $ifModifiedSince]);
         }
         $base = str_replace('{region}', $region, (string) config('scarlet.battlenet.api_url'));
+        $this->pacer->record();
 
         return $request->get(rtrim($base, '/').'/'.ltrim($path, '/'), ['locale' => config('scarlet.battlenet.locale')]);
     }

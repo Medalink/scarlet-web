@@ -25,7 +25,7 @@ class BattlenetRefreshCommand extends Command
         $name = $this->argument('name');
         $ids = is_string($name)
             ? BnetCharacter::query()->where('region', $client->region())->where('name_key', mb_strtolower($name))->pluck('id')->all()
-            : array_keys($pick->handle((int) $this->option('limit')));
+            : array_keys($pick->handle((int) $this->option('limit'), PHP_INT_MAX));
         $counts = [];
         foreach ($ids as $id) {
             $outcome = $refresh->handle((int) $id);

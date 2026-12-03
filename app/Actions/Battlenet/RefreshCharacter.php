@@ -49,7 +49,7 @@ class RefreshCharacter
 
         return match ($result->outcome) {
             Outcome::Ok => $this->read($character, $result),
-            Outcome::NotModified => $this->stored($character),
+            Outcome::NotModified => $this->stored($character, unchanged: true),
             Outcome::Missing => $this->absent($character),
             Outcome::Transient => $this->later($character, $result),
             Outcome::Refused => $this->refused($character),
@@ -94,9 +94,11 @@ class RefreshCharacter
         return $this->stored($character);
     }
 
-    private function stored(BnetCharacter $character): Outcome
+    private function stored(BnetCharacter $character, bool $unchanged = false): Outcome
     {
-        $character->fill(['misses' => 0, 'checked_at' => now(), 'next_at' => $this->rules->afterRead($character->last_login_at)]);
+        $checkedAt = now();
+        $next = $unchanged ? $this->rules->afterNotModified($character->tier, $character->seen_at, $character->checked_at) : $this->rules->afterRead();
+        $character->fill(['misses' => 0, 'checked_at' => $checkedAt, 'next_at' => $next]);
         $character->save();
         $sections = $this->sections->handle($character);
         if ($sections->outcome === Outcome::Ok) {

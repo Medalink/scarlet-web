@@ -21,6 +21,7 @@ const MEANING = 900006;
 const MILESTONE = "Explore Hearthglen";
 const MILESTONE_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const LATER_LOGIN = "2030-01-01 00:00:00+00";
+const MEDIA = 2;
 const CAP = 50;
 const MAX_BYTES = 1_048_576;
 const RENDER = /^\/game-art\/renders\/[0-9a-f]{40}\.(png|jpg)$/;
@@ -129,7 +130,7 @@ export async function armoryAnswer({ ctx, run, q, refresh, php, setAvatar }) {
     expectStatus(await read(me, { "If-None-Match": '"000000000000"' }), 200, `${ROUTE} with another etag`);
 
     setAvatar("v3");
-    run("update bnet_characters set sections_login_at = null where name_key = 'ashen-quill'");
+    run(`update bnet_characters set sections_login_at = null where name_key = 'ashen-quill'; update bnet_character_sections set fetched_at = now() - interval '8 days' where section = ${MEDIA} and character_id in (select id from bnet_characters where name_key = 'ashen-quill')`);
     refresh("Ashen-Quill");
     const changed = await read(me, { "If-None-Match": tag });
     const next = bodyOf(changed, `${ROUTE} after Blizzard's data changed`);

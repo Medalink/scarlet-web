@@ -5,31 +5,36 @@ namespace App\Actions\Battlenet;
 use App\Models\BnetCatalog;
 use App\Models\BnetCharacter;
 use App\Models\BnetCharacterSection;
+use App\Support\Battlenet\Cadence;
 use App\Support\Battlenet\Client;
+use App\Support\Battlenet\DueRules;
 use App\Support\Battlenet\Outcome;
 use App\Support\Battlenet\Refusals;
 use App\Support\Battlenet\Result;
 use App\Support\Battlenet\Section;
 use App\Support\Battlenet\Space;
 use App\Support\Battlenet\Trimmed;
+use Illuminate\Support\Carbon;
 
 class FetchSections
 {
     private const int NAMES_PER_INSERT = 500;
 
-    public function __construct(private readonly Client $client) {}
+    public function __construct(private readonly Client $client, private readonly DueRules $rules) {}
 
     /**
-     * Reads the sections and stores each as it arrives: all of them when the character logged in since they were
-     * read, else only those not stored yet. A body that is not the shape the code reads is not stored.
+     * Reads the sections and stores each as it arrives. A character that logged in since they were read gets its login
+     * sections again and a weekly section only when it is missing or stored over `weekly_section_days` ago; any other
+     * read asks only for a section not stored yet. A body that is not the shape the code reads is not stored.
      */
     public function handle(BnetCharacter $character): Result
     {
         $stale = $character->sections_login_at === null || ($character->last_login_at !== null && $character->last_login_at->greaterThan($character->sections_login_at));
-        $held = $stale ? [] : BnetCharacterSection::query()->where('character_id', $character->id)->pluck('section')->all();
+        $fetched = BnetCharacterSection::query()->where('character_id', $character->id)->pluck('fetched_at', 'section');
+        $weeklyCutoff = $this->rules->weeklyCutoff();
         $unreadable = false;
         foreach (Section::cases() as $section) {
-            if (in_array($section->value, $held, true)) {
+            if (! $this->wanted($section, $stale, $fetched->get($section->value), $weeklyCutoff)) {
                 continue;
             }
             $result = $this->client->get(Space::Profile, 'profile/wow/character/'.rawurlencode($character->name_key).'/'.$section->path());
@@ -52,6 +57,18 @@ class FetchSections
         }
 
         return Result::of($unreadable ? Outcome::Refused : Outcome::Ok);
+    }
+
+    private function wanted(Section $section, bool $stale, ?Carbon $fetchedAt, Carbon $weeklyCutoff): bool
+    {
+        if ($fetchedAt === null) {
+            return true;
+        }
+        if (! $stale) {
+            return false;
+        }
+
+        return $section->cadence() === Cadence::Login || $fetchedAt->lessThan($weeklyCutoff);
     }
 
     private function store(BnetCharacter $character, Section $section, Trimmed $trimmed): void

@@ -20,7 +20,7 @@ class BattlenetEnrollCommand extends Command
             return self::SUCCESS;
         }
         $done = $enroll->handle();
-        $this->info("{$done['uploaders']} uploaders, {$done['logged']} logged players, {$done['dropped']} dropped.");
+        $this->info("{$done['uploaders']} uploaders, {$done['logged']} logged players, {$done['dropped']} dropped, {$done['moved']} brought forward.");
 
         return self::SUCCESS;
     }

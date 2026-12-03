@@ -69,7 +69,6 @@ export function snapshotsFollowTheReads({ run, q, refresh, stub }) {
   expectEqual(count(NAME), 1, "a second run leaves one snapshot of the character");
   assert.deepStrictEqual(figures(NAME), FIGURES, "a second run leaves the figures as they were");
 
-  const hours = (login) => artisanWith({}, "tinker", `--execute=echo (int) round(abs(now()->diffInHours(app(${DUE}::class)->afterRead(${login}))));`).trim();
-  expectEqual(`${hours("now()->subDays(2)")},${hours("now()->subDays(30)")},${hours("null")}`, "24,168,168", "any tier that logged in lately is read daily, any other row weekly");
-  expect(true, "snapshots");
+  const hours = artisanWith({}, "tinker", `--execute=echo (int) round(abs(now()->diffInHours(app(${DUE}::class)->afterRead())));`).trim();
+  expectEqual(hours, 720, "a read puts the next read 30 days out, whatever the tier or the login");
 }

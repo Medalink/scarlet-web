@@ -4,13 +4,14 @@ namespace App\Jobs;
 
 use App\Actions\Battlenet\RefreshCharacter;
 use App\Contracts\BoundedJob;
+use App\Support\Battlenet\Pacer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 
-/** Read one character's profile from Blizzard (docs/DESIGN.md, Battle.net game data). Unique per character, safe to run twice. */
+/** Read one character's profile from Blizzard (docs/DESIGN.md, Battle.net game data). Unique per character, safe to run twice; when it ends it gives back the requests `battlenet:enqueue` reserved for it. */
 class FetchCharacter implements BoundedJob, ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
@@ -36,8 +37,12 @@ class FetchCharacter implements BoundedJob, ShouldBeUnique, ShouldQueue
         return (string) $this->characterId;
     }
 
-    public function handle(RefreshCharacter $refresh): void
+    public function handle(RefreshCharacter $refresh, Pacer $pacer): void
     {
-        $refresh->handle($this->characterId);
+        try {
+            $refresh->handle($this->characterId);
+        } finally {
+            $pacer->release($this->characterId);
+        }
     }
 }

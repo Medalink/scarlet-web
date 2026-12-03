@@ -2094,15 +2094,30 @@ are kept and the failed one is asked again after 24 hours.
 | Logged (2) | each `combatants.name` seen in the last 60 days (`subject_stale_days`) that is not an Uploader | all 14 | avatar |
 
 Every tier keeps all 14 sections, so every character builds a history of snapshots (Snapshots below) whether or not its
-player uses the addon. Of what is read, the tier decides only the renders (Renders); it also sets the queue, the pick
-order and the misses before a row is deleted. A read is up to 15 requests, so a read job may run 150 seconds
-(`job_timeout`) and the Battle.net supervisors stop a job at 180.
+player uses the addon. Of what is read, the tier decides only the renders (Renders); it also sets the debounce below,
+the queue, the pick order and the misses before a row is deleted. A read is 1 request for the profile and, when the
+character logged in since its sections were read, 6 login sections: 7 requests. Up to 8 weekly sections come on top
+about once a week (Sections by cadence), so a read job is up to 15 requests, may run 150 seconds (`job_timeout`) and the
+Battle.net supervisors stop a job at 180.
 
 `battlenet:enroll` (hourly) upserts one `bnet_characters` row for each, keyed by region and `characters.name_key` (the
 lowercase `first-last` the API takes), keeps `seen_at` current and deletes a Logged row not seen for 60 days, with its sections and snapshots. A name in
-both is an Uploader. `expect_id` holds the hex tail of the GUID the name was seen with; a profile whose `id` differs is
+both is an Uploader. `seen_at` is when the name was last seen playing: an Uploader's `characters.last_seen_at`, a Logged
+player's newest combat log sighting; a name in both keeps the later of the two, so an Uploader's row never moves its `seen_at` back. `expect_id` holds the hex tail of the GUID the name was seen with; a profile whose `id` differs is
 a name that changed hands, and the row is treated as `Missing`. A stored `battlenet_id` that differs from the profile's
 means the name changed hands since the last read: the stored sections and the previous holder's profile fields are cleared and read again.
+
+**A read follows play.** A row is read when it is due, and the 30 days after a read are the fallback, not the plan. After
+it updates `seen_at`, `battlenet:enroll` runs `BringForwardPlayedCharacters`, in id ranges of `bring_forward_chunk`
+(5,000), each one statement with bindings: a row whose `seen_at` is newer than its `checked_at` has been played since
+its last read, so its `next_at` becomes `max(seen_at + settle, checked_at + debounce)`, and never later than the
+`next_at` it has. The settle (`settle_minutes`, 1 hour) gives Blizzard's profile time to show the logout. The debounce
+(`uploader_debounce_hours` 6, `logged_debounce_hours` 24) keeps a character that plays all day to a few reads: an
+Uploader is read at most four times a day, a Logged player once. Only a row whose last outcome was a good read moves: a
+good read leaves `next_at` at `checked_at` + `fallback_days` or later, and a refused, missing or slowed down read leaves
+a shorter hold (24 hours, a day or a week, an hour), which play does not shorten. The statement tests the row as it is
+when it takes the row's lock, so a job that finishes meanwhile keeps the time it set. A read that finds no new login
+costs the one 304.
 
 ### Tables
 
@@ -2126,24 +2141,31 @@ read writes it, and the kind resolver, the realm vote and the session refile rea
 A section is trimmed before it is stored: `_links`, display strings and transmog are dropped, and the names that
 `bnet_catalog` keeps once (an achievement, statistic, title or reputation name is stored by id, not in every
 character's body) are moved there. Quests are kept as a sorted list of ids. The registry is `Section` (id, API
-path, required keys, trim).
+path, cadence, required keys, trim).
 
-| Section | Id | Path after `profile/wow/character/{name}/` |
-| --- | --- | --- |
-| Equipment | 1 | `equipment` |
-| Media | 2 | `character-media` |
-| Achievements | 3 | `achievements` |
-| Achievement statistics | 4 | `achievements/statistics` |
-| Statistics | 5 | `statistics` |
-| Professions | 6 | `professions` |
-| Specializations | 7 | `specializations` |
-| Reputations | 8 | `reputations` |
-| Titles | 9 | `titles` |
-| PvP summary | 10 | `pvp-summary` |
-| Quests | 11 | `quests/completed` |
-| Mounts | 12 | `collections/mounts` |
-| Pets | 13 | `collections/pets` |
-| Toys | 14 | `collections/toys` |
+| Section | Id | Path after `profile/wow/character/{name}/` | Cadence |
+| --- | --- | --- | --- |
+| Equipment | 1 | `equipment` | login |
+| Media | 2 | `character-media` | weekly |
+| Achievements | 3 | `achievements` | weekly |
+| Achievement statistics | 4 | `achievements/statistics` | login |
+| Statistics | 5 | `statistics` | login |
+| Professions | 6 | `professions` | login |
+| Specializations | 7 | `specializations` | login |
+| Reputations | 8 | `reputations` | login |
+| Titles | 9 | `titles` | weekly |
+| PvP summary | 10 | `pvp-summary` | weekly |
+| Quests | 11 | `quests/completed` | weekly |
+| Mounts | 12 | `collections/mounts` | weekly |
+| Pets | 13 | `collections/pets` | weekly |
+| Toys | 14 | `collections/toys` | weekly |
+
+**Sections by cadence.** The six login sections (equipment, achievement statistics, statistics, professions,
+specializations, reputations) change with play and are read on every read that finds a new login. The eight weekly
+sections (media, achievements, quests, mounts, pets, toys, titles, PvP summary) change slowly: a new-login read asks for
+one only when the stored copy's `fetched_at` is over `weekly_section_days` (7) old, or when the section is not stored
+at all (the first read of a character reads all 14). A new-login read costs 1 + 6 = 7 requests, plus up to 8 more once a
+week. A read that finds no new login asks only for a section that is missing.
 
 ### Names of races, professions and talent trees
 
@@ -2161,22 +2183,74 @@ means into `bnet_achievements` (History).
 
 ### When a profile is read again
 
-`battlenet:enqueue` (every five minutes) queues up to 3,000 due rows (`next_at <= now()`), Uploaders on
-the `battlenet` queue and Logged players on `battlenet-bulk`, each its own Horizon supervisor with one process on the
-scheduler host. `FetchCharacter` reads the profile with `If-Modified-Since`; on 304 only a missing section, or one older than the last login, is asked for.
+A character is read when it has been played since its last read. `battlenet:enroll` brings a played row's `next_at`
+forward (Who is read); a read that follows sets `next_at` 30 days out for every tier (`fallback_days`), so a name nobody
+plays is asked about once a month, with one request that Blizzard answers 304.
 
 | After | Next read |
 | --- | --- |
-| Profile read or 304, any tier, `last_login_at` within 14 days (`active_login_days`) | 1 day (`active_days`) |
-| Profile read or 304, any other row | 7 days (`idle_days`) |
+| Profile read or 304, any tier | 30 days (`fallback_days`), or sooner when `battlenet:enroll` finds the name played since |
+| 304 on a name seen playing since its last read (`seen_at` after `checked_at` and within the debounce) | the debounce from now: 6 hours for an Uploader, 24 for a Logged name, once; the 304 after that is 30 days out |
+| `seen_at` newer than `checked_at` | `max(seen_at + 1 hour, checked_at + debounce)`, never later than the row's `next_at`; debounce 6 hours for an Uploader, 24 for a Logged name |
 | 404 | 1 day; weekly after 7 misses in a row, and for a level known to be under 10 |
 | 404 on a Logged row for the 15th time in a row | the row is deleted; an Uploader row is kept |
 | Refused | 24 hours |
 | 429, 5xx, timeout | 1 hour, or the `Retry-After` when longer |
 
 Sections are read again when the profile's `last_login_at` is newer than `sections_login_at`, or when a section is
-missing; a refused section leaves `sections_login_at` as it was. `battlenet:refresh {name?}` reads one
-character, or the next due rows, by hand; `battlenet:status` prints the counts by tier and what is due.
+missing (Sections by cadence); a refused section leaves `sections_login_at` as it was. `battlenet:refresh {name?}` reads
+one character, or the next due rows, by hand; `battlenet:status` prints the counts by tier, what is due and the requests
+used this hour.
+
+**The hourly request budget.** `Client` counts every request it sends to Blizzard (profiles, guilds, auctions, item
+icons, names) per UTC hour in Redis, under the key `Pacer::budgetKey()`, which lives two hours. `requests_per_hour_budget`
+is 21,600, 6 a second on average and 60% of the 10 a second `Pacer` allows, so a burst can still use the whole pace; it is
+the share the enqueue plans against. `requests_per_hour_ceiling` (32,400, 90% of Blizzard's 36,000 an hour) is the hard
+limit: when the hour's count reaches it, `Pacer::admit()` starts the shared pause until the next UTC hour, so no worker
+sends another request, whatever the queues hold. `battlenet:enqueue` (every five minutes) plans against
+`budget - used - reserved`, where `used` is the hour's count and `reserved` the requests the character reads already queued
+will send: when it queues a read it adds the read's cost to a Redis hash (`Pacer::reservedKey()`, by character id), the job
+removes it when it finishes, and an entry whose job never ran lapses after `retry_minutes`. Guild jobs and other queued work
+are not in it. A read costs 15 requests when the row is missing a section or has a weekly section over `weekly_section_days`
+old (a first read, or the weekly pass) and 7 otherwise (`DueRules::readCost`, which owns both numbers). The pick adds the cost
+of each row as it takes it and stops at the first row that does not fit the room, so a costly row at the head is not passed
+over for cheaper ones behind it; it is also capped by `enqueue_limit` (3,000). It queues Uploaders on the `battlenet` queue and
+Logged players on `battlenet-bulk`, each its own Horizon supervisor with one process on the scheduler host. A row the budget
+does not fit stays due and waits for a later run, the next hour at the latest. The pick order is:
+
+1. a name claimed by a player and not hidden;
+2. an Uploader;
+3. a name in a guild that has an Uploader member;
+4. any other name.
+
+Within each the row that has waited longest (the oldest `next_at`) goes first. The pick queries the four classes in that
+order, each in `next_at` order from the `next_at` index with its own limit, until the limit or the room is filled, instead of
+ordering one query over every due row. A name whose player hid it is never picked.
+A picked row is held for `retry_minutes`; its job sets the real time. `FetchCharacter` reads the profile with
+`If-Modified-Since`; on 304 only a missing section, or one the cadence wants after a new login, is asked for. The budget
+only limits what is queued; the per-second pace stays as it is, and the ceiling is the only limit on requests sent. A
+cost is a plan: a read that finds fewer sections to ask for sends fewer requests, and the next run plans with the hour's
+real count.
+
+**Capacity, as an estimate.** Requests a day for the character reads, by names known. Assumptions: 20% of known names
+play on a given day and 40% in a given week; a playing name is read 1.3 times that day (an Uploader up to four, a Logged
+name once); each read costs 7 requests; each name that played in a week costs 8 more for its weekly sections; every name
+costs one 304 request each 30 days. That is 0.2 x 1.3 x 7 + 0.4 x 8 / 7 + 1 / 30 = about 2.3 requests per known name a
+day. Guilds, auctions, item icons and names share the same budget and are not counted. The daily budget is 21,600 x 24 =
+518,400 requests, enough for about 224,000 names at 2.3 each.
+
+| Known names | Requests a day | Average per hour | Share of the daily budget |
+| --- | --- | --- | --- |
+| 1,900 | 4,400 | 180 | 1% |
+| 20,000 | 46,000 | 1,900 | 9% |
+| 100,000 | 231,000 | 9,600 | 45% |
+| 300,000 | 693,000 | 28,900 | 134% |
+
+At 100,000 names the evening hour, taken as twice the average (an assumption), is about 19,000 requests, close to the
+budget. At 300,000 the budget binds: about three reads in four go out, and the claimed names, the Uploaders and the
+guilds with an Uploader go first, so the rest of the names are read days late rather than the budget being passed. A first
+read of a name is 15 requests, so 300,000 names take about 4.5 million requests, 8.7 days of the budget, before any
+character is current.
 
 ### Snapshots
 
@@ -2184,6 +2258,8 @@ A snapshot is the character's Blizzard figures as of one login, kept in `bnet_ch
 builds a progression history from the profile reads alone, with or without the addon. `login_at` is the character's
 `last_login_at`: the moment Blizzard says the figures describe, not the time of the read. A character that logs in
 again gets a new row; reads of the same login share one.
+
+A weekly section is read once a week, so a weekly figure in a snapshot can be up to 7 days old.
 
 `RecordSnapshot` writes it from the stored sections, never from the API, and writes nothing when that login's row
 already holds the same level and figures, so a read that found nothing new costs no write. `RefreshCharacter` calls it once the sections
@@ -2195,6 +2271,11 @@ cascade with the row.
 
 `SnapshotFigures::fromSections` builds `figures` from the trimmed sections. It keeps no name (`bnet_catalog` holds them)
 and leaves out a key whose section is not stored. A map keyed by id is a JSON object, empty or not.
+
+A snapshot is built from the stored sections, and a weekly section is read again only when its copy is over 7 days old
+(Sections by cadence), so a weekly key (`quests`, `achievements`, `mounts`, `pets`, `toys`, `titles`, `honor`) can lag
+the login by up to 7 days; the login keys (`stats`, `reps`, `skills`, `gear`, `talents`) are those of the login. Renders
+can lag up to a week too, because they follow Media.
 
 | Key | From | Value |
 | --- | --- | --- |
@@ -2397,9 +2478,9 @@ hour, the first read of 1,000 characters takes 25 minutes and every later day ta
 
 Logged players keep all 14 sections since snapshots (Snapshots), so the Logged column above is the Uploader column
 for them, estimated at 13 MB for each 1,000 characters rather than 3.6 MB. A Logged row stored with 3 sections asks
-for the other 11 at its next read, and a Logged player that logged in within 14 days is read daily, not weekly.
-Estimates, not measured: for 1,000 stored Logged rows that is 11,000 requests once (about 18 minutes of the pace),
-then 1,000 a day for the active ones (under 2 minutes), plus 14 sections for each that logged in since its last read.
+for the other 11 at its next read. Estimates, not measured: for 1,000 stored Logged rows that is 11,000 requests once
+(about 18 minutes of the pace); after that a read costs 7 requests for a new login, plus 8 once a week (When a profile is
+read again has the budget and the capacity by names known).
 
 ### Auctions
 
@@ -2449,7 +2530,9 @@ house body; the commodities are always read without it.
 
 The site keeps its own copy of each character's render and serves it, so a page and the app never load an image from
 Blizzard. The Media section holds the addresses; `FetchRenders` runs at the end of `RefreshCharacter`, after the
-sections are stored, so it is part of the `FetchCharacter` job and each download passes the `Pacer`.
+sections are stored, so it is part of the `FetchCharacter` job and each download passes the `Pacer`. A render follows
+the Media section, which is a weekly section (Sections by cadence), so a render can lag a changed look by up to a week.
+A download goes to the render origin, not the API, and is not counted in the hourly request budget.
 
 | Render | Media key | Column | Tiers |
 | --- | --- | --- | --- |
