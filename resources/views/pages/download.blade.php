@@ -8,8 +8,10 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
 @endphp
 <x-layouts.sc :title="$app['installer'] ? 'Scarlet for Windows, version '.$app['version'] : 'Scarlet for Windows'" description="Scarlet is an addon and desktop app for WoW Forever. The addon writes a timestamped line for each thing you do and keeps it on your PC." current="download" :brand="false" :styles="['resources/css/download.css']" :scripts="['resources/js/download.js']">
 <script type="application/ld+json">@json($website)</script>
-<div class="wrap pb-20 dl-page">
-  <section class="dl-hero" aria-labelledby="h1">
+<div class="dl-page">
+  <section class="dl-stage" aria-labelledby="h1">
+    <svg class="dl-stage-art" data-dl-art preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="wrap dl-hero">
     <div class="dl-hero-copy">
       <p @class(['dl-pill', 'is-beta' => $first['isBeta']]) data-dl-pill>{{ $first['pill'] }}</p>
       <h1 id="h1" class="sc-title dl-h1">Every kill, drop, and mile.<br><em>Yours to keep.</em></h1>
@@ -34,9 +36,11 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
       </ul>
     </div>
 
+    <div class="dl-visual">
     <div class="dl-win" data-dl-win>
       <div class="dl-win-bar">
-        <b>Scarlet App</b>
+        <span class="dl-brand"><span class="sc-mark" aria-hidden="true"></span><b>Scarlet</b></span>
+        <span class="dl-rec sc-mono"><i aria-hidden="true"></i>Recording <span data-dl-clock>{{ $preview['clock'] }}</span></span>
         <div class="dl-win-tabs" role="group" aria-label="Preview">
           @foreach (['overview' => 'Overview', 'trail' => 'Trail', 'feats' => 'Feats'] as $key => $label)
           <button type="button" data-dl-tab="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" @class(['on' => $loop->first])>{{ $label }}</button>
@@ -58,36 +62,26 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
         <p class="dl-cap">Experience by level</p>
         <div class="dl-bars" role="img" aria-label="Experience by level, stacked by kills, dungeon, quests and exploration">
           @foreach ($preview['xpLevels'] as $level)
-          <div class="dl-col">@foreach ([['kill', 0], ['dungeon', 1], ['quest', 2], ['explore', 3]] as [$name, $i])<i class="c-{{ $name }}" style="height:{{ round($level[$i] / $xpMax * 100, 1) }}%"></i>@endforeach</div>
+          <div class="dl-col" style="--i:{{ $loop->index }}">@foreach ([['kill', 0], ['dungeon', 1], ['quest', 2], ['explore', 3]] as [$name, $i])<i class="c-{{ $name }}" style="height:{{ round($level[$i] / $xpMax * 100, 1) }}%"></i>@endforeach</div>
           @endforeach
         </div>
         <div class="sc-key dl-legend"><span style="--c:var(--s-kill)">Kills</span><span style="--c:var(--s-dungeon)">Dungeon</span><span style="--c:var(--s-quest)">Quests</span><span style="--c:var(--s-explore)">Explore</span></div>
-        <div class="dl-toast">
-          <x-crest :glyph="$preview['toast']['glyph']" :feat-key="$preview['toast']['key']" :tier="$preview['toast']['tier']" :size="36" :label="$preview['toast']['name'].', '.ucfirst(strtolower($preview['toast']['tierLabel']))" />
-          <span><small>{{ $preview['toast']['tierLabel'] }} FEAT</small><b>{{ $preview['toast']['name'] }}</b><em>{{ $preview['toast']['desc'] }}</em></span>
-        </div>
-      </div>
-
-      <div class="dl-pane" data-dl-pane="trail" hidden>
-        <div class="dl-map">
-          <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-label="Route through {{ $preview['trail']['zone'] }}" role="img">
-            <path d="M18 150 C60 140 70 90 110 96 S170 150 200 110 S250 40 300 36" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
-            @foreach ([[60, 118], [110, 96], [150, 128], [198, 112], [236, 70]] as [$x, $y])
-            <circle cx="{{ $x }}" cy="{{ $y }}" r="4" fill="var(--s-kill)"/>
-            @endforeach
-            <rect x="170" y="140" width="8" height="8" transform="rotate(45 174 144)" fill="var(--s-quest)"/>
-            <path d="M296 30l8 8-8 8-8-8z" fill="var(--s-dungeon)"/>
-          </svg>
-          <p class="dl-zone">{{ $preview['trail']['zone'] }}</p>
-          <p class="dl-sum sc-mono">{{ $preview['trail']['summary'] }}</p>
-        </div>
-        <div class="dl-tape sc-mono" aria-label="scarlet.txt">
+        <div class="dl-tape sc-mono" data-dl-live data-dl-tape="{{ json_encode($preview['tape'], JSON_THROW_ON_ERROR) }}" aria-live="off" aria-label="scarlet.txt">
           <p>scarlet.txt</p>
           @foreach ($preview['trail']['tape'] as $line)<p>{{ $line }}</p>@endforeach
         </div>
       </div>
 
-      <div class="dl-pane" data-dl-pane="feats" hidden>
+      <div class="dl-pane dl-pane-trail is-off" data-dl-pane="trail" inert>
+        <div class="dl-map">
+          <svg class="dl-map-art" data-dl-map-art aria-hidden="true"></svg>
+          <svg class="dl-route" data-dl-route viewBox="0 0 300 200" aria-label="Route through {{ $preview['trail']['zone'] }}" role="img"></svg>
+          <p class="dl-zone">{{ $preview['trail']['zone'] }}</p>
+          <p class="dl-sum sc-mono">{{ $preview['trail']['summary'] }}</p>
+        </div>
+      </div>
+
+      <div class="dl-pane dl-pane-feats is-off" data-dl-pane="feats" inert>
         <div class="dl-feat-grid">
           @foreach ($preview['feats'] as $feat)
           <div class="dl-feat">
@@ -100,8 +94,15 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
         <a href="/feats" class="dl-browse">Browse all {{ $page['featCount'] }} feats</a>
       </div>
     </div>
+    <div class="dl-toast">
+      <x-crest :glyph="$preview['toast']['glyph']" :feat-key="$preview['toast']['key']" :tier="$preview['toast']['tier']" :size="48" :label="$preview['toast']['name'].', '.ucfirst(strtolower($preview['toast']['tierLabel']))" />
+      <span><small>{{ $preview['toast']['tierLabel'] }} FEAT</small><b>{{ $preview['toast']['name'] }}</b><em>{{ $preview['toast']['desc'] }}</em></span>
+    </div>
+    </div>
+    </div>
   </section>
 
+  <div class="wrap pb-20 dl-body">
   <section class="dl-strip" aria-label="Highlights">
     @foreach ([[$page['featCount'].' Feats', 'Across 5 rarity tiers'], ['DPS Math', 'Before/after every upgrade'], ['Atlas Firsts', 'Claim server discoveries'], ['100% Local', 'Sync only when you opt in']] as [$big, $small])
     <div><b>{{ $big }}</b><span>{{ $small }}</span></div>
@@ -210,5 +211,6 @@ $arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L
       <a href="/stats" class="sc-btn quiet">Browse live stats</a>
     </div>
   </section>
+  </div>
 </div>
 </x-layouts.sc>

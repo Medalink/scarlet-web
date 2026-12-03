@@ -9,12 +9,14 @@ use App\View\Dates;
 
 /**
  * The data of /download: the Release and Beta download channels read from the GitHub releases, and the invented
- * examples (a character, a session, four feats, an upgrade) that the app preview and the callouts show.
+ * examples (a character, a session, four feats, an upgrade) that the app preview and the callouts show. The preview
+ * window starts its recording clock at `clock` and streams `tape`, lines of scarlet.txt without a clock.
  *
  * @phpstan-import-type Download from AppDownload
  * @phpstan-import-type Build from AppDownload
  *
  * @phpstan-type Channel array{key: string, label: string, version: string|null, tabHref: string, pill: string, buttonLabel: string, href: string, isBeta: bool, meta: string, links: list<array{label: string, href: string}>}
+ * @phpstan-type Preview array{character: array{name: string, line: string, progressPct: int, nextLevel: string, pace: string, treasury: string}, xpLevels: list<list<int>>, toast: array{key: string, glyph: string, tier: int, tierLabel: string, name: string, desc: string}, trail: array{zone: string, summary: string, tape: list<string>}, clock: string, tape: list<string>, feats: list<array{key: string, glyph: string, name: string, tier: int, tierLabel: string, pct: int}>}
  */
 final class DownloadPage
 {
@@ -85,7 +87,7 @@ final class DownloadPage
     }
 
     /**
-     * @return array<string, mixed>
+     * @return Preview
      */
     private static function preview(): array
     {
@@ -97,6 +99,18 @@ final class DownloadPage
                 'zone' => 'Stranglethorn Vale · 38m session',
                 'summary' => '126 kills · +8,100 XP · Lv 38',
                 'tape' => ['30:24 Q Quest turned in +3,450 XP', '31:10 L Level 38 reached', '33:26 TF Flight path to Stormwind'],
+            ],
+            'clock' => '33:26',
+            'tape' => [
+                'LO 4 copper · loot window',
+                'K Stranglethorn Vale +212 XP',
+                'LO 11 copper · loot window',
+                'L Level 38 reached',
+                'K Stranglethorn Vale +218 XP',
+                'Q Quest turned in +3,450 XP',
+                'LO 7 copper · loot window',
+                'K Stranglethorn Vale +205 XP',
+                'TF Flight path to Stormwind',
             ],
             'feats' => [
                 ['key' => 'trailblazer', 'glyph' => 'distance', 'name' => 'Trailblazer', 'tier' => 1, 'tierLabel' => 'UNCOMMON', 'pct' => 100],
