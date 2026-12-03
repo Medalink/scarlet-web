@@ -158,7 +158,8 @@ function bootRuns(pid) {
   }
 }
 
-function owned(id) {
+function owned(id, ownerPid) {
+  if (ownerPid !== undefined && /^\d+$/.test(ownerPid) && bootRuns(Number(ownerPid))) return true;
   try {
     return bootRuns(Number(fs.readFileSync(path.join(scratchOf(id), "owner"), "utf8")));
   } catch {
@@ -189,8 +190,8 @@ async function sweep() {
     const id = /^scarlet-web-e2e-([0-9a-f]{8})$/.exec(entry)?.[1];
     if (id && !owned(id)) left.add(id);
   }
-  const listed = await psql("select datname from pg_database where datname ~ '^scarlet_e2e_[0-9a-f]{8}$'");
-  for (const name of listed.split("\n").filter(Boolean)) if (!owned(name.slice(-8))) left.add(name.slice(-8));
+  const listed = await psql("select datname || '|' || coalesce(shobj_description(oid, 'pg_database'), '') from pg_database where datname ~ '^scarlet_e2e_[0-9a-f]{8}$'");
+  for (const [name, ownerPid] of listed.split("\n").filter(Boolean).map((line) => line.split("|"))) if (!owned(name.slice(-8), ownerPid)) left.add(name.slice(-8));
   for (const id of left) {
     killRun(id);
     await psql(`drop database if exists ${databaseOf(id)} with (force)`);
@@ -318,6 +319,7 @@ async function main() {
     const env = appEnvironment(url);
     await step(`database ${database} is migrated and holds the zone rectangles`, async () => {
       await psql(`create database ${database}`);
+      await psql(`comment on database ${database} is '${process.pid}'`);
       await command("php", ["artisan", "migrate", "--force", "--no-interaction"], { env });
       await command("php", ["artisan", "maps:load-rects", "--no-interaction"], { env });
     });
