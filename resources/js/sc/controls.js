@@ -25,7 +25,7 @@ document.addEventListener('change', (event) => {
     const select = event.target.closest?.('select[data-nav]');
     if (!select?.value) return;
     const url = new URL(select.value, location.href);
-    if (url.origin === location.origin) location.assign(location.origin + url.pathname + url.search + url.hash);
+    if (url.origin === location.origin) location.assign(url);
 });
 
 function spy(nav) {
