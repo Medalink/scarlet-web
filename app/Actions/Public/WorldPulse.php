@@ -3,6 +3,7 @@
 namespace App\Actions\Public;
 
 use App\Models\Market;
+use App\Models\MarketSource;
 use App\Support\NameKind;
 use App\Support\Rollup;
 use App\Support\RollupRead;
@@ -106,14 +107,14 @@ class WorldPulse
      * for the day window, its 30 day median for the week. Raw SQL because `distinct on` picks each market's newest row of
      * an item and has no builder form; every value is a binding.
      *
-     * @return array{item: int, name: string, market: string, label: string, was: int, now: int, change: float, scanned_at: string, href: string}|null
+     * @return array{item: int, name: string, market: string, label: string, was: int, now: int, change: float, scanned_at: string, credit: string, href: string|null}|null
      */
     private function mover(Carbon $since, bool $short): ?array
     {
         $rows = DB::select(<<<'SQL'
             select r.*, abs(r.median - r.base)::float / r.base as change
             from (
-                select distinct on (p.market_id, p.item_id) p.market_id, m.label, p.item_id, p.scanned_at, p.median, p.quantity,
+                select distinct on (p.market_id, p.item_id) p.market_id, m.label, m.source, p.item_id, p.scanned_at, p.median, p.quantity,
                        case when ? then p.median_7d else p.median_30d end as base
                 from market_price_days p
                 join markets m on m.id = p.market_id
@@ -140,7 +141,8 @@ class WorldPulse
             'now' => (int) $row->median,
             'change' => ((int) $row->median - (int) $row->base) / (int) $row->base,
             'scanned_at' => Carbon::parse((string) $row->scanned_at)->utc()->toIso8601ZuluString(),
-            'href' => Market::itemPage($item, $name, (string) $row->market_id),
+            'credit' => MarketSource::from((string) $row->source)->credit(),
+            'href' => (string) $row->source === MarketSource::Ahledger->value ? Market::itemPage($item, $name, (string) $row->market_id) : null,
         ];
     }
 

@@ -2,20 +2,22 @@
 
 namespace App\Actions\Earnings;
 
+use App\Actions\Market\ShowMarketCredit;
 use App\Actions\Public\ItemValues;
-use App\Models\Market;
 
 class ShowInstallItemValues
 {
-    public function __construct(private readonly ItemValues $values, private readonly VendorAsks $asks) {}
+    public function __construct(private readonly ItemValues $values, private readonly VendorAsks $asks, private readonly ShowMarketCredit $credit) {}
 
     /**
-     * What the items are worth at today's prices, as the app reads them, with the credit AHledger's terms ask to show beside them.
+     * What the items are worth at today's prices, as the app reads them, with the sources they come from: `credit` is
+     * the link AHledger's terms ask to show beside its prices, null when no AHledger market is read, and `credits` names
+     * every source used.
      * An item a vendor was seen to sell also carries the lowest price a vendor asked for it, `vendor_buy`; it does not change `copper`.
      * An item with an asking price and no value is returned with `vendor_buy` alone, since that price is what it costs as a reagent.
      *
      * @param  list<int>  $ids
-     * @return array{scanned_at: string|null, credit: array{name: string, url: string}, values: list<array{item_id: int, copper?: int, from?: string, vendor_buy?: int}>}
+     * @return array{scanned_at: string|null, credit: array{name: string, url: string}|null, credits: list<string>, values: list<array{item_id: int, copper?: int, from?: string, vendor_buy?: int}>}
      */
     public function handle(array $ids): array
     {
@@ -35,6 +37,6 @@ class ShowInstallItemValues
             }
         }
 
-        return ['scanned_at' => $worth['scanned_at'], 'credit' => ['name' => Market::CREDIT, 'url' => Market::SITE], 'values' => $values];
+        return ['scanned_at' => $worth['scanned_at'], ...$this->credit->handle(), 'values' => $values];
     }
 }

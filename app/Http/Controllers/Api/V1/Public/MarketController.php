@@ -5,17 +5,17 @@ namespace App\Http\Controllers\Api\V1\Public;
 use App\Actions\Market\CraftingMatrix;
 use App\Actions\Market\FarmingBoard;
 use App\Actions\Market\FarmingSources;
+use App\Actions\Market\ShowMarketCredit;
 use App\Actions\Public\ResolveScope;
 use App\Http\Requests\Api\CraftingRequest;
 use App\Http\Requests\Api\FarmingRequest;
-use App\Models\Market;
 use App\Support\Cursor;
 use Illuminate\Http\JsonResponse;
 
-/** What the market makes of players' play: the gold an hour of sources and the profit of recipes. Every worth is credited to AHledger. */
+/** What the market makes of players' play: the gold an hour of sources and the profit of recipes. Every worth is credited to the sources of the markets it was read from. */
 class MarketController extends PublicController
 {
-    public function farming(FarmingRequest $request, ResolveScope $scopes, FarmingBoard $board): JsonResponse
+    public function farming(FarmingRequest $request, ResolveScope $scopes, FarmingBoard $board, ShowMarketCredit $credit): JsonResponse
     {
         $scope = $scopes->handle($request->rulesetSlug(), $request->serverFilter());
         if ($scope === null) {
@@ -63,11 +63,11 @@ class MarketController extends PublicController
                 'characters' => max(1, (int) config('scarlet.min_characters')),
             ],
             'scanned_at' => $page['scanned_at'],
-            'credit' => ['name' => Market::CREDIT, 'url' => Market::SITE],
+            ...$credit->handle(volumes: true),
         ]);
     }
 
-    public function crafting(CraftingRequest $request, CraftingMatrix $matrix): JsonResponse
+    public function crafting(CraftingRequest $request, CraftingMatrix $matrix, ShowMarketCredit $credit): JsonResponse
     {
         $sort = $request->craftingSort();
         $offset = $request->offset();
@@ -97,7 +97,7 @@ class MarketController extends PublicController
             'best' => $page['best'],
             'trend_days' => CraftingMatrix::TREND_DAYS,
             'scanned_at' => $page['scanned_at'],
-            'credit' => ['name' => Market::CREDIT, 'url' => Market::SITE],
+            ...$credit->handle(volumes: true, history: true),
         ]);
     }
 }

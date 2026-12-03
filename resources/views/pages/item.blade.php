@@ -54,9 +54,9 @@
     </x-module>
     @endif
     @if ($d['market'])
-    <x-module span="w12" :last="true" id="h-m" heading="AHledger auction house prices">
+    <x-module span="w12" :last="true" id="h-m" heading="Auction house prices">
       <x-table :rows="$d['market']" :columns="[['label' => 'Auction house'], ['label' => 'Median', 'numeric' => true], ['label' => 'Lowest buyout', 'numeric' => true], ['label' => 'On sale', 'numeric' => true], ['label' => 'Sold a day', 'numeric' => true], ['label' => 'Scanned', 'numeric' => true, 'local' => 'Scanned']]" style="margin-top:1.1rem" />
-      <p class="note">From the auction house scans players upload with <a href="{{ $d['market_source'] }}" rel="noopener">AHledger</a>'s addon. Each ruleset has one house for each faction.</p>
+      <p class="note">{{ $d['market_note'] }}</p>
     </x-module>
     @endif
   </x-sheet>

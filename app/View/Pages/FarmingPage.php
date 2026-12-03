@@ -52,7 +52,7 @@ final class FarmingPage
             'step' => $limit,
             'range' => $shown === 0 ? '' : ($offset + 1).' to '.($offset + $shown).' of '.Format::number($board['ranked']),
             'empty' => $totals === null ? 'No solo loot is recorded for these filters yet.' : 'No source has the windows, time, sessions and characters to be ranked under these filters yet.',
-            'credit' => MarketCredit::line($board['scanned_at']),
+            'credit' => MarketCredit::line($board['scanned_at'], volumes: true),
             'minimums' => 'A source is listed from '.FarmingSources::MIN_WINDOWS.' windows, '.intdiv(FarmingSources::MIN_SECONDS, 60).' minutes, '.FarmingSources::MIN_SESSIONS.' sessions and '.max(1, (int) config('scarlet.min_characters')).' '.(max(1, (int) config('scarlet.min_characters')) === 1 ? 'character' : 'characters').'.',
             'reach' => FarmingSources::DAYS,
             'window' => FarmingSources::WINDOW_SECONDS,

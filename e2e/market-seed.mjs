@@ -18,6 +18,7 @@ import { Skip } from "./support.mjs";
 
 export const MARKET_PREFIX = "e2e.";
 const MARKETS = ["a", "b"].map((name) => `${MARKET_PREFIX}${name}`);
+const FACTIONS = ["alliance", "horde"];
 
 /** The UTC day `offset` days from today, `YYYY-MM-DD`; an absolute date passes through. */
 export function utcDay(offset = 0) {
@@ -73,13 +74,13 @@ export async function withMarketPrices({ prices, items = [] }, body) {
   try {
     seeded += 1;
     const scan = `date_trunc('second', now()) + interval '${seeded} seconds'`;
-    const markets = MARKETS.map((id) => `(${quoted(id)}, 'era', 'alliance', 'us', ${quoted(id)}, true, ${scan})`).join(", ");
+    const markets = MARKETS.map((id, i) => `(${quoted(id)}, 'era', '${FACTIONS[i]}', 'us', ${quoted(id)}, true, true, ${scan})`).join(", ");
     const itemRows = items.map((item) => `(${number(item.item)}, ${number(item.sell)}, ${number(item.bind)}, ${number(item.quality)})`).join(", ");
     const priceRows = prices
       .map((price) => `(${quoted(utcDay(price.day))}, ${quoted(MARKETS[price.market])}, ${number(price.item)}, now(), ${number(price.median)}, ${number(price.median)}, ${number(price.median)}, ${number(price.median7d)}, 1, ${number(price.sold)})`)
       .join(", ");
     run(
-      `insert into markets (id, ruleset, faction, region, label, enabled, scanned_at) values ${markets};` +
+      `insert into markets (id, ruleset, faction, region, label, enabled, pulled, scanned_at) values ${markets};` +
         (items.length === 0 ? "" : `insert into items (item_id, sell_price, bind_type, quality) values ${itemRows};`) +
         (prices.length === 0 ? "" : `insert into market_price_days (day, market_id, item_id, scanned_at, low, min_buyout, median, median_7d, quantity, sold_x10) values ${priceRows};`),
     );

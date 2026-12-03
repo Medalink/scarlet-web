@@ -14,6 +14,11 @@
  * "v1" until /_stub/avatar/<version> sets another), /assets/html.jpg (not an image) and /assets/lying.png (jpeg bytes
  * under a png type).
  *
+ * It serves Blizzard's auction index (/data/wow/ruleset/{id}/auctions/), houses and commodities (e2e/auction-fixtures.mjs),
+ * stamped Last-Modified with the time /_stub/auctions/<epoch seconds> sets, and answers 304 to a matching
+ * If-Modified-Since on a house. AHledger's /v1/markets and /v1/pricetable/{id} are served too, scanned at the time
+ * /_stub/ledger/<epoch seconds> sets, with an ETag and 304.
+ *
  * The check runs the commands through E2E_STUB_COMMAND (a JSON array, default `["node", "<repo>/e2e/bnet-stub.mjs"]`), so
  * a site that runs in a container gets a stub in the same container: on Windows
  * `["<git>/bin/bash.exe", "<repo>/bin/run", "node", "e2e/bnet-stub.mjs"]`, with E2E_ARTISAN running artisan through
@@ -21,6 +26,7 @@
  */
 
 import http from "node:http";
+import { auctionCommodities, auctionHouse, auctionIndex, ledgerMarkets, ledgerTable, LEDGER_MARKETS } from "./auction-fixtures.mjs";
 
 export const CLIENT_ID = "e2e-client";
 export const CLIENT_SECRET = "e2e-secret";
@@ -191,6 +197,8 @@ function serve(port) {
   const characters = structuredClone(CHARACTERS);
   let avatar = "v1";
   const versions = {};
+  let auctionStamp = Math.floor(Date.now() / 1000);
+  let ledgerScan = auctionStamp;
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://stub.invalid");
     const send = (status, body, headers = {}) => {
@@ -212,7 +220,22 @@ function serve(port) {
       versions[setRoster[1]] = setRoster[2];
       return send(200, {});
     }
+    const setStamp = url.pathname.match(/^\/_stub\/(auctions|ledger)\/(\d+)$/);
+    if (setStamp) {
+      if (setStamp[1] === "auctions") auctionStamp = Number(setStamp[2]);
+      else ledgerScan = Number(setStamp[2]);
+      return send(200, {});
+    }
     log.push({ method: request.method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: request.headers });
+    if (url.pathname === "/v1/markets") return send(200, ledgerMarkets());
+    const table = url.pathname.match(/^\/v1\/pricetable\/(.+)$/);
+    if (table) {
+      if (!LEDGER_MARKETS.some((market) => market.id === table[1])) return send(404, { error: "unknown market" });
+      const etag = `"scan-${ledgerScan}"`;
+      if (request.headers["if-none-match"] === etag) return send(304, null, { etag });
+      response.writeHead(200, { "content-type": "text/plain", etag });
+      return response.end(ledgerTable(table[1], ledgerScan));
+    }
     const asset = url.pathname.match(/^\/assets\/(.+)\.(png|jpg)$/);
     if (asset) {
       const image = (type, bytes) => {
@@ -229,6 +252,16 @@ function serve(port) {
       return send(200, { access_token: TOKEN, token_type: "bearer", expires_in: 86_399 });
     }
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { code: 401, type: "BLZWEBAPI00000401" });
+    const index = url.pathname.match(/^\/data\/wow\/ruleset\/\d+\/auctions\/$/);
+    if (index) return send(200, auctionIndex(), { "last-modified": new Date(auctionStamp * 1000).toUTCString() });
+    const houseMatch = url.pathname.match(/^\/data\/wow\/ruleset\/\d+\/auctions\/(\d+)(\/commodities)?$/);
+    if (houseMatch) {
+      const stamp = new Date(auctionStamp * 1000).toUTCString();
+      const body = houseMatch[2] ? auctionCommodities(Number(houseMatch[1])) : auctionHouse(Number(houseMatch[1]));
+      if (body === null) return send(404, { code: 404, type: "BLZWEBAPI00000404" });
+      if (!houseMatch[2] && request.headers["if-modified-since"] === stamp) return send(304, null, { "last-modified": stamp });
+      return send(200, body, { "last-modified": stamp });
+    }
     const guildMatch = url.pathname.match(/^\/data\/wow\/guild\/([^/]+)(\/roster)?$/);
     if (guildMatch) {
       const entry = GUILDS[guildMatch[1]];

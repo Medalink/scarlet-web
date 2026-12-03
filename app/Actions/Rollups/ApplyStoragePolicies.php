@@ -11,12 +11,24 @@ class ApplyStoragePolicies
     /** Rebuilt for a character on every ingest, so compressing it would decompress its old chunks on every upload. */
     public const string LEVELS = 'character_levels';
 
+    /**
+     * One row per market, item and UTC day. Only a market's rows of yesterday and today are ever rewritten (the AHledger
+     * import, `StoreAuctionPrices`, `RollAuctionMedians`), and its chunks cover 30 days, so a chunk older than
+     * `prices_compress_after` is never written again.
+     */
+    public const string PRICES = 'market_price_days';
+
+    private const string PRICES_SEGMENTBY = 'market_id';
+
+    private const string PRICES_ORDERBY = 'item_id, day';
+
     /** The widest bucket of an aggregate is a day, and a refresh window must hold two buckets. */
     private const string MIN_REFRESH_OFFSET = '2 days';
 
     /**
      * Make the hypertables follow `config('scarlet.storage')`: each one's chunk interval, the compression settings
-     * and compression policy of the fact tables, and the start of every aggregate's refresh policy. A second run
+     * and compression policy of the fact tables, the compression of `market_price_days` (`prices_compress_after`), and
+     * the start of every aggregate's refresh policy. A second run
      * changes nothing. It never sets, reads or removes a retention policy: a retention setting, or a retention policy
      * found on a table, stops it before anything changes.
      *
@@ -31,8 +43,9 @@ class ApplyStoragePolicies
 
         $changes = [];
         foreach ([...array_column(FactTable::cases(), 'value'), self::LEVELS] as $table) {
-            $changes = [...$changes, ...$this->chunkInterval($table), ...($table === self::LEVELS ? [] : $this->compression($table))];
+            $changes = [...$changes, ...$this->chunkInterval($table), ...($table === self::LEVELS ? [] : $this->compression($table, (string) config('scarlet.storage.segmentby'), (string) config('scarlet.storage.orderby'), (string) config('scarlet.storage.compress_after')))];
         }
+        $changes = [...$changes, ...$this->compression(self::PRICES, self::PRICES_SEGMENTBY, self::PRICES_ORDERBY, (string) config('scarlet.storage.prices_compress_after'))];
         foreach (Rollup::cases() as $rollup) {
             $changes = [...$changes, ...$this->refreshPolicy($rollup)];
         }
@@ -58,6 +71,11 @@ class ApplyStoragePolicies
         $row = DB::selectOne('select ?::interval >= ?::interval as wide, ?::interval < ?::interval as short', [$offset, self::MIN_REFRESH_OFFSET, $offset, $after]);
         if (! $row->wide || ! $row->short) {
             return "refresh_start_offset ({$offset}) must be at least ".self::MIN_REFRESH_OFFSET." and shorter than compress_after ({$after}), so a refresh policy never reaches a compressed chunk.";
+        }
+
+        $prices = (string) config('scarlet.storage.prices_compress_after');
+        if (! DB::selectOne('select ?::interval >= ?::interval as wide', [$prices, self::MIN_REFRESH_OFFSET])->wide) {
+            return "prices_compress_after ({$prices}) must be at least ".self::MIN_REFRESH_OFFSET.', so the rows of yesterday and today stay writable.';
         }
 
         $found = DB::table('timescaledb_information.jobs')->where('proc_name', 'policy_retention')->pluck('hypertable_name');
@@ -86,11 +104,8 @@ class ApplyStoragePolicies
     }
 
     /** @return list<string> */
-    private function compression(string $table): array
+    private function compression(string $table, string $segmentby, string $orderby, string $after): array
     {
-        $segmentby = (string) config('scarlet.storage.segmentby');
-        $orderby = (string) config('scarlet.storage.orderby');
-        $after = (string) config('scarlet.storage.compress_after');
         $changes = [];
 
         $current = DB::table('timescaledb_information.hypertable_compression_settings')->whereRaw('hypertable = ?::regclass', [$table])->first(['segmentby', 'orderby']);

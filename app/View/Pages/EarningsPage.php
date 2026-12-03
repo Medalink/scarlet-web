@@ -2,7 +2,6 @@
 
 namespace App\View\Pages;
 
-use App\Models\Market;
 use App\Support\EarningsAnswer;
 use App\Support\EarningsPeriod;
 use App\Support\EarningsQuery;
@@ -63,10 +62,11 @@ final class EarningsPage
         if ($answer->scannedAt === null) {
             return new HtmlString('No auction prices are on record. Worth is the vendor price.');
         }
-        $site = '<a href="'.e(Market::SITE).'" rel="noopener">AHledger</a>';
+        $site = MarketCredit::names()->toHtml();
         if ($answer->prices === PriceBasis::Now) {
             return new HtmlString('Auction prices from '.$site.', scans to '.Dates::moment($answer->scannedAt).'. Worth is the market price, or the vendor price when that is higher.');
         }
+        $site = MarketCredit::names(history: true)->toHtml();
         $verb = match (true) {
             $profession === null => 'gathered or crafted',
             $crafting => 'crafted',

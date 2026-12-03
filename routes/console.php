@@ -22,6 +22,9 @@ Schedule::command('feats:shares')->dailyAt('04:50')->withoutOverlapping()->onOne
 Schedule::command('battlenet:enroll')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('battlenet:enqueue')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('battlenet:guilds')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('auctions:map-houses')->everySixHours()->withoutOverlapping()->onOneServer();
+Schedule::command('auctions:pull')->hourlyAt(7)->withoutOverlapping()->onOneServer();
+Schedule::command('auctions:roll')->dailyAt('00:25')->withoutOverlapping()->onOneServer();
 Schedule::command('renders:prune')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
 Schedule::command('addon-errors:report')->hourly()->onOneServer();
 Schedule::job(new RefreshFarmingBoard(FarmingFilter::EVERYONE))->everyTenMinutes()->when(fn (): bool => (int) config('scarlet.farming_cache_seconds') > 0)->onOneServer();

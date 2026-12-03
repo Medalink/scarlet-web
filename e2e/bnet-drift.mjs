@@ -10,6 +10,7 @@
  * exits 0 without them. Characters are picked at run time from the public pages of https://scarletweb.io (override the
  * site with DRIFT_SITE). Prints one line per scenario and no character names. Exit 0 no drift, 1 drift, 2 transport failure.
  */
+import { auctionCommodities, auctionHouse, auctionIndex, MAPPED_HOUSE } from "./auction-fixtures.mjs";
 import { GUILDS, guild, profile, roster, sections } from "./bnet-stub.mjs";
 
 const { BATTLENET_CLIENT_ID: id, BATTLENET_CLIENT_SECRET: secret, BATTLENET_REGION: region } = process.env;
@@ -21,6 +22,7 @@ if (!id || !secret || !region) {
 const SITE = (process.env.DRIFT_SITE ?? "https://scarletweb.io").replace(/\/$/, "");
 const API = `https://${region}.api.blizzard.com`;
 const NAMESPACE = `profile-forever-${region}`;
+const DYNAMIC = `dynamic-forever-${region}`;
 const MIN_LEVEL = 10;
 const MAX_CANDIDATES = 60;
 
@@ -87,8 +89,8 @@ async function token() {
   return body.access_token;
 }
 
-async function api(bearer, path, headers = {}) {
-  const response = await fetchOnce(`${API}/${path}?locale=en_US`, { headers: { authorization: `Bearer ${bearer}`, "battlenet-namespace": NAMESPACE, accept: "application/json", ...headers } });
+async function api(bearer, path, headers = {}, namespace = NAMESPACE) {
+  const response = await fetchOnce(`${API}/${path}?locale=en_US`, { headers: { authorization: `Bearer ${bearer}`, "battlenet-namespace": namespace, accept: "application/json", ...headers } });
   if (response.status >= 500 || response.status === 429 || response.status === 401 || response.status === 403) throw new Transport(`${path.split("/")[0]} answered ${response.status}`);
   const text = response.status === 200 ? await response.text() : "";
   return { status: response.status, body: text === "" ? null : JSON.parse(text), lastModified: response.headers.get("last-modified") };
@@ -175,8 +177,29 @@ async function guildScenarios(bearer, ref) {
   }
 }
 
+const HOUSE_TRIES = 4;
+
+async function auctionScenarios(bearer) {
+  const index = await api(bearer, "data/wow/ruleset/1/auctions/", {}, DYNAMIC);
+  report("auction index", index.status === 200 ? drift(auctionIndex(), index.body) : [`$: the API answered ${index.status}`]);
+  if (index.status !== 200) return;
+  for (const { id } of (index.body.auctions ?? []).slice(0, HOUSE_TRIES)) {
+    const house = await api(bearer, `data/wow/ruleset/1/auctions/${id}`, {}, DYNAMIC);
+    if (house.status !== 200 || !(house.body.auctions?.length > 0)) continue;
+    report("auction house", drift(auctionHouse(MAPPED_HOUSE), house.body));
+    const stamp = house.lastModified ? { "if-modified-since": house.lastModified } : {};
+    const again = await api(bearer, `data/wow/ruleset/1/auctions/${id}`, stamp, DYNAMIC);
+    report("auction house if-modified-since", house.lastModified && again.status === 304 ? [] : [`$: expected 304, saw ${house.lastModified ? again.status : "no Last-Modified header"}`]);
+    const commodities = await api(bearer, `data/wow/ruleset/1/auctions/${id}/commodities`, {}, DYNAMIC);
+    report("auction commodities", commodities.status === 200 ? drift(auctionCommodities(MAPPED_HOUSE), commodities.body) : [`$: the API answered ${commodities.status}`]);
+    return;
+  }
+  report("auction house", [`$: none of the first ${HOUSE_TRIES} houses of the index listed an auction`]);
+}
+
 try {
   const bearer = await token();
+  await auctionScenarios(bearer);
   const { samples, count } = await pick(bearer);
   console.log(`picked ${samples.length} characters of level ${MIN_LEVEL} or more from ${count} public ones`);
   if (samples.length === 0) throw new Transport("no public character of level 10 or more was readable");

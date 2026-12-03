@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
  * @property string $faction
  * @property string $region
  * @property string $label
+ * @property MarketSource $source
+ * @property bool $pulled `enabled` is "readers use this market"; `pulled` is "its source's importer fetches it".
  * @property bool $enabled
  * @property string|null $etag
  * @property Carbon|null $scanned_at
@@ -27,7 +29,11 @@ class Market extends Model
 
     public const string CREDIT = 'AHledger';
 
+    public const string CREDIT_BLIZZARD = 'Blizzard';
+
     public const string SITE = 'https://ahledger.com';
+
+    public const string ID_BATTLENET = 'bnet';
 
     public const string STATUS_STORED = 'stored';
 
@@ -36,6 +42,8 @@ class Market extends Model
     public const string STATUS_SAME_SCAN = 'same scan';
 
     public const string STATUS_UNREADABLE = 'unreadable';
+
+    public const string STATUS_RETRY = 'retry';
 
     public const string STATUS_REFUSED = 'refused';
 
@@ -50,7 +58,13 @@ class Market extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'scanned_at' => 'datetime', 'polled_at' => 'datetime'];
+        return ['source' => MarketSource::class, 'pulled' => 'boolean', 'enabled' => 'boolean', 'scanned_at' => 'datetime', 'polled_at' => 'datetime'];
+    }
+
+    /** The id of the Blizzard market of a cell: `bnet.pvp.horde.us`. */
+    public static function battlenetId(string $ruleset, string $faction, string $region): string
+    {
+        return implode('.', [self::ID_BATTLENET, $ruleset, $faction, $region]);
     }
 
     /** AHledger's page of an item, or of the item on one market: the link its terms ask to carry beside its figures. */

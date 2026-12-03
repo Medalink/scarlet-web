@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\Cache;
 
 class ShowInstallMarket
 {
-    private const int LOCK_SECONDS = 120;
-
-    private const int WAIT_SECONDS = 60;
-
     public function __construct(private readonly BuildInstallMarket $build) {}
 
     /**
@@ -25,7 +21,7 @@ class ShowInstallMarket
             return $kept;
         }
 
-        return Cache::lock(BuildInstallMarket::LOCK, self::LOCK_SECONDS)->block(self::WAIT_SECONDS, fn (): string => $this->kept() ?? $this->build->handle());
+        return Cache::lock(BuildInstallMarket::LOCK, BuildInstallMarket::LOCK_SECONDS)->block(BuildInstallMarket::WAIT_SECONDS, fn (): string => $this->kept() ?? $this->build->handle());
     }
 
     private function kept(): ?string

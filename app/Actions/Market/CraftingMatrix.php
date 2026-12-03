@@ -6,6 +6,7 @@ use App\Actions\Earnings\ReagentValues;
 use App\Actions\Public\ItemValues;
 use App\Actions\Public\ResolveNames;
 use App\Support\CraftingSort;
+use App\Support\MarketHistory;
 use App\Support\NameKind;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -130,7 +131,7 @@ class CraftingMatrix
 
     /**
      * The median market price of each item on each of the last 7 UTC days, today last: the median over the enabled
-     * markets that priced it that day of each market's median, null for a day none did. Raw select: `percentile_cont`
+     * markets that priced it that day by the history rule (`MarketHistory`) of each market's median, null for a day none did. Raw select: `percentile_cont`
      * has no builder method.
      *
      * @param  list<int>  $ids
@@ -144,8 +145,8 @@ class CraftingMatrix
         }
         $trend = [];
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-            $rows = DB::table('market_price_days as p')->join('markets as m', 'm.id', '=', 'p.market_id')
-                ->where('m.enabled', true)->where('p.median', '>', 0)->whereIn('p.item_id', $chunk)->where('p.day', '>=', $days[0])
+            $rows = MarketHistory::apply(DB::table('market_price_days as p')->join('markets as m', 'm.id', '=', 'p.market_id'))
+                ->where('p.median', '>', 0)->whereIn('p.item_id', $chunk)->where('p.day', '>=', $days[0])
                 ->selectRaw('p.item_id, p.day::date as day, percentile_cont(0.5) within group (order by p.median) as copper')
                 ->groupBy('p.item_id', 'day')->get();
             foreach ($rows as $row) {

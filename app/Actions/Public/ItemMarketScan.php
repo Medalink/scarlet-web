@@ -4,7 +4,7 @@ namespace App\Actions\Public;
 
 use Illuminate\Support\Facades\DB;
 
-/** When the newest AHledger price `ItemMarketPrices` could show for an item was scanned: a probe that moves with every price it would change. */
+/** When the newest price `ItemMarketPrices` could show for an item was scanned: a probe that moves with every price it would change. */
 class ItemMarketScan
 {
     /** Null when `ItemMarketPrices` would show no price. */

@@ -33,6 +33,6 @@
   <x-plot id="price" label="Median market price of the item on each day it was priced" :spec="$i['price']['spec']" />
   <p class="keys">@if ($i['price']['hauled'])<span><i></i>{{ $i['price']['hauled'] }}</span>@endif @if ($i['price']['average'])<span><i class="dash"></i>Your average, {{ $i['price']['average'] }}</span>@endif @if ($i['price']['now'])<span><i class="on"></i>Now, {{ $i['price']['now'] }}</span>@endif</p>
   @if ($i['price']['earlier'])<p class="note">{{ $i['price']['earlier'] }}</p>@endif
-  <p class="note">Low {{ $i['price']['low'] }}, high {{ $i['price']['high'] }}. Prices from <a href="{{ \App\Models\Market::SITE }}" rel="noopener">AHledger</a>, scans to {{ \App\View\Dates::moment($d['scannedAt']) }}.</p>
+  <p class="note">Low {{ $i['price']['low'] }}, high {{ $i['price']['high'] }}. Prices from {!! \App\View\Pages\MarketCredit::names() !!}, scans to {{ \App\View\Dates::moment($d['scannedAt']) }}.</p>
   @endif
 </section>

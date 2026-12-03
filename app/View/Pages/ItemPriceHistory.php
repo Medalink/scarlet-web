@@ -3,10 +3,12 @@
 namespace App\View\Pages;
 
 use App\Models\Market;
+use App\Models\MarketSource;
 use App\View\Charts;
 use App\View\Dates;
 use App\View\Format;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 /** The price history module of the item page: one chart and one table of recent days for each market. */
 final class ItemPriceHistory
@@ -45,22 +47,43 @@ final class ItemPriceHistory
     }
 
     /**
-     * One table row for each auction house AHledger priced the item on, its name linking to AHledger's page of the item
-     * on that market, with the scan time beside the figures as its terms ask.
+     * One table row for each auction house the item was priced on, with the scan time beside the figures as AHledger's
+     * terms ask. The name of an AHledger row links to AHledger's page of the item on that market; a Blizzard row has no link.
      *
-     * @param  list<array{market: string, label: string, scanned_at: string, median: int, min_buyout: int, quantity: int, sold_per_day: float|null}>  $prices  the answer of ItemMarketPrices
+     * @param  list<array{market: string, label: string, source: string, scanned_at: string, median: int, min_buyout: int, quantity: int, sold_per_day: float|null}>  $prices  the answer of ItemMarketPrices
      * @return list<array{cells: list<mixed>}>
      */
     public static function marketRows(array $prices, int $itemId, string $itemName): array
     {
         return array_map(fn (array $p): array => ['cells' => [
-            ['text' => $p['label'], 'href' => Market::itemPage($itemId, $itemName, $p['market'])],
+            $p['source'] === MarketSource::Ahledger->value ? ['text' => $p['label'], 'href' => Market::itemPage($itemId, $itemName, $p['market'])] : $p['label'],
             Format::money($p['median']),
             Format::money($p['min_buyout']),
             Format::number($p['quantity']),
             $p['sold_per_day'] === null ? '–' : Format::number($p['sold_per_day'], $p['sold_per_day'] < self::WHOLE_SALES ? 1 : 0),
             ['date' => Dates::moment($p['scanned_at'])],
         ]], $prices);
+    }
+
+    /**
+     * The note under the table of auction houses: where each source's rows come from, naming only the sources the rows
+     * use. AHledger's name links to its page of the item, as its terms ask.
+     *
+     * @param  list<array{source: string}>  $prices  the answer of ItemMarketPrices
+     */
+    public static function marketNote(array $prices, int $itemId, string $itemName): HtmlString
+    {
+        $sources = array_column($prices, 'source');
+        $parts = [];
+        if (in_array(MarketSource::Ahledger->value, $sources, true)) {
+            $parts[] = 'AHledger rows come from the auction house scans players upload with <a href="'.e(Market::itemPage($itemId, $itemName)).'" rel="noopener">'.e(Market::CREDIT).'</a>\'s addon.';
+        }
+        if (in_array(MarketSource::Battlenet->value, $sources, true)) {
+            $parts[] = e(Market::CREDIT_BLIZZARD).' rows are read from '.e(Market::CREDIT_BLIZZARD).'\'s own auction houses.';
+        }
+        $parts[] = 'Each ruleset has one house for each faction.';
+
+        return new HtmlString(implode(' ', $parts));
     }
 
     /**

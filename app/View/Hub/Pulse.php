@@ -85,7 +85,7 @@ final class Pulse
         $tile = self::tile('Biggest price mover', $fact['name'], '/items/'.$fact['item'], Format::moneyText($fact['was']).' → '.Format::moneyText($fact['now']).' · '.$sign.Format::percent(abs($fact['change'])));
         $tile['note'] = $fact['label'];
         $tile['time'] = self::time($fact['scanned_at'], 'scanned ');
-        $tile['credit'] = $fact['href'];
+        $tile['credit'] = ['name' => $fact['credit'], 'href' => $fact['href']];
 
         return $tile;
     }

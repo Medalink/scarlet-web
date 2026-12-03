@@ -2,8 +2,8 @@
 
 namespace App\Actions\Prices;
 
-use App\Actions\Earnings\BuildInstallMarket;
 use App\Models\Market;
+use App\Models\MarketSource;
 use App\Support\PriceTable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -25,16 +25,17 @@ class PullMarketPrices
 
     private const int RETRY_PAUSE_MS = 3000;
 
-    public function __construct(private readonly BuildInstallMarket $market) {}
+    public function __construct(private readonly SettleMarkets $settle) {}
 
     /**
-     * Bring AHledger's prices up to date, gently: one call for the market list, then one conditional GET of each enabled
-     * market's price table, a second apart. An unchanged table answers 304 and costs nothing; a new scan is folded
-     * into that day's rows in one transaction with the market's scan time. A market the list no longer names is
-     * disabled. The market list is tried three times, 3 seconds apart, when the host is unreachable or answers 429 or a
-     * server error, and a list that still cannot be read is logged with its reason. A 429, a server error or an
-     * unreachable host ends the run, and the next run tries again. A run that stored a scan builds the install market
-     * table once at its end (`BuildInstallMarket`).
+     * Bring AHledger's prices up to date, gently: one call for the market list, then one conditional GET of each pulled
+     * AHledger market's price table, a second apart, whether or not readers use that market this hour (it is the
+     * fallback of a cell Blizzard's prices serve). An unchanged table answers 304 and costs nothing; a new scan is
+     * folded into that day's rows in one transaction with the market's scan time. A market the list no longer names
+     * stops being pulled. The market list is tried three times, 3 seconds apart, when the host is unreachable or
+     * answers 429 or a server error, and a list that still cannot be read is logged with its reason. A 429, a server
+     * error or an unreachable host ends the run, and the next run tries again. The run ends in `SettleMarkets`, which
+     * gives each cell its one active market and builds the install market table once if it changed.
      *
      * @return array<string, string> the status of each market this run asked for, by market id
      */
@@ -44,7 +45,6 @@ class PullMarketPrices
         if ($markets === null) {
             return [];
         }
-
         $statuses = [];
         foreach ($markets as $i => $market) {
             if ($i > 0) {
@@ -61,14 +61,12 @@ class PullMarketPrices
                 break;
             }
         }
-        if (in_array(Market::STATUS_STORED, $statuses, true)) {
-            $this->market->handle();
-        }
+        $this->settle->handle();
 
         return $statuses;
     }
 
-    /** @return list<Market>|null the enabled markets, or null when the market list could not be read */
+    /** @return list<Market>|null the pulled AHledger markets, or null when the market list could not be read */
     private function syncMarkets(): ?array
     {
         $response = $this->get('/v1/markets', null, self::MARKET_LIST_TRIES);
@@ -92,7 +90,8 @@ class PullMarketPrices
                 'faction' => (string) ($m['faction'] ?? ''),
                 'region' => (string) ($m['region'] ?? ''),
                 'label' => (string) ($m['label'] ?? $m['id']),
-                'enabled' => in_array($m['region'] ?? null, $regions, true),
+                'source' => MarketSource::Ahledger->value,
+                'pulled' => in_array($m['region'] ?? null, $regions, true),
             ];
         }
         if ($rows === []) {
@@ -100,10 +99,30 @@ class PullMarketPrices
 
             return null;
         }
-        Market::query()->upsert($rows, ['id'], ['ruleset', 'faction', 'region', 'label', 'enabled']);
-        Market::query()->whereNotIn('id', array_column($rows, 'id'))->update(['enabled' => false]);
+        DB::transaction(function () use ($rows): void {
+            $this->releaseMoved($rows);
+            Market::query()->upsert($rows, ['id'], ['ruleset', 'faction', 'region', 'label', 'pulled']);
+            Market::query()->where('source', MarketSource::Ahledger->value)->whereNotIn('id', array_column($rows, 'id'))->update(['pulled' => false]);
+        });
 
-        return array_values(Market::query()->where('enabled', true)->orderBy('id')->get()->all());
+        return array_values(Market::query()->where('source', MarketSource::Ahledger->value)->where('pulled', true)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Turns off an enabled market the list moves to another cell, so the cell's one-active-market index never sees it
+     * beside the market already enabled there; `SettleMarkets` at the end of the run chooses each cell's market again.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function releaseMoved(array $rows): void
+    {
+        $cells = array_column($rows, null, 'id');
+        $moved = Market::query()->where('source', MarketSource::Ahledger->value)->where('enabled', true)->whereIn('id', array_keys($cells))
+            ->get(['id', 'ruleset', 'faction', 'region'])
+            ->filter(fn (Market $market): bool => [$market->ruleset, $market->faction, $market->region] !== [$cells[$market->id]['ruleset'], $cells[$market->id]['faction'], $cells[$market->id]['region']]);
+        if ($moved->isNotEmpty()) {
+            Market::query()->whereIn('id', $moved->modelKeys())->update(['enabled' => false]);
+        }
     }
 
     private function store(Market $market, Response $response): string

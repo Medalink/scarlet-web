@@ -64,6 +64,7 @@ import * as dungeonPlans from "./checks/dungeon-plans.mjs";
 import * as bands from "./checks/bands.mjs";
 import * as plausibility from "./checks/plausibility.mjs";
 import * as bnet from "./checks/bnet.mjs";
+import * as auctions from "./checks/auctions.mjs";
 
 const LANES = ["upload", "api", "pages", "browser", "owner", "renames", "pulse", "bnet"];
 const SERVER_CONNECTIONS = 3;
@@ -249,6 +250,7 @@ const REGISTRY = [
   { lane: "owner", name: "a visitor with no cookies still gets the public pages with the edge cache headers and no cookie", independent: true, run: remember.visitorKeepsTheEdgeCache },
   { lane: "renames", name: "a character sent under a new name with its GUID keeps its history, its old addresses answer 301, and another install's GUID, a malformed GUID and a manifest without one rename nothing", independent: true, run: renames.aRenamedCharacterKeepsItsHistory },
   { lane: "bnet", name: "the Battle.net commands enroll uploaders and combat log players, read their profile and sections from a stand-in for Blizzard, keep the trimmed sections and the catalog names, ask with If-Modified-Since, count misses, leave them alone on a slow-down, restart a name another character took, refuse a body that lacks its keys and do nothing without a client id", independent: true, run: bnet.commandsReadTheProfilesAndSections },
+  { lane: "bnet", name: "AHledger's import is unchanged, a market cell reads one source at a time (Blizzard's once it is fresh and has 7 of 8 days, AHledger's again when it goes stale), a second read market in a cell is refused by the index, an unmapped house writes no prices, and the item page credits AHledger only on AHledger rows", independent: true, serial: true, run: auctions.blizzardPricesServeACellOnlyWhenFreshAndWarm },
   { lane: "pulse", name: "a session two hours ago lights Azeroth today on the front page (counts only for a hardcore death) and the 24-hour traffic of /map/traffic, and the world map, not a character's own, carries the Timelapse control", independent: true, run: pulse.theWorldLooksLive },
   { lane: "removal", name: `${ECHO} on two installs of one account: a sync of one keeps the other's parts, and a part only one lists goes when it drops it`, run: installs.twoInstallsKeepEachOthersParts },
   { lane: "removal", name: "removal answers and empties the status", run: removal.removalAnswersAndEmptiesStatus },

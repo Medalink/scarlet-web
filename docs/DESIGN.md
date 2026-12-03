@@ -303,10 +303,11 @@ for a credit link wherever the figures show (owner, 2026-11-23, chose to show it
 money from them. AHledger asks to be cited by that spelling, with a link to the page the figure came from and the
 market and scan time beside each price.
 
-- `prices:pull` runs every 15 minutes on one server. It reads `GET /v1/markets` into `markets`, enabling the Forever
-  markets of the regions in `scarlet.ahledger.regions` (US) and disabling any market the list no longer names, then
-  asks for each enabled market's price table (`GET /v1/pricetable/{market}`) with the ETag it stored. An unchanged
-  table answers 304. One request at a time, a second apart. The market list is tried three times, 3 seconds apart,
+- `prices:pull` runs every 15 minutes on one server. It reads `GET /v1/markets` into `markets` (source `ahledger`),
+  marking `pulled` the Forever markets of the regions in `scarlet.ahledger.regions` (US) and clearing it on any market the
+  list no longer names, then asks for each pulled market's price table (`GET /v1/pricetable/{market}`) with the ETag it
+  stored, whether or not readers use that market this hour: it is the fallback of a cell Blizzard's prices serve. An
+  unchanged table answers 304. One request at a time, a second apart. The market list is tried three times, 3 seconds apart,
   when the host is unreachable or answers 429 or a server error; a list that still cannot be read is logged with its
   status or error and the command fails. A 429, a server error or an unreachable host ends the run
   and the next run tries again. That is at most nine requests every 15 minutes against a limit of 300 a minute.
@@ -318,12 +319,40 @@ market and scan time beside each price.
   `sold_x10`, the estimated units sold a day times ten, null until AHledger has enough hours of a market's scans; the
   7 and 30 day medians are null for an item first listed in the latest scan) and
   keeps `low`, the lowest minimum buyout of the day. Single scans are not kept, since the table already carries the 7
-  and 30 day medians. About 6,800 items a market, so 8 US markets add about 20 million rows a year.
-- A market is a ruleset (`normal`, `pvp`, `rp`, `rppvp`), a faction and a region. Hardcore has no market.
+  and 30 day medians. About 6,800 items a market, so 8 US markets add about 20 million rows a year. Blizzard's markets
+  add rows of the same shape, estimated at up to the same again once every US cell is mapped (HOSTING, Auction prices).
+- A market is a ruleset (`normal`, `pvp`, `rp`, `rppvp`), a faction and a region. Hardcore has no market. A market cell
+  is one ruleset, faction and region, and has at most two markets: AHledger's (`forever.{ruleset}.{faction}.{region}`)
+  and Blizzard's (`bnet.{ruleset}.{faction}.{region}`, Battle.net game data, Auctions). `pulled` says its importer
+  fetches it; `enabled` says readers use it. A partial unique index, `markets_one_active_per_cell`, lets one market of a
+  cell be enabled, so no value ever mixes the two sources. `ChooseActiveMarkets` sets `enabled` once at the end of each
+  importer run (`SettleMarkets`): Blizzard's market when it is pulled, was scanned within `fresh_hours` (3; one that is already read
+  stays until `stale_hours`, 6) and has rows on `warm_days` (7) of the last `warm_window` (8) UTC days, today included;
+  else AHledger's when it is pulled; else none. Both switches happen in one transaction for the cell. A new Blizzard
+  market therefore changes no page until it has 7 days of rows. When AHledger's market list moves an enabled market to
+  a cell where another market is enabled, the import turns the moved market off first and the settle step at the end of
+  the run chooses the cell's market again.
+- Every reader of today's prices reads `enabled` markets. A reader of past days keeps a cell's history across a switch:
+  for each cell and UTC day it takes the enabled market's rows when that market has the day, else the cell's AHledger
+  market's, pulled or not (`App\Support\MarketHistory`, the one place that holds the rule). AHledger's market has every
+  day it has rows for; a Blizzard market has the days of `bnet_market_days`, one row for each day a scan was stored. A
+  day is one source's rows for a cell, so no price mixes the two sources, and the record start (`MarketRecordStart`),
+  the first price of an item (`FirstMarketDays`), the day values (`ItemDayValues`), an item's 30 day series
+  (`ItemMarketDays`) and the crafting trend (`CraftingMatrix`) do not move when a cell switches. Units sold a day (`sold_x10`) are AHledger's alone, so the readers
+  that show or weigh them (the install market table's `sold_x10`, `MarketVolumes` for crafting volume and the farming
+  caps) read AHledger's pulled markets, and a Blizzard row shows "–" for them.
 - `ItemMarketPrices` reads each enabled market's newest row of an item from the last 7 days. The item page shows them
-  under "AHledger auction house prices", after our own players' "Auction price", one row per house with its median,
-  lowest buyout, quantity on sale, units sold a day and scan time, the house linking to AHledger's page of the item on
-  it and the note crediting AHledger. `/public/items/{id}` returns them as `market_prices`.
+  under "Auction house prices", after our own players' "Auction price", one row per house with its median, lowest
+  buyout, quantity on sale, units sold a day and scan time. An AHledger row's house links to AHledger's page of the
+  item on it; a Blizzard row has no link. The note under the rows credits AHledger when an AHledger row is shown and
+  names Blizzard's own auction houses when a Blizzard row is. `/public/items/{id}` returns them as `market_prices`, each
+  with its `source` (`ahledger` or `battlenet`).
+- Credits follow the sources used. Every answer that prices items carries `credit` (AHledger's name and link, `null`
+  when no AHledger market is read) and `credits` (every source used, AHledger first: `AHledger`, `Blizzard`), and every
+  page's credit line names the same sources, linking AHledger as its terms ask and Blizzard as plain text. An answer that
+  prices past days (the earnings "At the time" basis, the crafting trend) also names AHledger once any AHledger market
+  has been scanned, since a switched cell takes its older days from it. Before any market is enabled AHledger stands as
+  the source.
 - `PriceLootTable` values every drop table that `SourceDrops` builds for a page: a creature's drops and skins, an
   object's openings (chests, veins, herbs) and a container item's contents (clams, lockboxes). An item's market value is
   the median over the enabled markets of each one's newest 7 day median from the last 7 days; the 7 day median keeps
@@ -331,7 +360,7 @@ market and scan time beside each price.
   poor or when it binds on pickup; a quest item has no value. The table's worth a corpse, skin or opening is the sum of
   each item's quantity times its value over the table's windows, the same windows its rates use, and is shown only
   from 10 windows, where the rates are stated. Coin is not counted. Each table gets a Value column and a note under it
-  with the worth, the newest scan used and the AHledger credit. A creature page shows the worth a corpse, and an object page
+  with the worth, the newest scan used and the credit of the sources used. A creature page shows the worth a corpse, and an object page
   the worth an opening, as the last figure under the page head. On both, the drop table spans the full width so its
   columns fit; the map sits under it, beside the deaths chart on a creature page. The creature API returns `drop_value` and
   `skinning.value`, the object API `drop_table.value`.
@@ -344,22 +373,25 @@ adds none: an item's `market_copper` is the value `ItemValues` gives when its `f
 enabled markets of each one's newest 7 day median of the last 7 days, never under the vendor price), and `0` otherwise;
 `vendor_sell_copper` is `items.sell_price`; `vendor_buy_copper` is the lowest `vendor_prices` ask. `sold_x10` is the
 estimated units sold a day times ten that AHledger gives, summed over the enabled markets' newest row of the last 7 days
-that have one (the rows `ItemMarketPrices` shows one by one), and `null` when no market has a figure: unknown is never
-written as 0. The list holds every item with a market value, a vendor price, a vendor ask or a sold figure above 0.
+that have one (the rows `ItemMarketPrices` shows one by one) and are AHledger's, whichever source prices the cell, and
+`null` when no market has a figure: unknown is never written as 0. The list holds every item with a market value, a vendor price, a vendor ask or a sold figure above 0.
 `recipes` holds every row of `recipes` with an `output_item_id`, its smallest made quantity (1 when null) and its
 `recipe_reagents`.
 
-The answer is built once for each price pull: `prices:pull` builds it (`BuildInstallMarket`) at the end of a run that
-stored a scan and keeps it, gzipped (`PackedAnswer`), under one key for a day, in place of the one before. A request only
-reads it. With none kept (the first read after a deploy, or after it expired) one request builds it under a lock and the
-others wait for it. The `ETag` is the hash of the body and an `If-None-Match` that matches answers `304`; the match is the
-weak one, so the `W/"…"` tag a compressing proxy sends back matches too, and so does a list of tags. The credit AHledger's terms ask for is in the answer, as in item-values.
+The answer is built once for each importer run: `SettleMarkets` ends `prices:pull` and the hour's Blizzard cells (one
+unique `SettleBattlenetAuctions` job queued after the cells, not one build for each cell), chooses the active markets
+once, and builds (`BuildInstallMarket`) when the enabled markets or their scan times differ from those of the last
+build (`MarketScans`, kept under `BuildInstallMarket::BUILT`), which covers a market that flipped and an enabled market
+that stored a scan. It builds under the lock a request builds under (`BuildInstallMarket::LOCK`) and keeps the answer,
+gzipped (`PackedAnswer`), under one key for a day, in place of the one before. A request only reads it. With none kept
+(the first read after a deploy, or after it expired) one request builds it under the same lock and the others wait for it. The `ETag` is the hash of the body and an `If-None-Match` that matches answers `304`; the match is the
+weak one, so the `W/"…"` tag a compressing proxy sends back matches too, and so does a list of tags. The answer carries `credit` and `credits` as in item-values.
 
 ### Market Atlas
 
 Two public pages put the market to work: where to farm and what to craft. Both add no price rule. An item's worth is
 `ItemValues` (Imported market prices), a reagent's cost is `ReagentValues` (the lower of its value and the vendor's ask),
-and both pages show the AHledger credit and the newest scan used, as every priced figure does.
+and both pages show the credit of the sources used and the newest scan used, as every priced figure does.
 
 **Farming, `/market/farming`.** A rank of places to farm by the gold an hour players' own loot made, over the last 30 UTC
 days, read straight from the fact rows (`loot_opens`, `loot_drops`) by `FarmingBoard` and kept for 10 minutes for each
@@ -423,8 +455,8 @@ filter. The rollups cannot give it: they carry no time, no ruleset and no charac
 
 - **Figures.** The output's value (`ItemValues`) times its smallest made quantity, the reagents' cost (each reagent's
   quantity times its `ReagentValues` cost), profit (value minus cost), margin (profit over cost, in percent), the
-  output's volume a day (`sold_x10 / 10`, null while unknown) and its 7 day trend: one point a UTC day, the median over the enabled
-  markets of each market's median that day (`market_price_days`), in one query per 5,000 outputs; a day no market
+  output's volume a day (`sold_x10 / 10`, null while unknown) and its 7 day trend: one point a UTC day, the median over the cells of the
+  median that day of the market the history rule gives each (`market_price_days`), in one query per 5,000 outputs; a day no market
   priced is a gap in the line. The whole matrix is kept for `scarlet.crafting_cache_seconds` (10 minutes;
   `SCARLET_CRAFTING_CACHE_SECONDS`, 0 in the e2e lane), whatever the sort or page, and a sort or page only slices it.
 - **Uncosted.** A recipe with no reagents on record, a reagent with neither a value nor a vendor ask, or an output with
@@ -501,9 +533,9 @@ own character ids. The comp is `docs/comps/professions.html`.
   labelled "Current", the value is today's, from the value rule of Imported market prices (`ItemValues`, read by the
   loot tables, this page and the app's price endpoints). At `then`, labelled "At the time", it is the item's day value
   on the day the item belongs to (the UTC day of the attempt that produced it, or of the craft).
-- The day value of an item on UTC day D is the value rule as it stood on D. Its market part takes, for each enabled
-  market, the newest `market_price_days` row with `day` in `[D - 7, D]`, that row's `median_7d` or else its `median`,
-  and the median over the markets. The vendor price, poor quality, bind and quest parts are the rule's own and do not
+- The day value of an item on UTC day D is the value rule as it stood on D. Its market part takes, for each market
+  cell, the newest `market_price_days` row with `day` in `[D - 7, D]` that the history rule gives the cell (Imported
+  market prices), that row's `median_7d` or else its `median`, and the median over the cells. The vendor price, poor quality, bind and quest parts are the rule's own and do not
   depend on the day. The day value of today is today's value, so the two bases agree on anything made today. An item
   made before its first market row on record takes the day value of that first day, "the first price on record",
   never the vendor price for want of a row. One Action, `ItemDayValues`, owns the day value; it and `ItemValues` apply
@@ -2141,6 +2173,50 @@ unchanged character costs one request, a 304 (confirmed: a second read of a live
 section). The four live characters took 49 requests for the first read. At 10 requests a second, 36,000 a
 hour, the first read of 1,000 Uploaders takes 25 minutes and every later day takes 2 minutes of the pace.
 
+### Auctions
+
+The site reads Blizzard's own auction houses with the same app token and prices a market cell from them when a
+house is mapped to it and fresh (Imported market prices). `GET /data/wow/ruleset/{id}/auctions/` (dynamic namespace
+`dynamic-forever-{region}`; the path needs its trailing slash and the ruleset in it is ignored) lists the houses, and
+`.../auctions/{house}` and `.../auctions/{house}/commodities` give a house's item listings and that house's commodity
+listings (stackable goods are listed per house, not for the region). Blizzard answers 304 to `If-Modified-Since` on a
+house body; the commodities are always read without it.
+
+- **Houses.** `auctions:map-houses` (every 6 hours) and `auctions:pull` file the index in `bnet_auction_houses`: the house
+  id, region, name, a faction taken from the name (`Alliance`, `Horde`, and `neutral` for Blackwater's houses) and a
+  nullable ruleset, null until the house is mapped. The index does not say which ruleset a house belongs to, so
+  `MapAuctionHouses` fingerprints each unmapped house against the AHledger cells of its faction that are free and were
+  scanned within `auction_match_hours` (48): the share of the items both list whose units for sale agree within
+  `auction_tolerance` (10%, at least one unit) of the cell's, over at least `auction_min_items` (50) items, must be at
+  least `auction_min_share` (0.6) and lead the next cell by `auction_margin` (0.2). One cell takes up to
+  `auction_max_siblings` (3) houses of one faction; a house that matches no cell stays unmapped and writes no prices.
+  A neutral house is mapped the same way when AHledger has a neutral cell, and is not read while it has none. A house
+  the run read that is still unmapped at its end (no match, an empty book, a refused body) records `match_failed_at` and
+  is not read again for `auction_retry_hours` (24); the index entry carries no listing count, so an empty house is
+  skipped by the same rule, not before its first read. `mapped_by` records `fingerprint` or `manual`, and a manual
+  mapping is never changed.
+- **Reading.** `auctions:pull` (hourly, at :07) dispatches one `PullBattlenetAuctions` job for each
+  mapped cell (bounded: 300 s, 2 tries, 512 MB) to the `battlenet-auctions` queue, where the map job (900 s) also runs; its Horizon supervisor has one process, a 900 s timeout, 2 tries and 768 MB. The reads of a cell end within `auction_cell_seconds` (240): every request waits at most `stream_timeout` and never past that deadline, and a cell that runs out of time stores nothing (a partial cell is never stored) and answers `retry`. A house body is parsed in chunks by `HouseRead`,
+  never with one `json_decode` (a large house body takes about 240 MB decoded; the chunk reader peaked at about 52 MB
+  over a 44 MB baseline), up to `auction_max_bytes` (96 MB). `AuctionBook` prices a listing per unit: an item listing at
+  `intdiv(buyout + intdiv(quantity, 2), quantity)`, a commodity at its `unit_price`; the median is weighted by units and
+  a listing with no price counts units only. A cell of one house asks with `If-Modified-Since` and a 304 ends the read
+  before the commodities; a cell of several houses always reads them.
+- **Settling.** A cell's job only reads and stores. `auctions:pull` queues one `SettleBattlenetAuctions` job after the
+  cells (unique, 180 s, on the same one-process queue, so it runs after them): it runs `ChooseActiveMarkets` once and
+  builds the install market table once, when an enabled market flipped or stored a scan since the last build
+  (`SettleMarkets`), however many cells stored. AHledger's import ends in the same step.
+- **Storing.** `StoreAuctionPrices` writes each item's day row in the cell's `bnet.{ruleset}.{faction}.{region}` market:
+  `low` (lowest unit price), `min_buyout`, `median`, `quantity` and a null `sold_x10`. The scan time is the newest
+  house's `Last-Modified`, and a scan not newer than the market's stored one is skipped (`same scan`). A scan's `median_7d`
+  and `median_30d` are copied from the item's previous row (else the row's own median) and `auctions:roll` (daily at
+  00:25) sets them for each Blizzard market's yesterday and today from the market's own daily medians (`percentile_cont`
+  over 7 and 30 days).
+- **Failures.** A body that is not the shape the code reads is `Refused` at the boundary with one logged warning a day
+  (`Refusals::warn`) and nothing stored; 429 and 5xx are `Transient` and share the client's pause.
+- **Checks.** `e2e/checks/auctions.mjs` runs the whole path against `e2e/bnet-stub.mjs`; `e2e/bnet-drift.mjs` compares the
+  index, a house body and its commodities with the live API.
+
 ### Renders
 
 The site keeps its own copy of each character's render and serves it, so a page and the app never load an image from
@@ -2681,7 +2757,7 @@ box that holds text (the feat toast 372 by 78, the nudge 268 by 38, a wall cell 
 
 | Path | Page |
 | --- | --- |
-| `/` | The feature-showcase landing page (`resources/css/landing.css`, `resources/js/landing.js`, `resources/js/landing-world.js`, data in `App\View\Hub\Landing`, loaded by this page only). H1 "Record everything you do in WoW Forever", a lead on the free addon, Windows app and community database, the `<x-get-app>` button with "See all features", a four-item fact line, and a session replay drawn on the real Stranglethorn Vale Survey sheet (`routeArt`, map 1434) with a route canvas, play and pause, a scrubber, a Summit Epic feat toast at level 40 and a three-line event tape. Names in the showcase are invented `Name Surname`s. A signed-in account sees its latest session card under the hero. Section "Inside the Windows desktop app" (`#app-features`): a two-column bento of upgrade impact, the next-hour planner, five feats with their real crests, the levelling race across alts, ledger query presets, and experience by level, then a strip of further app views. Section "What Scarlet Web unlocks across WoW Forever" (`#web-features`): the search, the live totals, "Azeroth today", a world map with trails, death heatmap and traffic layers on the Survey sheet (`routeArt`, frame `[0.04, 0.06, 0.96, 0.94]`), farming, hardcore death replays, the live levelling and death charts (illustrative ones while the database is empty), the live podiums and week heatmap, and a directory of the site's pages. Section "Addon, desktop app, and optional web sync": the three-step loop and the privacy bar. A closing download band with the `<x-get-app>` button, the version, size, signature and the addon zip and releases links. Map sheets that are absent draw nothing. The page keeps the "Azeroth today" block of six facts (`WorldPulse`, read inside `ShowHub` and kept under the hub's cache rule) under the totals. A button switches the block between the last 24 hours and the last 7 days with no reload; both windows are computed. Each fact is a link where a page exists and has its own literal empty state. Busiest zone: most seconds played, from `play_hourly_ruleset`, shown as hours, linking `/zones/{id}`. Deadliest zone: most deaths, from the `deaths` table because the daily buckets of `deaths_daily_ruleset` cannot be cut at 24 hours, counted rows only, linking `/zones/{id}`. Most-run dungeon: most runs, from counted `dungeon_runs` rows that start a run (`continues_previous` false) because `dungeons_daily_ruleset` is daily too, linking `/dungeons/{instance}`. Those three keep only a zone or dungeon that `min_characters` distinct characters contributed to. Biggest price mover: the newest AHledger row of each enabled market and item scanned in the window whose median is furthest, in percent, from its own 7 day median (24 hours) or its 30 day median (7 days), over `median_7d` or `median_30d` of at least 5 silver and a quantity of at least 10 so one listing cannot win; it shows the item (linking `/items/{id}`), the market, old to new and the change, the scan time and the AHledger credit link the terms ask for (Imported market prices); the market data has no character count, so no threshold applies. Newest custom item: the item above 270000 (WoW Forever's own) whose first day in `loot_items_daily` is newest, shown only when that day falls in the window; `items` keeps no first-seen column (`updated_at` moves on every update), so the first day it was looted is the earliest sign of it; an item counts once `min_characters` characters have looted it. It links `/items/{id}`. Latest hardcore death: the newest death of `hardcore_deaths` in the window, counted and deduplicated by who, level and minute exactly as `/hardcore-deaths` does, shown as counts only ("A level 23 character died 14 minutes ago", and how many died in the window), never a name since the notice names players who did not upload, linking `/hardcore-deaths`. Copy is literal: the heading is "Azeroth today" and the labels "Busiest zone", "Deadliest zone", "Most-run dungeon", "Biggest price mover", "Newest custom item" and "Latest hardcore death" |
+| `/` | The feature-showcase landing page (`resources/css/landing.css`, `resources/js/landing.js`, `resources/js/landing-world.js`, data in `App\View\Hub\Landing`, loaded by this page only). H1 "Record everything you do in WoW Forever", a lead on the free addon, Windows app and community database, the `<x-get-app>` button with "See all features", a four-item fact line, and a session replay drawn on the real Stranglethorn Vale Survey sheet (`routeArt`, map 1434) with a route canvas, play and pause, a scrubber, a Summit Epic feat toast at level 40 and a three-line event tape. Names in the showcase are invented `Name Surname`s. A signed-in account sees its latest session card under the hero. Section "Inside the Windows desktop app" (`#app-features`): a two-column bento of upgrade impact, the next-hour planner, five feats with their real crests, the levelling race across alts, ledger query presets, and experience by level, then a strip of further app views. Section "What Scarlet Web unlocks across WoW Forever" (`#web-features`): the search, the live totals, "Azeroth today", a world map with trails, death heatmap and traffic layers on the Survey sheet (`routeArt`, frame `[0.04, 0.06, 0.96, 0.94]`), farming, hardcore death replays, the live levelling and death charts (illustrative ones while the database is empty), the live podiums and week heatmap, and a directory of the site's pages. Section "Addon, desktop app, and optional web sync": the three-step loop and the privacy bar. A closing download band with the `<x-get-app>` button, the version, size, signature and the addon zip and releases links. Map sheets that are absent draw nothing. The page keeps the "Azeroth today" block of six facts (`WorldPulse`, read inside `ShowHub` and kept under the hub's cache rule) under the totals. A button switches the block between the last 24 hours and the last 7 days with no reload; both windows are computed. Each fact is a link where a page exists and has its own literal empty state. Busiest zone: most seconds played, from `play_hourly_ruleset`, shown as hours, linking `/zones/{id}`. Deadliest zone: most deaths, from the `deaths` table because the daily buckets of `deaths_daily_ruleset` cannot be cut at 24 hours, counted rows only, linking `/zones/{id}`. Most-run dungeon: most runs, from counted `dungeon_runs` rows that start a run (`continues_previous` false) because `dungeons_daily_ruleset` is daily too, linking `/dungeons/{instance}`. Those three keep only a zone or dungeon that `min_characters` distinct characters contributed to. Biggest price mover: the newest row of each enabled market and item scanned in the window whose median is furthest, in percent, from its own 7 day median (24 hours) or its 30 day median (7 days), over `median_7d` or `median_30d` of at least 5 silver and a quantity of at least 10 so one listing cannot win; it shows the item (linking `/items/{id}`), the market, old to new and the change, the scan time and the credit of its source, the AHledger link the terms ask for on an AHledger row (Imported market prices); the market data has no character count, so no threshold applies. Newest custom item: the item above 270000 (WoW Forever's own) whose first day in `loot_items_daily` is newest, shown only when that day falls in the window; `items` keeps no first-seen column (`updated_at` moves on every update), so the first day it was looted is the earliest sign of it; an item counts once `min_characters` characters have looted it. It links `/items/{id}`. Latest hardcore death: the newest death of `hardcore_deaths` in the window, counted and deduplicated by who, level and minute exactly as `/hardcore-deaths` does, shown as counts only ("A level 23 character died 14 minutes ago", and how many died in the window), never a name since the notice names players who did not upload, linking `/hardcore-deaths`. Copy is literal: the heading is "Azeroth today" and the labels "Busiest zone", "Deadliest zone", "Most-run dungeon", "Biggest price mover", "Newest custom item" and "Latest hardcore death" |
 | `/demo` | The demo character, carried over |
 | `/stats` | Global dashboard: characters and hours, levelling curve, time per level, XP sources by level, deaths by level and top killers, dungeons, professions, gold by level, play-time heatmap by hour and weekday |
 | `/camps` | Public. How players use the campsite (the campfire, tent and chair that WoW Forever players place and sit by): visits, characters, hours by the fire, the median visit and visits a played hour; the Camp Benefits players leave with and how many a death took; what gets set up; how long a visit lasts in six ranges around the 60 seconds Camp Benefits need; visits and tent rests a played hour by level; when players camp (weekday by hour, in the viewer's time zone); play with Camp Benefits (experience and deaths an hour against the same levels across all play); where players camp (the busiest zone map); zones with the most camps; what players do by the fire; how a visit ends; and the characters with the most time by the fire. `ruleset` and `server` as on `/stats`. The head draws the game's campfire, tent and chair (below) |

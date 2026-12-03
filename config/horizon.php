@@ -7,6 +7,7 @@ $supervisorRole = [
     'supervisor-rollups' => 'scheduler',
     'supervisor-battlenet' => 'scheduler',
     'supervisor-battlenet-bulk' => 'scheduler',
+    'supervisor-battlenet-auctions' => 'scheduler',
     'supervisor-default' => 'scheduler',
 ];
 $forThisHost = fn (array $supervisors): array => array_filter(
@@ -117,6 +118,7 @@ return [
         'redis:rollups' => 900,
         'redis:battlenet' => 3600,
         'redis:battlenet-bulk' => 7200,
+        'redis:battlenet-auctions' => 7200,
     ],
 
     /*
@@ -278,6 +280,18 @@ return [
             'timeout' => 90,
             'nice' => 0,
         ],
+        'supervisor-battlenet-auctions' => [
+            'connection' => 'redis',
+            'queue' => ['battlenet-auctions'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 768,
+            'tries' => 2,
+            'timeout' => 900,
+            'nice' => 0,
+        ],
         'supervisor-default' => [
             'connection' => 'redis',
             'queue' => ['default'],
@@ -300,6 +314,7 @@ return [
             'supervisor-rollups' => ['maxProcesses' => (int) env('SCARLET_ROLLUPS_PROCESSES', 1)],
             'supervisor-battlenet' => ['maxProcesses' => 1],
             'supervisor-battlenet-bulk' => ['maxProcesses' => 1],
+            'supervisor-battlenet-auctions' => ['maxProcesses' => 1],
             'supervisor-default' => ['maxProcesses' => (int) env('SCARLET_DEFAULT_PROCESSES', 2), 'balanceMaxShift' => 1, 'balanceCooldown' => 3],
         ]),
 
@@ -309,6 +324,7 @@ return [
             'supervisor-rollups' => ['maxProcesses' => (int) env('SCARLET_ROLLUPS_PROCESSES', 1)],
             'supervisor-battlenet' => ['maxProcesses' => 1],
             'supervisor-battlenet-bulk' => ['maxProcesses' => 1],
+            'supervisor-battlenet-auctions' => ['maxProcesses' => 1],
             'supervisor-default' => ['maxProcesses' => (int) env('SCARLET_DEFAULT_PROCESSES', 2)],
         ]),
     ],

@@ -55,11 +55,11 @@ const LOGGED = [
 const SECTIONS = 14;
 const LOGGED_SECTIONS = 3;
 
-function expect(condition, message) {
+export function expect(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-function expectEqual(actual, wanted, what) {
+export function expectEqual(actual, wanted, what) {
   if (String(actual) !== String(wanted)) throw new Error(`${what}: expected ${wanted}, got ${actual}`);
 }
 
@@ -70,7 +70,7 @@ function stubCommand() {
   return process.env.E2E_STUB_COMMAND ? JSON.parse(process.env.E2E_STUB_COMMAND) : ["node", STUB];
 }
 
-async function startStub() {
+export async function startStub() {
   const given = stubCommand();
   const child = spawn(given[0], [...given.slice(1), "serve"], { cwd: REPO, stdio: ["ignore", "pipe", "inherit"] });
   const origin = await new Promise((resolve, reject) => {
@@ -96,6 +96,8 @@ async function startStub() {
     profileRequests: (key) => requests().filter((entry) => entry.path === `/profile/wow/character/${key}`),
     sectionRequests: (key) => requests().filter((entry) => entry.path.startsWith(`/profile/wow/character/${key}/`)),
     setAvatar: (version) => ask(["ask", port, `/_stub/avatar/${version}`]),
+    setAuctionStamp: (epoch) => ask(["ask", port, `/_stub/auctions/${epoch}`]),
+    setLedgerScan: (epoch) => ask(["ask", port, `/_stub/ledger/${epoch}`]),
     guildRequests: (slug, tail = "") => requests().filter((entry) => entry.path === `/data/wow/guild/${slug}${tail}`),
     setRoster: (slug, version) => ask(["ask", port, `/_stub/roster/${slug}/${version}`]),
     assetRequests: () => requests().filter((entry) => entry.path.startsWith("/assets/")),
@@ -115,7 +117,7 @@ function artisanCommand() {
   throw new Skip("no artisan: set E2E_ARTISAN to the command that runs artisan against the site");
 }
 
-function artisanWith(settings, ...args) {
+export function artisanWith(settings, ...args) {
   const given = artisanCommand();
   const pairs = Object.entries(settings).map(([key, value]) => `${key}=${value}`);
   const at = given.indexOf("env");

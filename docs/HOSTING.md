@@ -109,7 +109,7 @@ scarlet-db	db
 | --- | --- |
 | `web` | nginx and the blue/green php-fpm slots, the maps, the origin certificate |
 | `ingest` | Horizon with `supervisor-ingest`, which works the `ingest` queue |
-| `scheduler` | `schedule`, Redis (both instances), the registry and the migrations of a release, and Horizon with `supervisor-backfill`, `-rollups`, `-battlenet`, `-battlenet-bulk` and `-default` |
+| `scheduler` | `schedule`, Redis (both instances), the registry and the migrations of a release, and Horizon with `supervisor-backfill`, `-rollups`, `-battlenet`, `-battlenet-bulk`, `-battlenet-auctions` and `-default` |
 | `db` | Postgres alone (`bin/deploy db-server`) |
 
 Exactly one host has `scheduler` and exactly one has `db`; `bin/deploy` refuses any other inventory before it touches a
@@ -124,8 +124,8 @@ The Battle.net game data (docs/DESIGN.md) reads Blizzard with the site's own cli
 `BATTLENET_CLIENT_SECRET` in the scheduler host's `.env`; without a client id its commands do nothing. Three optional
 lines move it: `SCARLET_BATTLENET_REGION` (default the sign-in's `BATTLENET_REGION`, else `us`),
 `SCARLET_BATTLENET_API_URL` (default `https://{region}.api.blizzard.com`) and `SCARLET_BATTLENET_OAUTH_URL` (default
-`https://oauth.battle.net/token`). `supervisor-battlenet` and `supervisor-battlenet-bulk` each run one process on the
-scheduler host, and the pace across both is 10 requests a second.
+`https://oauth.battle.net/token`). `supervisor-battlenet`, `supervisor-battlenet-bulk` and `supervisor-battlenet-auctions` each run one process on the
+scheduler host, and the pace across all three is 10 requests a second.
 
 Backfill work (`rulesets:refile`, `ingest:redecode`, `talents:backfill`) queues `IngestSession` on `backfill`. The
 scheduler runs `ingest:redecode --outdated` every ten minutes, which queues the next 1000 sessions an older decoder
@@ -660,7 +660,8 @@ changes only what differs. It prints one line per change.
 | `chunk_dense` (`SCARLET_CHUNK_DENSE`) | 1 day | Chunk interval of `path_points` and `creature_sightings`. Applies to chunks created after the change |
 | `chunk_sparse` (`SCARLET_CHUNK_SPARSE`) | 7 days | Chunk interval of every other hypertable, `character_levels` included |
 | `compress_after` (`SCARLET_COMPRESS_AFTER`) | 7 days | Compression policy of the 18 fact hypertables. `character_levels` is never compressed: ingest deletes and rebuilds all of a character's rows each time |
-| `segmentby`, `orderby` | `character_id`, `session_start, at` | Compression settings. A character's pages read by character, and a re-decode deletes by character and session, which the batch metadata of `session_start` answers without decompressing other sessions |
+| `prices_compress_after` (`SCARLET_PRICES_COMPRESS_AFTER`) | 45 days | Compression policy of `market_price_days`, segmented by `market_id` and ordered by `item_id, day`. Its chunks cover 30 days and only a market's rows of yesterday and today are rewritten (the AHledger import, `StoreAuctionPrices`, `RollAuctionMedians`), so a chunk older than 45 days is never written again. At least 2 days; the command refuses less |
+| `segmentby`, `orderby` | `character_id`, `session_start, at` | Compression settings of the fact tables. A character's pages read by character, and a re-decode deletes by character and session, which the batch metadata of `session_start` answers without decompressing other sessions |
 | `refresh_start_offset` (`SCARLET_REFRESH_START_OFFSET`) | 3 days | How far back the 15-minute refresh policy of each of the 28 aggregates reaches. At least 2 days (two buckets) and shorter than `compress_after`, so the policy never reads a compressed chunk. The command refuses anything else |
 | `refresh_slice_days` (`SCARLET_REFRESH_SLICE_DAYS`) | 7 | `RefreshAggregates` refreshes a range in slices of this many days |
 | `retention` (`SCARLET_STORAGE_RETENTION`) | unset | Refused when set |
@@ -704,6 +705,39 @@ psql -c "select * from hypertable_compression_stats('path_points')"
 ```
 
 Sizes, ratios and the re-decode check are in [MEASUREMENTS.md](MEASUREMENTS.md#storage-policies).
+
+## Auction prices
+
+The site prices a market cell from Blizzard's own auction houses when one is mapped to it and fresh, and from AHledger
+otherwise (DESIGN, Imported market prices and Battle.net game data, Auctions). Everything here is an estimate from
+the design and a development database, not a production measurement; the first week on production replaces it.
+
+- **Jobs.** `auctions:pull` runs hourly at :07 and queues one `PullBattlenetAuctions` job for each mapped cell on the
+  `battlenet-auctions` queue (300 s, 2 tries, 512 MB); `auctions:map-houses` runs every 6 hours (900 s, same queue) and
+  `auctions:roll` at 00:25. `supervisor-battlenet-auctions` runs one process with the longest job's 900 s timeout, 2 tries
+  and 768 MB, so no job is cut by a limit made for the guild and character jobs of `battlenet-bulk`, and `retry_after`
+  (1000 s) stays above it. A cell reads at most `auction_cell_seconds` (240 s): each request is cut to the time left
+  and a cell that runs out stores nothing and answers `retry`, so a worst case of 3 houses x 2 bodies x 120 s cannot
+  outlive the 300 s job. After the cells the same command queues one `SettleBattlenetAuctions` job (180 s, unique), which
+  chooses each cell's market and builds the install market table once under its lock instead of once for each cell.
+  They run in the Horizon worker already there and use the Battle.net client's pace and pause. Nothing runs
+  without `BATTLENET_CLIENT_ID`.
+- **Bandwidth.** Twelve houses, each a house body and the commodities body, read hourly are 12 x 2 x 24 = 576 requests a
+  day and at most 5.7 GB a day inbound, about 10 MB a body. A house that answers 304 costs no body and its cell stops
+  before the commodities, so a quiet hour is far less. Nothing is sent to visitors from these bodies, and the droplet's
+  outbound traffic does not change.
+- **Memory and time.** A house body is read in chunks, never decoded whole: the chunk reader peaked at about 52 MB over
+  a 44 MB baseline on a body whose `json_decode` takes about 240 MB, inside the job's 512 MB. A body is streamed to a temp
+  file in `scarlet.work_dir`, refused over `auction_max_bytes` (96 MB) and deleted when the read ends.
+- **Disk.** `market_price_days` keeps one row per market, item and UTC day, about 340 bytes with its indexes on a
+  development database. AHledger's 8 US markets add about 20 million rows a year; Blizzard's markets add up to the same
+  again once every US cell is mapped, so up to about 13 GB a year in all before compression. The storage policies
+  compress chunks older than 45 days (Storage policies). Compare `hypertable_size('market_price_days')` with this
+  estimate after a month.
+- **Switching.** A cell reads Blizzard only after 7 days of rows, so nothing changes for a visitor in the first week
+  and AHledger keeps importing for the cell as the fallback (`pulled` stays set while `enabled` moves).
+- **Check.** `psql -c "select id, source, enabled, pulled, scanned_at, status from markets order by id"` shows which
+  source each cell reads and when it was scanned; `php artisan auctions:pull --now` reads the cells in the foreground.
 
 ## Map art
 

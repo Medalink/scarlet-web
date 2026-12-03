@@ -172,7 +172,7 @@
                 <span class="sc-sub">{{ $fact['sub'] }}</span>
                 @if ($fact['note'])<span class="sc-sub">{{ $fact['note'] }}</span>@endif
                 @if ($fact['time'])<time class="sc-sub" datetime="{{ $fact['time']['iso'] }}">{{ $fact['time']['text'] }}</time>@endif
-                @if ($fact['credit'])<a href="{{ $fact['credit'] }}" class="sc-sub" rel="noopener">{{ App\Models\Market::CREDIT }}</a>@endif
+                @if ($fact['credit'] && $fact['credit']['href'])<a href="{{ $fact['credit']['href'] }}" class="sc-sub" rel="noopener">{{ $fact['credit']['name'] }}</a>@elseif ($fact['credit'])<span class="sc-sub">{{ $fact['credit']['name'] }}</span>@endif
               @endif
             </x-sc.tile>
           @endforeach

@@ -2,7 +2,6 @@
 
 namespace App\View\Pages;
 
-use App\Models\Market;
 use App\Support\CreatureClass;
 use App\Support\GatherKind;
 use App\Support\KillerKind;
@@ -163,7 +162,7 @@ final class RecordPages
 
         $facts = $item === null ? [] : self::itemFacts($item);
         $first = $r['first_at'] === null ? null : Dates::moment((string) $r['first_at']);
-        /** @var list<array{market: string, label: string, scanned_at: string, median: int, min_buyout: int, quantity: int, sold_per_day: float|null}> $marketPrices */
+        /** @var list<array{market: string, label: string, source: string, scanned_at: string, median: int, min_buyout: int, quantity: int, sold_per_day: float|null}> $marketPrices */
         $marketPrices = $r['market_prices'];
 
         return [
@@ -173,7 +172,7 @@ final class RecordPages
             'sell' => ($item['sell_price'] ?? 0) > 0 ? Format::money($item['sell_price']) : null,
             'prices' => ItemPriceHistory::markets($r['prices']),
             'market' => ItemPriceHistory::marketRows($marketPrices, (int) $r['id'], (string) $r['name']),
-            'market_source' => Market::itemPage((int) $r['id'], (string) $r['name']),
+            'market_note' => ItemPriceHistory::marketNote($marketPrices, (int) $r['id'], (string) $r['name']),
             'figures' => [
                 ['label' => 'Dropped', 'value' => $r['dropped'] === null ? '–' : Format::number($r['dropped']), 'unit' => $r['dropped'] === null ? Format::TOO_FEW : null],
                 ['label' => 'Gathered', 'value' => $r['gathered_count'] === null ? '–' : Format::number($r['gathered_count']), 'icon' => 'gather'],

@@ -4,12 +4,12 @@ namespace App\Support\Card;
 
 use App\Actions\Public\ItemMarketPrices;
 use App\Actions\Public\ItemMarketScan;
-use App\Models\Market;
+use App\Models\MarketSource;
 use App\Support\ItemIdentity;
 use App\View\Format;
 use App\View\Pages\RecordPages;
 
-/** The card of /items/{id}: the name in its quality colour, the facts line and the AHledger price, as the page shows them. The stored tooltip is on no page and never on a card. Key: the item id. */
+/** The card of /items/{id}: the name in its quality colour, the facts line and the auction price with its source, as the page shows them. The stored tooltip is on no page and never on a card. Key: the item id. */
 final class ItemFace implements CardFace
 {
     private const int PRICE_LEFT = 744;
@@ -51,7 +51,7 @@ final class ItemFace implements CardFace
     }
 
     /**
-     * @param  array{label: string, median: int, min_buyout: int, quantity: int}  $price
+     * @param  array{label: string, source: string, median: int, min_buyout: int, quantity: int}  $price
      */
     private function price(Canvas $canvas, array $price): void
     {
@@ -63,7 +63,7 @@ final class ItemFace implements CardFace
         $canvas->text('Median price', $x, 384, 24, CardFont::Body, CardColor::MUTED);
         $canvas->text($canvas->fit(Format::moneyText($price['median']), 64, CardFont::Display, $inner), $x, 446, 64, CardFont::Display, CardColor::GOLD, 800);
         $canvas->text($canvas->fit('Lowest buyout '.Format::moneyText($price['min_buyout']).' · '.Format::number($price['quantity']).' on sale', 22, CardFont::Body, $inner), $x, 488, 22, CardFont::Body, CardColor::TEXT);
-        $canvas->text('Prices from '.Market::CREDIT, $x, 528, 20, CardFont::Mono, CardColor::MUTED);
+        $canvas->text('Prices from '.MarketSource::from($price['source'])->credit(), $x, 528, 20, CardFont::Mono, CardColor::MUTED);
     }
 
     /** @param  array<string, mixed>  $item */

@@ -48,7 +48,7 @@ final class MarketCraftingPage
             'next' => $matrix['more'] ? self::url([...$params, 'cursor' => Cursor::encode($offset + $limit)]) : null,
             'step' => $limit,
             'range' => $shown === 0 ? '' : ($offset + 1).' to '.($offset + $shown).' of '.Format::number($matrix['total']),
-            'credit' => MarketCredit::line($matrix['scanned_at']),
+            'credit' => MarketCredit::line($matrix['scanned_at'], history: true),
             'empty' => $empty,
             'days' => CraftingMatrix::TREND_DAYS,
         ];
