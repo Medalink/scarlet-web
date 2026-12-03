@@ -1739,8 +1739,8 @@ page as it was, with none of this.
 A name with no combatant is not a 404 when the site knows it from Blizzard: a stored profile gives the head, gear and
 talents above and "No fights logged with this player" in place of the fights; a name that only sits in a guild roster
 (`bnet_guild_members`) gives the roster page: level, race, class, guild, rank and "Guild roster read <ago>" from the
-guild's `roster_at`, and the same note. A name no combatant, profile or roster holds is still a 404. The names of races,
-classes and talent trees are not in the stored rows (only ids); `battlenet:names` (daily) reads them from Blizzard's
+guild's `roster_at`, and the same note. A name no combatant, profile or roster holds is still a 404. The names of races
+and talent trees are not in the stored rows (only ids); `battlenet:names` (hourly) reads them from Blizzard's
 static game data into `bnet_catalog`, and a page leaves out a word whose name it has not read yet.
 
 **Logged fights on `/encounters/{id}`.** A module under Drops, newest first, 20 fights whose `encounter_ids` hold the id
@@ -2120,7 +2120,7 @@ path, tiers, required keys, trim).
 
 A profile, a roster member and a specialization hold ids, and no stored row holds the name of a race or a talent tree.
 Forever has races of its own (ids 95 and 96 are Skyborne), so no list of race names is written in code: `battlenet:names`
-(daily, `ReadPlayableNames`) reads the static namespace's `data/wow/playable-race/index`, `playable-class/index`,
+(hourly, `ReadPlayableNames`: 13 requests, so a new deploy names races and trees within the hour) reads the static namespace's `data/wow/playable-race/index`, `playable-class/index`,
 `playable-specialization/index` and the nine `playable-class/{id}` bodies (each lists its class's specializations) and
 upserts the names into `bnet_catalog`: kinds `race` and `specialization`, the last with `parent_id` set to its class.
 Classes are the nine of `PlayerClass`, by `PlayerClass::fromBattlenet`. The `Equipment` section sends each equipped item's name to the catalog as kind `item` (the body has no item level:
