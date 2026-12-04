@@ -1,4 +1,4 @@
-@props(['title', 'description' => null, 'entries', 'canonical' => null, 'index' => true, 'brand' => true, 'card' => null])
+@props(['title', 'description' => null, 'entries', 'preloads' => [], 'canonical' => null, 'index' => true, 'brand' => true, 'card' => null])
 @php
     $image = rtrim((string) config('app.url'), '/').($card ?? '/share.png');
     $path = $canonical ?? rtrim(request()->getPathInfo(), '/');
@@ -37,5 +37,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 @foreach (['martian-mono/files/martian-mono-latin-wdth-normal', 'sofia-sans/files/sofia-sans-latin-wght-normal', 'sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal'] as $font)
 <link rel="preload" href="{{ Vite::asset('node_modules/@fontsource-variable/'.$font.'.woff2') }}" as="font" type="font/woff2" crossorigin>
+@endforeach
+{{-- Module scripts a page names for an early fetch: the built files are immutable, so the worker's later request is served from cache. --}}
+@foreach ($preloads as $href)
+<link rel="modulepreload" href="{{ $href }}" fetchpriority="low">
 @endforeach
 @vite($entries)

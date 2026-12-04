@@ -18,6 +18,9 @@ final class MapPage
 
     public const string ZONE_PAGE = 'map-zone-page';
 
+    /** The live map worker's source file, which Vite 8.4 lists under the manifest's worker assets. */
+    public const string LIVE_WORKER = 'resources/js/map/live/live-worker.js';
+
     /** The uiMapID of the whole world, which the World row of the zone list carries. */
     public const int WORLD_SHEET = 947;
 
@@ -63,7 +66,29 @@ final class MapPage
             'world' => $list['world'],
             'zonePage' => $list['zonePage'],
             'layerWord' => self::layerWord($layer),
+            'liveWorker' => self::liveWorker(),
         ];
+    }
+
+    /**
+     * The address of the live map worker the map page preloads, or null when there is none: the worker only loads after
+     * the tiles' manifest and the live detail manifest, so the head starts its fetch early. Vite 8.4 lists worker
+     * chunks in the manifest; the dev server serves it without one.
+     */
+    private static function liveWorker(): ?string
+    {
+        if (is_file(public_path('hot'))) {
+            return null;
+        }
+        $built = public_path('build/manifest.json');
+        $entries = is_file($built) ? json_decode((string) file_get_contents($built), true) : null;
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            if (is_array($entry) && ($entry['src'] ?? null) === self::LIVE_WORKER && is_string($entry['file'] ?? null)) {
+                return asset('build/'.$entry['file']);
+            }
+        }
+
+        return null;
     }
 
     /**
