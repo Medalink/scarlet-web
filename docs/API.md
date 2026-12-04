@@ -394,7 +394,7 @@ is empty.
  "spent": [{"level": 1, "characters": 812, "q1": 420, "median": 600, "q3": 900}],
  "rates": [{"key": "xp_h", "you": 21400, "p10": 9000, "p25": 13000, "p50": 17000, "p75": 21000, "p90": 25000, "n": 140}],
  "peers": [{"key": "level_h", "value": 6.1, "percent": 58, "n": 140}],
- "zones": [{"zone": "Felwood", "bracket": [50, 59], "characters": 31, "q1": 15000, "median": 19000, "q3": 23000}],
+ "zones": [{"zoneId": 1448, "zone": "Felwood", "bracket": [50, 59], "characters": 31, "q1": 15000, "median": 19000, "q3": 23000}],
  "boards": [{"level": 20, "place": 212, "total": 4100, "seconds": 61000}]}
 ```
 
@@ -408,8 +408,9 @@ is empty.
 - `peers`: the character's place among the same group, as on the character page: `level_h` (hours a level, lower is
   faster), `deaths_h` and `work_h`; `percent` is the share of peers it is better than. Left out under the same floor.
 - `zones`: the XP an hour of the characters of its class and ruleset in each zone, for every level bracket from the
-  lowest up to its own, `bracket` first and the fastest zone first within it. Only zones that 20 characters (or
-  `min_characters`) played for 15 minutes in the bracket; read from `zone_rates_bracket`, rebuilt daily by
+  lowest up to its own, `bracket` first and the fastest zone first within it, over the last 90 days. Only zones that
+  20 characters (or `min_characters`) played for 15 minutes in the bracket, and never a zone whose median is no
+  experience (a city, the level cap); `zoneId` is the zone's id. Read from `zone_rates_bracket`, rebuilt daily by
   `characters:rates`.
 - `boards`: the place the character would hold on the fastest-to-20, 40 and 60 boards by its own time to that level
   (`seconds`), counted against the listed characters of the ruleset: `place` is 1 plus the listed characters faster,

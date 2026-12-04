@@ -506,7 +506,8 @@ own characters, private ones too, against. It reads what the character page alre
 (`reach`, `spent`), `character_rates_bracket` (`rates`, `peers`), and the fastest-to-20, 40 and 60 boards (`boards`, the
 place the character's time would hold among the listed characters of the ruleset, never counting the character twice).
 `zone_rates_bracket` is new: for each ruleset, class, ten-level bracket and zone, the quartiles of the XP an hour of the
-plausible, counted characters that played at least 15 minutes there (`xp_gains` over `play_spans`). `characters:rates`
+plausible, counted characters that played at least 15 minutes there over the last 90 days (`xp_gains` over `play_spans`,
+read by time so only their recent chunks are scanned). `characters:rates`
 rebuilds it with `character_rates_bracket` at 04:45 each day. The ruleset is the one of the character's latest counted
 session. Every comparison needs at least the larger of `min_characters` and 20 characters and is an empty list below it.
 

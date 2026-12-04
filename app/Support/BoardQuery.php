@@ -86,11 +86,13 @@ class BoardQuery
      */
     public function standingAt(Board $board, int $rulesetId, int $seconds, int $except): array
     {
-        $listed = $this->listedInRuleset($board, $rulesetId, $except);
+        $counts = $this->listedInRuleset($board, $rulesetId, $except)
+            ->selectRaw('count(*) filter (where cl.before_seconds < ?) as faster, count(*) as listed', [$seconds])
+            ->first();
 
         return [
-            'place' => (clone $listed)->where('cl.before_seconds', '<', $seconds)->count() + 1,
-            'total' => $listed->count() + 1,
+            'place' => (int) ($counts->faster ?? 0) + 1,
+            'total' => (int) ($counts->listed ?? 0) + 1,
         ];
     }
 
