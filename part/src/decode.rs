@@ -26,16 +26,17 @@ use crate::stats::Stats;
 use crate::tables::{Groups, NameRefs, leading_id};
 use crate::talents::{Ctx, Talents};
 use crate::tallies::SAME_DEATH_MS;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// A dungeon left less than this long ago is the same run when it is entered again.
 pub const RUN_REJOIN_MS: i64 = 30 * 60 * 1000;
 /// The rule version of the decoded rows: bumped on any change to the rows the
 /// decoder writes, so the stored rows are decoded again (`scarlet-part
 /// decoder-version`).
-pub const DECODER_VERSION: u32 = 34;
+pub const DECODER_VERSION: u32 = 35;
 
 const HOUR_MS: i64 = 3_600_000;
+const DING_GAIN_LAG_MS: i64 = 2_000;
 const SUBZONE_CHARS: usize = 128;
 const COPPER_MAX: i64 = 1_000_000_000_000_000;
 const MAX_HOUR_CUTS: usize = 24 * 7;
@@ -332,6 +333,7 @@ struct Dec<'o> {
     last_lo: Option<LootWindow>,
     span: Option<Span>,
     last_level_t: i64,
+    levels_left_at: VecDeque<(i64, i64)>,
     tp_total: Option<i64>,
     tp_level: Option<i64>,
     /// The first and the last `TP` read of the session: when (ms) and the total (s).
@@ -1252,6 +1254,9 @@ impl Dec<'_> {
         // An `L` line that repeats the level (an import writes one at its start, the client may after a
         // reload) gains nothing, so it must not count toward the "levels too fast" flag.
         let ding = self.level > 0 && l > self.level;
+        if ding {
+            self.levels_left_at.push_back((self.level, t));
+        }
         self.level = l;
         self.last_level_t = t;
         self.charge(t, false);
@@ -1406,7 +1411,26 @@ impl Dec<'_> {
         };
         self.camp.on_xp(t, amount);
         self.xp_total += amount;
-        self.fact("xp_gains", t);
+        let bar = num(f, 1);
+        self.levels_left_at
+            .retain(|&(_, at)| t - at <= DING_GAIN_LAG_MS);
+        let level = match (self.levels_left_at.front(), bar) {
+            (Some(&(left, _)), Some(x)) => {
+                if amount > x {
+                    self.levels_left_at.pop_front();
+                }
+                Some(left)
+            }
+            _ => self.lvl(),
+        };
+        prefix(
+            &mut self.w,
+            "xp_gains",
+            self.session,
+            t,
+            level,
+            self.zone_id,
+        );
         let id = matches!(field(f, 3), "k" | "q")
             .then(|| leading_id(field(f, 4)).map(|n| n as i64))
             .flatten();
@@ -1999,6 +2023,7 @@ pub fn decode_session(parts: &[&str], out: &mut String) -> Result<Summary, Strin
         last_lo: None,
         span: None,
         last_level_t: first_t,
+        levels_left_at: VecDeque::new(),
         tp_total: None,
         tp_level: None,
         tp_first: None,

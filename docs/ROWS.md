@@ -75,6 +75,12 @@ written. `at` is the span start.
 
 ### `xp_gains` (xp: `X`)
 
+The row's `level` is the level the gain was made at. The addon writes an `X` line 0.8 s after the gain and the `L` line
+at once, so the gain that finishes a level comes after its `L`. An `X` line with a bar, up to 2 s after a level-up,
+takes the level that level-up left, up to the gain larger than its bar's `xp` (the one that crossed into the new
+level); level-ups close together are taken in order (decoder version 35). Older lines with the amount only keep the
+level at their time.
+
 | Key | Type | |
 | --- | --- | --- |
 | `amount` | int | `X` field 1 |
