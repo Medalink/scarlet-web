@@ -21,4 +21,4 @@ names	Names and item facts (sent only with a line that uses them)	N SN IN QN CN 
 errors	Scarlet errors	ER
 addons	Other addons	*
 # A `none` row holds owner-only codes: the addon writes them, nothing uploads them.
-none	Owner-only	BC
+none	Owner-only	BC QT XO
