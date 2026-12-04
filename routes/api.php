@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Upload\InstallController;
 use App\Http\Controllers\Api\V1\Upload\InstallFeatController;
 use App\Http\Controllers\Api\V1\Upload\InstallIntelController;
 use App\Http\Controllers\Api\V1\Upload\InstallItemValueController;
+use App\Http\Controllers\Api\V1\Upload\InstallLevellingController;
 use App\Http\Controllers\Api\V1\Upload\UploadController;
 use App\Http\Middleware\PublicApi;
 use App\Http\Middleware\RateLimitRequests;
@@ -43,6 +44,7 @@ Route::prefix('v1')->middleware(RecordApiCall::class.':'.ApiSurface::Upload->val
         Route::get('installs/me/world', [InstallIntelController::class, 'world']);
         Route::get('installs/me/armory', [InstallArmoryController::class, 'show']);
         Route::get('installs/me/class-page/{character?}', [InstallClassPageController::class, 'show'])->where('character', ClassPageRequest::NAME_PATTERN);
+        Route::get('installs/me/levelling/{character}', [InstallLevellingController::class, 'show'])->where('character', ClassPageRequest::NAME_PATTERN);
 
         Route::prefix('upload')->group(function (): void {
             Route::post('sync', [UploadController::class, 'sync']);

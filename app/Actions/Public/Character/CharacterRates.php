@@ -4,7 +4,6 @@ namespace App\Actions\Public\Character;
 
 use App\Actions\Rollups\RebuildCharacterRates as Rates;
 use App\Models\Character;
-use App\Support\MovementMode;
 use App\Support\Recap\Peers;
 use App\View\Format;
 use App\View\Sc\Compare;
@@ -16,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CharacterRates
 {
-    private const array CUTS = ['p10' => 1, 'p25' => 4, 'p50' => 9, 'p75' => 14, 'p90' => 17];
+    public const array CUTS = ['p10' => 1, 'p25' => 4, 'p50' => 9, 'p75' => 14, 'p90' => 17];
 
     /** @var array<string, array{0: string, 1: string, 2: int}> name, the words after the number in the sentence, decimals of the value */
     private const array METRICS = [
@@ -29,6 +28,8 @@ class CharacterRates
     ];
 
     private const int SENTENCE_FROM = 55;
+
+    public function __construct(private readonly OwnRates $own) {}
 
     /**
      * @return array{bracket: array{0: int, 1: int}, n: int, class: string, rows: list<array{0: string, 1: array<string, float|int|string>, 2: string, 3: int}>, sentence: string|null}|null null when the character has no level or no session at its levels; `$min` is the group size a strip needs
@@ -43,7 +44,7 @@ class CharacterRates
         if ($rulesetId === null) {
             return null;
         }
-        $you = $this->own($character->id, (int) $rulesetId, $bracket);
+        $you = $this->own->handle($character->id, (int) $rulesetId, $bracket);
         $cuts = DB::table('character_rates_bracket')->where('ruleset_id', $rulesetId)->where('class', $character->class)->where('bracket', $bracket)->get(['metric', 'n', 'cuts'])->keyBy('metric');
         $rows = [];
         $spreads = [];
@@ -98,28 +99,5 @@ class CharacterRates
         $you = $spreads[$best]['you'];
 
         return Format::number($you, $you < 10 ? self::METRICS[$best][2] : 0).self::METRICS[$best][1].': more than '.$spreads[$best]['percent'].'% of '.$class.'s who played at levels '.max(1, $bracket).' to '.($bracket + 9);
-    }
-
-    /** @return array<string, float> the character's own rates over its counted sessions in the bracket on the compared ruleset */
-    private function own(int $characterId, int $rulesetId, int $bracket): array
-    {
-        $sessions = DB::table('sessions')->where('character_id', $characterId)->where('counted', true)->where('ruleset_id', $rulesetId)->whereBetween('level_start', [$bracket, $bracket + 9]);
-        $total = (clone $sessions)->selectRaw('coalesce(sum(played_ms), 0) as played, coalesce(sum(kills), 0) as kills, coalesce(sum(xp_total), 0) as xp, coalesce(sum(deaths), 0) as deaths, coalesce(sum(quests_done), 0) as quests')->first();
-        if ($total === null || (int) $total->played < Rates::MIN_PLAYED_MS) {
-            return [];
-        }
-        $hours = (int) $total->played / 3_600_000;
-        $moved = DB::table('movement_stretches')->where('character_id', $characterId)->where('counted', true)
-            ->whereIn('session_start', (clone $sessions)->select('session_start'))
-            ->selectRaw('coalesce(sum(case when mode in (?, ?, ?, ?) then yards else 0 end), 0) as yards, coalesce(sum(jumps), 0) as jumps', [MovementMode::Run->value, MovementMode::Walk->value, MovementMode::Mount->value, MovementMode::Swim->value])->first();
-
-        return [
-            Rates::KILLS => (int) $total->kills / $hours,
-            Rates::XP => (int) $total->xp / $hours,
-            Rates::DEATHS => (int) $total->deaths / $hours,
-            Rates::QUESTS => (int) $total->quests / $hours,
-            Rates::MILES => (int) ($moved->yards ?? 0) / 1760 / $hours,
-            Rates::JUMPS => (int) ($moved->jumps ?? 0) / $hours,
-        ];
     }
 }

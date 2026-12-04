@@ -499,6 +499,17 @@ down, times 10.
   zones come most deaths first. Each bracket is kept for 15 minutes and then served for up to 15 more while one request
   builds it again; an answer is the kept brackets joined.
 
+### Levelling comparisons
+
+`GET /installs/me/levelling/{character}` (docs/API.md) gives the app's Levelling tab what to set one of the install's
+own characters, private ones too, against. It reads what the character page already uses: the level-time rollups
+(`reach`, `spent`), `character_rates_bracket` (`rates`, `peers`), and the fastest-to-20, 40 and 60 boards (`boards`, the
+place the character's time would hold among the listed characters of the ruleset, never counting the character twice).
+`zone_rates_bracket` is new: for each ruleset, class, ten-level bracket and zone, the quartiles of the XP an hour of the
+plausible, counted characters that played at least 15 minutes there (`xp_gains` over `play_spans`). `characters:rates`
+rebuilds it with `character_rates_bracket` at 04:45 each day. The ruleset is the one of the character's latest counted
+session. Every comparison needs at least the larger of `min_characters` and 20 characters and is an empty list below it.
+
 ### Your professions
 
 `/professions?scope=mine`, signed in only, is the player's earnings page: what the account's characters gathered and
@@ -3103,7 +3114,8 @@ Versioned by path: `/api/v1`. A breaking change is `/api/v2`; fields are only ev
 - **Upload**, signed by an install: `POST /installs`, `GET /installs/me`, `POST /installs/link-code`,
   `POST /upload/sync`, `POST /upload/manifest`, `POST /upload/parts`, `GET /upload/status`,
   `PUT|DELETE /upload/groups/{key}`, `DELETE /upload`, and the reads of the app: `GET /installs/me/feats`,
-  `GET /installs/me/class-page/{character?}`, `GET /installs/me/item-values`,
+  `GET /installs/me/class-page/{character?}`, `GET /installs/me/levelling/{character}` (Levelling comparisons),
+  `GET /installs/me/item-values`,
   `GET /installs/me/item-values/{item}/days` and `GET /installs/me/item-values/days` (Your professions),
   `GET /installs/me/market` (The market table) and `GET /installs/me/world` (World lethality).
 - **Public**, read-only JSON, an API key on every request (Accounts, API keys): `GET /public/stats`, `/public/rulesets`, `/public/rulesets/{id}` and its

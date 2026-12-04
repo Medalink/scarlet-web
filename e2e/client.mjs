@@ -78,6 +78,10 @@ export class InstallClient {
     return this.request("GET", "/api/v1/installs/me/class-page" + name, options);
   }
 
+  levelling(character, options) {
+    return this.request("GET", `/api/v1/installs/me/levelling/${encodeURIComponent(character)}`, options);
+  }
+
   itemValues(ids, options) {
     return this.request("GET", `/api/v1/installs/me/item-values?ids=${ids}`, options);
   }

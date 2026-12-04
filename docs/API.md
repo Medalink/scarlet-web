@@ -380,6 +380,44 @@ the site's theme (`var(--class)` is the class colour), at most one of the two se
 | `titled` | `title`, `icon`, `blocks` |
 | `columns` | `columns`, two to four `titled` blocks |
 
+### `GET /installs/me/levelling/{character}`
+
+What the app's Levelling tab sets one character against. `{character}` is `Name-Surname` (percent-encoded in the path that
+is signed, matched without case) of a character this install owns, uploaded by it or on the account it is linked to,
+public or not. A name the install does not own is `200` with `{"character": null}`; a name that is not `Name-Surname`
+is `404`. The ruleset is that of the character's latest counted session; with none, `ruleset` is `null` and every list
+is empty.
+
+```json
+{"character": "Name-Surname", "ruleset": {"name": "Normal", "hardcore": false}, "class": "WARLOCK", "level": 53, "bracket": [50, 59],
+ "reach": [{"level": 2, "characters": 812, "q1": 600, "median": 840, "q3": 1200}],
+ "spent": [{"level": 1, "characters": 812, "q1": 420, "median": 600, "q3": 900}],
+ "rates": [{"key": "xp_h", "you": 21400, "p10": 9000, "p25": 13000, "p50": 17000, "p75": 21000, "p90": 25000, "n": 140}],
+ "peers": [{"key": "level_h", "value": 6.1, "percent": 58, "n": 140}],
+ "zones": [{"zone": "Felwood", "bracket": [50, 59], "characters": 31, "q1": 15000, "median": 19000, "q3": 23000}],
+ "boards": [{"level": 20, "place": 212, "total": 4100, "seconds": 61000}]}
+```
+
+- `reach`: for each level, the seconds of played time the characters of the ruleset took to reach it, as quartiles;
+  `spent`: the seconds they spent at it before the next level. Both come from the level-time rollup and leave out a
+  level under `min_characters`.
+- `rates`: the character's own figure and the 10th, 25th, 50th, 75th and 90th percentile of the plausible characters of
+  its class and ruleset in its level bracket, for `xp_h`, `kills_h`, `deaths_h`, `quests_h`, `miles_h` and `jumps_h`
+  (an hour of play), from `character_rates_bracket`. A key with no figure for the character, or under 20 characters
+  (the larger of `min_characters` and 20), is left out.
+- `peers`: the character's place among the same group, as on the character page: `level_h` (hours a level, lower is
+  faster), `deaths_h` and `work_h`; `percent` is the share of peers it is better than. Left out under the same floor.
+- `zones`: the XP an hour of the characters of its class and ruleset in each zone, for every level bracket from the
+  lowest up to its own, `bracket` first and the fastest zone first within it. Only zones that 20 characters (or
+  `min_characters`) played for 15 minutes in the bracket; read from `zone_rates_bracket`, rebuilt daily by
+  `characters:rates`.
+- `boards`: the place the character would hold on the fastest-to-20, 40 and 60 boards by its own time to that level
+  (`seconds`), counted against the listed characters of the ruleset: `place` is 1 plus the listed characters faster,
+  and `total` the listed characters plus the character itself, so `place <= total`. The character's own entry is
+  never counted twice, and a board under the floor is left out.
+
+`304` and `ETag` work as they do for the market table.
+
 ### `GET /installs/me/armory`
 
 What the site holds of this install's characters from Battle.net, in one signed answer. The characters are those the

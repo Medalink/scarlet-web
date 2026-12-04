@@ -27,6 +27,7 @@ import * as professions from "./checks/professions.mjs";
 import * as browser from "./checks/browser.mjs";
 import * as feats from "./checks/feats.mjs";
 import * as classPageApi from "./checks/class-page-api.mjs";
+import * as levellingApi from "./checks/levelling-api.mjs";
 import * as owner from "./checks/owner.mjs";
 import * as account from "./checks/account.mjs";
 import * as map from "./checks/map.mjs";
@@ -117,6 +118,8 @@ const REGISTRY = [
   { lane: "api", name: "the item price requests refuse an unsigned read, more than 500 ids and an id that is not a positive whole number", run: itemValuesApi.itemValuesRefuseWhatIsNotValid },
   { lane: "api", name: "the item day value request refuses an unsigned read, a from that is not a date, more than 200 ids and an id that is not a positive whole number", run: itemValuesApi.itemDayValuesRefuseWhatIsNotValid },
   { lane: "api", name: "the class page request refuses an unsigned read, another install's character and a name that is not Name-Surname", run: classPageApi.classPageRefusesWhatIsNotTheInstalls },
+  { lane: "api", name: `the app reads the levelling comparisons of ${WARLOCK} with its head, every section a list, rates, peers, zones and boards empty under the 20 character floor and a 304 for the same ETag`, run: levellingApi.installReadsItsLevelling },
+  { lane: "api", name: "the levelling request refuses an unsigned read, another install's character and a name that is not Name-Surname, and reads a lower case name", run: levellingApi.levellingRefusesWhatIsNotTheInstalls },
   { lane: "api", name: "the rogue fixture's class, tree and role feats are counted, and no other class's or role's", run: feats.specFeatsAreCounted },
   { lane: "api", name: "the feat-score board lists the fixtures by tiers held, highest first", run: feats.featScoreBoardListsTheFixtures },
   { lane: "api", name: "the app reads the catalog version, the score, the spec and the newest session, and every card carries its place, count, thresholds, progress, share, spell and live flag", run: feats.featsAnswerHasTheNewFields },

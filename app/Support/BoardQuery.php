@@ -78,6 +78,22 @@ class BoardQuery
         return array_column($rows, null, 'board');
     }
 
+    /**
+     * Where a time to a level would stand on a fastest-to board of one ruleset: one more than the listed characters that reached the level sooner, and
+     * the listed characters with the one asking added. `$except` is a character that is left out of both, so a listed character is not counted against itself.
+     *
+     * @return array{place: int, total: int}
+     */
+    public function standingAt(Board $board, int $rulesetId, int $seconds, int $except): array
+    {
+        $listed = $this->listedInRuleset($board, $rulesetId, $except);
+
+        return [
+            'place' => (clone $listed)->where('cl.before_seconds', '<', $seconds)->count() + 1,
+            'total' => $listed->count() + 1,
+        ];
+    }
+
     /** A board value as the page and the API print it: a whole number stays whole, a decimal keeps three places. */
     public function value(mixed $value): int|float
     {
@@ -189,9 +205,23 @@ class BoardQuery
     /** Who is on a board: the public characters no session of which is flagged, or for a player's own page the player's characters, private and flagged ones included. */
     private function listed(Builder $query, PageScope $scope): Builder
     {
-        return $scope->characters === null
-            ? $query->where('c.is_public', true)->where('c.plausibility', Character::PLAUSIBLE)
-            : $query->whereIn('c.id', $scope->characters);
+        return $scope->characters === null ? $this->listedPublicly($query) : $query->whereIn('c.id', $scope->characters);
+    }
+
+    private function listedPublicly(Builder $query): Builder
+    {
+        return $query->where('c.is_public', true)->where('c.plausibility', Character::PLAUSIBLE);
+    }
+
+    /** The rows of the characters a fastest-to board of one ruleset lists for its level, but the one of `$except`. */
+    private function listedInRuleset(Board $board, int $rulesetId, int $except): Builder
+    {
+        return $this->listedPublicly(DB::table('character_levels as cl')->join('characters as c', 'c.id', '=', 'cl.character_id'))
+            ->where('cl.counted', true)
+            ->where('cl.level', (int) $board->level())
+            ->where('cl.xp_off_reach', false)
+            ->where('cl.ruleset_id', $rulesetId)
+            ->where('c.id', '!=', $except);
     }
 
     /** Narrows a by-character table to the characters of a player's own page. */
