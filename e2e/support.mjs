@@ -53,7 +53,7 @@ export const ORDER = "Order-Weaver";
 /** A Warrior of the gear install whose session writes ids and gem lists too large for the columns that hold them. */
 export const RANGE = "Bound-Wearer";
 export const LOCAL_HOSTS =["127.0.0.1", "localhost", "[::1]"];
-/** A remember cookie makes EdgeCacheable treat the reader as signed in, so a page read reaches the origin, not the 60 s page cache. */
+/** A remember cookie makes EdgeCacheable treat the reader as signed in, so a page read reaches the origin, not the kept page cache. */
 export const ORIGIN_COOKIE = { name: "remember_web_e2e", value: "lane" };
 /** True when a caller that guarantees the whole setup (e2e/boot.mjs) asks that a check it set up for never skips. */
 export const STRICT = process.env.E2E_STRICT === "1";
