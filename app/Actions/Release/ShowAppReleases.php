@@ -13,14 +13,12 @@ use Illuminate\Support\Facades\Cache;
  */
 class ShowAppReleases
 {
-    public function __construct(private readonly FetchAppReleases $fetch) {}
-
     /**
-     * The download and the release notes of the Scarlet desktop app and addon, from the GitHub releases of the app. A page
-     * view never waits for GitHub once one answer is kept: the schedule reads the releases again before
-     * `scarlet.app_download.fresh_seconds` run out, and a visitor who finds the fresh answer gone is shown the last good
-     * one while a job reads them. Before there is an answer, the first visitor reads them, and when GitHub does not
-     * answer the link to the releases page is shown with no notes.
+     * The download and the release notes of the Scarlet desktop app and addon, from the GitHub releases of the app. No
+     * page view ever waits for GitHub: the schedule reads the releases again before `scarlet.app_download.fresh_seconds`
+     * run out, a visitor who finds the fresh answer gone is shown the last good one while a job reads them, and before
+     * any answer exists — right after the first deploy or a cache flush — the visitor is shown the link to the releases
+     * page with no notes while the job reads them and the next answer keeps one.
      *
      * @return array{download: Download, notes: list<AppNote>}
      */
@@ -30,20 +28,11 @@ class ShowAppReleases
         if ($fresh !== null) {
             return $fresh;
         }
-        $kept = $this->cached(AppDownload::lastGoodKey());
-        $waiting = Cache::has(AppDownload::waitKey());
-        if ($kept !== null) {
-            if (! $waiting) {
-                RefreshAppReleases::dispatch();
-            }
-
-            return $kept;
-        }
-        if ($waiting) {
-            return ['download' => AppDownload::fallback(), 'notes' => []];
+        if (! Cache::has(AppDownload::waitKey())) {
+            RefreshAppReleases::dispatch();
         }
 
-        return $this->fetch->handle() ?? ['download' => AppDownload::fallback(), 'notes' => []];
+        return $this->cached(AppDownload::lastGoodKey()) ?? ['download' => AppDownload::fallback(), 'notes' => []];
     }
 
     /** @return array{download: Download, notes: list<AppNote>}|null */
