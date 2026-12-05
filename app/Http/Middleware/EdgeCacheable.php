@@ -13,7 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
  * The public pages for a visitor who is not signed in: no session is kept, no cookie is set and the answer may be
  * cached at the edge for `scarlet.edge.page_seconds`. The same answer is also kept in the cache under a key that
  * keeps only the query parameters the pages read, so a junk parameter (`?x=1`) that bypasses the edge finds the
- * origin answer ready and runs no query. A request that carries a session or remember cookie, or an Authorization
+ * origin answer ready and runs no query. Past the edge seconds the kept answer is served for up to
+ * `scarlet.rollups.read_stale_seconds` in all, and one request builds it again once its own answer is out, so a
+ * burst of visitors on a stale answer costs one build instead of one per visitor; the hub answer and the rollup
+ * reads keep themselves the same way. A request that carries a session or remember cookie, or an Authorization
  * header, goes the ordinary way and is never cached. Cloudflare bypasses its cache for the same cookies
  * (deploy/cloudflare.mjs). It must run before StartSession, which bootstrap/app.php arranges.
  */
@@ -33,11 +36,29 @@ class EdgeCacheable
         }
 
         $key = self::CACHE_KEY.hash('xxh128', $request->getHost().' '.$request->getPathInfo().'?'.http_build_query(self::kept($request)));
-        $kept = self::restored(Cache::get($key), $request);
-        if ($kept) {
-            return $kept;
-        }
+        /** @var Response|null $rendered */
+        $rendered = null;
+        $kept = Cache::flexible(
+            $key,
+            [(int) config('scarlet.edge.page_seconds'), (int) config('scarlet.rollups.read_stale_seconds')],
+            function () use ($request, $next, &$rendered): ?array {
+                $rendered = self::render($request, $next);
 
+                return self::cacheable($request, $rendered) ? self::packedAnswer($rendered) : null;
+            },
+        );
+
+        $served = self::restored($kept, $request);
+
+        return $served ?? $rendered ?? self::render($request, $next);
+    }
+
+    /**
+     * The answer for this request: the session off, since a shared answer keeps no session of its own, and the
+     * cookies a shared answer must not set removed.
+     */
+    private static function render(Request $request, Closure $next): Response
+    {
         config(['session.driver' => 'array']);
         $response = $next($request);
 
@@ -47,35 +68,44 @@ class EdgeCacheable
         foreach ([(string) config('session.cookie'), 'XSRF-TOKEN'] as $name) {
             $response->headers->removeCookie($name, $path, $domain);
         }
-        if ($request->isMethod(Request::METHOD_GET) && $response->getStatusCode() === Response::HTTP_OK && $response->headers->getCookies() === []) {
+        if (self::cacheable($request, $response)) {
             $seconds = (int) config('scarlet.edge.page_seconds');
             $stale = (int) config('scarlet.rollups.read_stale_seconds');
             $response->headers->set('Cache-Control', 'public, max-age=0, s-maxage='.$seconds.', stale-while-revalidate='.$stale);
-            self::keep($key, $response, $seconds);
         }
 
         return $response;
     }
 
+    /** A plain GET whose answer is a 200 that set no cookie: the only answers the cache keeps. */
+    private static function cacheable(Request $request, Response $response): bool
+    {
+        return $request->isMethod(Request::METHOD_GET) && $response->getStatusCode() === Response::HTTP_OK && $response->headers->getCookies() === [];
+    }
+
     /**
-     * Keeps the packed body (PackedAnswer, so an answer over its cap is not kept) and headers of an answer, which
+     * The packed body (PackedAnswer, so an answer over its cap is not kept) and headers of an answer, which
      * serialise; the response object holds the view and its closures and does not.
+     *
+     * @return array{content: string, headers: array<string, list<string>>}|null
      */
-    private static function keep(string $key, Response $response, int $seconds): void
+    private static function packedAnswer(Response $response): ?array
     {
         $content = $response->getContent();
         $packed = is_string($content) ? PackedAnswer::pack($content) : null;
         if ($packed === null) {
-            return;
+            return null;
         }
+
         $headers = $response->headers->allPreserveCaseWithoutCookies();
         unset($headers['Date']);
-        Cache::put($key, ['content' => $packed, 'headers' => $headers], $seconds);
+
+        return ['content' => $packed, 'headers' => $headers];
     }
 
     /**
-     * The answer `keep()` stored, or null when the cache holds none. A client that accepts gzip is sent the kept gzip
-     * bytes as they are; any other client is sent the body unpacked.
+     * The answer `handle()` kept, or null when the cache holds none or one it cannot read. A client that accepts
+     * gzip is sent the kept gzip bytes as they are; any other client is sent the body unpacked.
      */
     private static function restored(mixed $kept, Request $request): ?Response
     {
