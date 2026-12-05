@@ -29,6 +29,13 @@ export default defineConfig({
     worker: {
         format: 'es',
     },
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: (id) => (id.includes('node_modules/three/') ? 'three' : undefined),
+            },
+        },
+    },
     resolve: {
         preserveSymlinks: true,
     },
