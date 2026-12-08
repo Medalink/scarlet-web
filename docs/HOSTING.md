@@ -12,7 +12,7 @@ PostgreSQL on a block volume. The code that builds, ships and runs it is in `bin
 | Cloudflare | Zone `scarletweb.io` on the Free plan. Proxied `A` and `AAAA` records for the apex and `www`. SSL mode Full (strict), Authenticated Origin Pulls on, Always Use HTTPS on, minimum TLS 1.2, HSTS off |
 | Containers | `web` (nginx), `app-blue` or `app-green` (php-fpm, one serves), `horizon-a`, `-b` or `-c` (the newest one works the queues), `schedule`, `registry` (image layers, loopback only), `redis` (queue and Horizon), `redis-cache` (cache and sessions). `deploy/compose.yaml`. Its `postgres` service is the database until `bin/deploy db-move` runs, then a replica for 48 hours |
 | Database droplet | `scarlet-db`, nyc3, `s-2vcpu-4gb` (2 vCPU, 4 GB RAM; disk kept at 50 GB, since it was resized from `s-1vcpu-2gb` on 2026-11-30 with CPU and RAM only), Ubuntu 24.04, 2 GB swap, monitoring on, DigitalOcean backups off (they do not cover volumes). One container, `postgres` (TimescaleDB 2.32 with the Toolkit, PostgreSQL 18, `shared_buffers` 1 GB), `deploy/compose.db.yaml`. Data on the 50 GB volume `scarlet-db-data`, mounted at `/mnt/scarlet-db-data` |
-| Access | Tailscale only. `ssh ops@scarlet-web` and `ssh ops@scarlet-db` with the servers' own key. The DigitalOcean web console is the fallback |
+| Access | Tailscale only. `ssh ops@scarlet-web` and `ssh ops@scarlet-db` with the servers' own key. Both droplets carry the Tailscale tag `tag:server` with key expiry disabled, so the tailnet lets in only tcp 22 and ping (Tailscale tags below). The DigitalOcean web console is the fallback |
 | Files on the app droplet | `/srv/scarlet-web`: `.env` (mode 600), `tls/`, `maps/`, `backups/`, `deploy/`; `/etc/scarlet-web/r2.env` (R2 credentials, root only) |
 | Files on the database droplet | `/srv/scarlet-db`: `.env` (mode 600), `deploy/`, `etc/` (`pg_hba.conf`, `pgbackrest.conf`, TLS key pair), `backups/`; `/etc/scarlet-web/r2.env` (R2 credentials, root only) |
 
@@ -43,6 +43,12 @@ see the visitor, not Cloudflare. `www` redirects to the apex in nginx.
   the pgBackRest backups at 02:00); every container restarts by itself.
 - Tailscale's Tailnet Lock is on for the tailnet. A new node stays locked out until a trusted node runs
   `tailscale lock sign nodekey:<key>` (`tailscale lock status` on the trusted node shows the key).
+- Tailscale tags (since 2026-12-08): `scarlet-web` and `scarlet-db` carry `tag:server` with key expiry disabled, like the
+  Pi and the Whisper relay. The tailnet policy (Tailscale admin console; roster `docs/homelab.md`, "Tailscale") lets the
+  owner's devices reach each droplet on tcp 22 and ping only, and a `tag:server` droplet starts no connection to any
+  tailnet device or other server. Every ssh this repo uses starts on the owner's side: `bin/deploy`, the deploy ring and
+  the `logs` and `addon-errors` watches from medaware. The app reaches the database over the VPC, not Tailscale. An
+  untagged droplet counts as one of the owner's devices and reaches every device on every port.
 - The Cloudflare IP ranges change rarely. To refresh them: `node deploy/cloudflare.mjs ips > deploy/nginx/cloudflare-ips.conf`,
   edit the firewall rules to match, then deploy.
 
@@ -143,7 +149,9 @@ session wait for each other on any host.
 ### Add a host
 
 1. Create the droplet: `node deploy/provision.mjs web --name scarlet-app-2` (the next name is `scarlet-app-<x>`). It has the
-   tags `scarlet-web` and `scarlet-app`, so the database firewall accepts it.
+   DigitalOcean tags `scarlet-web` and `scarlet-app`, so the database firewall accepts it. It joins the tailnet untagged.
+   Before the next step, add its Tailscale address to the tailnet policy's `hosts` and to the scarlet grant (tcp 22 and
+   ping). Then give it `tag:server` and disable its key expiry in the Tailscale admin console.
 2. Add its line to `deploy/hosts.tsv`, for example `scarlet-app-2	ingest	SCARLET_INGEST_PROCESSES=4`, and ship.
 3. `bin/deploy` does the rest before the first rollout (`bin/deploy hosts prepare` does it without a release):
    - `node deploy/provision.mjs redis --droplet scarlet-web` creates the firewall `scarlet-web-redis` (tcp 6379 and 6380
