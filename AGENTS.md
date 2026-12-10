@@ -94,10 +94,10 @@ made unused.
 
 ## Landing changes
 
-This repo is in the owner's continuous flow. Every change lands with `ship`, run on medaware from a `ws` worktree
-(`ws open scarlet-web --for <workload>`): the PHP 8.5 gates run there, and a ship from another machine stops at the
-first gate. From another machine, `ship --land` hands the commits to the lander on medaware, which runs the gates there
-and lands them; run it as a background task and wait for its result. Open no pull request and run no `git push` by hand.
+This repo is in the owner's continuous flow. Every change lands with a plain `ship`, from any machine, in a `ws`
+worktree (`ws open scarlet-web --for <workload>`): it hands the commits to the lander on medaware, where the PHP 8.5
+gates run, and returns once the lander has them. A failed landing comes back to your thread as a message, and
+`ship --landed` says where the change is. Open no pull request and run no `git push` by hand.
 
 The commit message is the ship note: a plain title that names the outcome, one to three sentences on what changed
 for the user and what stays the same, then `What changes` (concrete identifiers, old to new), `Unchanged on purpose`
