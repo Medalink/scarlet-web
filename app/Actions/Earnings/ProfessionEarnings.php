@@ -260,7 +260,8 @@ class ProfessionEarnings
         $quantity = array_sum(array_column($rows, 'quantity'));
         $worth = $this->total($rows, 'worth');
         $otherWorth = $this->total($rows, 'other_worth');
-        $days = $this->marketDays->handle($item);
+        $market = $this->marketDays->handle($item);
+        $days = $market['days'];
         $hauls = $this->hauls->handle($scope, $item, $profession);
         $since = now('UTC')->subDays(ItemMarketDays::DAYS - 1)->toDateString();
 
@@ -287,6 +288,7 @@ class ProfessionEarnings
             'reagents' => $read['reagents'],
             'sold' => $this->sold->handle($scope, $prices, $basis, $item, $profession),
             'days' => $days,
+            'scanned_at' => $market['scanned_at'],
         ];
     }
 

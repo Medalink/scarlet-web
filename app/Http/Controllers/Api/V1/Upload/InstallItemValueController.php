@@ -28,6 +28,6 @@ class InstallItemValueController extends Controller
     /** GET /api/v1/installs/me/item-values/{item}/days */
     public function days(ItemValueDaysRequest $request, ItemMarketDays $days): JsonResponse
     {
-        return response()->json(['item_id' => $request->item(), 'days' => $days->handle($request->item())]);
+        return response()->json(['item_id' => $request->item(), 'days' => $days->handle($request->item())['days']]);
     }
 }

@@ -61,7 +61,7 @@ final class EarningsDetail
      * that names them.
      *
      * @param  array<string, mixed>  $detail
-     * @return array{spec: array<string, mixed>, low: string, high: string, hauled: string|null, average: HtmlString|null, now: HtmlString|null, earlier: string|null}|null
+     * @return array{spec: array<string, mixed>, low: string, high: string, hauled: string|null, average: HtmlString|null, now: HtmlString|null, earlier: string|null, scanned: string|null}|null
      */
     private function price(array $detail, bool $crafted): ?array
     {
@@ -83,6 +83,7 @@ final class EarningsDetail
             'hauled' => $chart['hauled'] ? "Days you {$verb} it" : null,
             'average' => $then === null ? null : Format::balance($then), 'now' => $now === null ? null : Format::balance($now),
             'earlier' => $earlier > 0 && $this->answer->recordStart !== null ? Format::number($earlier).' from before '.Dates::text($this->answer->recordStart).' use the first price on record.' : null,
+            'scanned' => $detail['scanned_at'],
         ];
     }
 

@@ -17,16 +17,19 @@ class ItemMarketDays
      *
      * Raw select: `percentile_cont` has no builder method.
      *
-     * @return list<array{day: string, copper: int}>
+     * @return array{days: list<array{day: string, copper: int}>, scanned_at: string|null} `scanned_at` is the newest scan of the rows the days read
      */
     public function handle(int $item): array
     {
         $rows = MarketHistory::apply(DB::table('market_price_days as p')->join('markets as m', 'm.id', '=', 'p.market_id'))
             ->where('p.item_id', $item)->where('p.median', '>', 0)
             ->where('p.day', '>=', now('UTC')->subDays(self::DAYS - 1)->toDateString())
-            ->selectRaw('p.day::date as day, percentile_cont(0.5) within group (order by p.median) as copper')
+            ->selectRaw('p.day::date as day, percentile_cont(0.5) within group (order by p.median) as copper, max(p.scanned_at) as scanned_at')
             ->groupBy('day')->orderBy('day')->get();
 
-        return array_values(array_map(fn (stdClass $row): array => ['day' => (string) $row->day, 'copper' => (int) round((float) $row->copper)], $rows->all()));
+        return [
+            'days' => array_values(array_map(fn (stdClass $row): array => ['day' => (string) $row->day, 'copper' => (int) round((float) $row->copper)], $rows->all())),
+            'scanned_at' => $rows->max('scanned_at'),
+        ];
     }
 }
