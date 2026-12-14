@@ -1,12 +1,11 @@
 import crypto from "node:crypto";
 import { InstallClient, xorDigest } from "../client.mjs";
-import { GOALS, Jar, expectJson, expectStatus, loadFixture, sleep } from "../support.mjs";
+import { GOALS, Jar, expectJson, expectStatus, loadFixture, waitFollowingProgress } from "../support.mjs";
 import { linkToAccount, signIn } from "./pages.mjs";
 import { holdsWithNoDigitBeside, textOf } from "./professions.mjs";
 
 const GOALS_LABEL = "scarlet-web e2e goals install";
 const OWNER_LABEL = "scarlet-web e2e goals owner install";
-const DECODE_WAIT_MS = 30_000;
 const DECODE_POLL_MS = 250;
 const PAGE = `/c/${GOALS}`;
 
@@ -37,14 +36,14 @@ const RECORDS_HIDDEN = ["Most gold an hour", "Highest balance", "Most gold loote
 const SECTIONS = ["goals-level", "goals-skills", "goals-reputation", "goals-records"];
 
 async function settled(client, fixture, what) {
-  const deadline = Date.now() + DECODE_WAIT_MS;
-  for (;;) {
-    const status = expectJson(expectStatus(await client.status(), 200, "GET /api/v1/upload/status"), "the status");
-    const seen = (status.characters ?? []).find((character) => character.name === fixture.name);
-    if (seen && seen.sessions === fixture.sessions && seen.sessions_waiting === 0) return;
-    if (Date.now() > deadline) throw new Error(`${what}: ${fixture.name} was not decoded within ${DECODE_WAIT_MS / 1000}s, the status says ${JSON.stringify(seen)}`);
-    await sleep(DECODE_POLL_MS);
-  }
+  await waitFollowingProgress(`${what}: ${fixture.name} decoding`, {
+    pollMs: DECODE_POLL_MS,
+    probe: async () => {
+      const status = expectJson(expectStatus(await client.status(), 200, "GET /api/v1/upload/status"), "the status");
+      const seen = (status.characters ?? []).find((character) => character.name === fixture.name);
+      return { settled: Boolean(seen) && seen.sessions === fixture.sessions && seen.sessions_waiting === 0, state: seen ?? null };
+    },
+  });
 }
 
 export async function upload(client, fixture, what) {

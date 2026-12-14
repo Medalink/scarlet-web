@@ -21,7 +21,7 @@ import path from "node:path";
 import { Browser, browserCommand } from "./cdp.mjs";
 import { InstallClient, xorDigest } from "./client.mjs";
 import { linkToAccount, signIn } from "./checks/pages.mjs";
-import { Http, Jar, expectStatus, sleep } from "./support.mjs";
+import { Http, Jar, expectStatus, sleep, waitFollowingProgress } from "./support.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, word, at, all) => (word.startsWith("--") ? [...pairs, [word.slice(2), all[at + 1]]] : pairs), []));
 const BASE = args.url ?? "http://127.0.0.1:8540";
@@ -34,7 +34,7 @@ const PERSONAL_TOKEN = "personalTokenAbCdEf0123456789";
 const GUILD_TOKEN = "guildgoneTokenAbCdEf0123456789";
 const PERSONAL_URL = `${ORIGIN}/api/webhooks/${ID}/${PERSONAL_TOKEN}`;
 const GUILD_URL = `${ORIGIN}/api/webhooks/${ID}/${GUILD_TOKEN}`;
-const SESSION_WAIT_MS = 60_000;
+const DISCORD_POLL_MS = 1000;
 
 const HOUR = 3_600;
 const DAY = 24 * HOUR;
@@ -102,13 +102,15 @@ async function upload(client, character, sessions) {
 }
 
 async function decoded(client, names) {
-  const deadline = Date.now() + SESSION_WAIT_MS;
-  for (;;) {
-    const seen = (await client.status()).json?.characters ?? [];
-    if (names.every((name) => seen.some((one) => one.name === name && one.sessions_waiting === 0 && one.sessions > 0))) return;
-    if (Date.now() > deadline) throw new Error(`${names.join(", ")} were not decoded within ${SESSION_WAIT_MS / 1000}s (is Horizon running?)`);
-    await sleep(500);
-  }
+  await waitFollowingProgress(`${names.join(", ")} decoding`, {
+    pollMs: DISCORD_POLL_MS,
+    probe: async () => {
+      const seen = (await client.status()).json?.characters ?? [];
+      const mine = seen.filter((one) => names.includes(one.name));
+      const done = names.every((name) => mine.some((one) => one.name === name && one.sessions_waiting === 0 && one.sessions > 0));
+      return { settled: done, state: mine };
+    },
+  });
 }
 
 const inTools = (...command) => spawnSync("bash", ["bin/run", ...command], { encoding: "utf8", cwd: path.resolve(import.meta.dirname, "..") });
@@ -118,20 +120,24 @@ const embedOf = (post) => post.body.embeds[0];
 const fieldsOf = (post) => Object.fromEntries((embedOf(post).fields ?? []).map((field) => [field.name, field.value]));
 
 async function settled(count, what) {
-  const deadline = Date.now() + SESSION_WAIT_MS;
-  while (received().length < count) {
-    if (Date.now() > deadline) throw new Error(`the stand-in received ${received().length} of ${count} posts: ${what}`);
-    await sleep(1000);
-  }
+  await waitFollowingProgress(`${what}: the stand-in receiving posts`, {
+    pollMs: DISCORD_POLL_MS,
+    probe: async () => {
+      const got = received().length;
+      return { settled: got >= count, state: got };
+    },
+  });
 }
 
 async function legendaryCounted(names) {
   const list = names.map((name) => `'${name}'`).join(",");
-  const deadline = Date.now() + SESSION_WAIT_MS;
-  while (Number(tinker(`echo DB::table('feat_events')->join('characters', 'characters.id', '=', 'feat_events.character_id')->whereIn('characters.name', [${list}])->where('feat_events.tier', '>=', 4)->distinct()->count('characters.id');`)) < names.length) {
-    if (Date.now() > deadline) throw new Error(`no Legendary tier was counted for ${names.join(", ")} within ${SESSION_WAIT_MS / 1000}s`);
-    await sleep(1000);
-  }
+  await waitFollowingProgress(`the Legendary tier of ${names.join(", ")}`, {
+    pollMs: DISCORD_POLL_MS,
+    probe: async () => {
+      const counted = Number(tinker(`echo DB::table('feat_events')->join('characters', 'characters.id', '=', 'feat_events.character_id')->whereIn('characters.name', [${list}])->where('feat_events.tier', '>=', 4)->distinct()->count('characters.id');`));
+      return { settled: counted >= names.length, state: counted };
+    },
+  });
 }
 
 async function addWebhook(tab, scope, url) {

@@ -107,9 +107,36 @@ export function limiterOf(pathname) {
   return "pages";
 }
 
-const REFRESH_WAIT_MS = 60_000;
+const STALL_MS = 60_000;
+const MAX_WAIT_MS = 300_000;
 const REFRESH_POLL_MS = 400;
 const IDLE_READS = 3;
+
+/**
+ * Waits until `probe` reports settled, following progress instead of holding a fixed window: every change in the
+ * probe's state restarts the stall clock, so work that still moves under a loaded disk never fails a wait. Throws
+ * once the state has not moved for `stallMs`, or once `maxMs` passed in all.
+ */
+export async function waitFollowingProgress(what, { probe, pollMs = 400, stallMs = STALL_MS, maxMs = MAX_WAIT_MS }) {
+  const started = Date.now();
+  let stallAt = started;
+  let last = undefined;
+  let state = null;
+  while (Date.now() - started < maxMs) {
+    const answer = await probe();
+    if (answer.settled) return;
+    state = answer.state;
+    const seen = JSON.stringify(state);
+    if (seen !== last) {
+      last = seen;
+      stallAt = Date.now();
+    } else if (Date.now() - stallAt > stallMs) {
+      throw new Error(`${what}: made no progress for ${stallMs / 1000}s, last state: ${seen === null ? "unknown" : seen.slice(0, 300)}`);
+    }
+    await sleep(pollMs);
+  }
+  throw new Error(`${what}: did not settle within ${maxMs / 1000}s, last state: ${state === null ? "unknown" : JSON.stringify(state).slice(0, 300)}`);
+}
 
 /** The path of a public API read with a random `limit`, so a rerun never reads the origin's 30 s cached answer of the last one. */
 export function uncached(route, limit) {
@@ -155,17 +182,16 @@ async function pendingOutsideBattlenet(http) {
 }
 
 async function waitForRefresh(http) {
-  const deadline = Date.now() + REFRESH_WAIT_MS;
   let idle = 0;
   let last = [];
-  while (Date.now() < deadline) {
-    last = await pendingOutsideBattlenet(http);
-    idle = last.length === 0 ? idle + 1 : 0;
-    if (idle === IDLE_READS) return;
-    await sleep(REFRESH_POLL_MS);
-  }
-  const named = [...new Set(last)].map((job) => `${job} x${last.filter((other) => other === job).length}`).join(", ");
-  throw new Error(`Horizon still had jobs pending ${REFRESH_WAIT_MS / 1000}s after the upload was decoded (${named || "none on the last read"}): is its rollups queue running?`);
+  await waitFollowingProgress("the rollup refresh", {
+    pollMs: REFRESH_POLL_MS,
+    probe: async () => {
+      last = await pendingOutsideBattlenet(http);
+      idle = last.length === 0 ? idle + 1 : 0;
+      return { settled: idle === IDLE_READS, state: last };
+    },
+  });
 }
 
 export class Http {

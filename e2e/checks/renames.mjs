@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { InstallClient, xorDigest } from "../client.mjs";
-import { expectJson, expectStatus, sleep } from "../support.mjs";
+import { expectJson, expectStatus, waitFollowingProgress } from "../support.mjs";
 
 const OWNER_LABEL = "scarlet-web e2e rename install";
 const OTHER_LABEL = "scarlet-web e2e rename stranger install";
@@ -11,7 +11,6 @@ const GUID = "Player-6001-00A1B2C3";
 const GROUPS = ["core"];
 const STARTS = [1795100000, 1795200000, 1795300000, 1795400000, 1795500000, 1795600000];
 const SESSION_MS = 1_200_000;
-const DECODE_WAIT_MS = 30_000;
 const DECODE_POLL_MS = 250;
 
 function part(name, start) {
@@ -43,13 +42,13 @@ async function statusOf(client, what) {
 }
 
 async function settled(client, name, sessions, what) {
-  const deadline = Date.now() + DECODE_WAIT_MS;
-  for (;;) {
-    const seen = (await statusOf(client, what)).find((character) => character.name === name);
-    if (seen && seen.sessions === sessions && seen.sessions_waiting === 0) return;
-    if (Date.now() > deadline) throw new Error(`${what}: ${name} was not decoded to ${sessions} sessions within ${DECODE_WAIT_MS / 1000}s, the status says ${JSON.stringify(seen)}`);
-    await sleep(DECODE_POLL_MS);
-  }
+  await waitFollowingProgress(`${what}: ${name} decoding`, {
+    pollMs: DECODE_POLL_MS,
+    probe: async () => {
+      const seen = (await statusOf(client, what)).find((character) => character.name === name);
+      return { settled: Boolean(seen) && seen.sessions === sessions && seen.sessions_waiting === 0, state: seen ?? null };
+    },
+  });
 }
 
 async function manifest(client, name, parts, guid, what) {

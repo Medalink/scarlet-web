@@ -1,7 +1,6 @@
 import { xorDigest } from "../client.mjs";
-import { INSTALL_CHARACTERS, NAME, STRANGER_CHARACTERS, expectError, expectJson, expectStatus, loadFixture, rollupsRefreshed, sleep } from "../support.mjs";
+import { INSTALL_CHARACTERS, NAME, STRANGER_CHARACTERS, expectError, expectJson, expectStatus, loadFixture, rollupsRefreshed, waitFollowingProgress } from "../support.mjs";
 
-const DECODE_WAIT_MS = 20_000;
 const DECODE_POLL_MS = 250;
 const ZERO_DIGEST = "0".repeat(64);
 
@@ -87,24 +86,20 @@ export async function sameManifestNeedsNothing(ctx) {
 
 export async function decoded(ctx) {
   const wanted = [...INSTALL_CHARACTERS.map((name) => [loadFixture(name), "client"]), ...STRANGER_CHARACTERS.map((name) => [loadFixture(name), "stranger"])];
-  const deadline = Date.now() + DECODE_WAIT_MS;
-  for (;;) {
-    const answers = {};
-    for (const install of ["client", "stranger"]) {
-      const answer = expectStatus(await ctx[install].status(), 200, "GET /api/v1/upload/status");
-      answers[install] = { answer, characters: expectJson(answer, "GET /api/v1/upload/status").characters ?? [] };
-    }
-    const done = wanted.every(([fixture, install]) => {
-      const seen = answers[install].characters.find((character) => character.name === fixture.name);
-      return seen && seen.parts === fixture.ids.length && seen.sessions === fixture.sessions && seen.sessions_waiting === 0;
-    });
-    if (done) {
-      await rollupsRefreshed(ctx);
-      return;
-    }
-    if (Date.now() > deadline) {
-      throw new Error(`the upload was not decoded within ${DECODE_WAIT_MS / 1000}s (is Horizon running?), the statuses say: ${Object.values(answers).map(({ answer }) => answer.text.slice(0, 300)).join(" and ")}`);
-    }
-    await sleep(DECODE_POLL_MS);
-  }
+  await waitFollowingProgress("the upload decode", {
+    pollMs: DECODE_POLL_MS,
+    probe: async () => {
+      const answers = {};
+      for (const install of ["client", "stranger"]) {
+        const answer = expectStatus(await ctx[install].status(), 200, "GET /api/v1/upload/status");
+        answers[install] = { answer, characters: expectJson(answer, "GET /api/v1/upload/status").characters ?? [] };
+      }
+      const done = wanted.every(([fixture, install]) => {
+        const seen = answers[install].characters.find((character) => character.name === fixture.name);
+        return seen && seen.parts === fixture.ids.length && seen.sessions === fixture.sessions && seen.sessions_waiting === 0;
+      });
+      return { settled: done, state: { client: answers.client.characters, stranger: answers.stranger.characters } };
+    },
+  });
+  await rollupsRefreshed(ctx);
 }

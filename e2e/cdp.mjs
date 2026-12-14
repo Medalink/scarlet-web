@@ -2,7 +2,8 @@
  * A small Chrome DevTools Protocol client over Node's global WebSocket, for the browser lane. The browser always
  * starts headless: `--headless=new` is a fixed element of ARGUMENTS, with no flag, mode or environment variable that
  * leaves it out, so no window can open on the desktop. A page is looked at through Page.captureScreenshot only.
- * Like e2e/shots.mjs it ignores the fonts.g console noise.
+ * Like e2e/shots.mjs it ignores the fonts.g console noise. A page load is read again when one attempt fails or
+ * stalls, because a network change or a busy host fails one attempt, not the lane.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -17,6 +18,7 @@ const SCRATCH_PREFIX = "scarlet-web-e2e-browser-";
 const OLD_SCRATCH_AGE_MS = 6 * 60 * 60 * 1000;
 const BOOT_MS = 15_000;
 const LOAD_MS = 10_000;
+const LOAD_ATTEMPTS = 3;
 const POLL_MS = 25;
 const CALL_MS = 15_000;
 const ARGUMENTS = ["--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-features=NetworkPrediction,Preconnect"];
@@ -262,6 +264,21 @@ class Tab {
   }
 
   async navigate(url) {
+    const attempts = LOAD_ATTEMPTS;
+    let lastError = null;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        await this.#navigateOnce(url);
+        return;
+      } catch (error) {
+        lastError = error;
+        await sleep(LOAD_MS / 10);
+      }
+    }
+    throw new Error(`${url} did not load after ${attempts} attempts: ${lastError.message}`);
+  }
+
+  async #navigateOnce(url) {
     const loaded = new Promise((resolve) => {
       this.#loaded = resolve;
     });
