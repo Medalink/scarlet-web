@@ -3,7 +3,7 @@
 
 use scarlet_part::build::{Options, PART_MAGIC, build_parts, parse_header, part_id};
 use scarlet_part::load::load_dir;
-use scarlet_part::wire::{decode_batch, encode_batch};
+use scarlet_part::wire::{MAX_DECOMPRESSED, decode_batch, encode_batch};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
@@ -198,7 +198,7 @@ fn part_seconds(text: &str) -> i64 {
 pub fn load(path: &Path) -> Result<Template, String> {
     let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut by_source: BTreeMap<String, BTreeMap<i64, Session>> = BTreeMap::new();
-    for part in decode_batch(&bytes, None)? {
+    for part in decode_batch(&bytes, MAX_DECOMPRESSED)? {
         let (character, session, group) =
             parse_header(&part.text).ok_or("a template part has no header")?;
         let label = character

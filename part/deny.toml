@@ -1,0 +1,22 @@
+[graph]
+all-features = true
+
+[advisories]
+ignore = []
+
+[licenses]
+private = { ignore = true }
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+]
+
+[bans]
+multiple-versions = "deny"
+skip = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
