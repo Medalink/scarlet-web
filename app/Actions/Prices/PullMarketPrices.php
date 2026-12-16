@@ -21,7 +21,7 @@ class PullMarketPrices
     /** Stop the run while this few calls are left in AHledger's rate window. */
     private const int RESERVE_CALLS = 5;
 
-    private const int MARKET_LIST_TRIES = 3;
+    private const int MARKET_LIST_TRIES = 8;
 
     private const int RETRY_PAUSE_MS = 3000;
 
@@ -32,10 +32,11 @@ class PullMarketPrices
      * AHledger market's price table, a second apart, whether or not readers use that market this hour (it is the
      * fallback of a cell Blizzard's prices serve). An unchanged table answers 304 and costs nothing; a new scan is
      * folded into that day's rows in one transaction with the market's scan time. A market the list no longer names
-     * stops being pulled. The market list is tried three times, 3 seconds apart, when the host is unreachable or
-     * answers 429 or a server error, and a list that still cannot be read is logged with its reason. A 429, a server
-     * error or an unreachable host ends the run, and the next run tries again. The run ends in `SettleMarkets`, which
-     * gives each cell its one active market and builds the install market table once if it changed.
+     * stops being pulled. Each request waits at most 10 seconds. The market list is tried eight times, 3 seconds apart,
+     * when the host is unreachable or answers 429 or a server error, and a list that still cannot be read is logged
+     * with its reason. A market whose table cannot be reached is marked refused and the run goes on to the next; a 429
+     * or a server error ends the run, and the next run tries again. The run ends in `SettleMarkets`, which gives each
+     * cell its one active market and builds the install market table once if it changed.
      *
      * @return array<string, string> the status of each market this run asked for, by market id
      */
@@ -51,7 +52,12 @@ class PullMarketPrices
                 usleep((int) config('scarlet.ahledger.pause_ms') * 1000);
             }
             $response = $this->get('/v1/pricetable/'.$market->id, $market->etag);
-            if ($response === null || $this->mustStop($response)) {
+            if ($response === null) {
+                $statuses[$market->id] = Market::STATUS_REFUSED;
+
+                continue;
+            }
+            if ($this->mustStop($response)) {
                 $statuses[$market->id] = Market::STATUS_REFUSED;
                 break;
             }

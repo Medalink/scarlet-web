@@ -307,10 +307,11 @@ market and scan time beside each price.
   marking `pulled` the Forever markets of the regions in `scarlet.ahledger.regions` (US) and clearing it on any market the
   list no longer names, then asks for each pulled market's price table (`GET /v1/pricetable/{market}`) with the ETag it
   stored, whether or not readers use that market this hour: it is the fallback of a cell Blizzard's prices serve. An
-  unchanged table answers 304. One request at a time, a second apart. The market list is tried three times, 3 seconds apart,
-  when the host is unreachable or answers 429 or a server error; a list that still cannot be read is logged with its
-  status or error and the command fails. A 429, a server error or an unreachable host ends the run
-  and the next run tries again. That is at most nine requests every 15 minutes against a limit of 300 a minute.
+  unchanged table answers 304. One request at a time, a second apart, each waiting at most 10 seconds for an answer.
+  The market list is tried up to eight times, 3 seconds apart, when the host is unreachable or answers 429 or a server
+  error; a list that still cannot be read is logged with its status or error and the command fails. A market whose
+  table cannot be reached is marked refused and the run goes on to the next market; a 429 or a server error ends the
+  run and the next run tries again. That is at most sixteen requests every 15 minutes against a limit of 300 a minute.
 - A table is read only whole: a header of another version or market, a malformed row or a row count that does not
   match the header stores nothing and sets the market's `status` to `unreadable`. A readable table's rows and the
   market's scan time are written in one transaction.
