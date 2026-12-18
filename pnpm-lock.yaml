@@ -205,8 +205,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource-variable/sofia-sans':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource-variable/sofia-sans-extra-condensed':
         specifier: 5.3.0
         version: 5.3.0
@@ -235,8 +235,8 @@ packages:
   '@fontsource-variable/sofia-sans-extra-condensed@5.3.0':
     resolution: {integrity: sha512-WYzOY6O+GXeQ5j7mYP44yDMbAJlL7uJ9YucBgENcxKGuC2pOimhFDbX318W8ydtv6kUle40rrCXaAPsYFrJINg==}
 
-  '@fontsource-variable/sofia-sans@5.3.0':
-    resolution: {integrity: sha512-lVLpBgrjxSMjrrBF70Jr9qBLdFac5tDAvVn9oHlS+vAaVyhUN6dWmr0nNjWzwTh6tYIECP45h4zDfllQbXtqtA==}
+  '@fontsource-variable/sofia-sans@5.3.1':
+    resolution: {integrity: sha512-qjgEQNQ1HWPF43WRbzQ76zElXdy1wOmQTOE/yVR1Ako+O+NFp0cVZcEW6yUqsrSkrmkYHgniJI/ijTKZw9uQsQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -676,7 +676,7 @@ snapshots:
 
   '@fontsource-variable/sofia-sans-extra-condensed@5.3.0': {}
 
-  '@fontsource-variable/sofia-sans@5.3.0': {}
+  '@fontsource-variable/sofia-sans@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
