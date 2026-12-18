@@ -208,8 +208,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource-variable/sofia-sans-extra-condensed':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       three:
         specifier: 0.187.0
         version: 0.187.0
@@ -232,8 +232,8 @@ packages:
   '@fontsource-variable/martian-mono@5.3.1':
     resolution: {integrity: sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA==}
 
-  '@fontsource-variable/sofia-sans-extra-condensed@5.3.0':
-    resolution: {integrity: sha512-WYzOY6O+GXeQ5j7mYP44yDMbAJlL7uJ9YucBgENcxKGuC2pOimhFDbX318W8ydtv6kUle40rrCXaAPsYFrJINg==}
+  '@fontsource-variable/sofia-sans-extra-condensed@5.3.1':
+    resolution: {integrity: sha512-+JhyCYCVBTiDXlJFJtPqPlYyGkPWoSfdhKoJn0gHbVdDLvnBlIbbZ8ub2VscyFbbIjjpPmw6iS2oSsBQQTfKxQ==}
 
   '@fontsource-variable/sofia-sans@5.3.1':
     resolution: {integrity: sha512-qjgEQNQ1HWPF43WRbzQ76zElXdy1wOmQTOE/yVR1Ako+O+NFp0cVZcEW6yUqsrSkrmkYHgniJI/ijTKZw9uQsQ==}
@@ -674,7 +674,7 @@ snapshots:
 
   '@fontsource-variable/martian-mono@5.3.1': {}
 
-  '@fontsource-variable/sofia-sans-extra-condensed@5.3.0': {}
+  '@fontsource-variable/sofia-sans-extra-condensed@5.3.1': {}
 
   '@fontsource-variable/sofia-sans@5.3.1': {}
 
