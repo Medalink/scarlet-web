@@ -9,6 +9,7 @@
  * Needs BATTLENET_CLIENT_ID, BATTLENET_CLIENT_SECRET and BATTLENET_REGION in the environment, and prints `skip:` and
  * exits 0 without them. Characters are picked at run time from the public pages of https://scarletweb.io (override the
  * site with DRIFT_SITE). Prints one line per scenario and no character names. Exit 0 no drift, 1 drift, 2 transport failure.
+ * A network error, 5xx or 429 is retried twice before it counts.
  */
 import { auctionCommodities, auctionHouse, auctionIndex, MAPPED_HOUSE } from "./auction-fixtures.mjs";
 import { ACHIEVEMENTS, GUILDS, achievementBody, achievementIndex, guild, itemMedia, playableClass, playableIndex, profile, roster, sections } from "./bnet-stub.mjs";
@@ -31,12 +32,28 @@ class Transport extends Error {}
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const RETRY_WAITS = [1_000, 3_000];
+const MAX_RETRY_AFTER = 5_000;
+
 async function fetchOnce(url, options = {}) {
-  try {
-    await pause(120);
-    return await fetch(url, { signal: AbortSignal.timeout(30_000), ...options });
-  } catch (error) {
-    throw new Transport(`${new URL(url).host}: ${error.cause?.code ?? error.message}`);
+  const host = new URL(url).host;
+  for (const wait of [...RETRY_WAITS, undefined]) {
+    let response;
+    try {
+      await pause(120);
+      response = await fetch(url, { signal: AbortSignal.timeout(30_000), ...options });
+    } catch (error) {
+      const code = error.cause?.code ?? error.message;
+      if (wait === undefined) throw new Transport(`${host}: ${code}`);
+      console.log(`retry  ${host}: ${code}`);
+      await pause(wait);
+      continue;
+    }
+    if (wait === undefined || (response.status < 500 && response.status !== 429)) return response;
+    console.log(`retry  ${host} answered ${response.status}`);
+    await response.body?.cancel();
+    const retryAfter = response.status === 429 && response.headers.has("retry-after") ? Number(response.headers.get("retry-after")) * 1000 : NaN;
+    await pause(Number.isNaN(retryAfter) ? wait : Math.min(Math.max(retryAfter, 0), MAX_RETRY_AFTER));
   }
 }
 
@@ -94,9 +111,12 @@ async function token() {
 }
 
 async function api(bearer, path, headers = {}, namespace = NAMESPACE) {
+  const segment = path.split("/")[0];
   const response = await fetchOnce(`${API}/${path}?locale=en_US`, { headers: { authorization: `Bearer ${bearer}`, "battlenet-namespace": namespace, accept: "application/json", ...headers } });
-  if (response.status >= 500 || response.status === 429 || response.status === 401 || response.status === 403) throw new Transport(`${path.split("/")[0]} answered ${response.status}`);
-  const text = response.status === 200 ? await response.text() : "";
+  if (response.status >= 500 || response.status === 429 || response.status === 401 || response.status === 403) throw new Transport(`${segment} answered ${response.status}`);
+  const text = response.status === 200 ? await response.text().catch((error) => {
+    throw new Transport(`${segment} body: ${error.cause?.code ?? error.message}`);
+  }) : "";
   return { status: response.status, body: text === "" ? null : JSON.parse(text), lastModified: response.headers.get("last-modified") };
 }
 
